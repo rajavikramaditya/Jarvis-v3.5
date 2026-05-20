@@ -1,0 +1,9 @@
+# =========================
+# FILE: requirements.txt
+# =========================
+
+pyttsx3
+SpeechRecognition
+pyaudio
+pyautogui
+sentence-transformers

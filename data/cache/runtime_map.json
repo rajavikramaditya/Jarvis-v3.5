@@ -1,0 +1,3354 @@
+{
+    "system": {
+        "startup_time": "2026-05-17 09:13:04.347433",
+        "total_function_calls": 17416,
+        "total_failures": 48
+    },
+    "modules": {
+        "verifier": {
+            "calls": 120,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.382227"
+        },
+        "code_agent": {
+            "calls": 25,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.414347"
+        },
+        "memory_system": {
+            "calls": 133,
+            "failures": 28,
+            "active": true,
+            "last_used": "2026-05-19 20:22:58.164558"
+        },
+        "conversation_state": {
+            "calls": 504,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.302939"
+        },
+        "diagnostics": {
+            "calls": 0,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.342000"
+        },
+        "capability_registry": {
+            "calls": 94,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:21:36.137911"
+        },
+        "planner": {
+            "calls": 32,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:21:36.115203"
+        },
+        "file_plugin": {
+            "calls": 48,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.396269"
+        },
+        "input_normalizer": {
+            "calls": 161,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.034955"
+        },
+        "intent_engine": {
+            "calls": 154,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.108467"
+        },
+        "ai_understanding": {
+            "calls": 207,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:22:58.109348"
+        },
+        "self_awareness": {
+            "calls": 33,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.467596"
+        },
+        "memory_validator": {
+            "calls": 86,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.478913"
+        },
+        "knowledge_base": {
+            "calls": 258,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.257219"
+        },
+        "learning_engine": {
+            "calls": 12,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.500952"
+        },
+        "response_generator": {
+            "calls": 760,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.291421"
+        },
+        "semantic_engine": {
+            "calls": 10679,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:22:59.544982"
+        },
+        "brain": {
+            "calls": 50,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.605838"
+        },
+        "system_controller": {
+            "calls": 8,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.201324"
+        },
+        "executor": {
+            "calls": 14,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.188771"
+        },
+        "cognitive_selector": {
+            "calls": 146,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.223446"
+        },
+        "system_tester": {
+            "calls": 6,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.649011"
+        },
+        "voice_input": {
+            "calls": 0,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.659563"
+        },
+        "voice_output": {
+            "calls": 0,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:20:28.670907"
+        },
+        "orchestrator": {
+            "calls": 888,
+            "failures": 17,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.211891"
+        },
+        "background_tasks": {
+            "calls": 282,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:22:59.736799"
+        },
+        "main": {
+            "calls": 143,
+            "failures": 3,
+            "active": true,
+            "last_used": "2026-05-19 20:23:16.313502"
+        },
+        "reasoning_engine": {
+            "calls": 615,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:22:58.883288"
+        },
+        "embedding_provider": {
+            "calls": 1902,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:22:59.556508"
+        },
+        "memory_retriever": {
+            "calls": 28,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:22:58.141488"
+        },
+        "context_assembler": {
+            "calls": 28,
+            "failures": 0,
+            "active": true,
+            "last_used": "2026-05-19 20:22:58.119901"
+        }
+    },
+    "functions": {
+        "verifier.register_strategy": {
+            "calls": 114,
+            "successes": 114,
+            "failures": 0,
+            "last_used": "2026-05-19 20:19:49.938139",
+            "last_success": "2026-05-19 20:19:49.938139",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "code_agent.register_generator": {
+            "calls": 19,
+            "successes": 19,
+            "failures": 0,
+            "last_used": "2026-05-19 20:19:49.954226",
+            "last_success": "2026-05-19 20:19:49.954226",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_system._create_tables": {
+            "calls": 16,
+            "successes": 16,
+            "failures": 0,
+            "last_used": "2026-05-19 20:20:27.407244",
+            "last_success": "2026-05-19 20:20:27.407244",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_system._migrate_schema": {
+            "calls": 16,
+            "successes": 16,
+            "failures": 0,
+            "last_used": "2026-05-19 20:20:27.427235",
+            "last_success": "2026-05-19 20:20:27.427235",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "conversation_state.reset": {
+            "calls": 16,
+            "successes": 16,
+            "failures": 0,
+            "last_used": "2026-05-19 20:20:27.441963",
+            "last_success": "2026-05-19 20:20:27.441963",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "background_tasks.monitor_system": {
+            "calls": 282,
+            "successes": 282,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:59.736799",
+            "last_success": "2026-05-19 20:22:59.736799",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "input_normalizer.normalize": {
+            "calls": 161,
+            "successes": 161,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.034955",
+            "last_success": "2026-05-19 20:23:16.034955",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator.process_command": {
+            "calls": 143,
+            "successes": 143,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.082855",
+            "last_success": "2026-05-19 20:23:16.082855",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._detect_intent": {
+            "calls": 124,
+            "successes": 124,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.096953",
+            "last_success": "2026-05-19 20:23:16.096953",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "intent_engine.detect": {
+            "calls": 154,
+            "successes": 154,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.108467",
+            "last_success": "2026-05-19 20:23:16.108467",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._build_cognition_packet": {
+            "calls": 141,
+            "successes": 124,
+            "failures": 17,
+            "last_used": "2026-05-19 20:22:58.083625",
+            "last_success": "2026-05-19 20:22:58.083625",
+            "last_failure": "2026-05-18 20:41:21.764394",
+            "last_error": null,
+            "confidence": 57
+        },
+        "conversation_state.snapshot": {
+            "calls": 181,
+            "successes": 181,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.130973",
+            "last_success": "2026-05-19 20:22:58.130973",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "ai_understanding.understand": {
+            "calls": 207,
+            "successes": 207,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.109348",
+            "last_success": "2026-05-19 20:22:58.109348",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "conversation_state.update": {
+            "calls": 301,
+            "successes": 301,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.302939",
+            "last_success": "2026-05-19 20:23:16.302939",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._resolve_route": {
+            "calls": 120,
+            "successes": 120,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.151795",
+            "last_success": "2026-05-19 20:23:16.151795",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._dispatch": {
+            "calls": 120,
+            "successes": 120,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.165671",
+            "last_success": "2026-05-19 20:23:16.165671",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._handle_direct_response": {
+            "calls": 37,
+            "successes": 37,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:59.612339",
+            "last_success": "2026-05-19 20:22:59.612339",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._select": {
+            "calls": 120,
+            "successes": 120,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.211891",
+            "last_success": "2026-05-19 20:23:16.211891",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "cognitive_selector.select": {
+            "calls": 146,
+            "successes": 146,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.223446",
+            "last_success": "2026-05-19 20:23:16.223446",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "response_generator.generate": {
+            "calls": 152,
+            "successes": 152,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.234548",
+            "last_success": "2026-05-19 20:23:16.234548",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "response_generator._from_learned_policy": {
+            "calls": 152,
+            "successes": 152,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.246151",
+            "last_success": "2026-05-19 20:23:16.246151",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "knowledge_base.get": {
+            "calls": 176,
+            "successes": 176,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.257219",
+            "last_success": "2026-05-19 20:23:16.257219",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "response_generator._from_local_model": {
+            "calls": 152,
+            "successes": 152,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.269221",
+            "last_success": "2026-05-19 20:23:16.269221",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "response_generator._from_teacher_model": {
+            "calls": 152,
+            "successes": 152,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.279861",
+            "last_success": "2026-05-19 20:23:16.279861",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "response_generator._offline_fallback": {
+            "calls": 152,
+            "successes": 152,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.291421",
+            "last_success": "2026-05-19 20:23:16.291421",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "main.run": {
+            "calls": 143,
+            "successes": 140,
+            "failures": 3,
+            "last_used": "2026-05-19 20:23:16.313502",
+            "last_success": "2026-05-19 20:23:16.313502",
+            "last_failure": "2026-05-19 12:04:21.010195",
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._handle_clarification": {
+            "calls": 42,
+            "successes": 42,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:22.915821",
+            "last_success": "2026-05-19 20:22:22.915821",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._handle_system_test": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:17.573898",
+            "last_success": "2026-05-19 18:44:17.573898",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "system_tester.self_test": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:17.589451",
+            "last_success": "2026-05-19 18:44:17.589451",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "capability_registry.list_all": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:18.678503",
+            "last_success": "2026-05-19 18:44:18.678503",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "capability_registry.exists": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:18.691626",
+            "last_success": "2026-05-19 18:44:18.691626",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "capability_registry.best_for": {
+            "calls": 38,
+            "successes": 38,
+            "failures": 0,
+            "last_used": "2026-05-19 20:21:36.126756",
+            "last_success": "2026-05-19 20:21:36.126756",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "capability_registry.find_by_domain": {
+            "calls": 38,
+            "successes": 38,
+            "failures": 0,
+            "last_used": "2026-05-19 20:21:36.137911",
+            "last_success": "2026-05-19 20:21:36.137911",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "capability_registry.health_snapshot": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:18.734247",
+            "last_success": "2026-05-19 18:44:18.734247",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "planner.plan": {
+            "calls": 32,
+            "successes": 32,
+            "failures": 0,
+            "last_used": "2026-05-19 20:21:36.115203",
+            "last_success": "2026-05-19 20:21:36.115203",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "verifier.verify": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:21.993576",
+            "last_success": "2026-05-19 18:44:21.993576",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "file_plugin.create_folder": {
+            "calls": 12,
+            "successes": 12,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:22.067571",
+            "last_success": "2026-05-19 18:44:22.067571",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "file_plugin.write_file": {
+            "calls": 24,
+            "successes": 24,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:22.101769",
+            "last_success": "2026-05-19 18:44:22.101769",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "file_plugin.read_file": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:22.032305",
+            "last_success": "2026-05-19 18:44:22.032305",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "file_plugin.exists": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:22.042919",
+            "last_success": "2026-05-19 18:44:22.042919",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "code_agent.generate": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:22.054443",
+            "last_success": "2026-05-19 18:44:22.054443",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "conversation_state.set_active_app": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:25.975435",
+            "last_success": "2026-05-19 18:44:25.975435",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_validator.should_save": {
+            "calls": 13,
+            "successes": 13,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:13.133402",
+            "last_success": "2026-05-19 19:44:13.133402",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_validator.is_valid_content": {
+            "calls": 55,
+            "successes": 55,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:22.916555",
+            "last_success": "2026-05-19 19:44:22.916555",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_validator.detect_memory_type": {
+            "calls": 7,
+            "successes": 7,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:13.156549",
+            "last_success": "2026-05-19 19:44:13.156549",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "knowledge_base.delete": {
+            "calls": 24,
+            "successes": 24,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:26.253406",
+            "last_success": "2026-05-19 18:44:26.253406",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "knowledge_base.add_knowledge": {
+            "calls": 12,
+            "successes": 12,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:26.195297",
+            "last_success": "2026-05-19 18:44:26.195297",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "knowledge_base.search": {
+            "calls": 40,
+            "successes": 40,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.176097",
+            "last_success": "2026-05-19 20:22:58.176097",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "knowledge_base.exists": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:26.129789",
+            "last_success": "2026-05-19 18:44:26.129789",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "learning_engine.learn": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:26.184689",
+            "last_success": "2026-05-19 18:44:26.184689",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "learning_engine.recall_learning": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:26.229755",
+            "last_success": "2026-05-19 18:44:26.229755",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_system.remember": {
+            "calls": 7,
+            "successes": 7,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:13.178584",
+            "last_success": "2026-05-19 19:44:13.178584",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_system.contextual_recall": {
+            "calls": 13,
+            "successes": 13,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:27.478401",
+            "last_success": "2026-05-19 18:44:27.478401",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_system.recall": {
+            "calls": 72,
+            "successes": 44,
+            "failures": 28,
+            "last_used": "2026-05-19 20:22:58.164558",
+            "last_success": "2026-05-19 20:22:58.152040",
+            "last_failure": "2026-05-19 20:22:58.164558",
+            "last_error": "invalid literal for int() with base 10: 'tum kon ho'",
+            "confidence": 0
+        },
+        "memory_system.forget": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:26.391092",
+            "last_success": "2026-05-19 18:44:26.391092",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "semantic_engine.rank_memories": {
+            "calls": 16,
+            "successes": 16,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:22.938222",
+            "last_success": "2026-05-19 19:44:22.938222",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "semantic_engine.rank_candidates": {
+            "calls": 243,
+            "successes": 243,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.908880",
+            "last_success": "2026-05-19 20:22:58.908880",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "semantic_engine.clean_text": {
+            "calls": 6213,
+            "successes": 6213,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:59.544982",
+            "last_success": "2026-05-19 20:22:59.544982",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "semantic_engine.keywords": {
+            "calls": 3980,
+            "successes": 3980,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:59.534449",
+            "last_success": "2026-05-19 20:22:59.534449",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "semantic_engine.best_match": {
+            "calls": 227,
+            "successes": 227,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.897342",
+            "last_success": "2026-05-19 20:22:58.897342",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "brain.think": {
+            "calls": 10,
+            "successes": 10,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:22.789271",
+            "last_success": "2026-05-19 19:44:22.789271",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "brain._fetch_memories": {
+            "calls": 10,
+            "successes": 10,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:22.800343",
+            "last_success": "2026-05-19 19:44:22.800343",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "brain._filter_memories": {
+            "calls": 10,
+            "successes": 10,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:22.839972",
+            "last_success": "2026-05-19 19:44:22.839972",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_validator.filter_memories": {
+            "calls": 10,
+            "successes": 10,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:22.883871",
+            "last_success": "2026-05-19 19:44:22.883871",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "brain._rank_memories": {
+            "calls": 10,
+            "successes": 10,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:22.927116",
+            "last_success": "2026-05-19 19:44:22.927116",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "brain._select_best_memory": {
+            "calls": 10,
+            "successes": 10,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:23.308416",
+            "last_success": "2026-05-19 19:44:23.308416",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "executor.execute": {
+            "calls": 14,
+            "successes": 14,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.188771",
+            "last_success": "2026-05-19 20:23:16.188771",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "self_awareness.inspect": {
+            "calls": 6,
+            "successes": 6,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:27.850150",
+            "last_success": "2026-05-19 18:44:27.850150",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "self_awareness._read_runtime": {
+            "calls": 11,
+            "successes": 11,
+            "failures": 0,
+            "last_used": "2026-05-19 19:42:21.587205",
+            "last_success": "2026-05-19 19:42:21.587205",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "self_awareness._health_packet": {
+            "calls": 11,
+            "successes": 11,
+            "failures": 0,
+            "last_used": "2026-05-19 19:42:21.600503",
+            "last_success": "2026-05-19 19:42:21.600503",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._handle_planning": {
+            "calls": 8,
+            "successes": 8,
+            "failures": 0,
+            "last_used": "2026-05-19 20:21:36.101915",
+            "last_success": "2026-05-19 20:21:36.101915",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._handle_unsupported": {
+            "calls": 9,
+            "successes": 9,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:03.564097",
+            "last_success": "2026-05-19 19:44:03.564097",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "reasoning_engine.extract_meaning": {
+            "calls": 180,
+            "successes": 180,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.189642",
+            "last_success": "2026-05-19 20:22:58.189642",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "reasoning_engine._ask_model:local_model": {
+            "calls": 174,
+            "successes": 174,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.203173",
+            "last_success": "2026-05-19 20:22:58.203173",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "reasoning_engine._semantic_match": {
+            "calls": 174,
+            "successes": 174,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.216276",
+            "last_success": "2026-05-19 20:22:58.216276",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "reasoning_engine._ask_model:teacher_model": {
+            "calls": 87,
+            "successes": 87,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.883288",
+            "last_success": "2026-05-19 20:22:58.883288",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._handle_self_awareness": {
+            "calls": 5,
+            "successes": 5,
+            "failures": 0,
+            "last_used": "2026-05-19 19:42:21.562649",
+            "last_success": "2026-05-19 19:42:21.562649",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "self_awareness.answer_self_query": {
+            "calls": 5,
+            "successes": 5,
+            "failures": 0,
+            "last_used": "2026-05-19 19:42:21.574676",
+            "last_success": "2026-05-19 19:42:21.574676",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._handle_action": {
+            "calls": 8,
+            "successes": 8,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.177218",
+            "last_success": "2026-05-19 20:23:16.177218",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "system_controller.shutdown": {
+            "calls": 8,
+            "successes": 8,
+            "failures": 0,
+            "last_used": "2026-05-19 20:23:16.201324",
+            "last_success": "2026-05-19 20:23:16.201324",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "embedding_provider.load_model": {
+            "calls": 16,
+            "successes": 16,
+            "failures": 0,
+            "last_used": "2026-05-19 20:19:50.015674",
+            "last_success": "2026-05-19 20:19:50.015674",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "embedding_provider.encode": {
+            "calls": 1882,
+            "successes": 1882,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:59.556508",
+            "last_success": "2026-05-19 20:22:59.556508",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._handle_memory_query": {
+            "calls": 4,
+            "successes": 4,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:22.764202",
+            "last_success": "2026-05-19 19:44:22.764202",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_system.weighted_reasoning": {
+            "calls": 3,
+            "successes": 3,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:22.812917",
+            "last_success": "2026-05-19 19:44:22.812917",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "embedding_provider.health": {
+            "calls": 4,
+            "successes": 4,
+            "failures": 0,
+            "last_used": "2026-05-19 18:44:26.413098",
+            "last_success": "2026-05-19 18:44:26.413098",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "context_assembler.assemble": {
+            "calls": 28,
+            "successes": 28,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.119901",
+            "last_success": "2026-05-19 20:22:58.119901",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_retriever.retrieve": {
+            "calls": 28,
+            "successes": 28,
+            "failures": 0,
+            "last_used": "2026-05-19 20:22:58.141488",
+            "last_success": "2026-05-19 20:22:58.141488",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "orchestrator._handle_memory_save": {
+            "calls": 1,
+            "successes": 1,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:13.121912",
+            "last_success": "2026-05-19 19:44:13.121912",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        },
+        "memory_validator.importance_for": {
+            "calls": 1,
+            "successes": 1,
+            "failures": 0,
+            "last_used": "2026-05-19 19:44:13.168027",
+            "last_success": "2026-05-19 19:44:13.168027",
+            "last_failure": null,
+            "last_error": null,
+            "confidence": 100
+        }
+    },
+    "failures": [
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:53:59.505194"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:54:00.088887"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:54:14.089112"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:54:16.073992"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:54:37.249651"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:54:48.352614"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:55:32.194775"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:55:32.777971"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:55:47.145380"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 19:55:47.739565"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 20:04:59.740251"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 20:05:57.096653"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 20:05:58.033388"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 20:27:13.669832"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 20:27:14.372740"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 20:41:20.230079"
+        },
+        {
+            "module": "orchestrator",
+            "function": "_build_cognition_packet",
+            "error": "cannot access local variable 'semantic_intent' where it is not associated with a value",
+            "metadata": null,
+            "time": "2026-05-18 20:41:21.764394"
+        },
+        {
+            "module": "main",
+            "function": "run",
+            "error": "'Orchestrator' object has no attribute '_self_awareness_packet'",
+            "metadata": null,
+            "time": "2026-05-19 12:01:01.026564"
+        },
+        {
+            "module": "main",
+            "function": "run",
+            "error": "'Orchestrator' object has no attribute '_executor_packet'",
+            "metadata": null,
+            "time": "2026-05-19 12:03:46.114235"
+        },
+        {
+            "module": "main",
+            "function": "run",
+            "error": "'Orchestrator' object has no attribute '_executor_packet'",
+            "metadata": null,
+            "time": "2026-05-19 12:04:21.010195"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'hello'",
+            "metadata": null,
+            "time": "2026-05-19 18:43:05.912401"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'kese ho'",
+            "metadata": null,
+            "time": "2026-05-19 18:43:14.008796"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'tumhara kya nam hai'",
+            "metadata": null,
+            "time": "2026-05-19 18:43:37.750468"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'test kro'",
+            "metadata": null,
+            "time": "2026-05-19 18:43:55.710481"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'system test kro'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:16.733412"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'mujhe coffee pasand hai'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:17.805619"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'portfolio website banao'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:18.812328"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'rust ownership samjhao'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:19.615301"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'mera app banao'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:20.433921"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'code error fix karo'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:21.260608"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'portfolio website banao'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:22.169725"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'landing page create karo'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:22.950885"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'rust ownership samjhao'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:23.707094"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'mera app banao'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:24.467117"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'code error fix karo'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:25.234493"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'health test'",
+            "metadata": null,
+            "time": "2026-05-19 18:44:39.438777"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'awaaj tej kro'",
+            "metadata": null,
+            "time": "2026-05-19 18:45:02.855687"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'awaaj badayo'",
+            "metadata": null,
+            "time": "2026-05-19 18:45:21.294480"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'exit'",
+            "metadata": null,
+            "time": "2026-05-19 18:45:55.048518"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'health'",
+            "metadata": null,
+            "time": "2026-05-19 19:42:07.952176"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'portfolio website banayo'",
+            "metadata": null,
+            "time": "2026-05-19 19:43:36.472704"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'mujhe python seekhna hai'",
+            "metadata": null,
+            "time": "2026-05-19 19:44:02.664157"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'mujhe codding pasand hai'",
+            "metadata": null,
+            "time": "2026-05-19 19:44:12.228828"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'tum kon ho'",
+            "metadata": null,
+            "time": "2026-05-19 19:44:32.572354"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'disconected'",
+            "metadata": null,
+            "time": "2026-05-19 19:45:53.990721"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'website banayo'",
+            "metadata": null,
+            "time": "2026-05-19 20:21:34.259774"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'tumhara nam kya hai'",
+            "metadata": null,
+            "time": "2026-05-19 20:22:21.310754"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'tum kon ho'",
+            "metadata": null,
+            "time": "2026-05-19 20:22:58.164558"
+        }
+    ],
+    "observations": [
+        {
+            "text": "Intent detected: ask_preferences",
+            "metadata": null,
+            "time": "2026-05-18 17:57:17.465045"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-18 17:57:42.560894"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.7%",
+                "time": 1779114171.321037,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:52:51.321037"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.7%",
+                "time": 1779114179.796911,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:52:59.797488"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-18 19:53:59.538307"
+        },
+        {
+            "text": "Intent detected: ask_social_status",
+            "metadata": null,
+            "time": "2026-05-18 19:54:14.171458"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.9%",
+                "time": 1779114256.401326,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:54:16.401325"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.0%",
+                "time": 1779114263.3599625,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:54:23.359962"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-18 19:54:37.287429"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.0%",
+                "time": 1779114277.5561604,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:54:37.557165"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-18 19:54:48.382806"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.1%",
+                "time": 1779114288.6505785,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:54:48.650578"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.5%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.5%",
+                "time": 1779114297.1455572,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:54:57.145557"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.1%",
+                "time": 1779114315.981371,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:55:15.981370"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.2%",
+                "time": 1779114327.6625702,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:55:27.662570"
+        },
+        {
+            "text": "Intent detected: ask_preferences",
+            "metadata": null,
+            "time": "2026-05-18 19:55:32.237507"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.3%",
+                "time": 1779114333.0854661,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 19:55:33.085466"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-05-18 19:55:47.190108"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 94.4%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 94.4%",
+                "time": 1779114886.999594,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:04:46.999594"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-18 20:04:59.784624"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.2%",
+                "time": 1779114900.0550206,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:05:00.055020"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.8%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.8%",
+                "time": 1779114912.60358,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:05:12.603579"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779114932.2997758,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:05:32.299775"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.7%",
+                "time": 1779114932.3097708,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:05:32.309770"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 95.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 95.2%",
+                "time": 1779114943.369905,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:05:43.369905"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.0%",
+                "time": 1779114943.3808284,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:05:43.380828"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-05-18 20:05:57.157864"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.1%",
+                "time": 1779116221.481643,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:27:01.481643"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-18 20:27:13.706566"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.5%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.5%",
+                "time": 1779116234.685375,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:27:14.685374"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.2%",
+                "time": 1779116251.2358243,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:27:31.235824"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.7%",
+                "time": 1779117067.58452,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:41:07.584520"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779117074.53268,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:41:14.533197"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.0%",
+                "time": 1779117074.542735,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:41:14.542735"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-18 20:41:20.293392"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779117082.8065891,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:41:22.806589"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.4%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.4%",
+                "time": 1779117091.2577927,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:41:31.257792"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.8%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.8%",
+                "time": 1779117102.155957,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-18 20:41:42.155957"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.1%",
+                "time": 1779163197.775865,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:29:57.775865"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779163215.2664497,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:30:15.266449"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.2%",
+                "time": 1779163215.275976,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:30:15.275976"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.5%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.5%",
+                "time": 1779163233.8915858,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:30:33.891585"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.2%",
+                "time": 1779163251.9163694,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:30:51.916369"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.1%",
+                "time": 1779163264.0571,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:31:04.057100"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.3%",
+                "time": 1779163270.040791,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:31:10.041802"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.9%",
+                "time": 1779163279.7951849,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:31:19.795185"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.9%",
+                "time": 1779163285.0252063,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:31:25.025206"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 09:32:37.217994"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 09:32:55.250198"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 91.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 91.7%",
+                "time": 1779163404.8833764,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:33:24.883376"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.9%",
+                "time": 1779163500.2150548,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 09:35:00.215054"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 09:35:36.162572"
+        },
+        {
+            "text": "Intent detected: system_test",
+            "metadata": null,
+            "time": "2026-05-19 09:36:02.851670"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-19 09:36:03.611559"
+        },
+        {
+            "text": "Intent detected: volume_up",
+            "metadata": null,
+            "time": "2026-05-19 09:36:03.631607"
+        },
+        {
+            "text": "Intent detected: system_test",
+            "metadata": null,
+            "time": "2026-05-19 09:36:03.652775"
+        },
+        {
+            "text": "Intent detected: remember_fact",
+            "metadata": null,
+            "time": "2026-05-19 09:36:03.673085"
+        },
+        {
+            "text": "Intent detected: ask_preferences",
+            "metadata": null,
+            "time": "2026-05-19 09:36:03.692211"
+        },
+        {
+            "text": "Intent detected: ask_status",
+            "metadata": null,
+            "time": "2026-05-19 09:37:26.535542"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-05-19 09:38:35.770099"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 94.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 94.3%",
+                "time": 1779171988.1991029,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:56:28.199102"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779171996.9696605,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:56:36.969660"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 96.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 96.2%",
+                "time": 1779171997.0419378,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:56:37.041938"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 96.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 96.0%",
+                "time": 1779172004.1485825,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:56:44.148582"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-19 11:56:49.484895"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779172010.8620002,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:56:50.862000"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 94.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 94.1%",
+                "time": 1779172010.872519,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:56:50.872518"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.9%",
+                "time": 1779172017.1836736,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:56:57.183673"
+        },
+        {
+            "text": "Intent detected: ask_social_status",
+            "metadata": null,
+            "time": "2026-05-19 11:57:03.442562"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 92.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 92.3%",
+                "time": 1779172039.6959853,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:57:19.695985"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.7%",
+                "time": 1779172039.7070138,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:57:19.707013"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779172043.675914,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:57:23.675914"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.7%",
+                "time": 1779172043.6879535,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:57:23.687953"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 11:57:32.122260"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.2%",
+                "time": 1779172053.2336404,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:57:33.233640"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.5%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.5%",
+                "time": 1779172057.7292745,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:57:37.729274"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779172060.7849016,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:57:40.784901"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.7%",
+                "time": 1779172060.7948577,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:57:40.794857"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 11:57:51.972769"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.7%",
+                "time": 1779172073.6713142,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:57:53.671314"
+        },
+        {
+            "text": "Intent detected: self_identity",
+            "metadata": null,
+            "time": "2026-05-19 11:58:12.452865"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.7%",
+                "time": 1779172093.504761,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:58:13.504761"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.9%",
+                "time": 1779172099.897992,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:58:19.897991"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 11:58:26.814455"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.2%",
+                "time": 1779172108.53186,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:58:28.531860"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.0%",
+                "time": 1779172116.479556,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:58:36.479556"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.2%",
+                "time": 1779172124.162282,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:58:44.162282"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 11:58:54.954002"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.1%",
+                "time": 1779172136.7528417,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:58:56.752841"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 11:59:06.215357"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.2%",
+                "time": 1779172148.0784545,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:59:08.078454"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 11:59:17.885302"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.2%",
+                "time": 1779172159.673273,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:59:19.673273"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 11:59:28.645534"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.3%",
+                "time": 1779172170.4328468,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:59:30.432846"
+        },
+        {
+            "text": "Intent detected: capabilities",
+            "metadata": null,
+            "time": "2026-05-19 11:59:42.059490"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.8%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.8%",
+                "time": 1779172184.0556011,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:59:44.055601"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.9%",
+                "time": 1779172196.268349,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 11:59:56.268348"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.6%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.6%",
+                "time": 1779172215.1394556,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 12:00:15.139455"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 12:00:21.088237"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.0%",
+                "time": 1779172222.9384656,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 12:00:22.938465"
+        },
+        {
+            "text": "Intent detected: capabilities",
+            "metadata": null,
+            "time": "2026-05-19 12:00:38.497166"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.8%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.8%",
+                "time": 1779172240.192048,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 12:00:40.192048"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.4%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.4%",
+                "time": 1779172251.9119768,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 12:00:51.911976"
+        },
+        {
+            "text": "Intent detected: ask_status",
+            "metadata": null,
+            "time": "2026-05-19 12:01:00.215798"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779172261.2783053,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 12:01:01.278305"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.3%",
+                "time": 1779172261.330583,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 12:01:01.330583"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.9%",
+                "time": 1779172277.2886786,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 12:01:17.288678"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.0%",
+                "time": 1779172285.7804585,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 12:01:25.780458"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 12:01:40.166881"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.7%",
+                "time": 1779172301.2813132,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 12:01:41.281313"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 12:02:07.862192"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 12:02:32.798484"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 12:02:57.308924"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 12:03:13.023781"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 12:03:30.029642"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-05-19 12:03:44.864377"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 12:04:07.013847"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-05-19 12:04:20.277520"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 94.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 94.3%",
+                "time": 1779189392.3874345,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 16:46:32.387434"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-19 16:46:43.984938"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 94.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 94.2%",
+                "time": 1779189405.1638303,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 16:46:45.163830"
+        },
+        {
+            "text": "Intent detected: system_test",
+            "metadata": null,
+            "time": "2026-05-19 16:47:28.709845"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-19 16:47:30.614721"
+        },
+        {
+            "text": "Intent detected: volume_up",
+            "metadata": null,
+            "time": "2026-05-19 16:47:30.641365"
+        },
+        {
+            "text": "Intent detected: system_test",
+            "metadata": null,
+            "time": "2026-05-19 16:47:30.666039"
+        },
+        {
+            "text": "Intent detected: remember_fact",
+            "metadata": null,
+            "time": "2026-05-19 16:47:30.698187"
+        },
+        {
+            "text": "Intent detected: ask_preferences",
+            "metadata": null,
+            "time": "2026-05-19 16:47:30.728228"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.2%",
+                "time": 1779189459.9466312,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 16:47:39.946631"
+        },
+        {
+            "text": "Intent detected: ask_status",
+            "metadata": null,
+            "time": "2026-05-19 16:48:03.326174"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.1%",
+                "time": 1779189484.4931657,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 16:48:04.493165"
+        },
+        {
+            "text": "Intent detected: ask_social_status",
+            "metadata": null,
+            "time": "2026-05-19 16:48:49.095714"
+        },
+        {
+            "text": "Intent detected: ask_social_status",
+            "metadata": null,
+            "time": "2026-05-19 16:49:06.641952"
+        },
+        {
+            "text": "Intent detected: self_identity",
+            "metadata": null,
+            "time": "2026-05-19 16:49:23.505812"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 16:49:32.671974"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 16:49:42.026007"
+        },
+        {
+            "text": "Intent detected: ask_preferences",
+            "metadata": null,
+            "time": "2026-05-19 16:50:01.526294"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 16:50:27.744622"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.1%",
+                "time": 1779196309.9925444,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 18:41:49.992544"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-19 18:43:05.819436"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.2%",
+                "time": 1779196387.454169,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 18:43:07.454169"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 18:43:13.904480"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.2%",
+                "time": 1779196396.8799746,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 18:43:16.879974"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 18:43:37.609433"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.1%",
+                "time": 1779196420.092753,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 18:43:40.092753"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 18:43:55.056868"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.2%",
+                "time": 1779196442.685455,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 18:44:02.685455"
+        },
+        {
+            "text": "Intent detected: system_test",
+            "metadata": null,
+            "time": "2026-05-19 18:44:16.628499"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-19 18:44:17.656945"
+        },
+        {
+            "text": "Intent detected: volume_up",
+            "metadata": null,
+            "time": "2026-05-19 18:44:17.678989"
+        },
+        {
+            "text": "Intent detected: system_test",
+            "metadata": null,
+            "time": "2026-05-19 18:44:17.699031"
+        },
+        {
+            "text": "Intent detected: remember_fact",
+            "metadata": null,
+            "time": "2026-05-19 18:44:17.720076"
+        },
+        {
+            "text": "Intent detected: ask_preferences",
+            "metadata": null,
+            "time": "2026-05-19 18:44:17.741625"
+        },
+        {
+            "text": "Intent detected: ask_status",
+            "metadata": null,
+            "time": "2026-05-19 18:44:39.336650"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1779196481.3001516,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 18:44:41.300151"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 18:45:02.750609"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 18:45:21.190985"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 18:45:36.594367"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 18:45:50.658049"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-05-19 18:45:54.946817"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 94.5%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 94.5%",
+                "time": 1779199895.1678212,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:41:35.167821"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-19 19:41:55.393198"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.3%",
+                "time": 1779199915.729448,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:41:55.729448"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 19:42:07.855736"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.2%",
+                "time": 1779199930.6395912,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:42:10.639591"
+        },
+        {
+            "text": "Intent detected: ask_status",
+            "metadata": null,
+            "time": "2026-05-19 19:42:21.506360"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.4%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.4%",
+                "time": 1779199941.8932805,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:42:21.893280"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 19:42:27.825637"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.9%",
+                "time": 1779199948.2012787,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:42:28.201278"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-05-19 19:42:33.539490"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.0%",
+                "time": 1779200004.3511333,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:43:24.352136"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 19:43:36.380227"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.4%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.4%",
+                "time": 1779200018.9533098,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:43:38.953309"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 19:44:02.568960"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.2%",
+                "time": 1779200043.8428328,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:44:03.842832"
+        },
+        {
+            "text": "Intent detected: remember_fact",
+            "metadata": null,
+            "time": "2026-05-19 19:44:12.134788"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 90.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 90.7%",
+                "time": 1779200053.4585152,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:44:13.458515"
+        },
+        {
+            "text": "Intent detected: ask_preferences",
+            "metadata": null,
+            "time": "2026-05-19 19:44:22.685418"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.0%",
+                "time": 1779200063.5785193,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:44:23.578519"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 19:44:32.418790"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.0%",
+                "time": 1779200075.0195932,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:44:35.019593"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 19:45:53.889181"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.9%",
+                "time": 1779200155.8289013,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 19:45:55.828901"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-05-19 19:46:02.942417"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 94.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 94.7%",
+                "time": 1779202228.8727603,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 20:20:28.872760"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 20:21:19.736023"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.9%",
+                "time": 1779202280.0993156,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 20:21:20.099315"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 20:21:34.167269"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.2%",
+                "time": 1779202296.4024687,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 20:21:36.402468"
+        },
+        {
+            "text": "Intent detected: greeting",
+            "metadata": null,
+            "time": "2026-05-19 20:21:53.326805"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.3%",
+                "time": 1779202313.6394885,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 20:21:53.639488"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 20:21:58.619592"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.6%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.6%",
+                "time": 1779202318.9610968,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 20:21:58.961096"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 20:22:21.213695"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.0%",
+                "time": 1779202343.1901007,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 20:22:23.190100"
+        },
+        {
+            "text": "Intent detected: self_identity",
+            "metadata": null,
+            "time": "2026-05-19 20:22:39.830714"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.6%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.6%",
+                "time": 1779202360.4883986,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 20:22:40.488398"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-05-19 20:22:58.072032"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.5%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.5%",
+                "time": 1779202379.9091702,
+                "needs_final_selection": true
+            },
+            "time": "2026-05-19 20:22:59.909170"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-05-19 20:23:16.120035"
+        }
+    ]
+}
