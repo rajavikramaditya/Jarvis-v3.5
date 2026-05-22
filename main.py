@@ -108,6 +108,7 @@ class JarvisSystem:
             semantic_engine=self.semantic_engine,
             reasoning_engine=self.reasoning_engine,
             context_assembler=self.context_assembler,
+            conversation_state=self.conversation_state,
         )
 
         # Action layer

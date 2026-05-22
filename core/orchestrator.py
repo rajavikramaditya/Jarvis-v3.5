@@ -105,10 +105,6 @@ class Orchestrator:
         # 1. Fast intent first
         intent = self._detect_intent(raw_text)
 
-        self._update_state(
-            user_input=raw_text,
-            intent=intent,
-        )
         # 2. Pre-route: fast commands can skip deep semantic work
         pre_route = (
             self.request_router.pre_route(intent)
@@ -180,11 +176,15 @@ class Orchestrator:
         final = self._select(packet, raw_text, intent=intent)
 
         self._update_state(
-            user_input="",
+            user_input=raw_text,
             intent=intent,
             response=final,
             target=cognition_packet.get("target_memory_type"),
             mode=cognition_packet.get("query_type"),
+            semantic_intent=cognition_packet.get("semantic_intent"),
+            query_type=cognition_packet.get("query_type"),
+            entities=cognition_packet.get("entities", {}),
+            context={"route": route},
         )
 
         return final
@@ -552,10 +552,10 @@ class Orchestrator:
 
             return {
                 "type": "memory_candidate",
-                "source": "brain",
+                "source": "memory_retriever",
                 "success": False,
                 "candidate": None,
-                "reason": "brain_returned_no_packet",
+                "reason": "memory_retriever_returned_no_packet",
                 "raw_text": packet.get("raw_text"),
                 "query_type": packet.get("query_type"),
                 "intent": packet.get("intent"),
@@ -565,10 +565,10 @@ class Orchestrator:
             self._track("_handle_memory_query", success=False, error=str(e))
             return {
                 "type": "memory_candidate",
-                "source": "brain",
+                "source": "memory_retriever",
                 "success": False,
                 "candidate": None,
-                "reason": "brain_error",
+                "reason": "memory_retriever_error",
                 "error": str(e),
                 "raw_text": packet.get("raw_text"),
             }
@@ -684,17 +684,27 @@ class Orchestrator:
         response=None,
         target=None,
         mode=None,
+        semantic_intent=None,
+        query_type=None,
+        entities=None,
+        context=None,
+        task_packet=None,
     ):
         if not self.conversation_state:
             return
 
         try:
             self.conversation_state.update(
-                user_input,
+                user_input=user_input,
                 intent=intent,
                 response=response,
                 target=target,
                 mode=mode,
+                semantic_intent=semantic_intent,
+                query_type=query_type,
+                entities=entities,
+                context=context,
+                task_packet=task_packet,
             )
         except TypeError:
             try:
