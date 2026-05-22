@@ -49,6 +49,8 @@ QUERY_TYPES = {
     "unsafe_request",
     "small_talk_status_question",
     "identity_question",
+    "reference_resolution",
+    "task_continuation",
     "runtime_status_question",
     "diagnostic_test_request",
     "personal_fact_save",
