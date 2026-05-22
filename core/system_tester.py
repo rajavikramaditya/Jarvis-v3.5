@@ -54,7 +54,7 @@ class SystemTester:
             self._test_embedding_provider,
             self._test_semantic_engine,
             self._test_reasoning_engine,
-            self._test_brain_contract,
+            self._test_memory_retriever,
             self._test_cognitive_selector,
             self._test_executor_contract,
             self._test_self_awareness,
@@ -815,63 +815,29 @@ class SystemTester:
 
         return self._pass("reasoning_engine")
 
-    def _test_brain_contract(self):
-        brain = self.modules.get("brain")
+    def _test_memory_retriever(self):
+        retriever = self.modules.get("memory_retriever")
 
-        if not brain:
-            return self._fail("brain", "brain_missing")
+        if not retriever:
+            return self._fail("memory_retriever", "missing")
 
-        if not hasattr(brain, "think"):
-            return self._fail("brain", "think_missing")
+        if not hasattr(retriever, "retrieve"):
+            return self._fail("memory_retriever", "missing_retrieve_method")
 
-        packet = {
-            "type": "cognition_packet",
-            "raw_text": "batao mujhe kya pasand hai",
-            "intent": "ask_preferences",
-            "query_type": "preference_question",
-            "target_memory_type": "preference",
-            "needs_memory": True,
-            "confidence": 0.85,
-            "input_source": "text",
-        }
+        try:
+            result = retriever.retrieve(
+                query="test memory query",
+                memory_type=None,
+                context={"source": "system_tester"},
+            )
 
-        result = brain.think(packet)
+            if not isinstance(result, dict):
+                return self._fail("memory_retriever", "invalid_result")
 
-        if result is None:
-            return self._pass("brain")
+            return self._pass("memory_retriever")
 
-        if not isinstance(result, dict):
-            return self._fail("brain", "brain_return_not_packet")
-
-        if result.get("type") != "memory_candidate":
-            return self._fail("brain", "wrong_packet_type")
-
-        return self._pass("brain")
-
-    def _test_cognitive_selector(self):
-        selector = self.modules.get("cognitive_selector")
-
-        if not selector:
-            return self._fail("cognitive_selector", "selector_missing")
-
-        if not hasattr(selector, "select"):
-            return self._fail("cognitive_selector", "select_missing")
-
-        output = selector.select(
-            {
-                "type": "memory_candidate",
-                "success": True,
-                "candidate": "mujhe coffee pasand hai",
-            }
-        )
-
-        if not isinstance(output, str):
-            return self._fail("cognitive_selector", "output_not_string")
-
-        if not output:
-            return self._fail("cognitive_selector", "empty_output")
-
-        return self._pass("cognitive_selector")
+        except Exception as e:
+            return self._fail("memory_retriever", str(e))
 
     def _test_executor_contract(self):
         executor = self.modules.get("executor")

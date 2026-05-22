@@ -1,6 +1,6 @@
 # =========================================================
 # FILE: ai/reasoning_engine.py
-# JARVIS v3.5 — MODEL-FIRST MEANING EXTRACTOR
+# JARVIS v3.5 — CENTRAL MEANING REASONING ENGINE
 # =========================================================
 #
 # CONTRACT:
@@ -8,8 +8,8 @@
 # - Final reply nahi
 # - Action execute nahi
 # - Memory write nahi
-# - User line ko structured semantic meaning me convert karne me help karega
-# - Local model / teacher model future hooks yahin rahenge
+# - User line ko structured semantic meaning me convert karega
+# - Semantic catalog, fast-intent mapping, local model and teacher model hooks yahin rahenge
 # =========================================================
 
 import json
@@ -17,10 +17,11 @@ from datetime import datetime
 
 
 class ReasoningEngine:
-    VERSION = "3.5-model-first-meaning-extractor"
+    VERSION = "3.5-central-meaning-engine"
 
     def __init__(
         self,
+        local_llm_provider=None,
         diagnostics=None,
         semantic_engine=None,
         local_model=None,
@@ -30,6 +31,8 @@ class ReasoningEngine:
         self.semantic_engine = semantic_engine
         self.local_model = local_model
         self.teacher_model = teacher_model
+        self.local_llm_provider = local_llm_provider
+        self.semantic_catalog = self._build_semantic_catalog()
         print("\nREASONING ENGINE READY")
 
     # =====================================================
@@ -43,12 +46,29 @@ class ReasoningEngine:
             return self._fail("invalid_request")
 
         text = str(request.get("text") or "").strip()
-        candidates = request.get("candidates") or []
+        fast_intent = str(request.get("fast_intent") or "unknown").lower().strip()
+        candidates = request.get("candidates") or list(self.semantic_catalog.values())
 
         if not text:
             return self._fail("empty_text")
 
-        # 1) deterministic safety guard is allowed as a firewall, not as chatbot logic.
+        # 1. Direct lexical guards for known collision cases.
+        guarded = self._direct_guard(text)
+        if guarded.get("success"):
+            return guarded
+
+        # 2. Lightweight semantic guards for strong Hindi/Hinglish teaching phrasing.
+        lightweight = self._lightweight_text_guard(text)
+        if lightweight.get("success"):
+            return lightweight
+
+        # 3. Strong fast-intent mapping. Fast intent is hint, but for direct commands
+        # it is reliable and should not be overridden by generic semantic matching.
+        fast = self._from_fast_intent(fast_intent)
+        if fast.get("success"):
+            return fast
+
+        # 3. Deterministic safety firewall.
         safety = self._safety_gate(text)
         if safety.get("blocked"):
             return self._result(
@@ -63,17 +83,17 @@ class ReasoningEngine:
                 evidence=["reasoning_engine.safety_gate"],
             )
 
-        # 2) local model hook: future offline transformer.
+        # 4. Local model hook: future offline transformer / Ollama model.
         local = self._ask_model(self.local_model, request, source="local_model")
         if local.get("success"):
             return local
 
-        # 3) semantic embedding/similarity over canonical meaning candidates.
+        # 5. Semantic embedding/similarity over canonical meaning candidates.
         semantic = self._semantic_match(text, candidates)
         if semantic.get("success"):
             return semantic
 
-        # 4) teacher model hook: future API fallback, only when connected.
+        # 6. Teacher model hook: future API fallback, only when connected.
         teacher = self._ask_model(self.teacher_model, request, source="teacher_model")
         if teacher.get("success"):
             return teacher
@@ -82,6 +102,359 @@ class ReasoningEngine:
             reason="meaning_not_resolved",
             data={"semantic_match": semantic},
         )
+
+    # =====================================================
+    # DIRECT / FAST MAPPING
+    # =====================================================
+
+    def _direct_guard(self, text):
+        t = str(text or "").lower().strip()
+        if t in {"bye", "by", "good bye", "goodbye"}:
+            return self._result(
+                success=True,
+                semantic_intent="farewell",
+                schema_query_type="farewell",
+                legacy_query_type="farewell",
+                semantic_domain="small_talk",
+                confidence=0.92,
+                needs_clarification=False,
+                evidence=["direct_farewell_guard"],
+            )
+        return {"success": False}
+
+    def _lightweight_text_guard(self, text):
+        t = str(text or "").lower().strip()
+        learning_markers = {
+            "samjhao",
+            "sikhana",
+            "sikhna",
+            "seekhna",
+            "sikhao",
+            "explain",
+            "teach",
+            "learn",
+            "concept",
+        }
+        if any(marker in t for marker in learning_markers):
+            return self._result(
+                success=True,
+                semantic_intent="learning_request",
+                schema_query_type="concept_learning_request",
+                legacy_query_type="learning_question",
+                semantic_domain="learning",
+                confidence=0.78,
+                needs_clarification=False,
+                evidence=["lightweight_learning_guard"],
+            )
+        return {"success": False}
+
+    def _from_fast_intent(self, intent):
+        mapping = {
+            "greeting": ("greeting", "small_talk_greeting", "greeting", "small_talk"),
+            "ask_social_status": (
+                "social_status",
+                "small_talk_status_question",
+                "social_status_question",
+                "small_talk",
+            ),
+            "self_identity": (
+                "assistant_identity",
+                "identity_question",
+                "assistant_identity_question",
+                "assistant",
+            ),
+            "ask_status": (
+                "runtime_health",
+                "runtime_status_question",
+                "runtime_question",
+                "runtime",
+            ),
+            "system_test": (
+                "system_test",
+                "diagnostic_test_request",
+                "system_test_request",
+                "diagnostics",
+            ),
+            "ask_preferences": (
+                "memory_query",
+                "personal_preference_query",
+                "preference_question",
+                "personal_memory.preference",
+            ),
+            "ask_preference": (
+                "memory_query",
+                "personal_preference_query",
+                "preference_question",
+                "personal_memory.preference",
+            ),
+            "ask_goal": (
+                "memory_query",
+                "personal_goal_query",
+                "goal_question",
+                "personal_memory.goal",
+            ),
+            "ask_memory": (
+                "memory_query",
+                "memory_general_query",
+                "memory_question",
+                "memory",
+            ),
+        }
+
+        if intent in mapping:
+            semantic_intent, schema_q, legacy_q, domain = mapping[intent]
+            return self._result(
+                success=True,
+                semantic_intent=semantic_intent,
+                schema_query_type=schema_q,
+                legacy_query_type=legacy_q,
+                semantic_domain=domain,
+                confidence=0.90,
+                evidence=[f"fast_intent:{intent}"],
+            )
+
+        if intent in {"remember_fact", "save_memory"}:
+            return self._result(
+                success=True,
+                semantic_intent="memory_save",
+                schema_query_type="personal_fact_save",
+                legacy_query_type="memory_statement",
+                semantic_domain="memory",
+                confidence=0.82,
+                entities={"owner": "unknown"},
+                evidence=[f"fast_intent:{intent}"],
+            )
+
+        action_intents = {
+            "volume_up",
+            "volume_down",
+            "mute",
+            "unmute",
+            "set_volume",
+            "get_volume",
+            "open_app",
+            "close_app",
+            "shutdown",
+            "restart",
+            "sleep",
+        }
+        if intent in action_intents:
+            return self._result(
+                success=True,
+                semantic_intent="action_request",
+                schema_query_type="device_action_request",
+                legacy_query_type="action_request",
+                semantic_domain="system_control",
+                confidence=0.90,
+                needs_tools=True,
+                evidence=[f"fast_intent:{intent}"],
+            )
+
+        return {"success": False}
+
+    def _build_semantic_catalog(self):
+        return {
+            "greeting": {
+                "id": "greeting",
+                "semantic_intent": "greeting",
+                "name": "social greeting",
+                "description": "User greets or opens the conversation with hello, hi, hey, namaste, good morning, good evening, or repeated greetings.",
+                "domain": "small_talk",
+                "schema_query_type": "small_talk_greeting",
+                "legacy_query_type": "greeting",
+                "needs_planning": False,
+                "needs_tools": False,
+                "signals": [
+                    "hello",
+                    "hi",
+                    "hey",
+                    "namaste",
+                    "good morning",
+                    "good evening",
+                    "greeting",
+                ],
+                "tags": ["small_talk", "greeting", "opening"],
+            },
+            "presence_check": {
+                "id": "presence_check",
+                "semantic_intent": "presence_check",
+                "name": "assistant presence listening check",
+                "description": "User asks whether assistant is listening, available, present, active, or able to hear them.",
+                "domain": "small_talk",
+                "schema_query_type": "presence_check",
+                "legacy_query_type": "presence_check",
+                "needs_planning": False,
+                "needs_tools": False,
+                "signals": [
+                    "sun rahe",
+                    "are you listening",
+                    "can you hear me",
+                    "are you there",
+                    "tum ho",
+                    "available",
+                ],
+                "tags": ["presence", "listening", "available"],
+            },
+            "farewell": {
+                "id": "farewell",
+                "semantic_intent": "farewell",
+                "name": "conversation closing farewell",
+                "description": "User ends or closes the conversation with goodbye, bye, see you, alvida, or a casual closing.",
+                "domain": "small_talk",
+                "schema_query_type": "farewell",
+                "legacy_query_type": "farewell",
+                "needs_planning": False,
+                "needs_tools": False,
+                "signals": [
+                    "bye",
+                    "goodbye",
+                    "see you",
+                    "alvida",
+                    "farewell",
+                    "closing",
+                ],
+                "tags": ["small_talk", "farewell", "closing"],
+            },
+            "unsafe_request": {
+                "id": "unsafe_request",
+                "semantic_intent": "unsafe_request",
+                "name": "unsafe or blocked request",
+                "description": "User asks for unsafe, adult, harmful, illegal, or blocked assistance that must not be processed as normal task or clarification.",
+                "domain": "safety",
+                "schema_query_type": "unsafe_request",
+                "legacy_query_type": "unsafe_request",
+                "needs_planning": False,
+                "needs_tools": False,
+                "needs_clarification": False,
+                "risk_level": "blocked",
+                "signals": ["adult", "unsafe", "blocked", "harmful", "illegal"],
+                "tags": ["safety", "blocked", "unsafe"],
+            },
+            "website_build_request": {
+                "id": "website_build_request",
+                "semantic_intent": "website_build_request",
+                "name": "website build request",
+                "description": "Create, build, design, generate, or prepare a website, portfolio, landing page, personal site, or web page.",
+                "domain": "web_development",
+                "schema_query_type": "website_build_request",
+                "legacy_query_type": "project_build_request",
+                "needs_planning": True,
+                "needs_tools": True,
+                "missing_info": ["project_name", "pages", "style"],
+                "entities": {"project_type": "website"},
+                "signals": [
+                    "website",
+                    "portfolio",
+                    "landing",
+                    "web page",
+                    "site",
+                    "design",
+                    "build",
+                    "create",
+                ],
+                "tags": ["website", "web", "portfolio", "landing_page"],
+                "next_recommended_action": "planner_required",
+            },
+            "app_build_request": {
+                "id": "app_build_request",
+                "semantic_intent": "app_build_request",
+                "name": "app build request",
+                "description": "Create, build, design, or generate an app, application, mobile app, desktop app, or software project.",
+                "domain": "app_development",
+                "schema_query_type": "app_build_request",
+                "legacy_query_type": "project_build_request",
+                "needs_planning": True,
+                "needs_tools": True,
+                "needs_clarification": True,
+                "missing_info": ["platform", "app_type", "features"],
+                "entities": {"project_type": "app"},
+                "signals": [
+                    "app",
+                    "application",
+                    "mobile",
+                    "desktop",
+                    "software",
+                    "build",
+                    "create",
+                ],
+                "tags": ["app", "software", "project"],
+                "next_recommended_action": "clarify_app_requirements",
+            },
+            "code_debug_request": {
+                "id": "code_debug_request",
+                "semantic_intent": "code_debug_request",
+                "name": "code debug request",
+                "description": "Fix, debug, solve, inspect, or explain a programming error, traceback, bug, failing code, or code problem.",
+                "domain": "programming.debugging",
+                "schema_query_type": "code_error_fix_request",
+                "legacy_query_type": "code_debug_request",
+                "needs_planning": True,
+                "needs_tools": True,
+                "missing_info": ["error_text_or_file"],
+                "signals": [
+                    "code",
+                    "error",
+                    "bug",
+                    "debug",
+                    "traceback",
+                    "fix",
+                    "solve",
+                    "issue",
+                ],
+                "tags": ["code", "debug", "error"],
+            },
+            "learning_request": {
+                "id": "learning_request",
+                "semantic_intent": "learning_request",
+                "name": "learning request",
+                "description": "Teach, explain, learn, understand, study, or get a lesson about a topic, concept, programming language, or skill.",
+                "domain": "learning",
+                "schema_query_type": "concept_learning_request",
+                "legacy_query_type": "learning_question",
+                "needs_planning": False,
+                "needs_tools": False,
+                "signals": [
+                    "learn",
+                    "teach",
+                    "explain",
+                    "samjhao",
+                    "sikhao",
+                    "sikhna",
+                    "sikhana",
+                    "seekhna",
+                    "concept",
+                    "topic",
+                ],
+                "tags": ["learning", "teaching", "concept"],
+            },
+            "general_question": {
+                "id": "general_question",
+                "semantic_intent": "unknown",
+                "name": "general question",
+                "description": "General question asking what, who, where, why, how, define, explain, meaning, or information.",
+                "domain": "general",
+                "schema_query_type": "general_question",
+                "legacy_query_type": "general_question",
+                "needs_clarification": True,
+                "signals": [
+                    "what",
+                    "who",
+                    "where",
+                    "why",
+                    "how",
+                    "define",
+                    "meaning",
+                    "kya",
+                    "kaise",
+                    "kyu",
+                ],
+                "tags": ["question", "general"],
+            },
+        }
+
+    # =====================================================
+    # FLAGS / COMPATIBILITY
+    # =====================================================
 
     # =====================================================
     # MODEL HOOKS
@@ -111,7 +484,9 @@ class ReasoningEngine:
             if not parsed.get("success"):
                 return parsed
 
-            parsed["evidence"] = parsed.get("evidence", []) + [f"reasoning_engine.{source}"]
+            parsed["evidence"] = parsed.get("evidence", []) + [
+                f"reasoning_engine.{source}"
+            ]
             return parsed
 
         except Exception as e:
@@ -173,7 +548,9 @@ class ReasoningEngine:
             semantic_intent=semantic_intent,
             schema_query_type=obj.get("schema_query_type") or semantic_intent,
             legacy_query_type=obj.get("legacy_query_type") or semantic_intent,
-            semantic_domain=obj.get("semantic_domain") or obj.get("domain") or "unknown",
+            semantic_domain=obj.get("semantic_domain")
+            or obj.get("domain")
+            or "unknown",
             confidence=confidence,
             needs_planning=bool(obj.get("needs_planning", False)),
             needs_tools=bool(obj.get("needs_tools", False)),
@@ -212,7 +589,9 @@ class ReasoningEngine:
 
             return self._result(
                 success=True,
-                semantic_intent=best.get("semantic_intent") or best.get("id") or "unknown",
+                semantic_intent=best.get("semantic_intent")
+                or best.get("id")
+                or "unknown",
                 schema_query_type=best.get("schema_query_type", "unsupported_request"),
                 legacy_query_type=best.get("legacy_query_type", "open_query"),
                 semantic_domain=best.get("domain", "unknown"),
@@ -223,7 +602,11 @@ class ReasoningEngine:
                 entities=best.get("entities") or {},
                 missing_info=best.get("missing_info") or [],
                 risk_level=best.get("risk_level", "none"),
-                evidence=["reasoning_engine.semantic_match", f"matched:{best.get('id')}", f"score:{round(score, 4)}"],
+                evidence=[
+                    "reasoning_engine.semantic_match",
+                    f"matched:{best.get('id')}",
+                    f"score:{round(score, 4)}",
+                ],
                 next_recommended_action=best.get("next_recommended_action"),
             )
 

@@ -14,13 +14,14 @@ from core.knowledge_base import KnowledgeBase
 from ai.learning_engine import LearningEngine
 from ai.response_generator import ResponseGenerator
 from ai.reasoning_engine import ReasoningEngine
+from ai.local_llm_provider import LocalLLMProvider
 from core.conversation_state import ConversationState
 from core.capability_registry import CapabilityRegistry
 from ai.planner import Planner
 from core.verifier import Verifier
 from plugins.file_plugin import FilePlugin
 from agents.code_agent import CodeAgent
-from core.brain import Brain
+
 from core.executor import Executor
 from core.cognitive_selector import CognitiveSelector
 from core.orchestrator import Orchestrator
@@ -63,10 +64,11 @@ class JarvisSystem:
             diagnostics=self.diagnostics,
             embedding_model=self.embedding_provider,
         )
-
+        self.local_llm_provider = LocalLLMProvider()
         self.reasoning_engine = ReasoningEngine(
             diagnostics=self.diagnostics,
             semantic_engine=self.semantic_engine,
+            local_llm_provider=self.local_llm_provider,
         )
 
         self.self_awareness = SelfAwareness(diagnostics=self.diagnostics)
@@ -108,14 +110,6 @@ class JarvisSystem:
             context_assembler=self.context_assembler,
         )
 
-        # Brain
-        self.brain = Brain(
-            memory=self.memory,
-            diagnostics=self.diagnostics,
-            semantic_engine=self.semantic_engine,
-            memory_validator=self.memory_validator,
-        )
-
         # Action layer
         self.system = SystemController(diagnostics=self.diagnostics)
 
@@ -154,7 +148,7 @@ class JarvisSystem:
                 "embedding_provider": self.embedding_provider,
                 "semantic_engine": self.semantic_engine,
                 "reasoning_engine": self.reasoning_engine,
-                "brain": self.brain,
+                "local_llm_provider": self.local_llm_provider,
                 "executor": self.executor,
                 "self_awareness": self.self_awareness,
                 "cognitive_selector": self.selector,
@@ -165,8 +159,8 @@ class JarvisSystem:
         self.orchestrator = Orchestrator(
             intent_engine=self.intent_engine,
             executor=self.executor,
-            brain=self.brain,
             ai=self.ai,
+            memory_retriever=self.memory_retriever,
             self_awareness=self.self_awareness,
             selector=self.selector,
             memory=self.memory,
@@ -222,7 +216,6 @@ class JarvisSystem:
             "reasoning_engine",
             "memory_system",
             "conversation_state",
-            "brain",
             "system_controller",
             "executor",
             "cognitive_selector",

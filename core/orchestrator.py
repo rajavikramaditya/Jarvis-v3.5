@@ -14,6 +14,9 @@
 # =========================================================
 
 
+from core import memory_retriever
+
+
 class Orchestrator:
     VERSION = "3.5-generic-router"
 
@@ -21,7 +24,7 @@ class Orchestrator:
         self,
         intent_engine,
         executor,
-        brain,
+        memory_retriever,
         ai,
         self_awareness,
         selector,
@@ -41,7 +44,6 @@ class Orchestrator:
     ):
         self.intent_engine = intent_engine
         self.executor = executor
-        self.brain = brain
         self.ai = ai
         self.self_awareness = self_awareness
         self.selector = selector
@@ -51,7 +53,7 @@ class Orchestrator:
         self.conversation_state = conversation_state
         self.diagnostics = diagnostics
         self.system_tester = system_tester
-
+        self.memory_retriever = memory_retriever
         self.planner = planner
         self.verifier = verifier
         self.capability_registry = capability_registry
@@ -88,6 +90,10 @@ class Orchestrator:
         # 1. Fast intent first
         intent = self._detect_intent(raw_text)
 
+        self._update_state(
+            user_input=raw_text,
+            intent=intent,
+        )
         # 2. Pre-route: fast commands can skip deep semantic work
         pre_route = (
             self.request_router.pre_route(intent)
@@ -141,17 +147,32 @@ class Orchestrator:
             route_decision.get("route"),
         )
 
+        route = self._resolve_route(cognition_packet)
+        packet = self._dispatch(route, cognition_packet)
+
+        if route == "planning" and self.conversation_state:
+            self.conversation_state.set_pending_task(
+                {
+                    "goal": cognition_packet.get("semantic_intent"),
+                    "query_type": cognition_packet.get("query_type"),
+                    "raw_text": cognition_packet.get("raw_text"),
+                    "missing_info": cognition_packet.get("missing_info", []),
+                    "entities": cognition_packet.get("entities", {}),
+                    "status": "waiting_for_user",
+                }
+            )
+
+        final = self._select(packet, raw_text, intent=intent)
+
         self._update_state(
-            user_input=raw_text,
+            user_input="",
             intent=intent,
+            response=final,
             target=cognition_packet.get("target_memory_type"),
             mode=cognition_packet.get("query_type"),
         )
 
-        route = self._resolve_route(cognition_packet)
-        packet = self._dispatch(route, cognition_packet)
-
-        return self._select(packet, raw_text, intent=intent)
+        return final
 
     # =====================================================
     # ROUTE REGISTRY
@@ -518,7 +539,14 @@ class Orchestrator:
         self._track("_handle_memory_query")
 
         try:
-            result = self.brain.think(packet)
+            query = packet.get("raw_text") or ""
+            memory_type = packet.get("target_memory_type")
+
+            result = self.memory_retriever.retrieve(
+                query=query,
+                memory_type=memory_type,
+                context=packet,
+            )
 
             if isinstance(result, dict):
                 return result
@@ -631,12 +659,6 @@ class Orchestrator:
         except Exception as e:
             self._track("_select", success=False, error=str(e))
             final = f"Internal response selection error: {e}"
-
-        self._update_state(
-            raw_text or packet.get("raw_text", ""),
-            intent=intent or packet.get("intent"),
-            response=final,
-        )
 
         return final
 
