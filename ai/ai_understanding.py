@@ -73,7 +73,30 @@ class AIUnderstanding:
 
         reference = self._resolve_conversation_reference(normalized)
 
-        if reference:
+        pending_task = (state or {}).get("pending_task")
+        if pending_task and not reference and fast_intent == "unknown":
+            semantic = {
+                "semantic_intent": self._infer_task_intent(
+                    pending_task.get("goal") or pending_task.get("query_type")
+                ),
+                "schema_query_type": "task_continuation",
+                "legacy_query_type": "task_continuation",
+                "semantic_domain": "conversation_continuity",
+                "confidence": 0.88,
+                "needs_planning": True,
+                "needs_tools": False,
+                "needs_clarification": False,
+                "entities": {
+                    "continued_task": pending_task,
+                    "requirement_answer": normalized,
+                },
+                "missing_info": [],
+                "risk_level": "none",
+                "evidence": ["pending_task_requirement_answer"],
+                "next_recommended_action": "update_active_task_requirements",
+            }
+
+        elif reference:
             ref_type = reference.get("type")
             ref_value = reference.get("value")
 
