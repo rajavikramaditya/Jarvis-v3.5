@@ -41,6 +41,7 @@ class Orchestrator:
         file_plugin=None,
         knowledge_base=None,
         learning_engine=None,
+        input_normalizer=None,
     ):
         self.intent_engine = intent_engine
         self.executor = executor
@@ -61,6 +62,7 @@ class Orchestrator:
         self.file_plugin = file_plugin
         self.knowledge_base = knowledge_base
         self.learning_engine = learning_engine
+        self.input_normalizer = input_normalizer
 
         self.route_handlers = self._build_route_handlers()
 
@@ -73,7 +75,20 @@ class Orchestrator:
     def process_command(self, user_input, input_source="text", context=None):
         self._track("process_command")
 
-        raw_text = str(user_input or "").strip()
+        original_text = str(user_input or "").strip()
+        raw_text = original_text
+
+        if self.input_normalizer:
+            try:
+                input_packet = self.input_normalizer.normalize(
+                    raw_text=original_text,
+                    input_source=input_source,
+                )
+                raw_text = input_packet.get("normalized_text") or original_text
+                context = dict(context or {})
+                context["normalized_input"] = input_packet
+            except Exception as e:
+                self._track("input_normalizer.normalize", success=False, error=str(e))
 
         if not raw_text:
             return self._select(
@@ -259,47 +274,31 @@ class Orchestrator:
             }
 
     def _fast_cognition_packet(self, raw_text, intent, input_source="text"):
-        mapping = {
-            "greeting": ("greeting", "greeting", True),
-            "farewell": ("farewell", "farewell", True),
-            "ask_social_status": ("social_status", "social_status_question", True),
-            "self_identity": (
-                "assistant_identity",
-                "assistant_identity_question",
-                True,
-            ),
-            "ask_status": ("runtime_health", "runtime_question", False),
-            "system_test": ("system_test", "system_test_request", False),
-            "shutdown": ("action_request", "action_request", False),
-            "ask_preferences": ("memory_query", "preference_question", False),
-        }
+        self._track("_fast_cognition_packet")
 
-        semantic_intent, query_type, direct = mapping.get(
-            intent,
-            ("unknown", "open_query", False),
-        )
+        if hasattr(self.ai, "build_fast_packet"):
+            return self.ai.build_fast_packet(
+                raw_text=raw_text,
+                intent=intent,
+                input_source=input_source,
+                state=self._state_snapshot(),
+                context={},
+            )
 
         return {
             "type": "cognition_packet",
-            "source": "orchestrator_fast_track",
-            "success": True,
+            "source": "orchestrator_fast_fallback",
+            "success": False,
             "raw_text": raw_text,
             "input_source": input_source,
             "intent": intent,
             "fast_intent": intent,
-            "semantic_intent": semantic_intent,
-            "query_type": query_type,
-            "schema_query_type": query_type,
-            "confidence": 0.90,
-            "needs_direct_response": direct,
-            "needs_memory": intent == "ask_preferences",
-            "should_save_memory": False,
-            "needs_self_awareness": intent == "ask_status",
-            "needs_action": intent == "shutdown",
-            "needs_planning": False,
-            "needs_tools": intent == "shutdown",
-            "needs_clarification": False,
-            "route_type": "fast_execution",
+            "semantic_intent": "unknown",
+            "query_type": "open_query",
+            "schema_query_type": "unsupported_request",
+            "confidence": 0.0,
+            "needs_clarification": True,
+            "reason": "ai_fast_packet_builder_missing",
         }
 
     # =====================================================

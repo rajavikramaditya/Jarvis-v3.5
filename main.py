@@ -176,6 +176,7 @@ class JarvisSystem:
             file_plugin=self.file_plugin,
             knowledge_base=self.knowledge_base,
             learning_engine=self.learning_engine,
+            input_normalizer=self.input_normalizer,
         )
 
         # Voice layer old files
@@ -258,13 +259,6 @@ class JarvisSystem:
                         continue
 
                     print(f"\nUSER: {user_input}")
-
-                    input_packet = self.input_normalizer.normalize(
-                        raw_text=user_input,
-                        input_source=input_source,
-                    )
-
-                    user_input = input_packet.get("normalized_text") or user_input
 
                     response = self.orchestrator.process_command(
                         user_input=user_input,

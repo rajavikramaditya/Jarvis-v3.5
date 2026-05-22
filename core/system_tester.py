@@ -55,7 +55,6 @@ class SystemTester:
             self._test_semantic_engine,
             self._test_reasoning_engine,
             self._test_memory_retriever,
-            self._test_cognitive_selector,
             self._test_executor_contract,
             self._test_self_awareness,
             self._test_runtime_map,

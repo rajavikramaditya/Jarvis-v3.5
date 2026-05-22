@@ -124,6 +124,19 @@ class AIUnderstanding:
 
         legacy_query_type = semantic.get("legacy_query_type", "open_query")
 
+        route_flags = self._derive_route_flags(
+            query_type=legacy_query_type,
+            fast_intent=fast_intent,
+            semantic=semantic,
+            direct_response_types={
+                "greeting",
+                "farewell",
+                "presence_check",
+                "assistant_identity_question",
+                "social_status_question",
+            },
+        )
+
         packet = build_packet(
             raw_text=text,
             processed_text=normalized,
@@ -135,25 +148,6 @@ class AIUnderstanding:
             schema_query_type=semantic.get("schema_query_type", "unsupported_request"),
             semantic_domain=semantic.get("semantic_domain", "unknown"),
             confidence=semantic.get("confidence", 0.45),
-            needs_memory=self._needs_memory(legacy_query_type, fast_intent),
-            should_save_memory=self._should_save_memory(legacy_query_type, fast_intent),
-            needs_action=self._needs_action(fast_intent),
-            needs_self_awareness=legacy_query_type == "runtime_question",
-            needs_direct_response=legacy_query_type
-            in {
-                "greeting",
-                "farewell",
-                "presence_check",
-                "assistant_identity_question",
-                "social_status_question",
-            },
-            needs_planning=semantic.get("needs_planning", False),
-            needs_tools=semantic.get("needs_tools", False),
-            needs_clarification=(
-                False
-                if semantic.get("risk_level") == "blocked"
-                else semantic.get("needs_clarification", False)
-            ),
             target=self._extract_target(normalized, fast_intent),
             value=self._extract_value(normalized, fast_intent),
             entities=semantic.get("entities", {}),
@@ -166,6 +160,7 @@ class AIUnderstanding:
             target_memory_type=self._target_memory_type(legacy_query_type),
             memory_query=normalized,
             allow_general_memory_search=False,
+            **route_flags,
         )
 
         # Old pipeline compatibility: tests/orchestrator use legacy query_type.
@@ -208,6 +203,108 @@ class AIUnderstanding:
                 packet["semantic_intent"] = packet.get("schema_query_type")
 
         return packet
+
+    def build_fast_packet(
+        self, raw_text, intent, input_source="text", state=None, context=None
+    ):
+        """Build a cognition_packet for trusted fast intents.
+
+        Ownership note:
+        - Orchestrator may choose the fast path.
+        - Meaning/packet construction still belongs to AIUnderstanding.
+        """
+        text = str(raw_text or "").strip()
+        normalized = self._normalize(text)
+        fast_intent = str(intent or "unknown").lower().strip()
+
+        mapping = {
+            "greeting": ("greeting", "greeting", "social", True),
+            "farewell": ("farewell", "farewell", "social", True),
+            "ask_social_status": (
+                "social_status",
+                "social_status_question",
+                "social",
+                True,
+            ),
+            "self_identity": (
+                "assistant_identity",
+                "assistant_identity_question",
+                "identity",
+                True,
+            ),
+            "ask_status": (
+                "runtime_health",
+                "runtime_question",
+                "runtime",
+                False,
+            ),
+            "system_test": (
+                "system_test",
+                "system_test_request",
+                "diagnostics",
+                False,
+            ),
+            "shutdown": (
+                "action_request",
+                "action_request",
+                "device_control",
+                False,
+            ),
+            "ask_preferences": (
+                "memory_query",
+                "preference_question",
+                "memory",
+                False,
+            ),
+        }
+
+        semantic_intent, query_type, semantic_domain, direct = mapping.get(
+            fast_intent,
+            ("unknown", "open_query", "unknown", False),
+        )
+
+        route_flags = self._derive_route_flags(
+            query_type=query_type,
+            fast_intent=fast_intent,
+            semantic={
+                "needs_planning": False,
+                "needs_tools": self._needs_action(fast_intent),
+                "needs_clarification": semantic_intent == "unknown",
+                "risk_level": "none",
+            },
+            direct_response_types={query_type} if direct else set(),
+        )
+
+        semantic_intent, query_type, semantic_domain, direct = mapping.get(
+            fast_intent,
+            ("unknown", "open_query", "unknown", False),
+        )
+
+        return build_packet(
+            raw_text=text,
+            processed_text=normalized,
+            normalized_text=normalized,
+            fast_intent=fast_intent,
+            intent=fast_intent,
+            semantic_intent=semantic_intent,
+            query_type=query_type,
+            schema_query_type=query_type,
+            semantic_domain=semantic_domain,
+            confidence=0.90 if semantic_intent != "unknown" else 0.40,
+            **route_flags,
+            target=self._extract_target(normalized, fast_intent),
+            value=self._extract_value(normalized, fast_intent),
+            entities={},
+            missing_info=[],
+            risk_level="none",
+            evidence=["fast_intent_trusted"],
+            next_recommended_action=None,
+            state=state or {},
+            context=context or {},
+            target_memory_type=self._target_memory_type(query_type),
+            memory_query=normalized,
+            allow_general_memory_search=False,
+        )
 
     def make_decision(self, text, intent="unknown", state=None, context=None):
         return self.understand(
@@ -281,6 +378,29 @@ class AIUnderstanding:
             "confidence": 0.25 if len(normalized.split()) <= 2 else 0.40,
             "needs_clarification": True,
             "evidence": ["meaning_not_resolved"],
+        }
+
+    def _derive_route_flags(
+        self, query_type, fast_intent, semantic=None, direct_response_types=None
+    ):
+        semantic = semantic or {}
+        direct_response_types = set(direct_response_types or set())
+
+        return {
+            "needs_memory": self._needs_memory(query_type, fast_intent),
+            "should_save_memory": self._should_save_memory(query_type, fast_intent),
+            "needs_action": self._needs_action(fast_intent),
+            "needs_self_awareness": query_type == "runtime_question",
+            "needs_direct_response": query_type in direct_response_types,
+            "needs_planning": bool(semantic.get("needs_planning", False)),
+            "needs_tools": bool(
+                semantic.get("needs_tools", False) or self._needs_action(fast_intent)
+            ),
+            "needs_clarification": (
+                False
+                if semantic.get("risk_level") == "blocked"
+                else bool(semantic.get("needs_clarification", False))
+            ),
         }
 
     def _target_memory_type(self, query_type: str):

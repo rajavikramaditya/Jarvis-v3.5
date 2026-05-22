@@ -69,6 +69,17 @@ QUERY_TYPES = {
     "general_question",
     "ambiguous_request",
     "unsupported_request",
+    # legacy query_type compatibility
+    "greeting",
+    "social_status_question",
+    "assistant_identity_question",
+    "runtime_question",
+    "system_test_request",
+    "action_request",
+    "preference_question",
+    "goal_question",
+    "memory_question",
+    "memory_statement",
 }
 
 
