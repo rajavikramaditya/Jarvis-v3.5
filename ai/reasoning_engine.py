@@ -48,7 +48,7 @@ class ReasoningEngine:
         text = str(request.get("text") or "").strip()
         fast_intent = str(request.get("fast_intent") or "unknown").lower().strip()
         candidates = request.get("candidates") or list(self.semantic_catalog.values())
-
+        context = request.get("context") or {}
         if not text:
             return self._fail("empty_text")
 
@@ -83,6 +83,11 @@ class ReasoningEngine:
                 evidence=["reasoning_engine.safety_gate"],
             )
 
+        # 4. Local context knowledge/memory lookup.
+        context_match = self._match_from_context(text, context)
+        if context_match.get("success"):
+            return context_match
+
         # 4. Local model hook: future offline transformer / Ollama model.
         local = self._ask_model(self.local_model, request, source="local_model")
         if local.get("success"):
@@ -93,7 +98,12 @@ class ReasoningEngine:
         if semantic.get("success"):
             return semantic
 
-        # 6. Teacher model hook: future API fallback, only when connected.
+        # 6. Local LLM fallback for unresolved natural language.
+        local_llm = self._ask_local_llm_provider(text, fast_intent)
+        if local_llm.get("success"):
+            return local_llm
+
+        # 7. Teacher model hook: future API fallback, only when connected.
         teacher = self._ask_model(self.teacher_model, request, source="teacher_model")
         if teacher.get("success"):
             return teacher
@@ -102,6 +112,110 @@ class ReasoningEngine:
             reason="meaning_not_resolved",
             data={"semantic_match": semantic},
         )
+
+    def _match_from_context(self, text, context):
+        self._track("_match_from_context")
+
+        if not isinstance(context, dict):
+            return self._layer_fail("context_missing")
+
+        items = []
+        items.extend(context.get("knowledge_context") or [])
+        items.extend(context.get("memory_context") or [])
+
+        if not items:
+            return self._layer_fail("context_empty")
+
+        query = str(text or "").lower().strip()
+        best = None
+        best_score = 0.0
+
+        for item in items:
+            item_text = self._context_item_text(item)
+            if not item_text:
+                continue
+
+            score = self._context_overlap(query, item_text)
+            if score > best_score:
+                best_score = score
+                best = item
+
+        if not best or best_score < 0.35:
+            return self._layer_fail("context_low_match")
+
+        item_text = self._context_item_text(best)
+        semantic_intent = self._infer_semantic_intent_from_context(item_text)
+
+        if not semantic_intent:
+            return self._layer_fail("context_no_semantic_intent")
+
+        catalog_item = self.semantic_catalog.get(semantic_intent, {})
+
+        return self._result(
+            success=True,
+            semantic_intent=semantic_intent,
+            schema_query_type=catalog_item.get("schema_query_type", semantic_intent),
+            legacy_query_type=catalog_item.get("legacy_query_type", semantic_intent),
+            semantic_domain=catalog_item.get("domain", "learned_context"),
+            confidence=max(0.72, min(0.92, best_score + 0.45)),
+            needs_planning=bool(catalog_item.get("needs_planning", False)),
+            needs_tools=bool(catalog_item.get("needs_tools", False)),
+            needs_clarification=False,
+            entities={"context_match": best},
+            missing_info=catalog_item.get("missing_info", []),
+            risk_level=catalog_item.get("risk_level", "none"),
+            evidence=[
+                "reasoning_engine.context_lookup",
+                f"context_score:{round(best_score, 4)}",
+            ],
+            next_recommended_action=catalog_item.get("next_recommended_action"),
+        )
+
+    def _context_item_text(self, item):
+        if isinstance(item, str):
+            return item.lower()
+
+        if isinstance(item, dict):
+            parts = []
+            for key in ["topic", "content", "summary", "text", "value", "domain"]:
+                value = item.get(key)
+                if value:
+                    parts.append(str(value))
+            return " ".join(parts).lower()
+
+        return str(item or "").lower()
+
+    def _context_overlap(self, query, text):
+        q = set(str(query or "").lower().split())
+        t = set(str(text or "").lower().split())
+
+        if not q or not t:
+            return 0.0
+
+        return len(q & t) / max(len(q), 1)
+
+    def _infer_semantic_intent_from_context(self, text):
+        text = str(text or "").lower()
+
+        for intent in self.semantic_catalog.keys():
+            if intent in text:
+                return intent
+
+        aliases = {
+            "presence check": "presence_check",
+            "listening": "presence_check",
+            "available": "presence_check",
+            "website": "website_build_request",
+            "portfolio": "website_build_request",
+            "learning": "learning_request",
+            "debug": "code_debug_request",
+        }
+
+        for marker, intent in aliases.items():
+            if marker in text:
+                return intent
+
+        return None
 
     # =====================================================
     # DIRECT / FAST MAPPING
@@ -455,6 +569,34 @@ class ReasoningEngine:
     # =====================================================
     # FLAGS / COMPATIBILITY
     # =====================================================
+    def _ask_local_llm_provider(self, text, fast_intent):
+        self._track("_ask_local_llm_provider")
+
+        if not self.local_llm_provider:
+            return self._layer_fail("local_llm_provider_not_connected")
+
+        try:
+            if hasattr(self.local_llm_provider, "available"):
+                if not self.local_llm_provider.available():
+                    return self._layer_fail("local_llm_provider_unavailable")
+
+            raw = self.local_llm_provider.extract_meaning(
+                text=text,
+                fast_intent=fast_intent,
+            )
+
+            parsed = self._parse_model_response(raw)
+            if not parsed.get("success"):
+                return parsed
+
+            parsed["evidence"] = parsed.get("evidence", []) + [
+                "reasoning_engine.local_llm_provider"
+            ]
+            return parsed
+
+        except Exception as e:
+            self._track("_ask_local_llm_provider", success=False, error=str(e))
+            return self._layer_fail(str(e))
 
     # =====================================================
     # MODEL HOOKS

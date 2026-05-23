@@ -85,9 +85,15 @@ class ContextAssembler:
                 return result[: self.max_items]
 
             if isinstance(result, dict):
-                items = result.get("results") or result.get("data") or []
-                if isinstance(items, list):
-                    return items[: self.max_items]
+                if isinstance(result.get("results"), list):
+                    return result["results"][: self.max_items]
+
+                data = result.get("data")
+                if isinstance(data, dict) and isinstance(data.get("results"), list):
+                    return data["results"][: self.max_items]
+
+                if isinstance(data, list):
+                    return data[: self.max_items]
 
             return []
 
