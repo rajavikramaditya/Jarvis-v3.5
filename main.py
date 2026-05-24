@@ -14,7 +14,7 @@ from core.knowledge_base import KnowledgeBase
 from ai.learning_engine import LearningEngine
 from ai.response_generator import ResponseGenerator
 from ai.reasoning_engine import ReasoningEngine
-from ai.local_llm_provider import LocalLLMProvider
+from ai.local_llm_provider import LocalLLMProvider, CloudLLMProvider
 from core.conversation_state import ConversationState
 from core.capability_registry import CapabilityRegistry
 from ai.planner import Planner
@@ -65,10 +65,12 @@ class JarvisSystem:
             embedding_model=self.embedding_provider,
         )
         self.local_llm_provider = LocalLLMProvider()
+        self.cloud_llm_provider = CloudLLMProvider(provider_name="groq")
         self.reasoning_engine = ReasoningEngine(
             diagnostics=self.diagnostics,
             semantic_engine=self.semantic_engine,
             local_llm_provider=self.local_llm_provider,
+            teacher_model=self.cloud_llm_provider,
         )
 
         self.self_awareness = SelfAwareness(diagnostics=self.diagnostics)
