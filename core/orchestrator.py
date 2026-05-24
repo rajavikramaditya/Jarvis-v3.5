@@ -142,7 +142,7 @@ class Orchestrator:
             )
 
         cognition_packet["route_decision"] = route_decision
-
+        self._maybe_learn_from_cognition(cognition_packet)
         print(
             "DEBUG ROUTE:",
             raw_text,
@@ -645,6 +645,69 @@ class Orchestrator:
             "confidence": packet.get("confidence"),
             "reason": "no_route_available",
         }
+
+    def _maybe_learn_from_cognition(self, cognition_packet):
+        self._track("_maybe_learn_from_cognition")
+
+        if not self.learning_engine:
+            return None
+
+        if not isinstance(cognition_packet, dict):
+            return None
+
+        evidence = cognition_packet.get("evidence") or []
+        if isinstance(evidence, str):
+            evidence = [evidence]
+
+        learned_sources = {
+            "reasoning_engine.local_llm_provider",
+            "reasoning_engine.teacher_model",
+            "reasoning_engine.cloud_llm_provider",
+        }
+
+        should_learn = any(src in evidence for src in learned_sources)
+
+        if not should_learn:
+            return None
+
+        semantic_intent = cognition_packet.get("semantic_intent")
+        query_type = cognition_packet.get("query_type")
+        raw_text = cognition_packet.get("raw_text") or cognition_packet.get(
+            "normalized_text"
+        )
+
+        if not raw_text or not semantic_intent or semantic_intent == "unknown":
+            return None
+
+        learning_packet = {
+            "topic": f"phrase meaning: {raw_text}",
+            "content": (
+                f"When user says '{raw_text}', interpret it as "
+                f"semantic_intent={semantic_intent}, query_type={query_type}."
+            ),
+            "domain": cognition_packet.get("semantic_domain") or "semantic_mapping",
+            "source": "teacher_feedback_loop",
+            "confidence": cognition_packet.get("confidence", 0.6),
+            "tags": [
+                "semantic_mapping",
+                str(semantic_intent),
+                str(query_type),
+            ],
+            "overwrite": True,
+        }
+
+        try:
+            result = self.learning_engine.learn(learning_packet)
+            cognition_packet["learning_result"] = result
+            return result
+        except Exception as e:
+            self._track("_maybe_learn_from_cognition", success=False, error=str(e))
+            cognition_packet["learning_result"] = {
+                "type": "learning_result",
+                "success": False,
+                "reason": str(e),
+            }
+            return cognition_packet["learning_result"]
 
     # =====================================================
     # SELECTOR / STATE
