@@ -66,15 +66,6 @@ class JarvisSystem:
         )
         self.local_llm_provider = LocalLLMProvider()
         self.cloud_llm_provider = CloudLLMProvider(provider_name="groq")
-        self.reasoning_engine = ReasoningEngine(
-            diagnostics=self.diagnostics,
-            semantic_engine=self.semantic_engine,
-            local_llm_provider=self.local_llm_provider,
-            teacher_model=self.cloud_llm_provider,
-        )
-
-        self.self_awareness = SelfAwareness(diagnostics=self.diagnostics)
-
         # Memory layer
         self.knowledge_base = KnowledgeBase(diagnostics=self.diagnostics)
         self.memory_validator = MemoryValidator(diagnostics=self.diagnostics)
@@ -82,12 +73,22 @@ class JarvisSystem:
             diagnostics=self.diagnostics,
             knowledge_base=self.knowledge_base,
         )
+        self.reasoning_engine = ReasoningEngine(
+            diagnostics=self.diagnostics,
+            semantic_engine=self.semantic_engine,
+            local_llm_provider=self.local_llm_provider,
+            teacher_model=self.cloud_llm_provider,
+            knowledge_base=self.knowledge_base,
+            learning_engine=self.learning_engine,
+        )
 
+        self.self_awareness = SelfAwareness(diagnostics=self.diagnostics)
         self.response_generator = ResponseGenerator(
             diagnostics=self.diagnostics,
             knowledge_base=self.knowledge_base,
             learning_engine=self.learning_engine,
         )
+
         self.memory = MemorySystem(diagnostics=self.diagnostics)
 
         # State

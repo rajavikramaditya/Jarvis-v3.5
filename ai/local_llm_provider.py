@@ -22,22 +22,41 @@ class LocalLLMProvider:
             return False
 
     def extract_meaning(self, text, fast_intent="unknown"):
+        print("DEBUG LOCAL LLM EXTRACT CALLED:", text, fast_intent)
+        print("DEBUG LOCAL LLM AVAILABLE:", self.available())
+
         prompt = f"""
-You are the reasoning core of JARVIS.
+You are the internal cognition layer of an AI assistant.
 
-Task:
-Understand the user's command and return ONLY valid JSON.
+Your task is to infer the user's likely intention from natural language.
 
-Rules:
-- no explanation
-- no markdown
-- no extra text
-- JSON only
+The input may be:
+- incomplete
+- casual
+- vague
+- topic-only
+- conversational
+- emotional
+- action-oriented
 
-Output schema:
+Do NOT answer the user.
+Do NOT explain.
+Return ONLY valid JSON.
+
+Interpret meaning naturally.
+
+Examples of reasoning:
+- a topic may imply learning/discussion
+- a desire may imply recommendation/help
+- an action phrase may imply system control
+- a project phrase may imply planning/building
+
+Return this exact JSON structure:
+
 {{
   "semantic_intent": "",
-  "query_type": "",
+  "schema_query_type": "",
+  "legacy_query_type": "",
   "semantic_domain": "",
   "confidence": 0.0,
   "needs_planning": false,
@@ -48,10 +67,7 @@ Output schema:
   "missing_info": []
 }}
 
-Fast intent hint:
-{fast_intent}
-
-User:
+User input:
 {text}
 """
 
@@ -71,15 +87,27 @@ User:
             )
 
             if r.status_code != 200:
+                return {
+                    "type": "meaning_result",
+                    "source": "local_llm",
+                    "success": False,
+                    "reason": f"http_{r.status_code}",
+                }
                 return None
 
             raw = r.json().get("response", "").strip()
-
+            print("DEBUG LOCAL LLM RAW:", raw[:1000])
             start = raw.find("{")
             end = raw.rfind("}")
 
             if start == -1 or end == -1:
-                return None
+                return {
+                    "type": "meaning_result",
+                    "source": "local_llm",
+                    "success": False,
+                    "reason": "json_not_found",
+                    "raw": raw[:300],
+                }
 
             parsed = json.loads(raw[start : end + 1])
 
@@ -108,7 +136,7 @@ class CloudLLMProvider:
         timeout=25,
         enabled=True,
     ):
-        self.api_key = api_key or os.getenv("JARVIS_LLM_API_KEY")
+        self.api_key = api_key or os.getenv("GROQ_API_KEY")
         self.base_url = base_url or os.getenv(
             "JARVIS_LLM_BASE_URL",
             "https://api.groq.com/openai/v1/chat/completions",
@@ -137,11 +165,20 @@ class CloudLLMProvider:
             }
 
         prompt = f"""
-You are the reasoning core of JARVIS.
+You are the semantic understanding layer of JARVIS.
 
-Return ONLY valid JSON. No markdown. No explanation.
+Infer the user's likely meaning.
+Do not answer the user.
+Return ONLY valid JSON.
+semantic_intent must be one of:
+greeting, presence_check, social_status, assistant_identity,
+runtime_health, system_test, memory_save, memory_query,
+action_request, website_build_request, app_build_request,
+code_debug_request, learning_request, general_question, unknown
+If user wants to build/create website → website_build_request.
+If user gives bare topic/concept → learning_request.
 
-Output schema:
+Required JSON:
 {{
   "semantic_intent": "",
   "schema_query_type": "",
@@ -218,5 +255,81 @@ User:
                 "type": "meaning_result",
                 "source": self.provider_name,
                 "success": False,
+                "reason": str(e),
+            }
+
+    def generate(self, request):
+        if not self.available():
+            return {
+                "success": False,
+                "source": self.provider_name,
+                "reason": "cloud_llm_not_configured",
+            }
+
+        if isinstance(request, dict):
+            text = request.get("text") or request.get("topic") or ""
+            meaning = request.get("meaning") or {}
+        else:
+            text = str(request)
+            meaning = {}
+
+        prompt = f"""
+Answer the user's request concisely.
+
+Rules:
+- Do not claim system actions.
+- Do not invent personal facts.
+- Keep answer reusable as local knowledge.
+- Return plain text only.
+
+User request:
+{text}
+
+Meaning:
+{meaning}
+"""
+
+        try:
+            r = requests.post(
+                self.base_url,
+                headers={
+                    "Authorization": f"Bearer {self.api_key}",
+                    "Content-Type": "application/json",
+                },
+                json={
+                    "model": self.model,
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "Answer concisely in plain text.",
+                        },
+                        {"role": "user", "content": prompt},
+                    ],
+                    "temperature": 0.2,
+                    "max_tokens": 500,
+                },
+                timeout=self.timeout,
+            )
+
+            if r.status_code != 200:
+                return {
+                    "success": False,
+                    "source": self.provider_name,
+                    "reason": f"http_{r.status_code}",
+                    "error": r.text[:500],
+                }
+
+            answer = r.json()["choices"][0]["message"]["content"].strip()
+
+            return {
+                "success": True,
+                "source": self.provider_name,
+                "content": answer,
+            }
+
+        except Exception as e:
+            return {
+                "success": False,
+                "source": self.provider_name,
                 "reason": str(e),
             }

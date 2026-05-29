@@ -31,14 +31,21 @@ class CognitiveSelector:
 
         assessment = self._assess(packet)
         request = self._build_response_request(packet, assessment)
+        if assessment.get("response_goal") in {
+            "present_knowledge_answer",
+            "present_teacher_answer",
+            "report_knowledge_gap",
+        }:
+            return self._safe_fallback(packet, assessment)
+
         generated = self._generate(request)
 
         if self._is_usable_generated_response(generated):
             return self._final_safety_pass(generated.get("text"), packet, assessment)
 
         return self._safe_fallback(packet, assessment)
+        # =====================================================
 
-    # =====================================================
     # ASSESSMENT
     # =====================================================
 
@@ -56,7 +63,26 @@ class CognitiveSelector:
             "reason": packet.get("reason"),
             "semantic_intent": packet.get("semantic_intent"),
             "query_type": packet.get("query_type"),
+            "reasoning_result": packet.get("reasoning_result", {}),
+            "answer_source": packet.get("answer_source", "none"),
+            "knowledge_used": packet.get("knowledge_used", []),
+            "answer": packet.get("answer", ""),
         }
+
+        reasoning = packet.get("reasoning_result") or {}
+        answer_source = packet.get("answer_source")
+
+        if answer_source == "knowledge_base":
+            response_goal = "present_knowledge_answer"
+            facts["knowledge_used"] = packet.get("knowledge_used", [])
+
+        elif answer_source == "teacher_model":
+            response_goal = "present_teacher_answer"
+            facts["answer"] = packet.get("answer", "")
+
+        elif reasoning.get("reason") == "knowledge_not_found_and_teacher_unavailable":
+            response_goal = "report_knowledge_gap"
+            severity = "medium"
 
         if packet_type == "greeting":
             response_goal = "social_response"
@@ -132,9 +158,23 @@ class CognitiveSelector:
             severity = "low"
 
         elif packet_type == "unsupported":
-            response_goal = "report_capability_gap"
-            facts["route"] = packet.get("semantic_intent") or packet.get("intent")
-            severity = "medium"
+            semantic_intent = packet.get("semantic_intent")
+            query_type = packet.get("query_type")
+
+            if semantic_intent in {
+                "information",
+                "definition",
+                "general_question",
+                "learning_request",
+            }:
+                response_goal = "report_knowledge_gap"
+                facts["route"] = semantic_intent
+                facts["query_type"] = query_type
+                severity = "medium"
+            else:
+                response_goal = "report_capability_gap"
+                facts["route"] = semantic_intent or packet.get("intent")
+                severity = "medium"
 
         elif packet_type == "error":
             response_goal = "report_failure"
@@ -235,6 +275,25 @@ class CognitiveSelector:
         goal = assessment.get("response_goal")
         facts = assessment.get("facts", {})
         success = packet.get("success")
+
+        if goal == "present_knowledge_answer":
+            knowledge = facts.get("knowledge_used") or []
+            if knowledge:
+                item = knowledge[0]
+                return str(
+                    item.get("content") or item.get("topic") or "Knowledge found."
+                )
+
+        if goal == "present_teacher_answer":
+            answer = facts.get("answer")
+            if answer:
+                return str(answer)
+
+        if goal == "report_knowledge_gap":
+            return (
+                "Ye topic local knowledge me nahi mila, "
+                "aur teacher model abhi available nahi hai."
+            )
 
         if goal == "present_memory" and facts.get("memory"):
             return str(facts["memory"])

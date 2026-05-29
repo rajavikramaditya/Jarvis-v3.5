@@ -74,7 +74,34 @@ class AIUnderstanding:
         reference = self._resolve_conversation_reference(normalized)
 
         pending_task = (state or {}).get("pending_task")
-        if pending_task and not reference and fast_intent == "unknown":
+        continuation_markers = {
+            "website",
+            "portfolio",
+            "landing",
+            "dark",
+            "light",
+            "theme",
+            "home",
+            "about",
+            "contact",
+            "pricing",
+            "blog",
+            "dashboard",
+            "admin",
+            "react",
+            "python",
+        }
+
+        looks_like_requirement_answer = any(
+            token in normalized.lower().split() for token in continuation_markers
+        )
+
+        if (
+            pending_task
+            and not reference
+            and fast_intent == "unknown"
+            and looks_like_requirement_answer
+        ):
             semantic = {
                 "semantic_intent": self._infer_task_intent(
                     pending_task.get("goal") or pending_task.get("query_type")
@@ -204,7 +231,11 @@ class AIUnderstanding:
             "risk_level", packet.get("risk_level", "none")
         )
         packet["evidence"] = semantic.get("evidence", packet.get("evidence", []))
-
+        packet["reasoning_result"] = semantic.get("reasoning_result", {})
+        packet["answer_source"] = semantic.get("answer_source", "none")
+        packet["knowledge_used"] = semantic.get("knowledge_used", [])
+        packet["learning_result"] = semantic.get("learning_result", {})
+        packet["answer"] = semantic.get("answer", "")
         # Contract repair guard: cognition_packet should never say unknown if
         # query_type/schema_query_type is already meaningful.
         if packet.get("semantic_intent") in {None, "", "unknown"}:
@@ -361,15 +392,17 @@ class AIUnderstanding:
             }
 
         try:
-            result = self.reasoning_engine.extract_meaning(
+            reasoning = self.reasoning_engine.reason(
                 {
                     "text": normalized,
                     "fast_intent": fast_intent,
                     "context": context or {},
                 }
             )
+            result = reasoning.get("meaning") if isinstance(reasoning, dict) else None
         except Exception as e:
-            self._track("reasoning_engine.extract_meaning", success=False, error=str(e))
+            self._track("reasoning_engine.reason", success=False, error=str(e))
+            reasoning = None
             result = None
 
         if isinstance(result, dict) and result.get("success"):
@@ -389,7 +422,39 @@ class AIUnderstanding:
                 "risk_level": result.get("risk_level", "none"),
                 "evidence": result.get("evidence", []),
                 "next_recommended_action": result.get("next_recommended_action"),
+                "reasoning_result": reasoning or {},
+                "answer_source": (reasoning or {}).get("answer_source", "none"),
+                "knowledge_used": (reasoning or {}).get("knowledge_used", []),
+                "learning_result": (reasoning or {}).get("learning_result", {}),
+                "answer": (reasoning or {}).get("answer", ""),
             }
+
+        if isinstance(reasoning, dict):
+            meaning = reasoning.get("meaning") or {}
+
+            if meaning:
+                return {
+                    "semantic_intent": meaning.get("semantic_intent", "unknown"),
+                    "schema_query_type": meaning.get(
+                        "schema_query_type", "unsupported_request"
+                    ),
+                    "legacy_query_type": meaning.get("legacy_query_type", "open_query"),
+                    "semantic_domain": meaning.get("semantic_domain", "unknown"),
+                    "confidence": meaning.get("confidence", 0.45),
+                    "needs_planning": meaning.get("needs_planning", False),
+                    "needs_tools": meaning.get("needs_tools", False),
+                    "needs_clarification": False,
+                    "entities": meaning.get("entities", {}),
+                    "missing_info": meaning.get("missing_info", []),
+                    "risk_level": meaning.get("risk_level", "none"),
+                    "evidence": meaning.get("evidence", []),
+                    "next_recommended_action": meaning.get("next_recommended_action"),
+                    "reasoning_result": reasoning,
+                    "answer_source": reasoning.get("answer_source", "none"),
+                    "knowledge_used": reasoning.get("knowledge_used", []),
+                    "learning_result": reasoning.get("learning_result", {}),
+                    "answer": reasoning.get("answer", ""),
+                }
 
         return {
             "semantic_intent": "unknown",

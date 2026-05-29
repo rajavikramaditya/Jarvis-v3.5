@@ -142,6 +142,8 @@ class Orchestrator:
             )
 
         cognition_packet["route_decision"] = route_decision
+        print("DEBUG ANSWER_SOURCE:", cognition_packet.get("answer_source"))
+        print("DEBUG KNOWLEDGE_USED:", cognition_packet.get("knowledge_used"))
         self._maybe_learn_from_cognition(cognition_packet)
         print(
             "DEBUG ROUTE:",
@@ -228,6 +230,9 @@ class Orchestrator:
             return "memory_query"
 
         if packet.get("needs_direct_response"):
+            return "direct_response"
+
+        if packet.get("answer_source") in {"knowledge_base", "teacher_model"}:
             return "direct_response"
 
         if packet.get("needs_planning"):
@@ -381,6 +386,8 @@ class Orchestrator:
     def _handle_direct_response(self, packet):
         self._track("_handle_direct_response")
 
+        if packet.get("answer_source") in {"knowledge_base", "teacher_model"}:
+            return packet
         if packet.get("query_type") == "greeting":
             return {
                 "type": "greeting",
@@ -715,6 +722,10 @@ class Orchestrator:
 
     def _select(self, packet, raw_text=None, intent=None):
         self._track("_select")
+
+        print("DEBUG SELECT PACKET_TYPE:", packet.get("type"))
+        print("DEBUG SELECT ANSWER_SOURCE:", packet.get("answer_source"))
+        print("DEBUG SELECT KNOWLEDGE_USED:", packet.get("knowledge_used"))
 
         try:
             final = self.selector.select(packet)

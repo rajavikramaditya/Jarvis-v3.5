@@ -26,18 +26,131 @@ class ReasoningEngine:
         semantic_engine=None,
         local_model=None,
         teacher_model=None,
+        knowledge_base=None,
+        learning_engine=None,
     ):
         self.diagnostics = diagnostics
         self.semantic_engine = semantic_engine
         self.local_model = local_model
         self.teacher_model = teacher_model
         self.local_llm_provider = local_llm_provider
+        self.knowledge_base = knowledge_base
+        self.learning_engine = learning_engine
         self.semantic_catalog = self._build_semantic_catalog()
         print("\nREASONING ENGINE READY")
 
     # =====================================================
     # PUBLIC API
     # =====================================================
+    def reason(self, request):
+        self._track("reason")
+
+        if not isinstance(request, dict):
+            return self._fail("invalid_reasoning_request")
+
+        meaning = self.extract_meaning(request)
+
+        if not meaning.get("success"):
+            return {
+                "type": "reasoning_result",
+                "source": "reasoning_engine",
+                "success": False,
+                "reason": "knowledge_not_found_and_teacher_unavailable",
+                "meaning": meaning,
+                "answer_source": "none",
+                "knowledge_used": [],
+                "learning_result": {},
+                "needs_teacher": False,
+                "needs_clarification": True,
+                "confidence": 0.0,
+                "created_at": datetime.now().isoformat(),
+            }
+
+        text = str(request.get("text") or "").strip()
+        semantic_intent = meaning.get("semantic_intent")
+        domain = meaning.get("semantic_domain") or "general"
+
+        should_answer_from_knowledge = semantic_intent in {
+            "learning_request",
+            "general_question",
+            "information",
+            "definition",
+            "unknown",
+        }
+
+        if should_answer_from_knowledge and self.knowledge_base:
+            kb_result = self.knowledge_base.search(
+                query=text,
+                domain=None,
+                limit=3,
+            )
+
+            results = (kb_result.get("data") or {}).get("results") or []
+
+            if kb_result.get("success") and results:
+                return {
+                    "type": "reasoning_result",
+                    "source": "reasoning_engine",
+                    "success": True,
+                    "reason": "answered_from_local_knowledge",
+                    "meaning": meaning,
+                    "answer_source": "knowledge_base",
+                    "knowledge_used": results,
+                    "learning_result": {},
+                    "needs_teacher": False,
+                    "needs_clarification": False,
+                    "confidence": max(0.65, meaning.get("confidence", 0.0)),
+                    "created_at": datetime.now().isoformat(),
+                }
+
+        teacher_answer = self._ask_teacher_for_answer(text, meaning)
+
+        if teacher_answer.get("success"):
+            learning_result = {}
+
+            if self.learning_engine:
+                learning_result = self.learning_engine.learn(
+                    {
+                        "topic": text,
+                        "content": teacher_answer.get("content", ""),
+                        "domain": domain,
+                        "source": teacher_answer.get("source", "teacher_model"),
+                        "confidence": 0.65,
+                        "tags": [semantic_intent, domain],
+                    }
+                )
+
+            return {
+                "type": "reasoning_result",
+                "source": "reasoning_engine",
+                "success": True,
+                "reason": "answered_from_teacher",
+                "meaning": meaning,
+                "answer_source": teacher_answer.get("source", "teacher_model"),
+                "knowledge_used": [],
+                "learning_result": learning_result,
+                "answer": teacher_answer.get("content", ""),
+                "needs_teacher": False,
+                "needs_clarification": False,
+                "confidence": 0.65,
+                "created_at": datetime.now().isoformat(),
+            }
+
+        return {
+            "type": "reasoning_result",
+            "source": "reasoning_engine",
+            "success": True,
+            "answer_available": False,
+            "reason": "knowledge_not_found_and_teacher_unavailable",
+            "meaning": meaning,
+            "answer_source": "none",
+            "knowledge_used": [],
+            "learning_result": {},
+            "needs_teacher": True,
+            "needs_clarification": False,
+            "confidence": meaning.get("confidence", 0.0),
+            "created_at": datetime.now().isoformat(),
+        }
 
     def extract_meaning(self, request):
         self._track("extract_meaning")
@@ -49,26 +162,11 @@ class ReasoningEngine:
         fast_intent = str(request.get("fast_intent") or "unknown").lower().strip()
         candidates = request.get("candidates") or list(self.semantic_catalog.values())
         context = request.get("context") or {}
+
         if not text:
             return self._fail("empty_text")
 
-        # 1. Direct lexical guards for known collision cases.
-        guarded = self._direct_guard(text)
-        if guarded.get("success"):
-            return guarded
-
-        # 2. Lightweight semantic guards for strong Hindi/Hinglish teaching phrasing.
-        lightweight = self._lightweight_text_guard(text)
-        if lightweight.get("success"):
-            return lightweight
-
-        # 3. Strong fast-intent mapping. Fast intent is hint, but for direct commands
-        # it is reliable and should not be overridden by generic semantic matching.
-        fast = self._from_fast_intent(fast_intent)
-        if fast.get("success"):
-            return fast
-
-        # 3. Deterministic safety firewall.
+        # 1. Safety first.
         safety = self._safety_gate(text)
         if safety.get("blocked"):
             return self._result(
@@ -83,34 +181,38 @@ class ReasoningEngine:
                 evidence=["reasoning_engine.safety_gate"],
             )
 
-        # 4. Local context knowledge/memory lookup.
+        # 2. Preserve obvious fast intents only.
+        fast = self._from_fast_intent(fast_intent)
+        if fast.get("success"):
+            return fast
+
+        # 3. Context/memory/knowledge recall.
         context_match = self._match_from_context(text, context)
         if context_match.get("success"):
             return context_match
 
-        # 4. Local model hook: future offline transformer / Ollama model.
-        local = self._ask_model(self.local_model, request, source="local_model")
-        if local.get("success"):
-            return local
-
-        # 5. Semantic embedding/similarity over canonical meaning candidates.
-        semantic = self._semantic_match(text, candidates)
-        if semantic.get("success"):
-            return semantic
-
-        # 6. Local LLM fallback for unresolved natural language.
-        local_llm = self._ask_local_llm_provider(text, fast_intent)
-        if local_llm.get("success"):
-            return local_llm
-
-        # 7. Teacher model hook: future API fallback, only when connected.
+        # 4. Cloud/API teacher = primary semantic interpreter for now.
         teacher = self._ask_model(self.teacher_model, request, source="teacher_model")
         if teacher.get("success"):
             return teacher
 
+        # 5. Local LLM = optional offline fallback.
+        local_llm = self._ask_local_llm_provider(text, fast_intent)
+        if local_llm.get("success"):
+            return local_llm
+
+        # 6. Semantic engine = fallback, not primary brain.
+        semantic = self._semantic_match(text, candidates)
+        if semantic.get("success"):
+            return semantic
+
         return self._fail(
             reason="meaning_not_resolved",
-            data={"semantic_match": semantic},
+            data={
+                "local_llm": local_llm,
+                "teacher": teacher,
+                "semantic_match": semantic,
+            },
         )
 
     def _match_from_context(self, text, context):
@@ -570,6 +672,7 @@ class ReasoningEngine:
     # FLAGS / COMPATIBILITY
     # =====================================================
     def _ask_local_llm_provider(self, text, fast_intent):
+        print("DEBUG REASONING ENTER LOCAL LLM:", text, fast_intent)
         self._track("_ask_local_llm_provider")
 
         if not self.local_llm_provider:
@@ -584,6 +687,7 @@ class ReasoningEngine:
                 text=text,
                 fast_intent=fast_intent,
             )
+            print("DEBUG LOCAL LLM RAW RESULT:", raw)
 
             parsed = self._parse_model_response(raw)
             if not parsed.get("success"):
@@ -596,6 +700,60 @@ class ReasoningEngine:
 
         except Exception as e:
             self._track("_ask_local_llm_provider", success=False, error=str(e))
+            return self._layer_fail(str(e))
+
+    def _ask_teacher_for_answer(self, text, meaning):
+        self._track("_ask_teacher_for_answer")
+
+        if not self.teacher_model:
+            return self._layer_fail("teacher_model_not_connected")
+
+        try:
+            if hasattr(self.teacher_model, "available"):
+                if not self.teacher_model.available():
+                    return self._layer_fail("teacher_model_unavailable")
+
+            request = {
+                "task": "answer_for_learning",
+                "text": text,
+                "meaning": meaning,
+                "constraints": [
+                    "Answer only the asked topic.",
+                    "Do not claim system actions.",
+                    "Do not invent personal facts.",
+                    "Keep answer concise and reusable as local knowledge.",
+                ],
+            }
+
+            if hasattr(self.teacher_model, "generate"):
+                raw = self.teacher_model.generate(request)
+            elif hasattr(self.teacher_model, "ask"):
+                raw = self.teacher_model.ask(request)
+            elif callable(self.teacher_model):
+                raw = self.teacher_model(request)
+            else:
+                return self._layer_fail("teacher_model_has_no_answer_method")
+
+            if isinstance(raw, dict):
+                content = (
+                    raw.get("content") or raw.get("answer") or raw.get("text") or ""
+                )
+            else:
+                content = str(raw or "")
+
+            content = content.strip()
+
+            if not content:
+                return self._layer_fail("teacher_empty_answer")
+
+            return {
+                "success": True,
+                "source": "teacher_model",
+                "content": content,
+            }
+
+        except Exception as e:
+            self._track("_ask_teacher_for_answer", success=False, error=str(e))
             return self._layer_fail(str(e))
 
     # =====================================================
@@ -613,6 +771,7 @@ class ReasoningEngine:
 
             if hasattr(model, "extract_meaning"):
                 raw = model.extract_meaning(safe_request)
+                print(f"DEBUG {source} RAW RESULT:", raw)
             elif hasattr(model, "generate_json"):
                 raw = model.generate_json(safe_request)
             elif hasattr(model, "generate"):
@@ -682,23 +841,41 @@ class ReasoningEngine:
         semantic_intent = str(obj.get("semantic_intent") or "unknown").strip()
         confidence = self._confidence(obj.get("confidence", 0.0))
 
-        if not semantic_intent or confidence < 0.35:
-            return self._layer_fail("model_low_confidence")
+        if not semantic_intent or semantic_intent == "unknown":
+            return self._layer_fail("model_unknown_intent")
+
+        catalog_item = self.semantic_catalog.get(semantic_intent, {})
+
+        schema_query_type = obj.get("schema_query_type") or semantic_intent
+        legacy_query_type = obj.get("legacy_query_type") or semantic_intent
+
+        if legacy_query_type in {"", "unknown", "question", "general"}:
+            legacy_query_type = catalog_item.get("legacy_query_type", semantic_intent)
+
+        if schema_query_type in {"", "unknown", "question", "general"}:
+            schema_query_type = catalog_item.get("schema_query_type", semantic_intent)
+
+        needs_clarification = bool(obj.get("needs_clarification", False))
+        missing_info = obj.get("missing_info") or []
+
+        if semantic_intent in self.semantic_catalog and confidence >= 0.70:
+            needs_clarification = False
+            missing_info = []
 
         return self._result(
             success=True,
             semantic_intent=semantic_intent,
-            schema_query_type=obj.get("schema_query_type") or semantic_intent,
-            legacy_query_type=obj.get("legacy_query_type") or semantic_intent,
+            schema_query_type=schema_query_type,
+            legacy_query_type=legacy_query_type,
             semantic_domain=obj.get("semantic_domain")
             or obj.get("domain")
             or "unknown",
             confidence=confidence,
             needs_planning=bool(obj.get("needs_planning", False)),
             needs_tools=bool(obj.get("needs_tools", False)),
-            needs_clarification=bool(obj.get("needs_clarification", False)),
+            needs_clarification=needs_clarification,
             entities=obj.get("entities") or {},
-            missing_info=obj.get("missing_info") or [],
+            missing_info=missing_info,
             risk_level=obj.get("risk_level", "none"),
             evidence=obj.get("evidence") or [],
             next_recommended_action=obj.get("next_recommended_action"),
