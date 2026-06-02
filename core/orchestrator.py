@@ -585,40 +585,315 @@ class Orchestrator:
 
         if not self.planner:
             return {
-                "type": "planning",
+                "type": "task_loop_result",
                 "source": "orchestrator",
                 "success": False,
                 "reason": "planner_not_connected",
                 "raw_text": packet.get("raw_text"),
-                "semantic_intent": packet.get("semantic_intent"),
-                "query_type": packet.get("query_type"),
-                "missing_info": packet.get("missing_info", []),
             }
 
         try:
             plan = self.planner.plan(packet)
 
-            if isinstance(plan, dict):
+            if not isinstance(plan, dict):
+                return {
+                    "type": "task_loop_result",
+                    "source": "orchestrator",
+                    "success": False,
+                    "reason": "planner_returned_non_packet",
+                    "raw_text": packet.get("raw_text"),
+                }
+
+            if plan.get("needs_clarification"):
                 return plan
 
-            return {
-                "type": "task_plan",
-                "source": "planner",
-                "success": False,
-                "reason": "planner_returned_non_packet",
-                "raw_text": packet.get("raw_text"),
-            }
+            return self._run_task_loop(plan, packet)
 
         except Exception as e:
             self._track("_handle_planning", success=False, error=str(e))
             return {
-                "type": "task_plan",
-                "source": "planner",
+                "type": "task_loop_result",
+                "source": "orchestrator",
                 "success": False,
-                "reason": "planner_error",
+                "reason": "planning_loop_error",
                 "error": str(e),
                 "raw_text": packet.get("raw_text"),
             }
+
+    def _run_task_loop(self, plan, cognition_packet):
+        self._track("_run_task_loop")
+
+        steps = plan.get("steps") or []
+        max_steps = min(len(steps), 8)
+
+        loop_id = f"loop:{plan.get('goal', 'task')}:{id(plan)}"
+        completed = []
+        failed = []
+        checkpoints = []
+
+        for index, step in enumerate(steps[:max_steps], start=1):
+            step_result = self._execute_atomic_step(step, plan, cognition_packet)
+            verification = self._verify_atomic_step(step, step_result, plan)
+
+            snapshot = self._save_task_checkpoint(
+                loop_id=loop_id,
+                plan=plan,
+                step=step,
+                step_result=step_result,
+                verification=verification,
+                index=index,
+            )
+            checkpoints.append(snapshot)
+
+            if verification.get("success"):
+                completed.append(step.get("id") or index)
+                continue
+
+            failed.append(
+                {
+                    "step": step,
+                    "step_result": step_result,
+                    "verification": verification,
+                }
+            )
+
+            recovery = self._diagnose_failed_step(
+                step=step,
+                step_result=step_result,
+                verification=verification,
+                plan=plan,
+                cognition_packet=cognition_packet,
+            )
+
+            return {
+                "type": "task_loop_result",
+                "source": "orchestrator",
+                "success": False,
+                "reason": "step_failed",
+                "goal": plan.get("goal"),
+                "completed_steps": completed,
+                "failed_steps": failed,
+                "recovery": recovery,
+                "checkpoints": checkpoints,
+                "raw_text": cognition_packet.get("raw_text"),
+            }
+
+        return {
+            "type": "task_loop_result",
+            "source": "orchestrator",
+            "success": True,
+            "reason": "task_loop_completed",
+            "goal": plan.get("goal"),
+            "completed_steps": completed,
+            "failed_steps": failed,
+            "checkpoints": checkpoints,
+            "raw_text": cognition_packet.get("raw_text"),
+        }
+
+    def _execute_atomic_step(self, step, plan, cognition_packet):
+        self._track("_execute_atomic_step")
+
+        action = step.get("action")
+        tool = step.get("tool")
+
+        if action in {
+            "define_success_criteria",
+            "select_capability_path",
+            "decompose_goal",
+            "prepare_execution_packet",
+            "summarize_plan_or_result",
+        }:
+            return {
+                "type": "execution_result",
+                "source": "orchestrator",
+                "success": True,
+                "action": action,
+                "tool": tool,
+                "data": {
+                    "goal": plan.get("goal"),
+                    "domain": plan.get("domain"),
+                },
+            }
+
+        if action == "collect_missing_information":
+            return {
+                "type": "execution_result",
+                "source": "orchestrator",
+                "success": False,
+                "action": action,
+                "tool": tool,
+                "reason": "needs_user_clarification",
+                "missing_info": plan.get("clarification_questions", []),
+            }
+
+        if action == "handoff_to_available_tool":
+            return self._handoff_plan_to_tool(step, plan, cognition_packet)
+
+        if action == "report_capability_gap":
+            return {
+                "type": "execution_result",
+                "source": "orchestrator",
+                "success": False,
+                "action": action,
+                "tool": tool,
+                "reason": "capability_not_available",
+                "required_capabilities": plan.get("required_capabilities", []),
+            }
+
+        if action == "verify_result":
+            return {
+                "type": "execution_result",
+                "source": "orchestrator",
+                "success": True,
+                "action": action,
+                "tool": tool,
+                "data": {"verification_deferred": True},
+            }
+
+        return {
+            "type": "execution_result",
+            "source": "orchestrator",
+            "success": False,
+            "action": action,
+            "tool": tool,
+            "reason": "unknown_atomic_step",
+        }
+
+    def _handoff_plan_to_tool(self, step, plan, cognition_packet):
+        self._track("_handoff_plan_to_tool")
+
+        domain = plan.get("domain")
+
+        if domain == "web_development" and self.code_agent:
+            task = {
+                "type": "code_task",
+                "task_kind": "generate_project",
+                "project_type": "static_website",
+                "project_name": plan.get("goal") or "jarvis_project",
+                "requirements": cognition_packet.get("missing_info", []),
+                "raw_text": cognition_packet.get("raw_text"),
+                "must_verify": True,
+            }
+            return self.code_agent.generate(task)
+
+        return {
+            "type": "execution_result",
+            "source": "orchestrator",
+            "success": False,
+            "action": step.get("action"),
+            "tool": step.get("tool"),
+            "reason": "tool_handoff_not_connected",
+            "domain": domain,
+        }
+
+    def _verify_atomic_step(self, step, step_result, plan):
+        self._track("_verify_atomic_step")
+
+        if not self.verifier:
+            return {
+                "type": "verification_result",
+                "source": "orchestrator",
+                "success": False,
+                "reason": "verifier_not_connected",
+            }
+
+        if step_result.get("type") == "code_result":
+            target = (
+                step_result.get("project_root")
+                or step_result.get("project_path")
+                or step_result.get("data", {}).get("project_root")
+            )
+            return self.verifier.verify(
+                {
+                    "artifact_type": "file",
+                    "target": target,
+                    "context": {"step": step, "plan": plan, "step_result": step_result},
+                }
+            )
+
+        return self.verifier.verify(
+            {
+                "artifact_type": "execution_packet",
+                "target": step_result,
+                "context": {"step": step, "plan": plan},
+            }
+        )
+
+    def _save_task_checkpoint(
+        self,
+        loop_id,
+        plan,
+        step,
+        step_result,
+        verification,
+        index,
+    ):
+        self._track("_save_task_checkpoint")
+
+        snapshot = {
+            "type": "task_checkpoint",
+            "loop_id": loop_id,
+            "goal": plan.get("goal"),
+            "step_index": index,
+            "step": step,
+            "step_success": step_result.get("success"),
+            "verification_success": verification.get("success"),
+            "step_reason": step_result.get("reason"),
+            "verification_failures": verification.get("failures", []),
+        }
+
+        if self.memory:
+            try:
+                self.memory.remember(
+                    content=str(snapshot),
+                    memory_type="task_checkpoint",
+                    importance=60,
+                    confidence=80,
+                    source="orchestrator_task_loop",
+                    metadata=snapshot,
+                )
+            except Exception as e:
+                snapshot["memory_error"] = str(e)
+
+        return snapshot
+
+    def _diagnose_failed_step(
+        self,
+        step,
+        step_result,
+        verification,
+        plan,
+        cognition_packet,
+    ):
+        self._track("_diagnose_failed_step")
+
+        if not self.ai or not hasattr(self.ai, "reasoning_engine"):
+            return {
+                "success": False,
+                "reason": "reasoning_engine_not_available_for_recovery",
+            }
+
+        reasoning_engine = self.ai.reasoning_engine
+
+        if not hasattr(reasoning_engine, "reason"):
+            return {
+                "success": False,
+                "reason": "reasoning_engine_reason_missing",
+            }
+
+        return reasoning_engine.reason(
+            {
+                "text": "Diagnose failed autonomous task step and suggest recovery.",
+                "fast_intent": "unknown",
+                "context": {
+                    "failed_step": step,
+                    "step_result": step_result,
+                    "verification": verification,
+                    "plan": plan,
+                    "original_request": cognition_packet,
+                },
+            }
+        )
 
     def _handle_clarification(self, packet):
         self._track("_handle_clarification")

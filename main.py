@@ -13,6 +13,16 @@ from core.memory_validator import MemoryValidator
 from core.knowledge_base import KnowledgeBase
 from ai.learning_engine import LearningEngine
 from ai.response_generator import ResponseGenerator
+from dotenv import load_dotenv
+
+load_dotenv()
+
+import os
+
+key = os.getenv("GROQ_API_KEY", "")
+print("DEBUG GROQ PREFIX:", key[:12] if key else "NONE")
+print("DEBUG GROQ LENGTH:", len(key))
+
 from ai.reasoning_engine import ReasoningEngine
 from ai.local_llm_provider import LocalLLMProvider, CloudLLMProvider
 from core.conversation_state import ConversationState

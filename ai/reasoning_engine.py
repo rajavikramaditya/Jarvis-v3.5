@@ -86,6 +86,12 @@ class ReasoningEngine:
             )
 
             results = (kb_result.get("data") or {}).get("results") or []
+            results = [
+                r
+                for r in results
+                if not str(r.get("topic", "")).startswith("phrase meaning:")
+                and r.get("source") != "teacher_feedback_loop"
+            ]
 
             if kb_result.get("success") and results:
                 return {

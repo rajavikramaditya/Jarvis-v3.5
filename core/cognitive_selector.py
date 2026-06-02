@@ -143,6 +143,13 @@ class CognitiveSelector:
             facts["checked"] = packet.get("checked", [])
             facts["failures"] = packet.get("failures", [])
 
+        elif packet_type == "task_loop_result":
+            response_goal = "present_task_loop_result" if success else "report_failure"
+            facts["goal"] = packet.get("goal")
+            facts["completed_steps"] = packet.get("completed_steps", [])
+            facts["failed_steps"] = packet.get("failed_steps", [])
+            facts["reason"] = packet.get("reason")
+
         elif packet_type == "learning_result":
             response_goal = "present_learning"
             facts["saved"] = packet.get("saved")
@@ -303,6 +310,11 @@ class CognitiveSelector:
             goal_name = facts.get("goal") or "task"
             return f"Plan ready hai: {goal_name}. Steps available: {len(steps)}."
 
+        if goal == "present_task_loop_result":
+            return (
+                f"Task loop complete hua: {facts.get('goal')}. "
+                f"Completed steps: {len(facts.get('completed_steps') or [])}."
+            )
         if goal == "present_status" and facts.get("status") == "system_test":
             return f"System test complete hua. Passed: {facts.get('passed')}; Failed: {facts.get('failed')}."
 
