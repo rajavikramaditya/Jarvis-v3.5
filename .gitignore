@@ -1,0 +1,7 @@
+.env
+ai/.env
+__pycache__/
+*.pyc
+data/cache/
+data/embedding_cache.json
+data/*.db
