@@ -256,6 +256,9 @@ class AIUnderstanding:
             }:
                 packet["semantic_intent"] = packet.get("schema_query_type")
 
+        print(
+            f"DEBUG understand RETURN packet: intent={packet.get('semantic_intent')} query_type={packet.get('query_type')} confidence={packet.get('confidence')}"
+        )
         return packet
 
     def build_fast_packet(
@@ -398,6 +401,9 @@ class AIUnderstanding:
                     "fast_intent": fast_intent,
                     "context": context or {},
                 }
+            )
+            print(
+                f"DEBUG _extract_meaning reasoning from reason(): type={reasoning.get('type')} success={reasoning.get('success')} intent={reasoning.get('meaning', {}).get('semantic_intent')}"
             )
             result = reasoning.get("meaning") if isinstance(reasoning, dict) else None
         except Exception as e:

@@ -34,6 +34,7 @@ class LearningEngine:
         domain = str(learning_packet.get("domain") or "general").strip()
         source = str(learning_packet.get("source") or "unknown").strip()
         confidence = self._confidence(learning_packet)
+        category = str(learning_packet.get("category") or "factual_knowledge").strip()
 
         if not topic or not content:
             return self._fail("missing_topic_or_content")
@@ -44,6 +45,7 @@ class LearningEngine:
             "content": content,
             "domain": domain,
             "source": source,
+            "category": category,
             "confidence": confidence,
             "tags": learning_packet.get("tags", []),
             "created_at": datetime.now().isoformat(),
@@ -65,6 +67,7 @@ class LearningEngine:
             content=content,
             domain=domain,
             source=source,
+            category=category,
             metadata={
                 "summary": knowledge_item["summary"],
                 "confidence": confidence,
@@ -85,7 +88,7 @@ class LearningEngine:
             "created_at": datetime.now().isoformat(),
         }
 
-    def recall_learning(self, query, domain=None, limit=5):
+    def recall_learning(self, query, domain=None, limit=5, category=None):
         self._track("recall_learning")
 
         if not self.knowledge_base:
@@ -95,6 +98,7 @@ class LearningEngine:
             query=query,
             domain=domain,
             limit=limit,
+            category=category,
         )
 
     def _summarize(self, content):

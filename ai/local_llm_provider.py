@@ -136,12 +136,12 @@ class CloudLLMProvider:
         timeout=25,
         enabled=True,
     ):
-        self.api_key = api_key or os.getenv("GROQ_API_KEY")
-        self.base_url = base_url or os.getenv(
+        self.api_key = (api_key or os.getenv("GROQ_API_KEY") or "").strip()
+        self.base_url = (base_url or os.getenv(
             "JARVIS_LLM_BASE_URL",
             "https://api.groq.com/openai/v1/chat/completions",
-        )
-        self.model = model or os.getenv("JARVIS_LLM_MODEL", "llama-3.1-8b-instant")
+        )).strip()
+        self.model = (model or os.getenv("JARVIS_LLM_MODEL", "llama-3.1-8b-instant")).strip()
         self.provider_name = provider_name
         self.timeout = timeout
         self.enabled = (

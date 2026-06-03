@@ -1,111 +1,111 @@
 {
     "system": {
         "startup_time": "2026-05-17 09:13:04.347433",
-        "total_function_calls": 27444,
-        "total_failures": 180
+        "total_function_calls": 28711,
+        "total_failures": 231
     },
     "modules": {
         "verifier": {
-            "calls": 394,
+            "calls": 466,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.390860"
+            "last_used": "2026-06-03 13:24:36.252356"
         },
         "code_agent": {
-            "calls": 74,
+            "calls": 86,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.419285"
+            "last_used": "2026-06-03 13:24:36.282934"
         },
         "memory_system": {
-            "calls": 489,
-            "failures": 153,
+            "calls": 547,
+            "failures": 170,
             "active": true,
-            "last_used": "2026-06-02 22:50:03.241737"
+            "last_used": "2026-06-03 13:24:37.093446"
         },
         "conversation_state": {
-            "calls": 1179,
+            "calls": 1293,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 23:00:07.868782"
+            "last_used": "2026-06-03 13:24:37.118656"
         },
         "diagnostics": {
             "calls": 0,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.336197"
+            "last_used": "2026-06-03 13:24:36.204689"
         },
         "capability_registry": {
             "calls": 178,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.351723"
+            "last_used": "2026-06-03 13:24:36.220754"
         },
         "planner": {
             "calls": 64,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.377347"
+            "last_used": "2026-06-03 13:24:36.237795"
         },
         "file_plugin": {
             "calls": 80,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.403232"
+            "last_used": "2026-06-03 13:24:36.266867"
         },
         "input_normalizer": {
-            "calls": 303,
+            "calls": 323,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 23:00:06.709720"
+            "last_used": "2026-06-03 13:24:36.305002"
         },
         "intent_engine": {
-            "calls": 304,
+            "calls": 324,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 23:00:06.953824"
+            "last_used": "2026-06-03 13:24:36.320044"
         },
         "ai_understanding": {
-            "calls": 326,
-            "failures": 0,
+            "calls": 347,
+            "failures": 4,
             "active": true,
-            "last_used": "2026-06-02 22:50:03.179270"
+            "last_used": "2026-06-03 13:24:37.024943"
         },
         "self_awareness": {
             "calls": 45,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.481159"
+            "last_used": "2026-06-03 13:24:36.353358"
         },
         "memory_validator": {
             "calls": 106,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.500210"
+            "last_used": "2026-06-03 13:24:36.370407"
         },
         "knowledge_base": {
-            "calls": 583,
+            "calls": 720,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 23:00:07.770792"
+            "last_used": "2026-06-03 13:24:37.166762"
         },
         "learning_engine": {
-            "calls": 27,
+            "calls": 58,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.566486"
+            "last_used": "2026-06-03 13:24:36.401020"
         },
         "response_generator": {
-            "calls": 1375,
-            "failures": 0,
+            "calls": 1441,
+            "failures": 6,
             "active": true,
-            "last_used": "2026-06-02 23:00:07.839787"
+            "last_used": "2026-06-03 13:24:36.416556"
         },
         "semantic_engine": {
-            "calls": 14767,
+            "calls": 14980,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:50:09.350862"
+            "last_used": "2026-06-03 13:24:36.985417"
         },
         "brain": {
             "calls": 50,
@@ -114,351 +114,351 @@
             "last_used": "2026-05-19 20:20:28.605838"
         },
         "system_controller": {
-            "calls": 45,
+            "calls": 49,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 23:00:07.686926"
+            "last_used": "2026-06-03 13:24:36.538466"
         },
         "executor": {
-            "calls": 55,
+            "calls": 59,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 23:00:07.670326"
+            "last_used": "2026-06-03 13:24:36.554004"
         },
         "cognitive_selector": {
-            "calls": 270,
+            "calls": 290,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 23:00:07.718527"
+            "last_used": "2026-06-03 13:24:36.567531"
         },
         "system_tester": {
             "calls": 11,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.817382"
+            "last_used": "2026-06-03 13:24:36.582292"
         },
         "voice_input": {
             "calls": 0,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.831914"
+            "last_used": "2026-06-03 13:24:36.594525"
         },
         "voice_output": {
             "calls": 0,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:49:18.846968"
+            "last_used": "2026-06-03 13:24:36.606041"
         },
         "orchestrator": {
-            "calls": 1839,
+            "calls": 1999,
             "failures": 18,
             "active": true,
-            "last_used": "2026-06-02 23:00:07.699449"
+            "last_used": "2026-06-03 13:24:36.619869"
         },
         "background_tasks": {
-            "calls": 419,
+            "calls": 441,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:50:09.618250"
+            "last_used": "2026-06-03 13:24:36.634410"
         },
         "main": {
-            "calls": 273,
+            "calls": 293,
             "failures": 9,
             "active": true,
-            "last_used": "2026-06-02 23:00:07.883804"
+            "last_used": "2026-06-03 11:35:40.244489"
         },
         "reasoning_engine": {
-            "calls": 1082,
-            "failures": 0,
+            "calls": 1257,
+            "failures": 20,
             "active": true,
-            "last_used": "2026-06-02 22:50:08.612911"
+            "last_used": "2026-06-03 13:24:37.155191"
         },
         "embedding_provider": {
-            "calls": 2805,
+            "calls": 2865,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:50:09.365111"
+            "last_used": "2026-06-03 13:24:36.998457"
         },
         "memory_retriever": {
-            "calls": 153,
+            "calls": 170,
             "failures": 0,
             "active": true,
-            "last_used": "2026-06-02 22:50:03.215899"
+            "last_used": "2026-06-03 13:24:37.067802"
         },
         "context_assembler": {
-            "calls": 148,
-            "failures": 0,
+            "calls": 169,
+            "failures": 4,
             "active": true,
-            "last_used": "2026-06-02 22:50:03.190777"
+            "last_used": "2026-06-03 13:24:37.037468"
         }
     },
     "functions": {
         "verifier.register_strategy": {
-            "calls": 384,
-            "successes": 384,
+            "calls": 456,
+            "successes": 456,
             "failures": 0,
-            "last_used": "2026-06-02 22:48:02.980929",
-            "last_success": "2026-06-02 22:48:02.980929",
+            "last_used": "2026-06-03 13:23:55.123251",
+            "last_success": "2026-06-03 13:23:55.123251",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "code_agent.register_generator": {
-            "calls": 64,
-            "successes": 64,
+            "calls": 76,
+            "successes": 76,
             "failures": 0,
-            "last_used": "2026-06-02 22:48:03.098529",
-            "last_success": "2026-06-02 22:48:03.098529",
+            "last_used": "2026-06-03 13:23:55.138927",
+            "last_success": "2026-06-03 13:23:55.138927",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "memory_system._create_tables": {
-            "calls": 61,
-            "successes": 61,
+            "calls": 73,
+            "successes": 73,
             "failures": 0,
-            "last_used": "2026-06-02 22:49:15.777874",
-            "last_success": "2026-06-02 22:49:15.777874",
+            "last_used": "2026-06-03 13:24:35.500421",
+            "last_success": "2026-06-03 13:24:35.500421",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "memory_system._migrate_schema": {
-            "calls": 61,
-            "successes": 61,
+            "calls": 73,
+            "successes": 73,
             "failures": 0,
-            "last_used": "2026-06-02 22:49:15.849459",
-            "last_success": "2026-06-02 22:49:15.849459",
+            "last_used": "2026-06-03 13:24:35.517646",
+            "last_success": "2026-06-03 13:24:35.517646",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "conversation_state.reset": {
-            "calls": 61,
-            "successes": 61,
+            "calls": 73,
+            "successes": 73,
             "failures": 0,
-            "last_used": "2026-06-02 22:49:15.873462",
-            "last_success": "2026-06-02 22:49:15.873462",
+            "last_used": "2026-06-03 13:24:35.524214",
+            "last_success": "2026-06-03 13:24:35.524214",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "background_tasks.monitor_system": {
-            "calls": 419,
-            "successes": 419,
+            "calls": 441,
+            "successes": 441,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:09.618250",
-            "last_success": "2026-06-02 22:50:09.618250",
+            "last_used": "2026-06-03 11:35:40.257342",
+            "last_success": "2026-06-03 11:35:40.257342",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "input_normalizer.normalize": {
-            "calls": 303,
-            "successes": 303,
+            "calls": 323,
+            "successes": 323,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:06.709720",
-            "last_success": "2026-06-02 23:00:06.709720",
+            "last_used": "2026-06-03 11:35:32.482188",
+            "last_success": "2026-06-03 11:35:32.482188",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "orchestrator.process_command": {
-            "calls": 273,
-            "successes": 273,
+            "calls": 293,
+            "successes": 293,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:06.574666",
-            "last_success": "2026-06-02 23:00:06.574666",
+            "last_used": "2026-06-03 11:35:32.468090",
+            "last_success": "2026-06-03 11:35:32.468090",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "orchestrator._detect_intent": {
-            "calls": 254,
-            "successes": 254,
+            "calls": 274,
+            "successes": 274,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:06.930745",
-            "last_success": "2026-06-02 23:00:06.930745",
+            "last_used": "2026-06-03 11:35:32.499252",
+            "last_success": "2026-06-03 11:35:32.499252",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "intent_engine.detect": {
-            "calls": 304,
-            "successes": 304,
+            "calls": 324,
+            "successes": 324,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:06.953824",
-            "last_success": "2026-06-02 23:00:06.953824",
+            "last_used": "2026-06-03 11:35:32.528845",
+            "last_success": "2026-06-03 11:35:32.528845",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "orchestrator._build_cognition_packet": {
-            "calls": 219,
-            "successes": 202,
+            "calls": 234,
+            "successes": 217,
             "failures": 17,
-            "last_used": "2026-06-02 22:50:03.151631",
-            "last_success": "2026-06-02 22:50:03.151631",
+            "last_used": "2026-06-03 11:35:32.575549",
+            "last_success": "2026-06-03 11:35:32.575549",
             "last_failure": "2026-05-18 20:41:21.764394",
             "last_error": null,
             "confidence": 100
         },
         "conversation_state.snapshot": {
-            "calls": 428,
-            "successes": 428,
+            "calls": 465,
+            "successes": 465,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.281229",
-            "last_success": "2026-06-02 23:00:07.281229",
+            "last_used": "2026-06-03 13:24:37.052262",
+            "last_success": "2026-06-03 13:24:37.052262",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "ai_understanding.understand": {
-            "calls": 326,
-            "successes": 326,
+            "calls": 343,
+            "successes": 343,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:03.179270",
-            "last_success": "2026-06-02 22:50:03.179270",
+            "last_used": "2026-06-03 13:24:37.024943",
+            "last_success": "2026-06-03 13:24:37.024943",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "conversation_state.update": {
-            "calls": 468,
-            "successes": 468,
+            "calls": 495,
+            "successes": 495,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.854610",
-            "last_success": "2026-06-02 23:00:07.854610",
+            "last_used": "2026-06-03 11:35:40.217926",
+            "last_success": "2026-06-03 11:35:40.217926",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "orchestrator._resolve_route": {
-            "calls": 244,
-            "successes": 244,
+            "calls": 264,
+            "successes": 264,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.599957",
-            "last_success": "2026-06-02 23:00:07.599957",
+            "last_used": "2026-06-03 11:35:40.045554",
+            "last_success": "2026-06-03 11:35:40.045554",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "orchestrator._dispatch": {
-            "calls": 244,
-            "successes": 244,
+            "calls": 264,
+            "successes": 264,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.636728",
-            "last_success": "2026-06-02 23:00:07.636728",
+            "last_used": "2026-06-03 11:35:40.065645",
+            "last_success": "2026-06-03 11:35:40.065645",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "orchestrator._handle_direct_response": {
-            "calls": 64,
-            "successes": 64,
+            "calls": 73,
+            "successes": 73,
             "failures": 0,
-            "last_used": "2026-05-29 13:28:50.894604",
-            "last_success": "2026-05-29 13:28:50.894604",
+            "last_used": "2026-06-03 11:35:13.841081",
+            "last_success": "2026-06-03 11:35:13.841081",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "orchestrator._select": {
-            "calls": 244,
-            "successes": 244,
+            "calls": 264,
+            "successes": 264,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.699449",
-            "last_success": "2026-06-02 23:00:07.699449",
+            "last_used": "2026-06-03 11:35:40.096225",
+            "last_success": "2026-06-03 11:35:40.096225",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "cognitive_selector.select": {
-            "calls": 270,
-            "successes": 270,
+            "calls": 290,
+            "successes": 290,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.718527",
-            "last_success": "2026-06-02 23:00:07.718527",
+            "last_used": "2026-06-03 11:35:40.109252",
+            "last_success": "2026-06-03 11:35:40.109252",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "response_generator.generate": {
-            "calls": 275,
-            "successes": 275,
+            "calls": 287,
+            "successes": 287,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.733285",
-            "last_success": "2026-06-02 23:00:07.733285",
+            "last_used": "2026-06-03 11:35:40.130326",
+            "last_success": "2026-06-03 11:35:40.130326",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "response_generator._from_learned_policy": {
-            "calls": 275,
-            "successes": 275,
-            "failures": 0,
-            "last_used": "2026-06-02 23:00:07.753351",
-            "last_success": "2026-06-02 23:00:07.753351",
-            "last_failure": null,
+            "calls": 293,
+            "successes": 287,
+            "failures": 6,
+            "last_used": "2026-06-03 11:35:40.147386",
+            "last_success": "2026-06-03 11:35:40.147386",
+            "last_failure": "2026-06-03 11:29:33.996222",
             "last_error": null,
-            "confidence": 100
+            "confidence": 48
         },
         "knowledge_base.get": {
-            "calls": 322,
-            "successes": 322,
+            "calls": 371,
+            "successes": 371,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.770792",
-            "last_success": "2026-06-02 23:00:07.770792",
+            "last_used": "2026-06-03 13:23:37.439549",
+            "last_success": "2026-06-03 13:23:37.439549",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "response_generator._from_local_model": {
-            "calls": 275,
-            "successes": 275,
+            "calls": 287,
+            "successes": 287,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.814761",
-            "last_success": "2026-06-02 23:00:07.814761",
+            "last_used": "2026-06-03 11:35:40.180348",
+            "last_success": "2026-06-03 11:35:40.180348",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "response_generator._from_teacher_model": {
-            "calls": 275,
-            "successes": 275,
+            "calls": 287,
+            "successes": 287,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.827653",
-            "last_success": "2026-06-02 23:00:07.827653",
+            "last_used": "2026-06-03 11:35:40.193874",
+            "last_success": "2026-06-03 11:35:40.193874",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "response_generator._offline_fallback": {
-            "calls": 275,
-            "successes": 275,
+            "calls": 287,
+            "successes": 287,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.839787",
-            "last_success": "2026-06-02 23:00:07.839787",
+            "last_used": "2026-06-03 11:35:40.205402",
+            "last_success": "2026-06-03 11:35:40.205402",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "main.run": {
-            "calls": 273,
-            "successes": 264,
+            "calls": 293,
+            "successes": 284,
             "failures": 9,
-            "last_used": "2026-06-02 23:00:07.883804",
-            "last_success": "2026-06-02 23:00:07.883804",
+            "last_used": "2026-06-03 11:35:40.244489",
+            "last_success": "2026-06-03 11:35:40.244489",
             "last_failure": "2026-05-29 12:48:44.338207",
             "last_error": null,
-            "confidence": 49
+            "confidence": 69
         },
         "orchestrator._handle_clarification": {
-            "calls": 56,
-            "successes": 56,
+            "calls": 60,
+            "successes": 60,
             "failures": 0,
-            "last_used": "2026-05-27 00:00:17.973198",
-            "last_success": "2026-05-27 00:00:17.973198",
+            "last_used": "2026-06-03 10:22:32.563632",
+            "last_success": "2026-06-03 10:22:32.563632",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -654,21 +654,21 @@
             "confidence": 100
         },
         "knowledge_base.add_knowledge": {
-            "calls": 27,
-            "successes": 27,
+            "calls": 64,
+            "successes": 64,
             "failures": 0,
-            "last_used": "2026-05-29 10:02:03.967386",
-            "last_success": "2026-05-29 10:02:03.967386",
+            "last_used": "2026-06-03 13:23:37.428019",
+            "last_success": "2026-06-03 13:23:37.428019",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "knowledge_base.search": {
-            "calls": 184,
-            "successes": 184,
+            "calls": 235,
+            "successes": 235,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:03.255778",
-            "last_success": "2026-06-02 22:50:03.255778",
+            "last_used": "2026-06-03 13:24:37.166762",
+            "last_success": "2026-06-03 13:24:37.166762",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -684,11 +684,11 @@
             "confidence": 100
         },
         "learning_engine.learn": {
-            "calls": 17,
-            "successes": 17,
+            "calls": 48,
+            "successes": 48,
             "failures": 0,
-            "last_used": "2026-05-29 10:02:03.938838",
-            "last_success": "2026-05-29 10:02:03.938838",
+            "last_used": "2026-06-03 13:23:37.414473",
+            "last_success": "2026-06-03 13:23:37.414473",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -724,12 +724,12 @@
             "confidence": 100
         },
         "memory_system.recall": {
-            "calls": 326,
-            "successes": 173,
-            "failures": 153,
-            "last_used": "2026-06-02 22:50:03.241737",
-            "last_success": "2026-06-02 22:50:03.228221",
-            "last_failure": "2026-06-02 22:50:03.241737",
+            "calls": 360,
+            "successes": 190,
+            "failures": 170,
+            "last_used": "2026-06-03 13:24:37.093446",
+            "last_success": "2026-06-03 13:24:37.079846",
+            "last_failure": "2026-06-03 13:24:37.093446",
             "last_error": "invalid literal for int() with base 10: 'quantum physics'",
             "confidence": 0
         },
@@ -754,41 +754,41 @@
             "confidence": 100
         },
         "semantic_engine.rank_candidates": {
-            "calls": 334,
-            "successes": 334,
+            "calls": 341,
+            "successes": 341,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:08.655720",
-            "last_success": "2026-06-02 22:50:08.655720",
+            "last_used": "2026-06-03 13:24:36.896001",
+            "last_success": "2026-06-03 13:24:36.896001",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "semantic_engine.clean_text": {
-            "calls": 8593,
-            "successes": 8593,
+            "calls": 8717,
+            "successes": 8717,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:09.350862",
-            "last_success": "2026-06-02 22:50:09.350862",
+            "last_used": "2026-06-03 13:24:36.985417",
+            "last_success": "2026-06-03 13:24:36.985417",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "semantic_engine.keywords": {
-            "calls": 5506,
-            "successes": 5506,
+            "calls": 5584,
+            "successes": 5584,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:09.339331",
-            "last_success": "2026-06-02 22:50:09.339331",
+            "last_used": "2026-06-03 13:24:36.972888",
+            "last_success": "2026-06-03 13:24:36.972888",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "semantic_engine.best_match": {
-            "calls": 314,
-            "successes": 314,
+            "calls": 318,
+            "successes": 318,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:08.642576",
-            "last_success": "2026-06-02 22:50:08.642576",
+            "last_used": "2026-06-03 11:35:38.047185",
+            "last_success": "2026-06-03 11:35:38.047185",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -854,11 +854,11 @@
             "confidence": 100
         },
         "executor.execute": {
-            "calls": 55,
-            "successes": 55,
+            "calls": 59,
+            "successes": 59,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.670326",
-            "last_success": "2026-06-02 23:00:07.670326",
+            "last_used": "2026-06-03 11:29:33.794497",
+            "last_success": "2026-06-03 11:29:33.794497",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -904,21 +904,21 @@
             "confidence": 100
         },
         "orchestrator._handle_unsupported": {
-            "calls": 33,
-            "successes": 33,
+            "calls": 36,
+            "successes": 36,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:09.432938",
-            "last_success": "2026-06-02 22:50:09.432938",
+            "last_used": "2026-06-03 11:35:40.081695",
+            "last_success": "2026-06-03 11:35:40.081695",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "reasoning_engine.extract_meaning": {
-            "calls": 301,
-            "successes": 301,
+            "calls": 331,
+            "successes": 331,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:03.294829",
-            "last_success": "2026-06-02 22:50:03.294829",
+            "last_used": "2026-06-03 13:24:37.142659",
+            "last_success": "2026-06-03 13:24:37.142659",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -934,21 +934,21 @@
             "confidence": 100
         },
         "reasoning_engine._semantic_match": {
-            "calls": 257,
-            "successes": 257,
+            "calls": 261,
+            "successes": 261,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:08.612911",
-            "last_success": "2026-06-02 22:50:08.612911",
+            "last_used": "2026-06-03 11:35:38.023291",
+            "last_success": "2026-06-03 11:35:38.023291",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "reasoning_engine._ask_model:teacher_model": {
-            "calls": 135,
-            "successes": 135,
+            "calls": 159,
+            "successes": 159,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:03.318916",
-            "last_success": "2026-06-02 22:50:03.318916",
+            "last_used": "2026-06-03 13:23:18.998705",
+            "last_success": "2026-06-03 13:23:18.998705",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -974,41 +974,41 @@
             "confidence": 100
         },
         "orchestrator._handle_action": {
-            "calls": 45,
-            "successes": 45,
+            "calls": 49,
+            "successes": 49,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.652263",
-            "last_success": "2026-06-02 23:00:07.652263",
+            "last_used": "2026-06-03 11:29:33.770408",
+            "last_success": "2026-06-03 11:29:33.770408",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "system_controller.shutdown": {
-            "calls": 40,
-            "successes": 40,
+            "calls": 44,
+            "successes": 44,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.686926",
-            "last_success": "2026-06-02 23:00:07.686926",
+            "last_used": "2026-06-03 11:29:33.821840",
+            "last_success": "2026-06-03 11:29:33.821840",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "embedding_provider.load_model": {
-            "calls": 61,
-            "successes": 61,
+            "calls": 75,
+            "successes": 75,
             "failures": 0,
-            "last_used": "2026-06-02 22:48:03.496301",
-            "last_success": "2026-06-02 22:48:03.496301",
+            "last_used": "2026-06-03 13:23:55.202626",
+            "last_success": "2026-06-03 13:23:55.202626",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "embedding_provider.encode": {
-            "calls": 2736,
-            "successes": 2736,
+            "calls": 2782,
+            "successes": 2782,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:09.365111",
-            "last_success": "2026-06-02 22:50:09.365111",
+            "last_used": "2026-06-03 13:24:36.998457",
+            "last_success": "2026-06-03 13:24:36.998457",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -1044,21 +1044,21 @@
             "confidence": 100
         },
         "context_assembler.assemble": {
-            "calls": 148,
-            "successes": 148,
+            "calls": 165,
+            "successes": 165,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:03.190777",
-            "last_success": "2026-06-02 22:50:03.190777",
+            "last_used": "2026-06-03 13:24:37.037468",
+            "last_success": "2026-06-03 13:24:37.037468",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "memory_retriever.retrieve": {
-            "calls": 153,
-            "successes": 153,
+            "calls": 170,
+            "successes": 170,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:03.215899",
-            "last_success": "2026-06-02 22:50:03.215899",
+            "last_used": "2026-06-03 13:24:37.067802",
+            "last_success": "2026-06-03 13:24:37.067802",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -1084,11 +1084,11 @@
             "confidence": 100
         },
         "conversation_state.set_active_object": {
-            "calls": 12,
-            "successes": 12,
+            "calls": 13,
+            "successes": 13,
             "failures": 0,
-            "last_used": "2026-05-29 10:02:04.438865",
-            "last_success": "2026-05-29 10:02:04.438865",
+            "last_used": "2026-06-03 00:20:32.237210",
+            "last_success": "2026-06-03 00:20:32.237210",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -1104,21 +1104,21 @@
             "confidence": 100
         },
         "orchestrator._fast_cognition_packet": {
-            "calls": 45,
-            "successes": 45,
+            "calls": 50,
+            "successes": 50,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.136198",
-            "last_success": "2026-06-02 23:00:07.136198",
+            "last_used": "2026-06-03 11:34:46.322135",
+            "last_success": "2026-06-03 11:34:46.322135",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "conversation_state._merge_context": {
-            "calls": 106,
-            "successes": 106,
+            "calls": 126,
+            "successes": 126,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.868782",
-            "last_success": "2026-06-02 23:00:07.868782",
+            "last_used": "2026-06-03 11:35:40.229976",
+            "last_success": "2026-06-03 11:35:40.229976",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
@@ -1144,424 +1144,107 @@
             "confidence": 100
         },
         "conversation_state.resolve_reference": {
-            "calls": 76,
-            "successes": 76,
+            "calls": 93,
+            "successes": 93,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:03.270654",
-            "last_success": "2026-06-02 22:50:03.270654",
+            "last_used": "2026-06-03 13:24:37.118656",
+            "last_success": "2026-06-03 13:24:37.118656",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "reasoning_engine._ask_local_llm_provider": {
-            "calls": 39,
-            "successes": 39,
+            "calls": 43,
+            "successes": 43,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:04.530000",
-            "last_success": "2026-06-02 22:50:04.530000",
+            "last_used": "2026-06-03 11:35:33.913085",
+            "last_success": "2026-06-03 11:35:33.913085",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "reasoning_engine._match_from_context": {
-            "calls": 55,
-            "successes": 55,
+            "calls": 85,
+            "successes": 85,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:03.306913",
-            "last_success": "2026-06-02 22:50:03.306913",
+            "last_used": "2026-06-03 13:24:37.155191",
+            "last_success": "2026-06-03 13:24:37.155191",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "orchestrator._maybe_learn_from_cognition": {
-            "calls": 71,
-            "successes": 71,
+            "calls": 91,
+            "successes": 91,
             "failures": 0,
-            "last_used": "2026-06-02 23:00:07.458012",
-            "last_success": "2026-06-02 23:00:07.458012",
+            "last_used": "2026-06-03 11:35:40.028713",
+            "last_success": "2026-06-03 11:35:40.028713",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "reasoning_engine.reason": {
-            "calls": 42,
-            "successes": 42,
+            "calls": 63,
+            "successes": 63,
             "failures": 0,
-            "last_used": "2026-06-02 22:50:03.282788",
-            "last_success": "2026-06-02 22:50:03.282788",
+            "last_used": "2026-06-03 13:24:37.131095",
+            "last_success": "2026-06-03 13:24:37.131095",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
         },
         "reasoning_engine._ask_teacher_for_answer": {
-            "calls": 12,
-            "successes": 12,
+            "calls": 21,
+            "successes": 21,
             "failures": 0,
-            "last_used": "2026-05-29 13:28:49.676761",
-            "last_success": "2026-05-29 13:28:49.676761",
+            "last_used": "2026-06-03 13:23:33.886721",
+            "last_success": "2026-06-03 13:23:33.886721",
             "last_failure": null,
             "last_error": null,
             "confidence": 100
+        },
+        "reasoning_engine._retrieve_learned_semantic_examples": {
+            "calls": 27,
+            "successes": 17,
+            "failures": 10,
+            "last_used": "2026-06-03 13:24:36.871943",
+            "last_success": "2026-06-03 13:24:36.871943",
+            "last_failure": "2026-06-03 13:13:50.081133",
+            "last_error": null,
+            "confidence": 15
+        },
+        "reasoning_engine._save_learned_semantic_example": {
+            "calls": 26,
+            "successes": 16,
+            "failures": 10,
+            "last_used": "2026-06-03 13:23:21.747161",
+            "last_success": "2026-06-03 13:23:21.747161",
+            "last_failure": "2026-06-03 13:13:52.710305",
+            "last_error": null,
+            "confidence": 14
+        },
+        "context_assembler._knowledge_context": {
+            "calls": 4,
+            "successes": 0,
+            "failures": 4,
+            "last_used": "2026-06-03 10:22:30.781335",
+            "last_success": null,
+            "last_failure": "2026-06-03 10:22:30.781335",
+            "last_error": "no such column: category",
+            "confidence": 60
+        },
+        "ai_understanding.reasoning_engine.reason": {
+            "calls": 4,
+            "successes": 0,
+            "failures": 4,
+            "last_used": "2026-06-03 10:22:32.404527",
+            "last_success": null,
+            "last_failure": "2026-06-03 10:22:32.404527",
+            "last_error": "no such column: category",
+            "confidence": 60
         }
     },
     "failures": [
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'mera app banao'",
-            "metadata": null,
-            "time": "2026-05-22 15:46:54.376529"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'code error fix karo'",
-            "metadata": null,
-            "time": "2026-05-22 15:46:55.314262"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'portfolio website banao'",
-            "metadata": null,
-            "time": "2026-05-22 15:46:56.607845"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'landing page create karo'",
-            "metadata": null,
-            "time": "2026-05-22 15:46:57.400965"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'rust ownership samjhao'",
-            "metadata": null,
-            "time": "2026-05-22 15:46:58.178567"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'mera app banao'",
-            "metadata": null,
-            "time": "2026-05-22 15:46:58.267002"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'code error fix karo'",
-            "metadata": null,
-            "time": "2026-05-22 15:46:59.052516"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'test memory query'",
-            "metadata": null,
-            "time": "2026-05-22 15:47:01.614092"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'website banayo'",
-            "metadata": null,
-            "time": "2026-05-22 18:11:56.678674"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'vikram portfolio'",
-            "metadata": null,
-            "time": "2026-05-22 18:12:11.133181"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'open notepad'",
-            "metadata": null,
-            "time": "2026-05-22 18:12:38.893642"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'close it'",
-            "metadata": null,
-            "time": "2026-05-22 18:12:47.460986"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'close that'",
-            "metadata": null,
-            "time": "2026-05-22 18:13:26.294239"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'close notepad'",
-            "metadata": null,
-            "time": "2026-05-22 18:13:37.627602"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'website banayo'",
-            "metadata": null,
-            "time": "2026-05-22 18:18:44.038925"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'continue'",
-            "metadata": null,
-            "time": "2026-05-22 18:18:51.846627"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'website banayo'",
-            "metadata": null,
-            "time": "2026-05-22 18:30:04.032944"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'continue'",
-            "metadata": null,
-            "time": "2026-05-22 18:30:20.751795"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'dark them website'",
-            "metadata": null,
-            "time": "2026-05-22 18:30:45.899681"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'website banayo'",
-            "metadata": null,
-            "time": "2026-05-22 18:47:13.729705"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'dark theme'",
-            "metadata": null,
-            "time": "2026-05-22 18:47:32.809315"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'portfolio website'",
-            "metadata": null,
-            "time": "2026-05-22 18:48:28.712718"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'halo'",
-            "metadata": null,
-            "time": "2026-05-22 19:52:05.234014"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'kya tum vahan ho'",
-            "metadata": null,
-            "time": "2026-05-22 19:54:30.255813"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'website banayo'",
-            "metadata": null,
-            "time": "2026-05-22 19:56:15.033588"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'dark theme'",
-            "metadata": null,
-            "time": "2026-05-22 19:57:15.705459"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'continue'",
-            "metadata": null,
-            "time": "2026-05-22 19:57:41.820429"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'keso ho'",
-            "metadata": null,
-            "time": "2026-05-22 19:58:05.677010"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'tum kon ho'",
-            "metadata": null,
-            "time": "2026-05-22 19:58:25.652944"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'kya tum vahan ho'",
-            "metadata": null,
-            "time": "2026-05-23 13:32:14.100962"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'mujhe coffee pasand hai'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:15.346452"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'portfolio website banao'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:15.510986"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'rust ownership samjhao'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:16.419335"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'mera app banao'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:16.562161"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'code error fix karo'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:17.427659"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'portfolio website banao'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:18.407314"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'landing page create karo'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:19.222092"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'rust ownership samjhao'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:20.032014"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'mera app banao'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:20.137402"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'code error fix karo'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:20.987604"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'test memory query'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:23.740764"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'heath test bhi check kr lo'",
-            "metadata": null,
-            "time": "2026-05-23 13:35:57.117940"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'kese ho'",
-            "metadata": null,
-            "time": "2026-05-23 13:39:28.060954"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'band kr do'",
-            "metadata": null,
-            "time": "2026-05-23 13:40:52.755567"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'kya tum vahan ho'",
-            "metadata": null,
-            "time": "2026-05-23 16:01:48.670564"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'kya kar rahe ho'",
-            "metadata": null,
-            "time": "2026-05-24 13:46:45.136973"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'kya tum vahan ho'",
-            "metadata": null,
-            "time": "2026-05-24 13:47:02.785623"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'website banani hai'",
-            "metadata": null,
-            "time": "2026-05-24 13:51:14.344483"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'ok do as need'",
-            "metadata": null,
-            "time": "2026-05-24 13:51:35.155245"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'halo jarvis kya tum online ho'",
-            "metadata": null,
-            "time": "2026-05-24 14:03:44.600504"
-        },
-        {
-            "module": "memory_system",
-            "function": "recall",
-            "error": "invalid literal for int() with base 10: 'halo jarvis kya tum online ho'",
-            "metadata": null,
-            "time": "2026-05-24 15:37:12.432710"
-        },
         {
             "module": "memory_system",
             "function": "recall",
@@ -1904,333 +1587,366 @@
             "error": "invalid literal for int() with base 10: 'quantum physics'",
             "metadata": null,
             "time": "2026-06-02 22:50:03.241737"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantum physics'",
+            "metadata": null,
+            "time": "2026-06-03 00:07:28.786060"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantum physics'",
+            "metadata": null,
+            "time": "2026-06-03 00:18:44.044281"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'tum online ho'",
+            "metadata": null,
+            "time": "2026-06-03 00:20:27.277909"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'website build karni hai'",
+            "metadata": null,
+            "time": "2026-06-03 00:20:30.984016"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'maggi khane ka man hai'",
+            "metadata": null,
+            "time": "2026-06-03 00:21:16.213009"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantum mechanics'",
+            "metadata": null,
+            "time": "2026-06-03 09:38:09.802651"
+        },
+        {
+            "module": "context_assembler",
+            "function": "_knowledge_context",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:09.835723"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:09.941886"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:11.832424"
+        },
+        {
+            "module": "ai_understanding",
+            "function": "reasoning_engine.reason",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:11.887175"
+        },
+        {
+            "module": "response_generator",
+            "function": "_from_learned_policy",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:12.302390"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantum physics'",
+            "metadata": null,
+            "time": "2026-06-03 09:38:47.196621"
+        },
+        {
+            "module": "context_assembler",
+            "function": "_knowledge_context",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:47.221702"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:47.309414"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:48.769799"
+        },
+        {
+            "module": "ai_understanding",
+            "function": "reasoning_engine.reason",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:48.829551"
+        },
+        {
+            "module": "response_generator",
+            "function": "_from_learned_policy",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:38:49.099679"
+        },
+        {
+            "module": "response_generator",
+            "function": "_from_learned_policy",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:39:45.316693"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:42:36.850989"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:42:40.594027"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:42:40.755767"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 09:42:43.047761"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantum physics'",
+            "metadata": null,
+            "time": "2026-06-03 10:20:34.748975"
+        },
+        {
+            "module": "context_assembler",
+            "function": "_knowledge_context",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:20:34.782918"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:20:34.874801"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:20:36.242227"
+        },
+        {
+            "module": "ai_understanding",
+            "function": "reasoning_engine.reason",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:20:36.274269"
+        },
+        {
+            "module": "response_generator",
+            "function": "_from_learned_policy",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:20:36.486160"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantum mechanics'",
+            "metadata": null,
+            "time": "2026-06-03 10:22:30.755053"
+        },
+        {
+            "module": "context_assembler",
+            "function": "_knowledge_context",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:22:30.781335"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:22:30.869859"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:22:32.321692"
+        },
+        {
+            "module": "ai_understanding",
+            "function": "reasoning_engine.reason",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:22:32.404527"
+        },
+        {
+            "module": "response_generator",
+            "function": "_from_learned_policy",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 10:22:32.659671"
+        },
+        {
+            "module": "response_generator",
+            "function": "_from_learned_policy",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 11:29:33.996222"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantam physics'",
+            "metadata": null,
+            "time": "2026-06-03 11:31:39.424243"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantam mecenics'",
+            "metadata": null,
+            "time": "2026-06-03 11:32:01.669516"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'kya kar rahe ho'",
+            "metadata": null,
+            "time": "2026-06-03 11:34:13.623648"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'tum kon ho'",
+            "metadata": null,
+            "time": "2026-06-03 11:34:30.940359"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'your active modules check kro'",
+            "metadata": null,
+            "time": "2026-06-03 11:35:11.213426"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'apni capebilties batayo'",
+            "metadata": null,
+            "time": "2026-06-03 11:35:32.659764"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 13:13:00.577770"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 13:13:02.687172"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 13:13:02.764204"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 13:13:04.617717"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 13:13:48.117157"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 13:13:49.977868"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_retrieve_learned_semantic_examples",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 13:13:50.081133"
+        },
+        {
+            "module": "reasoning_engine",
+            "function": "_save_learned_semantic_example",
+            "error": "no such column: category",
+            "metadata": null,
+            "time": "2026-06-03 13:13:52.710305"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantum physics'",
+            "metadata": null,
+            "time": "2026-06-03 13:23:37.534387"
+        },
+        {
+            "module": "memory_system",
+            "function": "recall",
+            "error": "invalid literal for int() with base 10: 'quantum physics'",
+            "metadata": null,
+            "time": "2026-06-03 13:24:37.093446"
         }
     ],
     "observations": [
-        {
-            "text": "Background alert: High RAM usage detected: 94.5%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 94.5%",
-                "time": 1779453692.0717318,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:11:32.072776"
-        },
-        {
-            "text": "Intent detected: greeting",
-            "metadata": null,
-            "time": "2026-05-22 18:11:48.147103"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 94.7%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 94.7%",
-                "time": 1779453708.5889602,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:11:48.588960"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:11:56.584782"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 92.4%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 92.4%",
-                "time": 1779453717.8431647,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:11:57.843744"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:12:11.036374"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 92.9%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 92.9%",
-                "time": 1779453733.260714,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:12:13.260713"
-        },
-        {
-            "text": "Intent detected: open_app",
-            "metadata": null,
-            "time": "2026-05-22 18:12:38.796112"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 93.8%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 93.8%",
-                "time": 1779453759.574963,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:12:39.574963"
-        },
-        {
-            "text": "Intent detected: close_app",
-            "metadata": null,
-            "time": "2026-05-22 18:12:47.366488"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 94.2%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 94.2%",
-                "time": 1779453768.2793398,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:12:48.279339"
-        },
-        {
-            "text": "Intent detected: close_app",
-            "metadata": null,
-            "time": "2026-05-22 18:13:26.192943"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 91.4%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 91.4%",
-                "time": 1779453806.8109975,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:13:26.810997"
-        },
-        {
-            "text": "Intent detected: close_app",
-            "metadata": null,
-            "time": "2026-05-22 18:13:37.529953"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 91.4%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 91.4%",
-                "time": 1779453818.2179031,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:13:38.217903"
-        },
-        {
-            "text": "Intent detected: greeting",
-            "metadata": null,
-            "time": "2026-05-22 18:18:36.131155"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:18:43.889492"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:18:51.741558"
-        },
-        {
-            "text": "Intent detected: shutdown",
-            "metadata": null,
-            "time": "2026-05-22 18:21:24.434269"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 92.9%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 92.9%",
-                "time": 1779454783.845772,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:29:43.845772"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:30:03.933201"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:30:20.655318"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:30:45.807568"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 92.4%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 92.4%",
-                "time": 1779454848.1427011,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:30:48.142701"
-        },
-        {
-            "text": "Intent detected: shutdown",
-            "metadata": null,
-            "time": "2026-05-22 18:39:20.782742"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 94.3%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 94.3%",
-                "time": 1779455813.0369284,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:46:53.036928"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:47:13.635135"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 92.1%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 92.1%",
-                "time": 1779455834.9193451,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:47:14.919345"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:47:32.713827"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 92.5%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 92.5%",
-                "time": 1779455853.213687,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:47:33.213687"
-        },
-        {
-            "text": "Intent detected: unknown",
-            "metadata": null,
-            "time": "2026-05-22 18:48:28.617448"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 92.9%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 92.9%",
-                "time": 1779455909.1206815,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 18:48:29.120681"
-        },
-        {
-            "text": "Intent detected: shutdown",
-            "metadata": null,
-            "time": "2026-05-22 18:51:16.522982"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 93.1%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 93.1%",
-                "time": 1779459690.009853,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 19:51:30.009852"
-        },
-        {
-            "text": "Intent detected: greeting",
-            "metadata": null,
-            "time": "2026-05-22 19:52:00.906142"
-        },
-        {
-            "text": "Background alert: High RAM usage detected: 90.5%",
-            "metadata": {
-                "type": "background_alert",
-                "source": "background_tasks",
-                "success": true,
-                "level": "warning",
-                "category": "ram",
-                "message": "High RAM usage detected: 90.5%",
-                "time": 1779459721.3627691,
-                "needs_final_selection": true
-            },
-            "time": "2026-05-22 19:52:01.363768"
-        },
         {
             "text": "Intent detected: unknown",
             "metadata": null,
@@ -3653,6 +3369,330 @@
             "text": "Intent detected: shutdown",
             "metadata": null,
             "time": "2026-06-02 23:00:07.101058"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1780425419.7013962,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 00:06:59.701396"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.9%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.9%",
+                "time": 1780425419.7359896,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 00:06:59.735989"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 00:07:28.685028"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.3%",
+                "time": 1780425455.4002507,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 00:07:35.400250"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-06-03 00:09:51.454162"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.7%",
+                "time": 1780426111.6824663,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 00:18:31.682466"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 00:18:43.791179"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.8%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.8%",
+                "time": 1780426127.9854145,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 00:18:47.985414"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 00:20:27.176944"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 00:20:30.878642"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 00:21:16.115919"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-06-03 00:25:45.655396"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.2%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.2%",
+                "time": 1780459643.2599642,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 09:37:23.259964"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 09:38:09.690778"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1780459692.64537,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 09:38:12.645370"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.3%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.3%",
+                "time": 1780459692.658909,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 09:38:12.658909"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 09:38:47.092000"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1780459729.7239919,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 09:38:49.723991"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 91.6%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 91.6%",
+                "time": 1780459729.748044,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 09:38:49.748044"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-06-03 09:39:43.707924"
+        },
+        {
+            "text": "Background alert: High CPU usage detected: 100.0%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "cpu",
+                "message": "High CPU usage detected: 100.0%",
+                "time": 1780462225.9835515,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 10:20:25.983551"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.5%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.5%",
+                "time": 1780462225.9970722,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 10:20:25.997072"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 10:20:34.646942"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 10:22:30.655926"
+        },
+        {
+            "text": "Intent detected: shutdown",
+            "metadata": null,
+            "time": "2026-06-03 11:29:33.652949"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.7%",
+                "time": 1780466374.2993295,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 11:29:34.300169"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 92.8%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 92.8%",
+                "time": 1780466482.3165884,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 11:31:22.316588"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 11:31:39.325322"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.1%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.1%",
+                "time": 1780466502.5393944,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 11:31:42.539394"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 11:32:01.554566"
+        },
+        {
+            "text": "Background alert: High RAM usage detected: 93.7%",
+            "metadata": {
+                "type": "background_alert",
+                "source": "background_tasks",
+                "success": true,
+                "level": "warning",
+                "category": "ram",
+                "message": "High RAM usage detected: 93.7%",
+                "time": 1780466524.7818515,
+                "needs_final_selection": true
+            },
+            "time": "2026-06-03 11:32:04.781851"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 11:34:13.495477"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 11:34:30.835024"
+        },
+        {
+            "text": "Intent detected: self_identity",
+            "metadata": null,
+            "time": "2026-06-03 11:34:46.305007"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 11:35:11.093565"
+        },
+        {
+            "text": "Intent detected: unknown",
+            "metadata": null,
+            "time": "2026-06-03 11:35:32.563016"
         }
     ]
 }

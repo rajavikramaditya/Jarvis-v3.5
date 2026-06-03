@@ -15,7 +15,7 @@ from ai.learning_engine import LearningEngine
 from ai.response_generator import ResponseGenerator
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(override=True)
 
 import os
 

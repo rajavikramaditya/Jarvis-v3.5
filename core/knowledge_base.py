@@ -43,6 +43,7 @@ class KnowledgeBase:
         source="internal",
         metadata=None,
         overwrite=False,
+        category="factual_knowledge",
     ):
         self._track("add_knowledge")
 
@@ -67,7 +68,7 @@ class KnowledgeBase:
                 cursor.execute(
                     """
                     UPDATE knowledge
-                    SET content=?, domain=?, source=?, metadata=?, updated_at=?
+                    SET content=?, domain=?, source=?, metadata=?, category=?, updated_at=?
                     WHERE topic=?
                     """,
                     (
@@ -75,6 +76,7 @@ class KnowledgeBase:
                         domain,
                         source,
                         payload,
+                        category,
                         self._now(),
                         topic,
                     ),
@@ -83,8 +85,8 @@ class KnowledgeBase:
                 cursor.execute(
                     """
                     INSERT INTO knowledge
-                    (topic, content, domain, source, metadata, created_at, updated_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (topic, content, domain, source, metadata, category, created_at, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         topic,
@@ -92,6 +94,7 @@ class KnowledgeBase:
                         domain,
                         source,
                         payload,
+                        category,
                         self._now(),
                         self._now(),
                     ),
@@ -117,7 +120,7 @@ class KnowledgeBase:
             cursor = conn.cursor()
             cursor.execute(
                 """
-                SELECT topic, content, domain, source, metadata, created_at, updated_at
+                SELECT topic, content, domain, source, category, metadata, created_at, updated_at
                 FROM knowledge
                 WHERE topic=?
                 """,
@@ -135,17 +138,18 @@ class KnowledgeBase:
                 "content": row[1],
                 "domain": row[2],
                 "source": row[3],
-                "metadata": self._safe_json(row[4]),
-                "created_at": row[5],
-                "updated_at": row[6],
+                "category": row[4],
+                "metadata": self._safe_json(row[5]),
+                "created_at": row[6],
+                "updated_at": row[7],
             },
         )
 
-    def search(self, query="", domain=None, limit=10):
+    def search(self, query="", domain=None, limit=10, category=None):
         self._track("search")
 
         sql = """
-            SELECT topic, content, domain, source
+            SELECT topic, content, domain, source, category
             FROM knowledge
             WHERE 1=1
         """
@@ -158,6 +162,10 @@ class KnowledgeBase:
         if domain:
             sql += " AND domain=?"
             params.append(domain)
+
+        if category:
+            sql += " AND category=?"
+            params.append(category)
 
         sql += " LIMIT ?"
         params.append(int(limit))
@@ -176,6 +184,7 @@ class KnowledgeBase:
                         "content": row[1],
                         "domain": row[2],
                         "source": row[3],
+                        "category": row[4],
                     }
                     for row in rows
                 ]
@@ -241,6 +250,7 @@ class KnowledgeBase:
                     content TEXT NOT NULL,
                     domain TEXT,
                     source TEXT,
+                    category TEXT DEFAULT 'factual_knowledge',
                     metadata TEXT,
                     created_at TEXT,
                     updated_at TEXT

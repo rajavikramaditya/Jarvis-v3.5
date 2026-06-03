@@ -51,7 +51,7 @@ class ReasoningEngine:
         meaning = self.extract_meaning(request)
 
         if not meaning.get("success"):
-            return {
+            result_fail = {
                 "type": "reasoning_result",
                 "source": "reasoning_engine",
                 "success": False,
@@ -65,6 +65,10 @@ class ReasoningEngine:
                 "confidence": 0.0,
                 "created_at": datetime.now().isoformat(),
             }
+            print(
+                f"DEBUG reason RETURN (fail): extract_meaning success={meaning.get('success')}"
+            )
+            return result_fail
 
         text = str(request.get("text") or "").strip()
         semantic_intent = meaning.get("semantic_intent")
@@ -83,6 +87,7 @@ class ReasoningEngine:
                 query=text,
                 domain=None,
                 limit=3,
+                category="factual_knowledge",
             )
 
             results = (kb_result.get("data") or {}).get("results") or []
@@ -94,7 +99,7 @@ class ReasoningEngine:
             ]
 
             if kb_result.get("success") and results:
-                return {
+                result = {
                     "type": "reasoning_result",
                     "source": "reasoning_engine",
                     "success": True,
@@ -108,6 +113,10 @@ class ReasoningEngine:
                     "confidence": max(0.65, meaning.get("confidence", 0.0)),
                     "created_at": datetime.now().isoformat(),
                 }
+                print(
+                    f"DEBUG reason RETURN (knowledge): intent={meaning.get('semantic_intent')}"
+                )
+                return result
 
         teacher_answer = self._ask_teacher_for_answer(text, meaning)
 
@@ -126,7 +135,7 @@ class ReasoningEngine:
                     }
                 )
 
-            return {
+            result = {
                 "type": "reasoning_result",
                 "source": "reasoning_engine",
                 "success": True,
@@ -141,6 +150,10 @@ class ReasoningEngine:
                 "confidence": 0.65,
                 "created_at": datetime.now().isoformat(),
             }
+            print(
+                f"DEBUG reason RETURN (teacher): intent={meaning.get('semantic_intent')}"
+            )
+            return result
 
         return {
             "type": "reasoning_result",
@@ -197,9 +210,33 @@ class ReasoningEngine:
         if context_match.get("success"):
             return context_match
 
+        # 3.5. Learned semantic examples = embedding-based intent matching.
+        try:
+            learned_match = self._retrieve_learned_semantic_examples(text)
+            if learned_match.get("success"):
+                return learned_match
+        except Exception as e:
+            self._track(
+                "_retrieve_learned_semantic_examples", success=False, error=str(e)
+            )
+            # Continue to next layer on failure
+
         # 4. Cloud/API teacher = primary semantic interpreter for now.
         teacher = self._ask_model(self.teacher_model, request, source="teacher_model")
         if teacher.get("success"):
+            semantic_intent = teacher.get("semantic_intent")
+            if semantic_intent and semantic_intent != "unknown":
+                # Save this as a learned semantic example for future matching
+                try:
+                    self._save_learned_semantic_example(text, semantic_intent)
+                except Exception as e:
+                    self._track(
+                        "_save_learned_semantic_example", success=False, error=str(e)
+                    )
+                    # Continue even if saving fails
+            print(
+                f"DEBUG extract_meaning RETURN teacher: intent={teacher.get('semantic_intent')} success={teacher.get('success')}"
+            )
             return teacher
 
         # 5. Local LLM = optional offline fallback.
@@ -309,66 +346,15 @@ class ReasoningEngine:
             if intent in text:
                 return intent
 
-        aliases = {
-            "presence check": "presence_check",
-            "listening": "presence_check",
-            "available": "presence_check",
-            "website": "website_build_request",
-            "portfolio": "website_build_request",
-            "learning": "learning_request",
-            "debug": "code_debug_request",
-        }
-
-        for marker, intent in aliases.items():
-            if marker in text:
-                return intent
-
         return None
 
     # =====================================================
     # DIRECT / FAST MAPPING
     # =====================================================
 
-    def _direct_guard(self, text):
-        t = str(text or "").lower().strip()
-        if t in {"bye", "by", "good bye", "goodbye"}:
-            return self._result(
-                success=True,
-                semantic_intent="farewell",
-                schema_query_type="farewell",
-                legacy_query_type="farewell",
-                semantic_domain="small_talk",
-                confidence=0.92,
-                needs_clarification=False,
-                evidence=["direct_farewell_guard"],
-            )
-        return {"success": False}
-
-    def _lightweight_text_guard(self, text):
-        t = str(text or "").lower().strip()
-        learning_markers = {
-            "samjhao",
-            "sikhana",
-            "sikhna",
-            "seekhna",
-            "sikhao",
-            "explain",
-            "teach",
-            "learn",
-            "concept",
-        }
-        if any(marker in t for marker in learning_markers):
-            return self._result(
-                success=True,
-                semantic_intent="learning_request",
-                schema_query_type="concept_learning_request",
-                legacy_query_type="learning_question",
-                semantic_domain="learning",
-                confidence=0.78,
-                needs_clarification=False,
-                evidence=["lightweight_learning_guard"],
-            )
-        return {"success": False}
+    # =====================================================
+    # DIRECT / FAST MAPPING
+    # =====================================================
 
     def _from_fast_intent(self, intent):
         mapping = {
@@ -673,6 +659,160 @@ class ReasoningEngine:
                 "tags": ["question", "general"],
             },
         }
+
+    # =====================================================
+    # FLAGS / COMPATIBILITY
+    # =====================================================
+
+    def _retrieve_learned_semantic_examples(self, text):
+        """
+        Query knowledge base for learned semantic examples using embedding-based search.
+        Returns semantic_intent if confidence >= 0.65, else fails.
+        """
+        self._track("_retrieve_learned_semantic_examples")
+
+        if not self.knowledge_base or not self.semantic_engine:
+            return self._layer_fail("semantic_examples_unavailable")
+
+        try:
+            # Fetch learned semantic examples from knowledge base
+            examples_result = self.knowledge_base.search(
+                query=text,
+                category="semantic_example",
+                limit=20,
+            )
+
+            if not examples_result.get("success"):
+                return self._layer_fail("semantic_examples_search_failed")
+
+            examples = (examples_result.get("data") or {}).get("results") or []
+
+            if not examples:
+                return self._layer_fail("no_learned_examples")
+
+            # Build example candidates with topic → semantic_intent mapping
+            # Topic format: "learned_intent:{semantic_intent}:{original_user_text}"
+            candidates = [
+                {
+                    "id": f"learned_{i}",
+                    "name": ex.get("topic", ""),
+                    "description": ex.get("content", ""),
+                    "semantic_intent": (
+                        ex.get("topic", "").split(":")[1]
+                        if ":" in ex.get("topic", "")
+                        else "unknown"
+                    ),
+                    "domain": ex.get("domain", "learned_semantics"),
+                    "content": ex.get("content", ""),
+                }
+                for i, ex in enumerate(examples)
+            ]
+
+            # Rank candidates by semantic similarity
+            ranked = self.semantic_engine.rank_candidates(
+                query=text,
+                candidates=candidates,
+                text_fields=["name", "description", "content"],
+                id_field="id",
+                limit=5,
+            )
+
+            if not ranked:
+                return self._layer_fail("ranking_produced_no_results")
+
+            best = ranked[0]
+            score = float(best.get("_final_score", 0.0))
+
+            if score < 0.65:
+                return self._layer_fail(
+                    "learned_example_below_threshold",
+                    data={"score": score, "threshold": 0.65},
+                )
+
+            semantic_intent = best.get("semantic_intent", "unknown")
+
+            if semantic_intent not in self.semantic_catalog:
+                return self._layer_fail(
+                    "learned_intent_not_in_catalog",
+                    data={"semantic_intent": semantic_intent},
+                )
+
+            catalog_item = self.semantic_catalog.get(semantic_intent, {})
+
+            return self._result(
+                success=True,
+                semantic_intent=semantic_intent,
+                schema_query_type=catalog_item.get(
+                    "schema_query_type", semantic_intent
+                ),
+                legacy_query_type=catalog_item.get(
+                    "legacy_query_type", semantic_intent
+                ),
+                semantic_domain=catalog_item.get("domain", "learned_semantics"),
+                confidence=score,
+                needs_planning=bool(catalog_item.get("needs_planning", False)),
+                needs_tools=bool(catalog_item.get("needs_tools", False)),
+                needs_clarification=bool(
+                    catalog_item.get("needs_clarification", False)
+                ),
+                entities=best.get("entities") or {},
+                missing_info=catalog_item.get("missing_info", []),
+                risk_level=catalog_item.get("risk_level", "none"),
+                evidence=[
+                    "reasoning_engine.learned_semantic_examples",
+                    f"matched_learned_example:{best.get('id')}",
+                    f"score:{round(score, 4)}",
+                ],
+                next_recommended_action=catalog_item.get("next_recommended_action"),
+            )
+
+        except Exception as e:
+            self._track(
+                "_retrieve_learned_semantic_examples", success=False, error=str(e)
+            )
+            return self._layer_fail(str(e))
+
+    def _save_learned_semantic_example(self, user_text, semantic_intent):
+        """
+        Save user input → semantic_intent mapping as a learned example.
+        Does NOT save into factual knowledge.
+        """
+        self._track("_save_learned_semantic_example")
+
+        if not self.learning_engine or not self.knowledge_base:
+            return {
+                "success": False,
+                "reason": "learning_engine_not_connected",
+            }
+
+        try:
+            # Topic format: "learned_intent:{semantic_intent}:{user_text_hash}"
+            import hashlib
+
+            user_text_hash = hashlib.md5(user_text.encode()).hexdigest()[:8]
+            topic = f"learned_intent:{semantic_intent}:{user_text_hash}"
+
+            learning_result = self.learning_engine.learn(
+                {
+                    "topic": topic,
+                    "content": user_text,
+                    "domain": "semantic_mapping",
+                    "source": "teacher_model_feedback",
+                    "confidence": 0.75,
+                    "tags": ["semantic_example", "learned_intent", semantic_intent],
+                    "category": "semantic_example",
+                    "overwrite": False,
+                }
+            )
+
+            return learning_result
+
+        except Exception as e:
+            self._track("_save_learned_semantic_example", success=False, error=str(e))
+            return {
+                "success": False,
+                "reason": str(e),
+            }
 
     # =====================================================
     # FLAGS / COMPATIBILITY
