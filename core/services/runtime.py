@@ -9,7 +9,13 @@
 # - No user I/O and no import-time filesystem writes
 # =========================================================
 
-from core.contracts.runtime import GoalRequest, PlanRecord, RunRecord, TaskRecord
+from core.contracts.runtime import (
+    ActionRecord,
+    GoalRequest,
+    PlanRecord,
+    RunRecord,
+    TaskRecord,
+)
 from core.services.runtime_store import RuntimeStore
 
 
@@ -42,3 +48,18 @@ class AgentRuntime:
 
     def list_tasks(self, run_id: str) -> list[TaskRecord]:
         return self.store.list_tasks(run_id)
+
+    def create_action(self, task_id: str, action: ActionRecord) -> ActionRecord:
+        if self._get_task(task_id) is None:
+            raise ValueError("unknown_task_id")
+        return self.store.create_action(task_id, action)
+
+    def list_actions(self, task_id: str) -> list[ActionRecord]:
+        return self.store.list_actions(task_id)
+
+    def _get_task(self, task_id: str) -> TaskRecord | None:
+        for run in self.store._read_state()["runs"]:
+            for task in self.store.list_tasks(run["run_id"]):
+                if task.task_id == task_id:
+                    return task
+        return None
