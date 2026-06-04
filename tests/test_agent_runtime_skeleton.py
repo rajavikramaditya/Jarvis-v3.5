@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.contracts.runtime import GoalRequest, PlanRecord, RunRecord
+from core.contracts.runtime import GoalRequest, PlanRecord, RunRecord, TaskRecord
 from core.services.runtime import AgentRuntime
 from core.services.runtime_store import RuntimeStore
 
@@ -62,12 +62,18 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             created = context["runtime"].create_draft_plan(run.run_id, plan)
 
             self.assertEqual(created.to_dict(), plan.to_dict())
-            self.assertEqual(context["store"].get_plan(plan.plan_id).to_dict(), plan.to_dict())
+            self.assertEqual(
+                context["store"].get_plan(plan.plan_id).to_dict(),
+                plan.to_dict(),
+            )
 
     def test_get_plan_returns_persisted_plan(self):
         with self._workspace() as context:
             run = context["runtime"].submit_goal(self._goal())
-            plan = context["runtime"].create_draft_plan(run.run_id, self._plan(run.run_id))
+            plan = context["runtime"].create_draft_plan(
+                run.run_id,
+                self._plan(run.run_id),
+            )
 
             restored = context["runtime"].get_plan(plan.plan_id)
 
@@ -105,6 +111,64 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             self.assertEqual(payload["tasks"], [])
             self.assertEqual(payload["actions"], [])
 
+    def test_create_task_persists_task_for_existing_run(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            task = self._task(run.run_id)
+
+            created = context["runtime"].create_task(run.run_id, task)
+
+            self.assertEqual(created.to_dict(), task.to_dict())
+            self.assertEqual(
+                [item.to_dict() for item in context["store"].list_tasks(run.run_id)],
+                [task.to_dict()],
+            )
+
+    def test_list_tasks_returns_tasks_for_run_id(self):
+        with self._workspace() as context:
+            first_run = context["runtime"].submit_goal(self._goal())
+            second_run = context["runtime"].submit_goal(self._goal())
+            first_task = self._task(first_run.run_id, "First task")
+            second_task = self._task(second_run.run_id, "Second task")
+
+            context["runtime"].create_task(first_run.run_id, first_task)
+            context["runtime"].create_task(second_run.run_id, second_task)
+
+            tasks = context["runtime"].list_tasks(first_run.run_id)
+
+            self.assertEqual([item.to_dict() for item in tasks], [first_task.to_dict()])
+
+    def test_new_runtime_store_instance_can_read_persisted_tasks(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            runtime = AgentRuntime(RuntimeStore(path))
+            run = runtime.submit_goal(self._goal())
+            task = runtime.create_task(run.run_id, self._task(run.run_id))
+
+            restored = RuntimeStore(path).list_tasks(run.run_id)
+
+            self.assertEqual([item.to_dict() for item in restored], [task.to_dict()])
+
+    def test_create_task_rejects_unknown_run_id(self):
+        with self._workspace() as context:
+            with self.assertRaises(ValueError) as error:
+                context["runtime"].create_task(
+                    "missing-run",
+                    self._task("missing-run"),
+                )
+
+            self.assertEqual(str(error.exception), "unknown_run_id")
+
+    def test_create_task_does_not_create_action_records(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            context["runtime"].create_task(run.run_id, self._task(run.run_id))
+
+            payload = json.loads(context["path"].read_text(encoding="utf-8"))
+
+            self.assertEqual(len(payload["tasks"]), 1)
+            self.assertEqual(payload["actions"], [])
+
     def _workspace(self):
         return _AgentRuntimeWorkspace()
 
@@ -123,6 +187,17 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             assumptions=[],
             open_questions=[],
             completion_tests=["plan persists"],
+        )
+
+    def _task(self, run_id, title="Persist task"):
+        return TaskRecord(
+            run_id=run_id,
+            title=title,
+            description="Persist a caller-supplied task",
+            status="pending",
+            priority=1,
+            depends_on=[],
+            acceptance_criteria=["task persists"],
         )
 
 
