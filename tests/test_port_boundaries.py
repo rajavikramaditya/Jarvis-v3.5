@@ -20,13 +20,18 @@ PROTECTED_MODULES = {
 }
 
 EXPECTED_PORTS = {
+    "ArtifactStore",
     "ChatModel",
     "Embedder",
+    "ExecutionEnvironment",
+    "Repository",
+    "Sandbox",
     "SpeechToText",
     "TextToSpeech",
     "Tool",
     "ToolRegistry",
     "ToolSpecProvider",
+    "UnitOfWork",
 }
 
 
@@ -62,6 +67,8 @@ class PortBoundaryTests(unittest.TestCase):
 
         self._fresh_ports_import()
         self._fresh_ai_ports_import()
+        self._fresh_execution_ports_import()
+        self._fresh_repository_ports_import()
         self._fresh_tool_ports_import()
 
         after = self._runtime_state_snapshot()
@@ -70,6 +77,8 @@ class PortBoundaryTests(unittest.TestCase):
 
     def test_no_implementation_classes_are_added(self):
         ai_ports = self._fresh_ai_ports_import()
+        execution_ports = self._fresh_execution_ports_import()
+        repository_ports = self._fresh_repository_ports_import()
         tool_ports = self._fresh_tool_ports_import()
         public_classes = [
             name
@@ -78,6 +87,20 @@ class PortBoundaryTests(unittest.TestCase):
             and not name.startswith("_")
             and value.__module__ == ai_ports.__name__
         ]
+        public_classes.extend(
+            name
+            for name, value in vars(execution_ports).items()
+            if inspect.isclass(value)
+            and not name.startswith("_")
+            and value.__module__ == execution_ports.__name__
+        )
+        public_classes.extend(
+            name
+            for name, value in vars(repository_ports).items()
+            if inspect.isclass(value)
+            and not name.startswith("_")
+            and value.__module__ == repository_ports.__name__
+        )
         public_classes.extend(
             name
             for name, value in vars(tool_ports).items()
@@ -95,6 +118,14 @@ class PortBoundaryTests(unittest.TestCase):
     def _fresh_ai_ports_import(self):
         self._clear_port_and_protected_modules()
         return importlib.import_module("core.ports.ai")
+
+    def _fresh_execution_ports_import(self):
+        self._clear_port_and_protected_modules()
+        return importlib.import_module("core.ports.execution")
+
+    def _fresh_repository_ports_import(self):
+        self._clear_port_and_protected_modules()
+        return importlib.import_module("core.ports.repositories")
 
     def _fresh_tool_ports_import(self):
         self._clear_port_and_protected_modules()
