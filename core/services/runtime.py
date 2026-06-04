@@ -9,7 +9,7 @@
 # - No user I/O and no import-time filesystem writes
 # =========================================================
 
-from core.contracts.runtime import GoalRequest, RunRecord
+from core.contracts.runtime import GoalRequest, PlanRecord, RunRecord
 from core.services.runtime_store import RuntimeStore
 
 
@@ -26,3 +26,11 @@ class AgentRuntime:
 
     def get_run(self, run_id: str) -> RunRecord | None:
         return self.store.get_run(run_id)
+
+    def create_draft_plan(self, run_id: str, plan: PlanRecord) -> PlanRecord:
+        if self.store.get_run(run_id) is None:
+            raise ValueError("unknown_run_id")
+        return self.store.create_plan(run_id, plan)
+
+    def get_plan(self, plan_id: str) -> PlanRecord | None:
+        return self.store.get_plan(plan_id)

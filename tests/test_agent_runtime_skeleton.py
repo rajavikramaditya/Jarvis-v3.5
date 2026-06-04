@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.contracts.runtime import GoalRequest, RunRecord
+from core.contracts.runtime import GoalRequest, PlanRecord, RunRecord
 from core.services.runtime import AgentRuntime
 from core.services.runtime_store import RuntimeStore
 
@@ -54,6 +54,57 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 context["runtime"].submit_goal(self._goal(), actor_id="")
 
+    def test_create_draft_plan_persists_plan_for_existing_run(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            plan = self._plan(run.run_id)
+
+            created = context["runtime"].create_draft_plan(run.run_id, plan)
+
+            self.assertEqual(created.to_dict(), plan.to_dict())
+            self.assertEqual(context["store"].get_plan(plan.plan_id).to_dict(), plan.to_dict())
+
+    def test_get_plan_returns_persisted_plan(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            plan = context["runtime"].create_draft_plan(run.run_id, self._plan(run.run_id))
+
+            restored = context["runtime"].get_plan(plan.plan_id)
+
+            self.assertEqual(restored.to_dict(), plan.to_dict())
+
+    def test_new_runtime_store_instance_can_read_persisted_plan(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            runtime = AgentRuntime(RuntimeStore(path))
+            run = runtime.submit_goal(self._goal())
+            plan = runtime.create_draft_plan(run.run_id, self._plan(run.run_id))
+
+            restored = RuntimeStore(path).get_plan(plan.plan_id)
+
+            self.assertEqual(restored.to_dict(), plan.to_dict())
+
+    def test_create_draft_plan_rejects_unknown_run_id(self):
+        with self._workspace() as context:
+            with self.assertRaises(ValueError) as error:
+                context["runtime"].create_draft_plan(
+                    "missing-run",
+                    self._plan("missing-run"),
+                )
+
+            self.assertEqual(str(error.exception), "unknown_run_id")
+
+    def test_create_draft_plan_does_not_create_task_or_action_records(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            context["runtime"].create_draft_plan(run.run_id, self._plan(run.run_id))
+
+            payload = json.loads(context["path"].read_text(encoding="utf-8"))
+
+            self.assertEqual(len(payload["plans"]), 1)
+            self.assertEqual(payload["tasks"], [])
+            self.assertEqual(payload["actions"], [])
+
     def _workspace(self):
         return _AgentRuntimeWorkspace()
 
@@ -63,6 +114,15 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             objective="Persist a run without planning",
             constraints=["no planner", "no tools"],
             acceptance_criteria=["run can be loaded"],
+        )
+
+    def _plan(self, run_id):
+        return PlanRecord(
+            run_id=run_id,
+            status="draft",
+            assumptions=[],
+            open_questions=[],
+            completion_tests=["plan persists"],
         )
 
 
