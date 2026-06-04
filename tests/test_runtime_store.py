@@ -7,6 +7,7 @@ from core.contracts.runtime import (
     ActionRecord,
     GoalRequest,
     PlanRecord,
+    ReflectionRecord,
     TaskRecord,
     VerificationResult,
 )
@@ -144,6 +145,28 @@ class RuntimeStoreTests(unittest.TestCase):
             self.assertEqual(created.to_dict(), manifest.to_dict())
             self.assertEqual(restored.to_dict(), manifest.to_dict())
 
+    def test_create_get_reflection_works(self):
+        with self._store() as store:
+            reflection = self._reflection("run-1")
+
+            created = store.create_reflection(reflection)
+            restored = store.get_reflection(reflection.reflection_id)
+
+            self.assertEqual(created.to_dict(), reflection.to_dict())
+            self.assertEqual(restored.to_dict(), reflection.to_dict())
+
+    def test_list_reflections_filters_by_run_id(self):
+        with self._store() as store:
+            first = self._reflection("run-1")
+            second = self._reflection("run-2")
+
+            store.create_reflection(first)
+            store.create_reflection(second)
+
+            results = store.list_reflections("run-1")
+
+            self.assertEqual([item.to_dict() for item in results], [first.to_dict()])
+
     def test_persisted_records_survive_new_store_instance(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "runtime_store.json"
@@ -210,6 +233,19 @@ class RuntimeStoreTests(unittest.TestCase):
             self.assertEqual(
                 second_store.get_artifact_manifest(manifest.manifest_id).to_dict(),
                 manifest.to_dict(),
+            )
+
+    def test_persisted_reflection_survives_new_store_instance(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            first_store = RuntimeStore(path)
+            reflection = first_store.create_reflection(self._reflection("run-1"))
+
+            second_store = RuntimeStore(path)
+
+            self.assertEqual(
+                second_store.get_reflection(reflection.reflection_id).to_dict(),
+                reflection.to_dict(),
             )
 
     def test_unknown_run_returns_none(self):
@@ -294,6 +330,15 @@ class RuntimeStoreTests(unittest.TestCase):
     def _manifest(self, artifact_ids):
         return ArtifactManifest(
             artifact_ids=artifact_ids,
+            metadata={"source": "test"},
+        )
+
+    def _reflection(self, run_id):
+        return ReflectionRecord(
+            run_id=run_id,
+            summary="The run state was recorded.",
+            lessons=["Keep lifecycle state explicit"],
+            follow_up_actions=["Review next checkpoint"],
             metadata={"source": "test"},
         )
 

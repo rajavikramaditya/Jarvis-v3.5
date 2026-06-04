@@ -8,6 +8,7 @@ from core.contracts.runtime import (
     ActionRecord,
     GoalRequest,
     PlanRecord,
+    ReflectionRecord,
     RunRecord,
     TaskRecord,
     VerificationResult,
@@ -410,6 +411,74 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             self.assertEqual(after_files, before_files)
             self.assertEqual(actions[0].status, "proposed")
 
+    def test_create_reflection_persists_record(self):
+        with self._workspace() as context:
+            reflection = self._reflection("run-1")
+
+            created = context["runtime"].create_reflection(reflection)
+
+            self.assertEqual(created.to_dict(), reflection.to_dict())
+            self.assertEqual(
+                context["store"]
+                .get_reflection(reflection.reflection_id)
+                .to_dict(),
+                reflection.to_dict(),
+            )
+
+    def test_get_reflection_returns_persisted_record(self):
+        with self._workspace() as context:
+            reflection = context["runtime"].create_reflection(
+                self._reflection("run-1"),
+            )
+
+            restored = context["runtime"].get_reflection(reflection.reflection_id)
+
+            self.assertEqual(restored.to_dict(), reflection.to_dict())
+
+    def test_list_reflections_returns_matching_run_records(self):
+        with self._workspace() as context:
+            first = self._reflection("run-1")
+            second = self._reflection("run-2")
+
+            context["runtime"].create_reflection(first)
+            context["runtime"].create_reflection(second)
+
+            results = context["runtime"].list_reflections("run-1")
+
+            self.assertEqual([item.to_dict() for item in results], [first.to_dict()])
+
+    def test_new_runtime_store_instance_can_read_persisted_reflection(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            runtime = AgentRuntime(RuntimeStore(path))
+            reflection = runtime.create_reflection(self._reflection("run-1"))
+
+            restored = RuntimeStore(path).get_reflection(reflection.reflection_id)
+
+            self.assertEqual(restored.to_dict(), reflection.to_dict())
+
+    def test_create_reflection_does_not_write_memory_or_update_status(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            task = context["runtime"].create_task(run.run_id, self._task(run.run_id))
+            action = context["runtime"].create_action(
+                task.task_id,
+                self._action(task.task_id),
+            )
+            before_files = self._workspace_files(context["path"].parent)
+
+            context["runtime"].create_reflection(self._reflection(run.run_id))
+
+            after_files = self._workspace_files(context["path"].parent)
+            restored_run = context["runtime"].get_run(run.run_id)
+            restored_task = context["runtime"].list_tasks(run.run_id)[0]
+            restored_action = context["runtime"].list_actions(task.task_id)[0]
+
+            self.assertEqual(after_files, before_files)
+            self.assertEqual(restored_run.status, "pending")
+            self.assertEqual(restored_task.status, "pending")
+            self.assertEqual(restored_action.status, "proposed")
+
     def _workspace(self):
         return _AgentRuntimeWorkspace()
 
@@ -473,6 +542,15 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
     def _manifest(self, artifact_ids):
         return ArtifactManifest(
             artifact_ids=artifact_ids,
+            metadata={"source": "test"},
+        )
+
+    def _reflection(self, run_id):
+        return ReflectionRecord(
+            run_id=run_id,
+            summary="The run state was recorded.",
+            lessons=["Keep lifecycle state explicit"],
+            follow_up_actions=["Review next checkpoint"],
             metadata={"source": "test"},
         )
 

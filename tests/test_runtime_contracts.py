@@ -4,6 +4,7 @@ from core.contracts.runtime import (
     ActionRecord,
     GoalRequest,
     PlanRecord,
+    ReflectionRecord,
     RunRecord,
     TaskRecord,
     VerificationResult,
@@ -51,11 +52,19 @@ class RuntimeContractsTests(unittest.TestCase):
             overall_status="passed",
             checks=[{"name": "unit", "status": "passed"}],
         )
+        reflection = ReflectionRecord(
+            run_id=run.run_id,
+            summary="The run state persisted successfully.",
+            lessons=["Keep state explicit"],
+            follow_up_actions=["Add next lifecycle object"],
+            metadata={"source": "test"},
+        )
 
         self.assertTrue(goal.goal_id)
         self.assertEqual(plan.run_id, run.run_id)
         self.assertEqual(action.task_id, task.task_id)
         self.assertEqual(verification.subject_id, action.action_id)
+        self.assertEqual(reflection.run_id, run.run_id)
 
     def test_required_fields_enforced(self):
         with self.assertRaises(ValueError):
@@ -70,6 +79,33 @@ class RuntimeContractsTests(unittest.TestCase):
             RunRecord(
                 title="Run",
                 objective="Objective",
+            )
+
+        with self.assertRaises(ValueError):
+            ReflectionRecord(
+                run_id="run-1",
+                summary="",
+                lessons=[],
+                follow_up_actions=[],
+                metadata={},
+            )
+
+        with self.assertRaises(ValueError):
+            ReflectionRecord(
+                run_id="run-1",
+                summary="Summary",
+                lessons="lesson",
+                follow_up_actions=[],
+                metadata={},
+            )
+
+        with self.assertRaises(ValueError):
+            ReflectionRecord(
+                run_id="run-1",
+                summary="Summary",
+                lessons=[],
+                follow_up_actions=[],
+                metadata=[],
             )
 
     def test_status_validation_works(self):
@@ -146,6 +182,27 @@ class RuntimeContractsTests(unittest.TestCase):
         payload["checks"][0]["status"] = "failed"
 
         self.assertEqual(result.checks[0]["status"], "passed")
+
+    def test_reflection_round_trip_copies_mutable_values(self):
+        reflection = ReflectionRecord(
+            reflection_id="reflection-123",
+            run_id="run-123",
+            summary="Summary",
+            lessons=["lesson"],
+            follow_up_actions=["follow up"],
+            metadata={"key": "value"},
+        )
+
+        payload = reflection.to_dict()
+        restored = ReflectionRecord.from_dict(payload)
+        payload["lessons"].append("mutated")
+        payload["follow_up_actions"].append("mutated")
+        payload["metadata"]["key"] = "mutated"
+
+        self.assertEqual(restored.reflection_id, "reflection-123")
+        self.assertEqual(restored.lessons, ["lesson"])
+        self.assertEqual(restored.follow_up_actions, ["follow up"])
+        self.assertEqual(restored.metadata, {"key": "value"})
 
 
 if __name__ == "__main__":

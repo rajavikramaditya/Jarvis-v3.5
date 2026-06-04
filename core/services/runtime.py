@@ -14,6 +14,7 @@ from core.contracts.runtime import (
     ActionRecord,
     GoalRequest,
     PlanRecord,
+    ReflectionRecord,
     RunRecord,
     TaskRecord,
     VerificationResult,
@@ -99,6 +100,15 @@ class AgentRuntime:
 
     def get_artifact_manifest(self, manifest_id: str) -> ArtifactManifest | None:
         return self.store.get_artifact_manifest(manifest_id)
+
+    def create_reflection(self, reflection: ReflectionRecord) -> ReflectionRecord:
+        return self.store.create_reflection(reflection)
+
+    def get_reflection(self, reflection_id: str) -> ReflectionRecord | None:
+        return self.store.get_reflection(reflection_id)
+
+    def list_reflections(self, run_id: str) -> list[ReflectionRecord]:
+        return self.store.list_reflections(run_id)
 
     def _get_task(self, task_id: str) -> TaskRecord | None:
         for run in self.store._read_state()["runs"]:

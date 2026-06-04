@@ -17,6 +17,7 @@ from core.contracts.runtime import (
     ActionRecord,
     GoalRequest,
     PlanRecord,
+    ReflectionRecord,
     RunRecord,
     TaskRecord,
     VerificationResult,
@@ -182,6 +183,28 @@ class RuntimeStore:
                 return ArtifactManifest.from_dict(record)
         return None
 
+    def create_reflection(self, reflection: ReflectionRecord) -> ReflectionRecord:
+        if not isinstance(reflection, ReflectionRecord):
+            raise ValueError("reflection_must_be_reflection_record")
+
+        state = self._read_state()
+        state["reflections"].append(reflection.to_dict())
+        self._write_state(state)
+        return reflection
+
+    def get_reflection(self, reflection_id: str) -> ReflectionRecord | None:
+        for record in self._read_state()["reflections"]:
+            if record["reflection_id"] == reflection_id:
+                return ReflectionRecord.from_dict(record)
+        return None
+
+    def list_reflections(self, run_id: str) -> list[ReflectionRecord]:
+        return [
+            ReflectionRecord.from_dict(record)
+            for record in self._read_state()["reflections"]
+            if record["run_id"] == run_id
+        ]
+
     def _read_state(self):
         if not self.path.exists():
             return self._empty_state()
@@ -217,4 +240,5 @@ class RuntimeStore:
             "artifacts": [],
             "artifact_links": [],
             "artifact_manifests": [],
+            "reflections": [],
         }

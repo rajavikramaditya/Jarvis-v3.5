@@ -103,6 +103,12 @@ def _require_checks(value):
     return [dict(check) for check in value]
 
 
+def _require_dict(value, field_name):
+    if not isinstance(value, dict):
+        raise ValueError(f"{field_name}_must_be_dict")
+    return dict(value)
+
+
 def _validate_choice(value, allowed, field_name):
     if value not in allowed:
         raise ValueError(f"invalid_{field_name}")
@@ -373,6 +379,56 @@ class VerificationResult:
             subject_id=payload.get("subject_id"),
             overall_status=payload.get("overall_status"),
             checks=payload.get("checks"),
+        )
+
+
+@dataclass
+class ReflectionRecord:
+    run_id: str
+    summary: str
+    lessons: List[str]
+    follow_up_actions: List[str]
+    metadata: Dict[str, Any]
+    reflection_id: str = field(default_factory=_new_id)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.reflection_id = _require_text(
+            self.reflection_id,
+            "reflection_id",
+        )
+        self.run_id = _require_text(self.run_id, "run_id")
+        self.summary = _require_text(self.summary, "summary")
+        self.lessons = _require_list(self.lessons, "lessons")
+        self.follow_up_actions = _require_list(
+            self.follow_up_actions,
+            "follow_up_actions",
+        )
+        self.metadata = _require_dict(self.metadata, "metadata")
+        self.created_at = _require_text(self.created_at, "created_at")
+
+    def to_dict(self):
+        return {
+            "reflection_id": self.reflection_id,
+            "run_id": self.run_id,
+            "summary": self.summary,
+            "lessons": list(self.lessons),
+            "follow_up_actions": list(self.follow_up_actions),
+            "created_at": self.created_at,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            reflection_id=payload.get("reflection_id", _new_id()),
+            run_id=payload.get("run_id"),
+            summary=payload.get("summary"),
+            lessons=payload.get("lessons"),
+            follow_up_actions=payload.get("follow_up_actions"),
+            created_at=payload.get("created_at", _now()),
+            metadata=payload.get("metadata"),
         )
 
 
