@@ -9,6 +9,7 @@
 # - No user I/O and no import-time filesystem writes
 # =========================================================
 
+from core.contracts.artifacts import ArtifactLink, ArtifactManifest, ArtifactRecord
 from core.contracts.runtime import (
     ActionRecord,
     GoalRequest,
@@ -73,6 +74,31 @@ class AgentRuntime:
         subject_id: str,
     ) -> list[VerificationResult]:
         return self.store.list_verifications(subject_kind, subject_id)
+
+    def create_artifact(self, artifact: ArtifactRecord) -> ArtifactRecord:
+        return self.store.create_artifact(artifact)
+
+    def get_artifact(self, artifact_id: str) -> ArtifactRecord | None:
+        return self.store.get_artifact(artifact_id)
+
+    def link_artifact(self, link: ArtifactLink) -> ArtifactLink:
+        return self.store.link_artifact(link)
+
+    def list_artifact_links(
+        self,
+        parent_id: str | None = None,
+        child_id: str | None = None,
+    ) -> list[ArtifactLink]:
+        return self.store.list_artifact_links(parent_id, child_id)
+
+    def create_artifact_manifest(
+        self,
+        manifest: ArtifactManifest,
+    ) -> ArtifactManifest:
+        return self.store.create_artifact_manifest(manifest)
+
+    def get_artifact_manifest(self, manifest_id: str) -> ArtifactManifest | None:
+        return self.store.get_artifact_manifest(manifest_id)
 
     def _get_task(self, task_id: str) -> TaskRecord | None:
         for run in self.store._read_state()["runs"]:

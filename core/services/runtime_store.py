@@ -12,6 +12,7 @@
 import json
 from pathlib import Path
 
+from core.contracts.artifacts import ArtifactLink, ArtifactManifest, ArtifactRecord
 from core.contracts.runtime import (
     ActionRecord,
     GoalRequest,
@@ -127,6 +128,60 @@ class RuntimeStore:
             and record["subject_id"] == subject_id
         ]
 
+    def create_artifact(self, artifact: ArtifactRecord) -> ArtifactRecord:
+        if not isinstance(artifact, ArtifactRecord):
+            raise ValueError("artifact_must_be_artifact_record")
+
+        state = self._read_state()
+        state["artifacts"].append(artifact.to_dict())
+        self._write_state(state)
+        return artifact
+
+    def get_artifact(self, artifact_id: str) -> ArtifactRecord | None:
+        for record in self._read_state()["artifacts"]:
+            if record["artifact_id"] == artifact_id:
+                return ArtifactRecord.from_dict(record)
+        return None
+
+    def link_artifact(self, link: ArtifactLink) -> ArtifactLink:
+        if not isinstance(link, ArtifactLink):
+            raise ValueError("link_must_be_artifact_link")
+
+        state = self._read_state()
+        state["artifact_links"].append(link.to_dict())
+        self._write_state(state)
+        return link
+
+    def list_artifact_links(
+        self,
+        parent_id: str | None = None,
+        child_id: str | None = None,
+    ) -> list[ArtifactLink]:
+        return [
+            ArtifactLink.from_dict(record)
+            for record in self._read_state()["artifact_links"]
+            if (parent_id is None or record["parent_id"] == parent_id)
+            and (child_id is None or record["child_id"] == child_id)
+        ]
+
+    def create_artifact_manifest(
+        self,
+        manifest: ArtifactManifest,
+    ) -> ArtifactManifest:
+        if not isinstance(manifest, ArtifactManifest):
+            raise ValueError("manifest_must_be_artifact_manifest")
+
+        state = self._read_state()
+        state["artifact_manifests"].append(manifest.to_dict())
+        self._write_state(state)
+        return manifest
+
+    def get_artifact_manifest(self, manifest_id: str) -> ArtifactManifest | None:
+        for record in self._read_state()["artifact_manifests"]:
+            if record["manifest_id"] == manifest_id:
+                return ArtifactManifest.from_dict(record)
+        return None
+
     def _read_state(self):
         if not self.path.exists():
             return self._empty_state()
@@ -159,4 +214,7 @@ class RuntimeStore:
             "tasks": [],
             "actions": [],
             "verifications": [],
+            "artifacts": [],
+            "artifact_links": [],
+            "artifact_manifests": [],
         }

@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core.contracts.artifacts import ArtifactLink, ArtifactManifest, ArtifactRecord
 from core.contracts.runtime import (
     ActionRecord,
     GoalRequest,
@@ -316,6 +317,99 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
 
             self.assertEqual(actions[0].status, "proposed")
 
+    def test_create_artifact_persists_record(self):
+        with self._workspace() as context:
+            artifact = self._artifact("verification-1")
+
+            created = context["runtime"].create_artifact(artifact)
+
+            self.assertEqual(created.to_dict(), artifact.to_dict())
+            self.assertEqual(
+                context["store"].get_artifact(artifact.artifact_id).to_dict(),
+                artifact.to_dict(),
+            )
+
+    def test_get_artifact_returns_persisted_record(self):
+        with self._workspace() as context:
+            artifact = context["runtime"].create_artifact(
+                self._artifact("verification-1"),
+            )
+
+            restored = context["runtime"].get_artifact(artifact.artifact_id)
+
+            self.assertEqual(restored.to_dict(), artifact.to_dict())
+
+    def test_link_artifact_persists_and_lists_links(self):
+        with self._workspace() as context:
+            first = ArtifactLink(
+                parent_id="verification-1",
+                child_id="artifact-1",
+                relation="produced",
+            )
+            second = ArtifactLink(
+                parent_id="verification-1",
+                child_id="artifact-2",
+                relation="produced",
+            )
+
+            context["runtime"].link_artifact(first)
+            context["runtime"].link_artifact(second)
+
+            links = context["runtime"].list_artifact_links(
+                parent_id="verification-1",
+                child_id="artifact-1",
+            )
+
+            self.assertEqual([item.to_dict() for item in links], [first.to_dict()])
+
+    def test_create_artifact_manifest_persists_manifest(self):
+        with self._workspace() as context:
+            manifest = self._manifest(["artifact-1"])
+
+            created = context["runtime"].create_artifact_manifest(manifest)
+            restored = context["runtime"].get_artifact_manifest(manifest.manifest_id)
+
+            self.assertEqual(created.to_dict(), manifest.to_dict())
+            self.assertEqual(restored.to_dict(), manifest.to_dict())
+
+    def test_new_runtime_store_instance_can_read_persisted_artifact_manifest(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            runtime = AgentRuntime(RuntimeStore(path))
+            artifact = runtime.create_artifact(self._artifact("verification-1"))
+            manifest = runtime.create_artifact_manifest(
+                self._manifest([artifact.artifact_id]),
+            )
+
+            restored_store = RuntimeStore(path)
+
+            self.assertEqual(
+                restored_store.get_artifact(artifact.artifact_id).to_dict(),
+                artifact.to_dict(),
+            )
+            self.assertEqual(
+                restored_store.get_artifact_manifest(manifest.manifest_id).to_dict(),
+                manifest.to_dict(),
+            )
+
+    def test_create_artifact_does_not_write_artifact_bytes_or_update_status(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            task = context["runtime"].create_task(run.run_id, self._task(run.run_id))
+            action = context["runtime"].create_action(
+                task.task_id,
+                self._action(task.task_id),
+            )
+            before_files = self._workspace_files(context["path"].parent)
+
+            context["runtime"].create_artifact(self._artifact(action.action_id))
+
+            after_files = self._workspace_files(context["path"].parent)
+            actions = context["runtime"].list_actions(task.task_id)
+
+            self.assertEqual(after_files, before_files)
+            self.assertEqual(actions[0].status, "proposed")
+
     def _workspace(self):
         return _AgentRuntimeWorkspace()
 
@@ -362,6 +456,32 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             overall_status="passed",
             checks=[{"name": "recorded", "status": "passed"}],
         )
+
+    def _artifact(self, producer_id):
+        return ArtifactRecord(
+            kind="report",
+            uri=f"artifact://{producer_id}",
+            mime_type="text/plain",
+            sha256="0" * 64,
+            bytes=0,
+            producer_kind="verification",
+            producer_id=producer_id,
+            metadata={"source": "test"},
+            retention_class="standard",
+        )
+
+    def _manifest(self, artifact_ids):
+        return ArtifactManifest(
+            artifact_ids=artifact_ids,
+            metadata={"source": "test"},
+        )
+
+    def _workspace_files(self, workspace):
+        return {
+            path.relative_to(workspace).as_posix()
+            for path in workspace.rglob("*")
+            if path.is_file()
+        }
 
 
 class _AgentRuntimeWorkspace:

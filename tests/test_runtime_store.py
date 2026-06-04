@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core.contracts.artifacts import ArtifactLink, ArtifactManifest, ArtifactRecord
 from core.contracts.runtime import (
     ActionRecord,
     GoalRequest,
@@ -84,6 +85,65 @@ class RuntimeStoreTests(unittest.TestCase):
 
             self.assertEqual([item.to_dict() for item in results], [first.to_dict()])
 
+    def test_create_get_artifact_works(self):
+        with self._store() as store:
+            artifact = self._artifact("report-1")
+
+            created = store.create_artifact(artifact)
+            restored = store.get_artifact(artifact.artifact_id)
+
+            self.assertEqual(created.to_dict(), artifact.to_dict())
+            self.assertEqual(restored.to_dict(), artifact.to_dict())
+
+    def test_list_artifact_links_filters_by_parent_and_child(self):
+        with self._store() as store:
+            first = ArtifactLink(
+                parent_id="verification-1",
+                child_id="artifact-1",
+                relation="produced",
+            )
+            second = ArtifactLink(
+                parent_id="verification-1",
+                child_id="artifact-2",
+                relation="produced",
+            )
+            third = ArtifactLink(
+                parent_id="verification-2",
+                child_id="artifact-1",
+                relation="references",
+            )
+
+            store.link_artifact(first)
+            store.link_artifact(second)
+            store.link_artifact(third)
+
+            by_parent = store.list_artifact_links(parent_id="verification-1")
+            by_child = store.list_artifact_links(child_id="artifact-1")
+            by_both = store.list_artifact_links(
+                parent_id="verification-1",
+                child_id="artifact-1",
+            )
+
+            self.assertEqual(
+                [item.to_dict() for item in by_parent],
+                [first.to_dict(), second.to_dict()],
+            )
+            self.assertEqual(
+                [item.to_dict() for item in by_child],
+                [first.to_dict(), third.to_dict()],
+            )
+            self.assertEqual([item.to_dict() for item in by_both], [first.to_dict()])
+
+    def test_create_get_artifact_manifest_works(self):
+        with self._store() as store:
+            manifest = self._manifest(["artifact-1", "artifact-2"])
+
+            created = store.create_artifact_manifest(manifest)
+            restored = store.get_artifact_manifest(manifest.manifest_id)
+
+            self.assertEqual(created.to_dict(), manifest.to_dict())
+            self.assertEqual(restored.to_dict(), manifest.to_dict())
+
     def test_persisted_records_survive_new_store_instance(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "runtime_store.json"
@@ -122,6 +182,34 @@ class RuntimeStoreTests(unittest.TestCase):
             self.assertEqual(
                 second_store.get_verification(result.verification_id).to_dict(),
                 result.to_dict(),
+            )
+
+    def test_persisted_artifact_survives_new_store_instance(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            first_store = RuntimeStore(path)
+            artifact = first_store.create_artifact(self._artifact("report-1"))
+
+            second_store = RuntimeStore(path)
+
+            self.assertEqual(
+                second_store.get_artifact(artifact.artifact_id).to_dict(),
+                artifact.to_dict(),
+            )
+
+    def test_persisted_manifest_survives_new_store_instance(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            first_store = RuntimeStore(path)
+            manifest = first_store.create_artifact_manifest(
+                self._manifest(["artifact-1"]),
+            )
+
+            second_store = RuntimeStore(path)
+
+            self.assertEqual(
+                second_store.get_artifact_manifest(manifest.manifest_id).to_dict(),
+                manifest.to_dict(),
             )
 
     def test_unknown_run_returns_none(self):
@@ -188,6 +276,25 @@ class RuntimeStoreTests(unittest.TestCase):
             subject_id=subject_id,
             overall_status="passed",
             checks=[{"name": "recorded", "status": "passed"}],
+        )
+
+    def _artifact(self, producer_id):
+        return ArtifactRecord(
+            kind="report",
+            uri=f"artifact://{producer_id}",
+            mime_type="text/plain",
+            sha256="0" * 64,
+            bytes=0,
+            producer_kind="verification",
+            producer_id=producer_id,
+            metadata={"source": "test"},
+            retention_class="standard",
+        )
+
+    def _manifest(self, artifact_ids):
+        return ArtifactManifest(
+            artifact_ids=artifact_ids,
+            metadata={"source": "test"},
         )
 
 
