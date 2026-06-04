@@ -479,6 +479,118 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             self.assertEqual(restored_task.status, "pending")
             self.assertEqual(restored_action.status, "proposed")
 
+    def test_status_transition_delegates_to_runtime_store(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            plan = context["runtime"].create_draft_plan(
+                run.run_id,
+                self._plan(run.run_id),
+            )
+            task = context["runtime"].create_task(run.run_id, self._task(run.run_id))
+            action = context["runtime"].create_action(
+                task.task_id,
+                self._action(task.task_id),
+            )
+
+            transitioned_run = context["runtime"].transition_run(
+                run.run_id,
+                "planning",
+            )
+            transitioned_plan = context["runtime"].transition_plan(
+                plan.plan_id,
+                "ready",
+            )
+            transitioned_task = context["runtime"].transition_task(
+                task.task_id,
+                "ready",
+            )
+            transitioned_action = context["runtime"].transition_action(
+                action.action_id,
+                "approved",
+            )
+
+            self.assertEqual(transitioned_run.status, "planning")
+            self.assertEqual(transitioned_plan.status, "ready")
+            self.assertEqual(transitioned_task.status, "ready")
+            self.assertEqual(transitioned_action.status, "approved")
+            self.assertEqual(
+                context["store"].get_run(run.run_id).status,
+                "planning",
+            )
+            self.assertEqual(
+                context["store"].get_plan(plan.plan_id).status,
+                "ready",
+            )
+            self.assertEqual(
+                context["store"].list_tasks(run.run_id)[0].status,
+                "ready",
+            )
+            self.assertEqual(
+                context["store"].list_actions(task.task_id)[0].status,
+                "approved",
+            )
+
+    def test_invalid_runtime_status_transition_is_rejected(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+
+            with self.assertRaises(ValueError) as error:
+                context["runtime"].transition_run(run.run_id, "completed")
+
+            self.assertEqual(str(error.exception), "invalid_status_transition")
+
+    def test_unknown_runtime_transition_ids_are_rejected(self):
+        with self._workspace() as context:
+            attempts = [
+                (
+                    "unknown_run_id",
+                    lambda: context["runtime"].transition_run("missing", "planning"),
+                ),
+                (
+                    "unknown_plan_id",
+                    lambda: context["runtime"].transition_plan("missing", "ready"),
+                ),
+                (
+                    "unknown_task_id",
+                    lambda: context["runtime"].transition_task("missing", "ready"),
+                ),
+                (
+                    "unknown_action_id",
+                    lambda: context["runtime"].transition_action(
+                        "missing",
+                        "approved",
+                    ),
+                ),
+            ]
+
+            for message, attempt in attempts:
+                with self.assertRaises(ValueError) as error:
+                    attempt()
+                self.assertEqual(str(error.exception), message)
+
+    def test_action_transition_does_not_cascade_to_parent_records(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            plan = context["runtime"].create_draft_plan(
+                run.run_id,
+                self._plan(run.run_id),
+            )
+            task = context["runtime"].create_task(run.run_id, self._task(run.run_id))
+            action = context["runtime"].create_action(
+                task.task_id,
+                self._action(task.task_id),
+            )
+
+            context["runtime"].transition_action(action.action_id, "approved")
+
+            self.assertEqual(context["runtime"].get_run(run.run_id).status, "pending")
+            self.assertEqual(context["runtime"].get_plan(plan.plan_id).status, "draft")
+            self.assertEqual(context["runtime"].list_tasks(run.run_id)[0].status, "pending")
+            self.assertEqual(
+                context["runtime"].list_actions(task.task_id)[0].status,
+                "approved",
+            )
+
     def _workspace(self):
         return _AgentRuntimeWorkspace()
 

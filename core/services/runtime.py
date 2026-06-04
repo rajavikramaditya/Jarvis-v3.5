@@ -110,6 +110,18 @@ class AgentRuntime:
     def list_reflections(self, run_id: str) -> list[ReflectionRecord]:
         return self.store.list_reflections(run_id)
 
+    def transition_run(self, run_id: str, new_status: str) -> RunRecord:
+        return self.store.transition_run(run_id, new_status)
+
+    def transition_plan(self, plan_id: str, new_status: str) -> PlanRecord:
+        return self.store.transition_plan(plan_id, new_status)
+
+    def transition_task(self, task_id: str, new_status: str) -> TaskRecord:
+        return self.store.transition_task(task_id, new_status)
+
+    def transition_action(self, action_id: str, new_status: str) -> ActionRecord:
+        return self.store.transition_action(action_id, new_status)
+
     def _get_task(self, task_id: str) -> TaskRecord | None:
         for run in self.store._read_state()["runs"]:
             for task in self.store.list_tasks(run["run_id"]):

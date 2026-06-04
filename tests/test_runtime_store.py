@@ -248,6 +248,190 @@ class RuntimeStoreTests(unittest.TestCase):
                 reflection.to_dict(),
             )
 
+    def test_allowed_run_status_transitions_work(self):
+        with self._store() as store:
+            run = store.create_run(self._goal())
+
+            planning = store.transition_run(run.run_id, "planning")
+            running = store.transition_run(run.run_id, "running")
+            blocked = store.transition_run(run.run_id, "blocked")
+            resumed = store.transition_run(run.run_id, "running")
+            completed = store.transition_run(run.run_id, "completed")
+
+            self.assertEqual(planning.status, "planning")
+            self.assertEqual(running.status, "running")
+            self.assertEqual(blocked.status, "blocked")
+            self.assertEqual(resumed.status, "running")
+            self.assertEqual(completed.status, "completed")
+            self.assertEqual(completed.run_id, run.run_id)
+            self.assertEqual(completed.title, run.title)
+            self.assertNotEqual(completed.updated_at, run.updated_at)
+
+    def test_allowed_plan_task_and_action_status_transitions_work(self):
+        with self._store() as store:
+            run = store.create_run(self._goal())
+            plan = store.create_plan(run.run_id, self._plan(run.run_id))
+            task = store.create_task(run.run_id, self._task(run.run_id))
+            action = store.create_action(task.task_id, self._action(task.task_id))
+
+            ready_plan = store.transition_plan(plan.plan_id, "ready")
+            active_plan = store.transition_plan(plan.plan_id, "active")
+            blocked_plan = store.transition_plan(plan.plan_id, "blocked")
+            resumed_plan = store.transition_plan(plan.plan_id, "active")
+            completed_plan = store.transition_plan(plan.plan_id, "completed")
+
+            ready_task = store.transition_task(task.task_id, "ready")
+            started_task = store.transition_task(task.task_id, "in_progress")
+            blocked_task = store.transition_task(task.task_id, "blocked")
+            resumed_task = store.transition_task(task.task_id, "in_progress")
+            completed_task = store.transition_task(task.task_id, "completed")
+
+            approved_action = store.transition_action(action.action_id, "approved")
+            running_action = store.transition_action(action.action_id, "running")
+            completed_action = store.transition_action(action.action_id, "completed")
+
+            self.assertEqual(ready_plan.status, "ready")
+            self.assertEqual(active_plan.status, "active")
+            self.assertEqual(blocked_plan.status, "blocked")
+            self.assertEqual(resumed_plan.status, "active")
+            self.assertEqual(completed_plan.status, "completed")
+            self.assertEqual(ready_task.status, "ready")
+            self.assertEqual(started_task.status, "in_progress")
+            self.assertEqual(blocked_task.status, "blocked")
+            self.assertEqual(resumed_task.status, "in_progress")
+            self.assertEqual(completed_task.status, "completed")
+            self.assertEqual(approved_action.status, "approved")
+            self.assertEqual(running_action.status, "running")
+            self.assertEqual(completed_action.status, "completed")
+            self.assertEqual(completed_plan.run_id, plan.run_id)
+            self.assertEqual(completed_task.title, task.title)
+            self.assertEqual(completed_action.kind, action.kind)
+
+    def test_cancel_fail_and_reject_transitions_work(self):
+        with self._store() as store:
+            first_run = store.create_run(self._goal("Cancel run"))
+            second_run = store.create_run(self._goal("Fail run"))
+            plan = store.create_plan(second_run.run_id, self._plan(second_run.run_id))
+            task = store.create_task(second_run.run_id, self._task(second_run.run_id))
+            action = store.create_action(task.task_id, self._action(task.task_id))
+            rejected = store.create_action(task.task_id, self._action(task.task_id))
+
+            self.assertEqual(
+                store.transition_run(first_run.run_id, "cancelled").status,
+                "cancelled",
+            )
+            store.transition_run(second_run.run_id, "planning")
+            self.assertEqual(
+                store.transition_run(second_run.run_id, "cancelled").status,
+                "cancelled",
+            )
+            store.transition_plan(plan.plan_id, "ready")
+            self.assertEqual(
+                store.transition_plan(plan.plan_id, "cancelled").status,
+                "cancelled",
+            )
+            store.transition_task(task.task_id, "ready")
+            self.assertEqual(
+                store.transition_task(task.task_id, "cancelled").status,
+                "cancelled",
+            )
+            self.assertEqual(
+                store.transition_action(action.action_id, "cancelled").status,
+                "cancelled",
+            )
+            self.assertEqual(
+                store.transition_action(rejected.action_id, "rejected").status,
+                "rejected",
+            )
+
+    def test_invalid_status_transitions_are_rejected(self):
+        with self._store() as store:
+            run = store.create_run(self._goal())
+            plan = store.create_plan(run.run_id, self._plan(run.run_id))
+            task = store.create_task(run.run_id, self._task(run.run_id))
+            action = store.create_action(task.task_id, self._action(task.task_id))
+
+            invalid_attempts = [
+                lambda: store.transition_run(run.run_id, "completed"),
+                lambda: store.transition_plan(plan.plan_id, "active"),
+                lambda: store.transition_task(task.task_id, "completed"),
+                lambda: store.transition_action(action.action_id, "running"),
+            ]
+
+            for attempt in invalid_attempts:
+                with self.assertRaises(ValueError) as error:
+                    attempt()
+                self.assertEqual(str(error.exception), "invalid_status_transition")
+
+    def test_terminal_statuses_cannot_transition(self):
+        with self._store() as store:
+            run = store.create_run(self._goal())
+            plan = store.create_plan(run.run_id, self._plan(run.run_id))
+            task = store.create_task(run.run_id, self._task(run.run_id))
+            action = store.create_action(task.task_id, self._action(task.task_id))
+
+            store.transition_run(run.run_id, "cancelled")
+            store.transition_plan(plan.plan_id, "ready")
+            store.transition_plan(plan.plan_id, "active")
+            store.transition_plan(plan.plan_id, "completed")
+            store.transition_task(task.task_id, "ready")
+            store.transition_task(task.task_id, "in_progress")
+            store.transition_task(task.task_id, "failed")
+            store.transition_action(action.action_id, "rejected")
+
+            terminal_attempts = [
+                lambda: store.transition_run(run.run_id, "planning"),
+                lambda: store.transition_plan(plan.plan_id, "failed"),
+                lambda: store.transition_task(task.task_id, "in_progress"),
+                lambda: store.transition_action(action.action_id, "approved"),
+            ]
+
+            for attempt in terminal_attempts:
+                with self.assertRaises(ValueError) as error:
+                    attempt()
+                self.assertEqual(str(error.exception), "invalid_status_transition")
+
+    def test_unknown_transition_ids_are_rejected(self):
+        with self._store() as store:
+            unknown_attempts = [
+                ("unknown_run_id", lambda: store.transition_run("missing", "planning")),
+                ("unknown_plan_id", lambda: store.transition_plan("missing", "ready")),
+                ("unknown_task_id", lambda: store.transition_task("missing", "ready")),
+                (
+                    "unknown_action_id",
+                    lambda: store.transition_action("missing", "approved"),
+                ),
+            ]
+
+            for message, attempt in unknown_attempts:
+                with self.assertRaises(ValueError) as error:
+                    attempt()
+                self.assertEqual(str(error.exception), message)
+
+    def test_transitioned_status_survives_new_store_instance(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            first_store = RuntimeStore(path)
+            run = first_store.create_run(self._goal())
+            plan = first_store.create_plan(run.run_id, self._plan(run.run_id))
+            task = first_store.create_task(run.run_id, self._task(run.run_id))
+            action = first_store.create_action(task.task_id, self._action(task.task_id))
+
+            first_store.transition_run(run.run_id, "planning")
+            first_store.transition_plan(plan.plan_id, "ready")
+            first_store.transition_task(task.task_id, "ready")
+            first_store.transition_action(action.action_id, "approved")
+
+            second_store = RuntimeStore(path)
+
+            self.assertEqual(second_store.get_run(run.run_id).status, "planning")
+            self.assertEqual(second_store.get_plan(plan.plan_id).status, "ready")
+            self.assertEqual(second_store.list_tasks(run.run_id)[0].status, "ready")
+            self.assertEqual(
+                second_store.list_actions(task.task_id)[0].status,
+                "approved",
+            )
+
     def test_unknown_run_returns_none(self):
         with self._store() as store:
             self.assertIsNone(store.get_run("missing-run"))

@@ -10,6 +10,7 @@
 # =========================================================
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from core.contracts.artifacts import ArtifactLink, ArtifactManifest, ArtifactRecord
@@ -22,6 +23,34 @@ from core.contracts.runtime import (
     TaskRecord,
     VerificationResult,
 )
+
+
+RUN_TRANSITIONS = {
+    "pending": {"planning", "cancelled"},
+    "planning": {"running", "cancelled"},
+    "running": {"blocked", "completed", "failed", "cancelled"},
+    "blocked": {"running", "cancelled"},
+}
+
+PLAN_TRANSITIONS = {
+    "draft": {"ready", "cancelled"},
+    "ready": {"active", "cancelled"},
+    "active": {"blocked", "completed", "failed", "cancelled"},
+    "blocked": {"active", "cancelled"},
+}
+
+TASK_TRANSITIONS = {
+    "pending": {"ready", "cancelled"},
+    "ready": {"in_progress", "cancelled"},
+    "in_progress": {"blocked", "completed", "failed", "cancelled"},
+    "blocked": {"in_progress", "cancelled"},
+}
+
+ACTION_TRANSITIONS = {
+    "proposed": {"approved", "rejected", "cancelled"},
+    "approved": {"running", "cancelled"},
+    "running": {"completed", "failed", "cancelled"},
+}
 
 
 class RuntimeStore:
@@ -205,6 +234,51 @@ class RuntimeStore:
             if record["run_id"] == run_id
         ]
 
+    def transition_run(self, run_id: str, new_status: str) -> RunRecord:
+        return self._transition_record(
+            collection_name="runs",
+            id_field="run_id",
+            record_id=run_id,
+            new_status=new_status,
+            transitions=RUN_TRANSITIONS,
+            unknown_error="unknown_run_id",
+            record_factory=RunRecord.from_dict,
+            update_timestamp=True,
+        )
+
+    def transition_plan(self, plan_id: str, new_status: str) -> PlanRecord:
+        return self._transition_record(
+            collection_name="plans",
+            id_field="plan_id",
+            record_id=plan_id,
+            new_status=new_status,
+            transitions=PLAN_TRANSITIONS,
+            unknown_error="unknown_plan_id",
+            record_factory=PlanRecord.from_dict,
+        )
+
+    def transition_task(self, task_id: str, new_status: str) -> TaskRecord:
+        return self._transition_record(
+            collection_name="tasks",
+            id_field="task_id",
+            record_id=task_id,
+            new_status=new_status,
+            transitions=TASK_TRANSITIONS,
+            unknown_error="unknown_task_id",
+            record_factory=TaskRecord.from_dict,
+        )
+
+    def transition_action(self, action_id: str, new_status: str) -> ActionRecord:
+        return self._transition_record(
+            collection_name="actions",
+            id_field="action_id",
+            record_id=action_id,
+            new_status=new_status,
+            transitions=ACTION_TRANSITIONS,
+            unknown_error="unknown_action_id",
+            record_factory=ActionRecord.from_dict,
+        )
+
     def _read_state(self):
         if not self.path.exists():
             return self._empty_state()
@@ -242,3 +316,36 @@ class RuntimeStore:
             "artifact_manifests": [],
             "reflections": [],
         }
+
+    def _transition_record(
+        self,
+        collection_name,
+        id_field,
+        record_id,
+        new_status,
+        transitions,
+        unknown_error,
+        record_factory,
+        update_timestamp=False,
+    ):
+        state = self._read_state()
+
+        for index, record in enumerate(state[collection_name]):
+            if record[id_field] != record_id:
+                continue
+
+            allowed_statuses = transitions.get(record["status"], set())
+            if new_status not in allowed_statuses:
+                raise ValueError("invalid_status_transition")
+
+            updated = dict(record)
+            updated["status"] = new_status
+
+            if update_timestamp:
+                updated["updated_at"] = datetime.now(timezone.utc).isoformat()
+
+            state[collection_name][index] = updated
+            self._write_state(state)
+            return record_factory(updated)
+
+        raise ValueError(unknown_error)
