@@ -52,9 +52,41 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
 
             self.assertFalse(path.exists())
 
+    def test_importing_approval_gate_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_approval_gate_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_approval_gate_does_not_import_protected_modules(self):
+        self._fresh_approval_gate_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_approval_gate_creates_no_files(self):
+        approvals = self._fresh_approval_service_import()
+        approval_gate = importlib.import_module("core.services.approval_gate")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "approvals.json"
+            service = approvals.ApprovalService(path)
+
+            approval_gate.ApprovalGate(service)
+
+            self.assertFalse(path.exists())
+
     def _fresh_approval_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.approvals")
+
+    def _fresh_approval_gate_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.approval_gate")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
