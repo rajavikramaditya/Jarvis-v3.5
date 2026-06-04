@@ -41,6 +41,22 @@ class RuntimeLifecycleBoundaryTests(unittest.TestCase):
 
         self.assertEqual(imported, set())
 
+    def test_importing_agent_runtime_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_agent_runtime_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_agent_runtime_does_not_import_protected_modules(self):
+        self._fresh_agent_runtime_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
     def test_constructing_runtime_store_creates_no_files(self):
         runtime_store = self._fresh_runtime_store_import()
 
@@ -53,6 +69,10 @@ class RuntimeLifecycleBoundaryTests(unittest.TestCase):
     def _fresh_runtime_store_import(self):
         self._clear_runtime_store_and_protected_modules()
         return importlib.import_module("core.services.runtime_store")
+
+    def _fresh_agent_runtime_import(self):
+        self._clear_runtime_store_and_protected_modules()
+        return importlib.import_module("core.services.runtime")
 
     def _clear_runtime_store_and_protected_modules(self):
         for module_name in list(sys.modules):
