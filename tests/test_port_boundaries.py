@@ -1,4 +1,5 @@
 import importlib
+import inspect
 import sys
 import unittest
 from pathlib import Path
@@ -11,8 +12,21 @@ PROTECTED_MODULES = {
     "core.orchestrator",
     "core.cognitive_selector",
     "core.executor",
+    "core.verifier",
+    "core.diagnostics",
     "modules.memory_system",
     "plugins.file_plugin",
+    "agents.code_agent",
+}
+
+EXPECTED_PORTS = {
+    "ChatModel",
+    "Embedder",
+    "SpeechToText",
+    "TextToSpeech",
+    "Tool",
+    "ToolRegistry",
+    "ToolSpecProvider",
 }
 
 
@@ -34,11 +48,21 @@ class PortBoundaryTests(unittest.TestCase):
 
         self.assertEqual(imported, set())
 
+    def test_all_expected_port_protocols_are_importable(self):
+        ports = self._fresh_ports_import()
+
+        for name in EXPECTED_PORTS:
+            with self.subTest(name=name):
+                self.assertTrue(hasattr(ports, name))
+
+        self.assertEqual(set(ports.__all__), EXPECTED_PORTS)
+
     def test_importing_ports_creates_no_runtime_state_files(self):
         before = self._runtime_state_snapshot()
 
         self._fresh_ports_import()
         self._fresh_ai_ports_import()
+        self._fresh_tool_ports_import()
 
         after = self._runtime_state_snapshot()
 
@@ -46,13 +70,23 @@ class PortBoundaryTests(unittest.TestCase):
 
     def test_no_implementation_classes_are_added(self):
         ai_ports = self._fresh_ai_ports_import()
-        implementations = [
+        tool_ports = self._fresh_tool_ports_import()
+        public_classes = [
             name
-            for name in vars(ai_ports)
-            if name.endswith("Adapter") or name.endswith("Provider")
+            for name, value in vars(ai_ports).items()
+            if inspect.isclass(value)
+            and not name.startswith("_")
+            and value.__module__ == ai_ports.__name__
         ]
+        public_classes.extend(
+            name
+            for name, value in vars(tool_ports).items()
+            if inspect.isclass(value)
+            and not name.startswith("_")
+            and value.__module__ == tool_ports.__name__
+        )
 
-        self.assertEqual(implementations, [])
+        self.assertEqual(set(public_classes), EXPECTED_PORTS)
 
     def _fresh_ports_import(self):
         self._clear_port_and_protected_modules()
@@ -61,6 +95,10 @@ class PortBoundaryTests(unittest.TestCase):
     def _fresh_ai_ports_import(self):
         self._clear_port_and_protected_modules()
         return importlib.import_module("core.ports.ai")
+
+    def _fresh_tool_ports_import(self):
+        self._clear_port_and_protected_modules()
+        return importlib.import_module("core.ports.tools")
 
     def _clear_port_and_protected_modules(self):
         for module_name in list(sys.modules):

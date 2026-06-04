@@ -10,26 +10,38 @@ PROTECTED_MODULES = {
     "ai.ai_understanding",
     "core.orchestrator",
     "core.cognitive_selector",
+    "core.executor",
+    "core.verifier",
+    "core.diagnostics",
     "modules.memory_system",
+    "plugins.file_plugin",
+    "agents.code_agent",
 }
 
 EXPECTED_CONTRACTS = {
     "ActionRecord",
     "ApprovalDecision",
     "ApprovalRequest",
+    "AuditRecord",
     "ArtifactLink",
     "ArtifactManifest",
     "ArtifactRecord",
     "CondenseReport",
+    "FeatureFlags",
     "GoalRequest",
     "MemoryBundle",
     "MemoryItem",
     "MemoryQuery",
+    "MetricRecord",
+    "ModelSettings",
     "PacketEnvelope",
+    "PathSettings",
     "PlanRecord",
     "RiskLevel",
     "RunRecord",
+    "Settings",
     "TaskRecord",
+    "TraceRecord",
     "VerificationResult",
 }
 
@@ -82,6 +94,7 @@ class ContractBoundaryTests(unittest.TestCase):
             "data/memory/*.db",
             "data/memory/*.db-*",
             "data/cache/*",
+            "*.log",
         ]
         found = set()
 
