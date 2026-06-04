@@ -124,6 +124,33 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
 
         self.assertEqual(imported, set())
 
+    def test_importing_tool_registry_service_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_tool_registry_service_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_tool_registry_service_does_not_import_protected_modules(self):
+        self._fresh_tool_registry_service_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_tool_registry_service_creates_no_files(self):
+        tool_registry = self._fresh_tool_registry_service_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            tool_registry.ToolRegistryService()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
     def _fresh_approval_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.approvals")
@@ -139,6 +166,10 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
     def _fresh_policy_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.policy")
+
+    def _fresh_tool_registry_service_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.tool_registry")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
