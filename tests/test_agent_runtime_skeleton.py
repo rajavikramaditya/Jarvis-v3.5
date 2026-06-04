@@ -591,6 +591,83 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
                 "approved",
             )
 
+    def test_pause_resume_cancel_delegates_to_runtime_store(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            plan = context["runtime"].create_draft_plan(
+                run.run_id,
+                self._plan(run.run_id),
+            )
+            task = context["runtime"].create_task(run.run_id, self._task(run.run_id))
+            action = context["runtime"].create_action(
+                task.task_id,
+                self._action(task.task_id),
+            )
+
+            context["runtime"].transition_run(run.run_id, "planning")
+            context["runtime"].transition_run(run.run_id, "running")
+            context["runtime"].transition_plan(plan.plan_id, "ready")
+            context["runtime"].transition_plan(plan.plan_id, "active")
+            context["runtime"].transition_task(task.task_id, "ready")
+            context["runtime"].transition_task(task.task_id, "in_progress")
+
+            paused_run = context["runtime"].pause_run(run.run_id)
+            resumed_run = context["runtime"].resume_run(run.run_id)
+            paused_plan = context["runtime"].pause_plan(plan.plan_id)
+            resumed_plan = context["runtime"].resume_plan(plan.plan_id)
+            paused_task = context["runtime"].pause_task(task.task_id)
+            resumed_task = context["runtime"].resume_task(task.task_id)
+
+            self.assertEqual(paused_run.status, "blocked")
+            self.assertEqual(resumed_run.status, "running")
+            self.assertEqual(paused_plan.status, "blocked")
+            self.assertEqual(resumed_plan.status, "active")
+            self.assertEqual(paused_task.status, "blocked")
+            self.assertEqual(resumed_task.status, "in_progress")
+            self.assertEqual(
+                context["runtime"].list_actions(task.task_id)[0].to_dict(),
+                action.to_dict(),
+            )
+
+    def test_cancel_delegates_to_runtime_store(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            plan = context["runtime"].create_draft_plan(
+                run.run_id,
+                self._plan(run.run_id),
+            )
+            task = context["runtime"].create_task(run.run_id, self._task(run.run_id))
+
+            cancelled_run = context["runtime"].cancel_run(run.run_id)
+            cancelled_plan = context["runtime"].cancel_plan(plan.plan_id)
+            cancelled_task = context["runtime"].cancel_task(task.task_id)
+
+            self.assertEqual(cancelled_run.status, "cancelled")
+            self.assertEqual(cancelled_plan.status, "cancelled")
+            self.assertEqual(cancelled_task.status, "cancelled")
+
+    def test_invalid_pause_resume_cancel_is_rejected(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+
+            with self.assertRaises(ValueError) as error:
+                context["runtime"].pause_run(run.run_id)
+
+            self.assertEqual(str(error.exception), "invalid_status_transition")
+
+    def test_unknown_pause_resume_cancel_ids_are_rejected(self):
+        with self._workspace() as context:
+            attempts = [
+                ("unknown_run_id", lambda: context["runtime"].pause_run("missing")),
+                ("unknown_plan_id", lambda: context["runtime"].resume_plan("missing")),
+                ("unknown_task_id", lambda: context["runtime"].cancel_task("missing")),
+            ]
+
+            for message, attempt in attempts:
+                with self.assertRaises(ValueError) as error:
+                    attempt()
+                self.assertEqual(str(error.exception), message)
+
     def _workspace(self):
         return _AgentRuntimeWorkspace()
 

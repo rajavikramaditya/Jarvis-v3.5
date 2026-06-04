@@ -432,6 +432,145 @@ class RuntimeStoreTests(unittest.TestCase):
                 "approved",
             )
 
+    def test_pause_resume_cancel_run_works_from_valid_states(self):
+        with self._store() as store:
+            pause_run = store.create_run(self._goal("Pause run"))
+            cancel_run = store.create_run(self._goal("Cancel run"))
+
+            store.transition_run(pause_run.run_id, "planning")
+            store.transition_run(pause_run.run_id, "running")
+            paused = store.pause_run(pause_run.run_id)
+            resumed = store.resume_run(pause_run.run_id)
+            cancelled = store.cancel_run(cancel_run.run_id)
+
+            self.assertEqual(paused.status, "blocked")
+            self.assertEqual(resumed.status, "running")
+            self.assertEqual(cancelled.status, "cancelled")
+
+    def test_pause_resume_cancel_plan_works_from_valid_states(self):
+        with self._store() as store:
+            run = store.create_run(self._goal())
+            pause_plan = store.create_plan(run.run_id, self._plan(run.run_id))
+            cancel_plan = store.create_plan(run.run_id, self._plan(run.run_id))
+
+            store.transition_plan(pause_plan.plan_id, "ready")
+            store.transition_plan(pause_plan.plan_id, "active")
+            paused = store.pause_plan(pause_plan.plan_id)
+            resumed = store.resume_plan(pause_plan.plan_id)
+            cancelled = store.cancel_plan(cancel_plan.plan_id)
+
+            self.assertEqual(paused.status, "blocked")
+            self.assertEqual(resumed.status, "active")
+            self.assertEqual(cancelled.status, "cancelled")
+
+    def test_pause_resume_cancel_task_works_from_valid_states(self):
+        with self._store() as store:
+            run = store.create_run(self._goal())
+            pause_task = store.create_task(run.run_id, self._task(run.run_id))
+            cancel_task = store.create_task(run.run_id, self._task(run.run_id))
+
+            store.transition_task(pause_task.task_id, "ready")
+            store.transition_task(pause_task.task_id, "in_progress")
+            paused = store.pause_task(pause_task.task_id)
+            resumed = store.resume_task(pause_task.task_id)
+            cancelled = store.cancel_task(cancel_task.task_id)
+
+            self.assertEqual(paused.status, "blocked")
+            self.assertEqual(resumed.status, "in_progress")
+            self.assertEqual(cancelled.status, "cancelled")
+
+    def test_pause_resume_cancel_rejects_terminal_states(self):
+        with self._store() as store:
+            run = store.create_run(self._goal())
+            plan = store.create_plan(run.run_id, self._plan(run.run_id))
+            task = store.create_task(run.run_id, self._task(run.run_id))
+
+            store.cancel_run(run.run_id)
+            store.cancel_plan(plan.plan_id)
+            store.cancel_task(task.task_id)
+
+            attempts = [
+                lambda: store.pause_run(run.run_id),
+                lambda: store.resume_plan(plan.plan_id),
+                lambda: store.cancel_task(task.task_id),
+            ]
+
+            for attempt in attempts:
+                with self.assertRaises(ValueError) as error:
+                    attempt()
+                self.assertEqual(str(error.exception), "invalid_status_transition")
+
+    def test_pause_resume_cancel_unknown_ids_are_rejected(self):
+        with self._store() as store:
+            attempts = [
+                ("unknown_run_id", lambda: store.pause_run("missing")),
+                ("unknown_run_id", lambda: store.resume_run("missing")),
+                ("unknown_run_id", lambda: store.cancel_run("missing")),
+                ("unknown_plan_id", lambda: store.pause_plan("missing")),
+                ("unknown_plan_id", lambda: store.resume_plan("missing")),
+                ("unknown_plan_id", lambda: store.cancel_plan("missing")),
+                ("unknown_task_id", lambda: store.pause_task("missing")),
+                ("unknown_task_id", lambda: store.resume_task("missing")),
+                ("unknown_task_id", lambda: store.cancel_task("missing")),
+            ]
+
+            for message, attempt in attempts:
+                with self.assertRaises(ValueError) as error:
+                    attempt()
+                self.assertEqual(str(error.exception), message)
+
+    def test_pause_resume_cancel_status_survives_new_store_instance(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            first_store = RuntimeStore(path)
+            run = first_store.create_run(self._goal())
+            plan = first_store.create_plan(run.run_id, self._plan(run.run_id))
+            task = first_store.create_task(run.run_id, self._task(run.run_id))
+
+            first_store.transition_run(run.run_id, "planning")
+            first_store.transition_run(run.run_id, "running")
+            first_store.pause_run(run.run_id)
+            first_store.transition_plan(plan.plan_id, "ready")
+            first_store.cancel_plan(plan.plan_id)
+            first_store.transition_task(task.task_id, "ready")
+            first_store.transition_task(task.task_id, "in_progress")
+            first_store.pause_task(task.task_id)
+
+            second_store = RuntimeStore(path)
+
+            self.assertEqual(second_store.get_run(run.run_id).status, "blocked")
+            self.assertEqual(second_store.get_plan(plan.plan_id).status, "cancelled")
+            self.assertEqual(second_store.list_tasks(run.run_id)[0].status, "blocked")
+
+    def test_pause_resume_cancel_does_not_cascade_or_change_actions(self):
+        with self._store() as store:
+            run = store.create_run(self._goal())
+            plan = store.create_plan(run.run_id, self._plan(run.run_id))
+            task = store.create_task(run.run_id, self._task(run.run_id))
+            action = store.create_action(task.task_id, self._action(task.task_id))
+
+            store.transition_run(run.run_id, "planning")
+            store.transition_run(run.run_id, "running")
+            store.pause_run(run.run_id)
+
+            self.assertEqual(store.get_plan(plan.plan_id).status, "draft")
+            self.assertEqual(store.list_tasks(run.run_id)[0].status, "pending")
+            self.assertEqual(
+                store.list_actions(task.task_id)[0].to_dict(),
+                action.to_dict(),
+            )
+
+            store.transition_plan(plan.plan_id, "ready")
+            store.transition_plan(plan.plan_id, "active")
+            store.pause_plan(plan.plan_id)
+
+            self.assertEqual(store.get_run(run.run_id).status, "blocked")
+            self.assertEqual(store.list_tasks(run.run_id)[0].status, "pending")
+            self.assertEqual(
+                store.list_actions(task.task_id)[0].to_dict(),
+                action.to_dict(),
+            )
+
     def test_unknown_run_returns_none(self):
         with self._store() as store:
             self.assertIsNone(store.get_run("missing-run"))

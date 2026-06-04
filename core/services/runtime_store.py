@@ -279,6 +279,33 @@ class RuntimeStore:
             record_factory=ActionRecord.from_dict,
         )
 
+    def pause_run(self, run_id: str) -> RunRecord:
+        return self.transition_run(run_id, "blocked")
+
+    def resume_run(self, run_id: str) -> RunRecord:
+        return self.transition_run(run_id, "running")
+
+    def cancel_run(self, run_id: str) -> RunRecord:
+        return self.transition_run(run_id, "cancelled")
+
+    def pause_plan(self, plan_id: str) -> PlanRecord:
+        return self.transition_plan(plan_id, "blocked")
+
+    def resume_plan(self, plan_id: str) -> PlanRecord:
+        return self.transition_plan(plan_id, "active")
+
+    def cancel_plan(self, plan_id: str) -> PlanRecord:
+        return self.transition_plan(plan_id, "cancelled")
+
+    def pause_task(self, task_id: str) -> TaskRecord:
+        return self.transition_task(task_id, "blocked")
+
+    def resume_task(self, task_id: str) -> TaskRecord:
+        return self.transition_task(task_id, "in_progress")
+
+    def cancel_task(self, task_id: str) -> TaskRecord:
+        return self.transition_task(task_id, "cancelled")
+
     def _read_state(self):
         if not self.path.exists():
             return self._empty_state()

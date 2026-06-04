@@ -122,6 +122,33 @@ class AgentRuntime:
     def transition_action(self, action_id: str, new_status: str) -> ActionRecord:
         return self.store.transition_action(action_id, new_status)
 
+    def pause_run(self, run_id: str) -> RunRecord:
+        return self.store.pause_run(run_id)
+
+    def resume_run(self, run_id: str) -> RunRecord:
+        return self.store.resume_run(run_id)
+
+    def cancel_run(self, run_id: str) -> RunRecord:
+        return self.store.cancel_run(run_id)
+
+    def pause_plan(self, plan_id: str) -> PlanRecord:
+        return self.store.pause_plan(plan_id)
+
+    def resume_plan(self, plan_id: str) -> PlanRecord:
+        return self.store.resume_plan(plan_id)
+
+    def cancel_plan(self, plan_id: str) -> PlanRecord:
+        return self.store.cancel_plan(plan_id)
+
+    def pause_task(self, task_id: str) -> TaskRecord:
+        return self.store.pause_task(task_id)
+
+    def resume_task(self, task_id: str) -> TaskRecord:
+        return self.store.resume_task(task_id)
+
+    def cancel_task(self, task_id: str) -> TaskRecord:
+        return self.store.cancel_task(task_id)
+
     def _get_task(self, task_id: str) -> TaskRecord | None:
         for run in self.store._read_state()["runs"]:
             for task in self.store.list_tasks(run["run_id"]):
