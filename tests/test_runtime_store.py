@@ -7,6 +7,7 @@ from core.contracts.runtime import (
     GoalRequest,
     PlanRecord,
     TaskRecord,
+    VerificationResult,
 )
 from core.services.runtime_store import RuntimeStore
 
@@ -59,6 +60,30 @@ class RuntimeStoreTests(unittest.TestCase):
 
             self.assertEqual([item.to_dict() for item in actions], [action.to_dict()])
 
+    def test_create_get_verification_works(self):
+        with self._store() as store:
+            result = self._verification("action", "action-1")
+
+            created = store.create_verification(result)
+            restored = store.get_verification(result.verification_id)
+
+            self.assertEqual(created.to_dict(), result.to_dict())
+            self.assertEqual(restored.to_dict(), result.to_dict())
+
+    def test_list_verifications_filters_by_subject_kind_and_id(self):
+        with self._store() as store:
+            first = self._verification("action", "action-1")
+            second = self._verification("task", "action-1")
+            third = self._verification("action", "action-2")
+
+            store.create_verification(first)
+            store.create_verification(second)
+            store.create_verification(third)
+
+            results = store.list_verifications("action", "action-1")
+
+            self.assertEqual([item.to_dict() for item in results], [first.to_dict()])
+
     def test_persisted_records_survive_new_store_instance(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             path = Path(temp_dir) / "runtime_store.json"
@@ -82,6 +107,21 @@ class RuntimeStoreTests(unittest.TestCase):
             self.assertEqual(
                 [item.to_dict() for item in second_store.list_actions(task.task_id)],
                 [action.to_dict()],
+            )
+
+    def test_persisted_verification_survives_new_store_instance(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            first_store = RuntimeStore(path)
+            result = first_store.create_verification(
+                self._verification("action", "action-1"),
+            )
+
+            second_store = RuntimeStore(path)
+
+            self.assertEqual(
+                second_store.get_verification(result.verification_id).to_dict(),
+                result.to_dict(),
             )
 
     def test_unknown_run_returns_none(self):
@@ -140,6 +180,14 @@ class RuntimeStoreTests(unittest.TestCase):
             kind="inspect",
             status="proposed",
             risk_level="read",
+        )
+
+    def _verification(self, subject_kind, subject_id):
+        return VerificationResult(
+            subject_kind=subject_kind,
+            subject_id=subject_id,
+            overall_status="passed",
+            checks=[{"name": "recorded", "status": "passed"}],
         )
 
 

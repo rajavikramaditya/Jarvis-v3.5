@@ -15,6 +15,7 @@ from core.contracts.runtime import (
     PlanRecord,
     RunRecord,
     TaskRecord,
+    VerificationResult,
 )
 from core.services.runtime_store import RuntimeStore
 
@@ -56,6 +57,22 @@ class AgentRuntime:
 
     def list_actions(self, task_id: str) -> list[ActionRecord]:
         return self.store.list_actions(task_id)
+
+    def create_verification(
+        self,
+        result: VerificationResult,
+    ) -> VerificationResult:
+        return self.store.create_verification(result)
+
+    def get_verification(self, verification_id: str) -> VerificationResult | None:
+        return self.store.get_verification(verification_id)
+
+    def list_verifications(
+        self,
+        subject_kind: str,
+        subject_id: str,
+    ) -> list[VerificationResult]:
+        return self.store.list_verifications(subject_kind, subject_id)
 
     def _get_task(self, task_id: str) -> TaskRecord | None:
         for run in self.store._read_state()["runs"]:

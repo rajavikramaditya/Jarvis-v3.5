@@ -9,6 +9,7 @@ from core.contracts.runtime import (
     PlanRecord,
     RunRecord,
     TaskRecord,
+    VerificationResult,
 )
 from core.services.runtime import AgentRuntime
 from core.services.runtime_store import RuntimeStore
@@ -250,6 +251,71 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             self.assertEqual(payload["actions"][0], action.to_dict())
             self.assertEqual(action.status, "proposed")
 
+    def test_create_verification_persists_result(self):
+        with self._workspace() as context:
+            result = self._verification("action", "action-1")
+
+            created = context["runtime"].create_verification(result)
+
+            self.assertEqual(created.to_dict(), result.to_dict())
+            self.assertEqual(
+                context["store"]
+                .get_verification(result.verification_id)
+                .to_dict(),
+                result.to_dict(),
+            )
+
+    def test_get_verification_returns_persisted_result(self):
+        with self._workspace() as context:
+            result = context["runtime"].create_verification(
+                self._verification("action", "action-1"),
+            )
+
+            restored = context["runtime"].get_verification(result.verification_id)
+
+            self.assertEqual(restored.to_dict(), result.to_dict())
+
+    def test_list_verifications_returns_matching_subject_results(self):
+        with self._workspace() as context:
+            first = self._verification("action", "action-1")
+            second = self._verification("action", "action-2")
+
+            context["runtime"].create_verification(first)
+            context["runtime"].create_verification(second)
+
+            results = context["runtime"].list_verifications("action", "action-1")
+
+            self.assertEqual([item.to_dict() for item in results], [first.to_dict()])
+
+    def test_new_runtime_store_instance_can_read_persisted_verification(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            runtime = AgentRuntime(RuntimeStore(path))
+            result = runtime.create_verification(
+                self._verification("action", "action-1"),
+            )
+
+            restored = RuntimeStore(path).get_verification(result.verification_id)
+
+            self.assertEqual(restored.to_dict(), result.to_dict())
+
+    def test_create_verification_does_not_update_action_status(self):
+        with self._workspace() as context:
+            run = context["runtime"].submit_goal(self._goal())
+            task = context["runtime"].create_task(run.run_id, self._task(run.run_id))
+            action = context["runtime"].create_action(
+                task.task_id,
+                self._action(task.task_id),
+            )
+
+            context["runtime"].create_verification(
+                self._verification("action", action.action_id),
+            )
+
+            actions = context["runtime"].list_actions(task.task_id)
+
+            self.assertEqual(actions[0].status, "proposed")
+
     def _workspace(self):
         return _AgentRuntimeWorkspace()
 
@@ -287,6 +353,14 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             kind=kind,
             status="proposed",
             risk_level="read",
+        )
+
+    def _verification(self, subject_kind, subject_id):
+        return VerificationResult(
+            subject_kind=subject_kind,
+            subject_id=subject_id,
+            overall_status="passed",
+            checks=[{"name": "recorded", "status": "passed"}],
         )
 
 

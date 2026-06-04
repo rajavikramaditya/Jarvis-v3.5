@@ -18,6 +18,7 @@ from core.contracts.runtime import (
     PlanRecord,
     RunRecord,
     TaskRecord,
+    VerificationResult,
 )
 
 
@@ -99,6 +100,33 @@ class RuntimeStore:
             if record["task_id"] == task_id
         ]
 
+    def create_verification(self, result: VerificationResult) -> VerificationResult:
+        if not isinstance(result, VerificationResult):
+            raise ValueError("result_must_be_verification_result")
+
+        state = self._read_state()
+        state["verifications"].append(result.to_dict())
+        self._write_state(state)
+        return result
+
+    def get_verification(self, verification_id: str) -> VerificationResult | None:
+        for record in self._read_state()["verifications"]:
+            if record["verification_id"] == verification_id:
+                return VerificationResult.from_dict(record)
+        return None
+
+    def list_verifications(
+        self,
+        subject_kind: str,
+        subject_id: str,
+    ) -> list[VerificationResult]:
+        return [
+            VerificationResult.from_dict(record)
+            for record in self._read_state()["verifications"]
+            if record["subject_kind"] == subject_kind
+            and record["subject_id"] == subject_id
+        ]
+
     def _read_state(self):
         if not self.path.exists():
             return self._empty_state()
@@ -130,4 +158,5 @@ class RuntimeStore:
             "plans": [],
             "tasks": [],
             "actions": [],
+            "verifications": [],
         }
