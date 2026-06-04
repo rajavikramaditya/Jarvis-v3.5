@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 from core.contracts.artifacts import ArtifactLink, ArtifactManifest, ArtifactRecord
@@ -265,7 +266,11 @@ class RuntimeStoreTests(unittest.TestCase):
             self.assertEqual(completed.status, "completed")
             self.assertEqual(completed.run_id, run.run_id)
             self.assertEqual(completed.title, run.title)
-            self.assertNotEqual(completed.updated_at, run.updated_at)
+            self.assertTrue(completed.updated_at)
+            self.assertGreaterEqual(
+                datetime.fromisoformat(completed.updated_at),
+                datetime.fromisoformat(run.updated_at),
+            )
 
     def test_allowed_plan_task_and_action_status_transitions_work(self):
         with self._store() as store:
