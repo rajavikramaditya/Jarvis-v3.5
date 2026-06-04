@@ -151,6 +151,22 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
 
+    def test_importing_tool_invoker_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_tool_invoker_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_tool_invoker_does_not_import_protected_modules(self):
+        self._fresh_tool_invoker_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
     def _fresh_approval_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.approvals")
@@ -170,6 +186,10 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
     def _fresh_tool_registry_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.tool_registry")
+
+    def _fresh_tool_invoker_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.tool_invoker")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
