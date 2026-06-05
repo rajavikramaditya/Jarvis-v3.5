@@ -13,23 +13,52 @@ from datetime import datetime, timezone
 
 from core.contracts.runtime import ActionRecord
 from core.services.tool_audit_log import ToolAuditLog
+from core.services.tool_call_ledger import ToolCallLedger
 from core.services.tool_invoker import ToolInvoker
 
 
 class ExecutionBoundary:
-    def __init__(self, tool_invoker: ToolInvoker, audit_log: ToolAuditLog | None = None):
+    def __init__(
+        self,
+        tool_invoker: ToolInvoker,
+        audit_log: ToolAuditLog | None = None,
+        ledger: ToolCallLedger | None = None,
+    ):
         if not isinstance(tool_invoker, ToolInvoker):
             raise ValueError("tool_invoker_must_be_tool_invoker")
         if audit_log is not None and not isinstance(audit_log, ToolAuditLog):
             raise ValueError("audit_log_must_be_tool_audit_log")
+        if ledger is not None and not isinstance(ledger, ToolCallLedger):
+            raise ValueError("ledger_must_be_tool_call_ledger")
         self.tool_invoker = tool_invoker
         self.audit_log = audit_log
+        self.ledger = ledger
 
     def execute(self, action: ActionRecord, call: dict) -> dict:
+        call_id = self._call_id(call)
+        if self.ledger is not None and call_id is not None and self.ledger.exists(call_id):
+            result = self.ledger.get(call_id)
+            result["idempotent"] = True
+            return result
+
         result = self.tool_invoker.prepare_call(action, call)
+        if self.ledger is not None and call_id is not None:
+            result = dict(result)
+            result["idempotent"] = False
+            self.ledger.record(call_id, result)
         if self.audit_log is not None:
             self.audit_log.append(self._audit_entry(action, result))
         return result
+
+    def _call_id(self, call):
+        if not isinstance(call, dict):
+            return None
+
+        value = call.get("call_id")
+        if not isinstance(value, str) or not value.strip():
+            return None
+
+        return value.strip()
 
     def _audit_entry(self, action, result):
         return {

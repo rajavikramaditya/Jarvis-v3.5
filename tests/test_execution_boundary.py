@@ -10,6 +10,7 @@ from core.services.approvals import ApprovalService
 from core.services.execution_boundary import ExecutionBoundary
 from core.services.policy import PolicyService
 from core.services.tool_audit_log import ToolAuditLog
+from core.services.tool_call_ledger import ToolCallLedger
 from core.services.tool_invoker import ToolInvoker
 from core.services.tool_registry import ToolRegistryService
 
@@ -153,6 +154,90 @@ class ExecutionBoundaryTests(unittest.TestCase):
             entries = context["audit_log"].read_all()
             self.assertEqual([entry["status"] for entry in entries], ["dry_run", "blocked"])
 
+    def test_repeated_call_id_returns_same_stored_result(self):
+        with self._workspace(with_ledger=True) as context:
+            action = self._action("read")
+            call = {
+                "call_id": "call-1",
+                "tool": "legacy.file.exists",
+                "operation": "exists",
+            }
+
+            first = context["boundary"].execute(action, call)
+            second = context["boundary"].execute(action, call)
+
+            self.assertEqual(first["status"], "dry_run")
+            self.assertFalse(first["idempotent"])
+            self.assertEqual(second, {**first, "idempotent": True})
+            self.assertEqual(context["provider"].invoked, 0)
+
+    def test_repeated_call_id_does_not_create_duplicate_audit_entry(self):
+        with self._workspace(with_audit=True, with_ledger=True) as context:
+            action = self._action("read")
+            call = {
+                "call_id": "call-1",
+                "tool": "legacy.file.exists",
+                "operation": "exists",
+            }
+
+            context["boundary"].execute(action, call)
+            context["boundary"].execute(action, call)
+
+            entries = context["audit_log"].read_all()
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["status"], "dry_run")
+
+    def test_call_without_call_id_keeps_current_behavior(self):
+        with self._workspace(with_ledger=True) as context:
+            action = self._action("read")
+            call = {"tool": "legacy.file.exists", "operation": "exists"}
+
+            first = context["boundary"].execute(action, call)
+            second = context["boundary"].execute(action, call)
+
+            self.assertEqual(first, second)
+            self.assertNotIn("idempotent", first)
+            self.assertFalse((context["root"] / "tool_calls.json").exists())
+
+    def test_blocked_result_is_idempotent(self):
+        with self._workspace(with_ledger=True) as context:
+            action = self._action("read")
+            call = {
+                "call_id": "call-1",
+                "tool": "legacy.file.write_file",
+                "operation": "write_file",
+            }
+
+            first = context["boundary"].execute(action, call)
+            second = context["boundary"].execute(action, call)
+
+            self.assertEqual(first["status"], "blocked")
+            self.assertFalse(first["idempotent"])
+            self.assertEqual(second, {**first, "idempotent": True})
+
+    def test_dry_run_result_is_idempotent(self):
+        with self._workspace(with_ledger=True) as context:
+            action = self._action("read")
+            call = {
+                "call_id": "call-1",
+                "tool": "legacy.file.exists",
+                "operation": "exists",
+            }
+
+            first = context["boundary"].execute(action, call)
+            second = context["boundary"].execute(action, call)
+
+            self.assertEqual(first["status"], "dry_run")
+            self.assertFalse(first["idempotent"])
+            self.assertTrue(second["idempotent"])
+
+    def test_boundary_rejects_invalid_ledger(self):
+        with self._workspace() as context:
+            with self.assertRaises(ValueError) as error:
+                ExecutionBoundary(context["tool_invoker"], ledger=object())
+
+            self.assertEqual(str(error.exception), "ledger_must_be_tool_call_ledger")
+
     def test_boundary_rejects_invalid_tool_invoker(self):
         with self.assertRaises(ValueError) as error:
             ExecutionBoundary(object())
@@ -166,8 +251,11 @@ class ExecutionBoundaryTests(unittest.TestCase):
 
             self.assertEqual(str(error.exception), "audit_log_must_be_tool_audit_log")
 
-    def _workspace(self, with_audit=False):
-        return _ExecutionBoundaryWorkspace(with_audit=with_audit)
+    def _workspace(self, with_audit=False, with_ledger=False):
+        return _ExecutionBoundaryWorkspace(
+            with_audit=with_audit,
+            with_ledger=with_ledger,
+        )
 
     def _action(self, risk_level):
         return ActionRecord(
@@ -179,8 +267,9 @@ class ExecutionBoundaryTests(unittest.TestCase):
 
 
 class _ExecutionBoundaryWorkspace:
-    def __init__(self, with_audit=False):
+    def __init__(self, with_audit=False, with_ledger=False):
         self.with_audit = with_audit
+        self.with_ledger = with_ledger
 
     def __enter__(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -203,13 +292,21 @@ class _ExecutionBoundaryWorkspace:
         self.audit_log = (
             ToolAuditLog(self.root / "tool_audit.jsonl") if self.with_audit else None
         )
+        self.ledger = (
+            ToolCallLedger(self.root / "tool_calls.json") if self.with_ledger else None
+        )
         return {
             "root": self.root,
             "approval_service": self.approval_service,
             "provider": self.provider,
             "tool_invoker": self.tool_invoker,
             "audit_log": self.audit_log,
-            "boundary": ExecutionBoundary(self.tool_invoker, self.audit_log),
+            "ledger": self.ledger,
+            "boundary": ExecutionBoundary(
+                self.tool_invoker,
+                audit_log=self.audit_log,
+                ledger=self.ledger,
+            ),
         }
 
     def __exit__(self, exc_type, exc, tb):

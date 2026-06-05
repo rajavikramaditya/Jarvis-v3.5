@@ -218,6 +218,25 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
 
             self.assertFalse(path.exists())
 
+    def test_importing_tool_call_ledger_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_tool_call_ledger_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_constructing_tool_call_ledger_creates_no_files(self):
+        tool_call_ledger = self._fresh_tool_call_ledger_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "tool_calls.json"
+
+            tool_call_ledger.ToolCallLedger(path)
+
+            self.assertFalse(path.exists())
+
     def _fresh_approval_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.approvals")
@@ -253,6 +272,10 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
     def _fresh_tool_audit_log_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.tool_audit_log")
+
+    def _fresh_tool_call_ledger_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.tool_call_ledger")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
