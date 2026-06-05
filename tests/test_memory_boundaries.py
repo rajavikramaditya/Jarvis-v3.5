@@ -52,9 +52,41 @@ class MemoryBoundaryTests(unittest.TestCase):
 
             self.assertFalse(path.exists())
 
+    def test_importing_memory_query_service_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_memory_query_service_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_memory_query_service_does_not_import_protected_modules(self):
+        self._fresh_memory_query_service_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_memory_query_service_creates_no_files(self):
+        memory = self._fresh_memory_service_import()
+        memory_query = importlib.import_module("core.services.memory_query")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "memory.json"
+            service = memory.MemoryService(path)
+
+            memory_query.MemoryQueryService(service)
+
+            self.assertFalse(path.exists())
+
     def _fresh_memory_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.memory")
+
+    def _fresh_memory_query_service_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.memory_query")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
