@@ -62,6 +62,71 @@ class MemoryContractsTests(unittest.TestCase):
         self.assertEqual(restored.items[0].memory_id, "memory-123")
         self.assertEqual(restored.total_found, 1)
 
+    def test_condense_report_serializes_all_fields(self):
+        report = CondenseReport(
+            source_count=3,
+            memories_created=1,
+            memories_updated=2,
+            duration_ms=25,
+            duplicate_memory_ids=["memory-a"],
+            memory_kinds=["semantic", "profile"],
+            scopes=["project", "user"],
+            recommended_keep_ids=["memory-a", "memory-b"],
+            recommended_archive_ids=["memory-a"],
+        )
+
+        self.assertEqual(
+            report.to_dict(),
+            {
+                "source_count": 3,
+                "memories_created": 1,
+                "memories_updated": 2,
+                "duration_ms": 25,
+                "duplicate_memory_ids": ["memory-a"],
+                "memory_kinds": ["semantic", "profile"],
+                "scopes": ["project", "user"],
+                "recommended_keep_ids": ["memory-a", "memory-b"],
+                "recommended_archive_ids": ["memory-a"],
+            },
+        )
+
+    def test_condense_report_round_trip_preserves_values(self):
+        report = CondenseReport(
+            source_count=3,
+            memories_created=1,
+            memories_updated=2,
+            duration_ms=25,
+            duplicate_memory_ids=["memory-a"],
+            memory_kinds=["semantic", "profile"],
+            scopes=["project", "user"],
+            recommended_keep_ids=["memory-a", "memory-b"],
+            recommended_archive_ids=["memory-a"],
+        )
+
+        restored = CondenseReport.from_dict(report.to_dict())
+
+        self.assertEqual(restored.to_dict(), report.to_dict())
+        self.assertEqual(restored.memory_kinds_present, ["semantic", "profile"])
+        self.assertEqual(restored.scopes_present, ["project", "user"])
+
+    def test_empty_condense_report_serializes_safely(self):
+        report = CondenseReport(
+            source_count=0,
+            memories_created=0,
+            memories_updated=0,
+            duration_ms=0,
+        )
+
+        self.assertEqual(report.duplicate_memory_ids, [])
+        self.assertEqual(report.memory_kinds, [])
+        self.assertEqual(report.scopes, [])
+        self.assertEqual(report.recommended_keep_ids, [])
+        self.assertEqual(report.recommended_archive_ids, [])
+        self.assertEqual(
+            CondenseReport.from_dict(report.to_dict()).to_dict(),
+            report.to_dict(),
+        )
+
     def test_memory_item_accepts_provenance_metadata(self):
         item = self._item(
             packet_id="packet-1",

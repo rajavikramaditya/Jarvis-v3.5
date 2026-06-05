@@ -50,6 +50,11 @@ class MemoryCondenseServiceTests(unittest.TestCase):
                 "memories_created": 0,
                 "memories_updated": 0,
                 "duration_ms": 0,
+                "duplicate_memory_ids": [],
+                "memory_kinds": ["semantic", "profile"],
+                "scopes": ["project", "user"],
+                "recommended_keep_ids": ["memory-a", "memory-b"],
+                "recommended_archive_ids": [],
             },
         )
         self.assertEqual(report.memory_kinds_present, ["semantic", "profile"])

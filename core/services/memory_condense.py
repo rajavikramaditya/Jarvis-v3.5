@@ -39,15 +39,14 @@ class MemoryCondenseService:
             seen.add(item.memory_id)
             keep_ids.append(item.memory_id)
 
-        report = CondenseReport(
+        return CondenseReport(
             source_count=len(bundle.items),
             memories_created=0,
             memories_updated=0,
             duration_ms=0,
+            duplicate_memory_ids=duplicate_ids,
+            memory_kinds=memory_kinds,
+            scopes=scopes,
+            recommended_keep_ids=keep_ids,
+            recommended_archive_ids=archive_ids,
         )
-        report.duplicate_memory_ids = duplicate_ids
-        report.memory_kinds_present = memory_kinds
-        report.scopes_present = scopes
-        report.recommended_keep_ids = keep_ids
-        report.recommended_archive_ids = archive_ids
-        return report

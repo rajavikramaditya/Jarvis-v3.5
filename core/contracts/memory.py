@@ -279,6 +279,11 @@ class CondenseReport:
     memories_created: int
     memories_updated: int
     duration_ms: int
+    duplicate_memory_ids: List[str] = field(default_factory=list)
+    memory_kinds: List[str] = field(default_factory=list)
+    scopes: List[str] = field(default_factory=list)
+    recommended_keep_ids: List[str] = field(default_factory=list)
+    recommended_archive_ids: List[str] = field(default_factory=list)
 
     def __post_init__(self):
         self.source_count = _validate_count(self.source_count, "source_count")
@@ -291,6 +296,28 @@ class CondenseReport:
             "memories_updated",
         )
         self.duration_ms = _validate_count(self.duration_ms, "duration_ms")
+        self.duplicate_memory_ids = _require_list(
+            self.duplicate_memory_ids,
+            "duplicate_memory_ids",
+        )
+        self.memory_kinds = _require_list(self.memory_kinds, "memory_kinds")
+        self.scopes = _require_list(self.scopes, "scopes")
+        self.recommended_keep_ids = _require_list(
+            self.recommended_keep_ids,
+            "recommended_keep_ids",
+        )
+        self.recommended_archive_ids = _require_list(
+            self.recommended_archive_ids,
+            "recommended_archive_ids",
+        )
+
+    @property
+    def memory_kinds_present(self):
+        return self.memory_kinds
+
+    @property
+    def scopes_present(self):
+        return self.scopes
 
     def to_dict(self):
         return {
@@ -298,6 +325,11 @@ class CondenseReport:
             "memories_created": self.memories_created,
             "memories_updated": self.memories_updated,
             "duration_ms": self.duration_ms,
+            "duplicate_memory_ids": list(self.duplicate_memory_ids),
+            "memory_kinds": list(self.memory_kinds),
+            "scopes": list(self.scopes),
+            "recommended_keep_ids": list(self.recommended_keep_ids),
+            "recommended_archive_ids": list(self.recommended_archive_ids),
         }
 
     @classmethod
@@ -308,4 +340,9 @@ class CondenseReport:
             memories_created=payload.get("memories_created"),
             memories_updated=payload.get("memories_updated"),
             duration_ms=payload.get("duration_ms"),
+            duplicate_memory_ids=payload.get("duplicate_memory_ids", []),
+            memory_kinds=payload.get("memory_kinds", []),
+            scopes=payload.get("scopes", []),
+            recommended_keep_ids=payload.get("recommended_keep_ids", []),
+            recommended_archive_ids=payload.get("recommended_archive_ids", []),
         )
