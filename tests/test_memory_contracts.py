@@ -315,6 +315,34 @@ class MemoryContractsTests(unittest.TestCase):
         self.assertIsNone(item.preference_value)
         self.assertIsNone(item.preference_category)
 
+    def test_memory_item_episodic_fields_round_trip(self):
+        item = self._item(
+            memory_kind="episodic",
+            episode_id="episode-1",
+            episode_title="Completed sandbox dry run",
+            episode_summary="Validated the sandbox dry-run pipeline.",
+            episode_outcome="passed",
+        )
+
+        restored = MemoryItem.from_dict(item.to_dict())
+
+        self.assertEqual(restored.to_dict(), item.to_dict())
+        self.assertEqual(restored.episode_id, "episode-1")
+        self.assertEqual(restored.episode_title, "Completed sandbox dry run")
+        self.assertEqual(
+            restored.episode_summary,
+            "Validated the sandbox dry-run pipeline.",
+        )
+        self.assertEqual(restored.episode_outcome, "passed")
+
+    def test_missing_episodic_fields_default_safe(self):
+        item = self._item()
+
+        self.assertIsNone(item.episode_id)
+        self.assertIsNone(item.episode_title)
+        self.assertIsNone(item.episode_summary)
+        self.assertIsNone(item.episode_outcome)
+
     def test_invalid_memory_kind_rejected(self):
         with self.assertRaises(ValueError):
             self._item(memory_kind="transcript")
@@ -394,6 +422,10 @@ class MemoryContractsTests(unittest.TestCase):
         preference_key=None,
         preference_value=None,
         preference_category=None,
+        episode_id=None,
+        episode_title=None,
+        episode_summary=None,
+        episode_outcome=None,
     ):
         kwargs = {}
 
@@ -421,6 +453,10 @@ class MemoryContractsTests(unittest.TestCase):
             preference_key=preference_key,
             preference_value=preference_value,
             preference_category=preference_category,
+            episode_id=episode_id,
+            episode_title=episode_title,
+            episode_summary=episode_summary,
+            episode_outcome=episode_outcome,
             **kwargs,
         )
 

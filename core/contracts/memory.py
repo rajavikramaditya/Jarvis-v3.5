@@ -134,6 +134,10 @@ class MemoryItem:
     preference_key: str | None = None
     preference_value: str | None = None
     preference_category: str | None = None
+    episode_id: str | None = None
+    episode_title: str | None = None
+    episode_summary: str | None = None
+    episode_outcome: str | None = None
 
     def __post_init__(self):
         self.memory_id = _require_text(self.memory_id, "memory_id")
@@ -184,6 +188,19 @@ class MemoryItem:
             self.preference_category,
             "preference_category",
         )
+        self.episode_id = _validate_optional_text(self.episode_id, "episode_id")
+        self.episode_title = _validate_optional_text(
+            self.episode_title,
+            "episode_title",
+        )
+        self.episode_summary = _validate_optional_text(
+            self.episode_summary,
+            "episode_summary",
+        )
+        self.episode_outcome = _validate_optional_text(
+            self.episode_outcome,
+            "episode_outcome",
+        )
 
     def to_dict(self):
         return {
@@ -210,6 +227,10 @@ class MemoryItem:
             "preference_key": self.preference_key,
             "preference_value": self.preference_value,
             "preference_category": self.preference_category,
+            "episode_id": self.episode_id,
+            "episode_title": self.episode_title,
+            "episode_summary": self.episode_summary,
+            "episode_outcome": self.episode_outcome,
         }
 
     @classmethod
@@ -239,6 +260,10 @@ class MemoryItem:
             preference_key=payload.get("preference_key"),
             preference_value=payload.get("preference_value"),
             preference_category=payload.get("preference_category"),
+            episode_id=payload.get("episode_id"),
+            episode_title=payload.get("episode_title"),
+            episode_summary=payload.get("episode_summary"),
+            episode_outcome=payload.get("episode_outcome"),
         )
 
 
