@@ -9,6 +9,7 @@ from core.services.approval_gate import ApprovalGate
 from core.services.approvals import ApprovalService
 from core.services.execution_boundary import ExecutionBoundary
 from core.services.policy import PolicyService
+from core.services.tool_audit_log import ToolAuditLog
 from core.services.tool_invoker import ToolInvoker
 from core.services.tool_registry import ToolRegistryService
 
@@ -104,14 +105,69 @@ class ExecutionBoundaryTests(unittest.TestCase):
             self.assertEqual(action.to_dict(), before)
             self.assertFalse(runtime_path.exists())
 
+    def test_writes_one_audit_entry_when_audit_log_provided(self):
+        with self._workspace(with_audit=True) as context:
+            action = self._action("read")
+
+            result = context["boundary"].execute(
+                action,
+                {"tool": "legacy.file.exists", "operation": "exists"},
+            )
+
+            entries = context["audit_log"].read_all()
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["action_id"], action.action_id)
+            self.assertEqual(entries[0]["operation"], result["operation"])
+            self.assertEqual(entries[0]["tool"], result["tool"])
+            self.assertEqual(entries[0]["status"], result["status"])
+            self.assertEqual(entries[0]["allowed"], result["allowed"])
+            self.assertEqual(entries[0]["reason"], result["reason"])
+            self.assertEqual(entries[0]["risk_level"], result["risk_level"])
+            self.assertTrue(entries[0]["timestamp"])
+
+    def test_no_audit_file_created_if_no_audit_log_provided(self):
+        with self._workspace() as context:
+            action = self._action("read")
+            audit_path = context["root"] / "tool_audit.jsonl"
+
+            context["boundary"].execute(
+                action,
+                {"tool": "legacy.file.exists", "operation": "exists"},
+            )
+
+            self.assertFalse(audit_path.exists())
+
+    def test_blocked_and_dry_run_results_are_audited(self):
+        with self._workspace(with_audit=True) as context:
+            action = self._action("read")
+
+            context["boundary"].execute(
+                action,
+                {"tool": "legacy.file.exists", "operation": "exists"},
+            )
+            context["boundary"].execute(
+                action,
+                {"tool": "legacy.file.write_file", "operation": "write_file"},
+            )
+
+            entries = context["audit_log"].read_all()
+            self.assertEqual([entry["status"] for entry in entries], ["dry_run", "blocked"])
+
     def test_boundary_rejects_invalid_tool_invoker(self):
         with self.assertRaises(ValueError) as error:
             ExecutionBoundary(object())
 
         self.assertEqual(str(error.exception), "tool_invoker_must_be_tool_invoker")
 
-    def _workspace(self):
-        return _ExecutionBoundaryWorkspace()
+    def test_boundary_rejects_invalid_audit_log(self):
+        with self._workspace() as context:
+            with self.assertRaises(ValueError) as error:
+                ExecutionBoundary(context["tool_invoker"], object())
+
+            self.assertEqual(str(error.exception), "audit_log_must_be_tool_audit_log")
+
+    def _workspace(self, with_audit=False):
+        return _ExecutionBoundaryWorkspace(with_audit=with_audit)
 
     def _action(self, risk_level):
         return ActionRecord(
@@ -123,6 +179,9 @@ class ExecutionBoundaryTests(unittest.TestCase):
 
 
 class _ExecutionBoundaryWorkspace:
+    def __init__(self, with_audit=False):
+        self.with_audit = with_audit
+
     def __enter__(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
@@ -135,17 +194,22 @@ class _ExecutionBoundaryWorkspace:
             ],
         )
         self.registry.register_provider("legacy", self.provider)
-        tool_invoker = ToolInvoker(
+        self.tool_invoker = ToolInvoker(
             registry=self.registry,
             policy=PolicyService(),
             approval_gate=ApprovalGate(self.approval_service),
             action_approval_linker=ActionApprovalLinker(self.approval_service),
         )
+        self.audit_log = (
+            ToolAuditLog(self.root / "tool_audit.jsonl") if self.with_audit else None
+        )
         return {
             "root": self.root,
             "approval_service": self.approval_service,
             "provider": self.provider,
-            "boundary": ExecutionBoundary(tool_invoker),
+            "tool_invoker": self.tool_invoker,
+            "audit_log": self.audit_log,
+            "boundary": ExecutionBoundary(self.tool_invoker, self.audit_log),
         }
 
     def __exit__(self, exc_type, exc, tb):
