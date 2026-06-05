@@ -52,6 +52,12 @@ def _require_text(value, field_name):
     return value
 
 
+def _validate_optional_text(value, field_name):
+    if value is None:
+        return None
+    return _require_text(value, field_name)
+
+
 def _require_list(value, field_name):
     if not isinstance(value, list):
         raise ValueError(f"{field_name}_must_be_list")
@@ -107,6 +113,13 @@ class MemoryItem:
     memory_id: str = field(default_factory=_new_id)
     created_at: str = field(default_factory=_now)
     updated_at: str = field(default_factory=_now)
+    packet_id: str | None = None
+    run_id: str | None = None
+    task_id: str | None = None
+    action_id: str | None = None
+    artifact_id: str | None = None
+    verification_id: str | None = None
+    source: str | None = None
 
     def __post_init__(self):
         self.memory_id = _require_text(self.memory_id, "memory_id")
@@ -122,6 +135,16 @@ class MemoryItem:
         self.confidence = _validate_confidence(self.confidence)
         self.created_at = _require_text(self.created_at, "created_at")
         self.updated_at = _require_text(self.updated_at, "updated_at")
+        self.packet_id = _validate_optional_text(self.packet_id, "packet_id")
+        self.run_id = _validate_optional_text(self.run_id, "run_id")
+        self.task_id = _validate_optional_text(self.task_id, "task_id")
+        self.action_id = _validate_optional_text(self.action_id, "action_id")
+        self.artifact_id = _validate_optional_text(self.artifact_id, "artifact_id")
+        self.verification_id = _validate_optional_text(
+            self.verification_id,
+            "verification_id",
+        )
+        self.source = _validate_optional_text(self.source, "source")
 
     def to_dict(self):
         return {
@@ -134,6 +157,13 @@ class MemoryItem:
             "confidence": self.confidence,
             "created_at": self.created_at,
             "updated_at": self.updated_at,
+            "packet_id": self.packet_id,
+            "run_id": self.run_id,
+            "task_id": self.task_id,
+            "action_id": self.action_id,
+            "artifact_id": self.artifact_id,
+            "verification_id": self.verification_id,
+            "source": self.source,
         }
 
     @classmethod
@@ -149,6 +179,13 @@ class MemoryItem:
             confidence=payload.get("confidence"),
             created_at=payload.get("created_at", _now()),
             updated_at=payload.get("updated_at", _now()),
+            packet_id=payload.get("packet_id"),
+            run_id=payload.get("run_id"),
+            task_id=payload.get("task_id"),
+            action_id=payload.get("action_id"),
+            artifact_id=payload.get("artifact_id"),
+            verification_id=payload.get("verification_id"),
+            source=payload.get("source"),
         )
 
 

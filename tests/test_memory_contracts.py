@@ -62,6 +62,54 @@ class MemoryContractsTests(unittest.TestCase):
         self.assertEqual(restored.items[0].memory_id, "memory-123")
         self.assertEqual(restored.total_found, 1)
 
+    def test_memory_item_accepts_provenance_metadata(self):
+        item = self._item(
+            packet_id="packet-1",
+            run_id="run-1",
+            task_id="task-1",
+            action_id="action-1",
+            artifact_id="artifact-1",
+            verification_id="verification-1",
+            source="user_note",
+        )
+
+        self.assertEqual(item.packet_id, "packet-1")
+        self.assertEqual(item.run_id, "run-1")
+        self.assertEqual(item.task_id, "task-1")
+        self.assertEqual(item.action_id, "action-1")
+        self.assertEqual(item.artifact_id, "artifact-1")
+        self.assertEqual(item.verification_id, "verification-1")
+        self.assertEqual(item.source, "user_note")
+
+    def test_memory_item_provenance_round_trip(self):
+        item = self._item(
+            memory_id="memory-123",
+            packet_id="packet-1",
+            run_id="run-1",
+            task_id="task-1",
+            action_id="action-1",
+            artifact_id="artifact-1",
+            verification_id="verification-1",
+            source="reflection",
+        )
+
+        restored = MemoryItem.from_dict(item.to_dict())
+
+        self.assertEqual(restored.to_dict(), item.to_dict())
+        self.assertEqual(restored.packet_id, "packet-1")
+        self.assertEqual(restored.source, "reflection")
+
+    def test_missing_provenance_defaults_safe(self):
+        item = self._item()
+
+        self.assertIsNone(item.packet_id)
+        self.assertIsNone(item.run_id)
+        self.assertIsNone(item.task_id)
+        self.assertIsNone(item.action_id)
+        self.assertIsNone(item.artifact_id)
+        self.assertIsNone(item.verification_id)
+        self.assertIsNone(item.source)
+
     def test_invalid_memory_kind_rejected(self):
         with self.assertRaises(ValueError):
             self._item(memory_kind="transcript")
@@ -127,6 +175,13 @@ class MemoryContractsTests(unittest.TestCase):
         memory_kind="semantic",
         scope="user",
         confidence=0.8,
+        packet_id=None,
+        run_id=None,
+        task_id=None,
+        action_id=None,
+        artifact_id=None,
+        verification_id=None,
+        source=None,
     ):
         kwargs = {}
 
@@ -140,6 +195,13 @@ class MemoryContractsTests(unittest.TestCase):
             content_text="User prefers concise answers.",
             summary_text="Concise answer preference.",
             confidence=confidence,
+            packet_id=packet_id,
+            run_id=run_id,
+            task_id=task_id,
+            action_id=action_id,
+            artifact_id=artifact_id,
+            verification_id=verification_id,
+            source=source,
             **kwargs,
         )
 
