@@ -373,6 +373,44 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
 
+    def test_importing_sandbox_pipeline_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_sandbox_pipeline_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_sandbox_pipeline_does_not_import_protected_modules(self):
+        self._fresh_sandbox_pipeline_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_sandbox_pipeline_creates_no_files(self):
+        sandbox_pipeline = self._fresh_sandbox_pipeline_import()
+        execution_request = importlib.import_module("core.services.execution_request")
+        sandbox = importlib.import_module("core.services.sandbox")
+        execution_plan = importlib.import_module("core.services.execution_plan")
+        execution_plan_executor = importlib.import_module(
+            "core.services.execution_plan_executor",
+        )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            sandbox_pipeline.SandboxDryRunPipeline(
+                execution_request.ExecutionRequestBuilder(),
+                sandbox.SandboxService(),
+                execution_plan.ExecutionPlanBuilder(),
+                execution_plan_executor.ExecutionPlanExecutor(),
+            )
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
     def _fresh_approval_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.approvals")
@@ -432,6 +470,10 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
     def _fresh_execution_plan_executor_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.execution_plan_executor")
+
+    def _fresh_sandbox_pipeline_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.sandbox_pipeline")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
