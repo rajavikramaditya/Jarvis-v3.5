@@ -4,6 +4,7 @@ from pathlib import Path
 
 from core.contracts.memory import CondenseReport, MemoryBundle, MemoryItem, MemoryQuery
 from core.services.memory_audit import MemoryAuditLog
+from core.services.memory_cache import MemoryCache
 from core.services.memory import MemoryService
 from core.services.memory_condense import MemoryCondenseService
 from core.services.memory_pipeline import MemoryRetrievalPipeline
@@ -114,6 +115,64 @@ class MemoryRetrievalPipelineTests(unittest.TestCase):
 
             self.assertFalse(audit_path.exists())
 
+    def test_cache_miss_stores_result(self):
+        with self._workspace(cache=True) as context:
+            context["memory"].save(self._item("memory-a", "Engine notes"))
+            query = self._query("engine")
+
+            result = context["pipeline"].retrieve(query)
+
+            self.assertIs(context["cache"].get(context["pipeline"]._cache_key(query)), result)
+
+    def test_cache_hit_reuses_result(self):
+        calls = []
+        query = self._query("engine")
+        bundle = self._bundle(query, [self._item("memory-a", "Engine notes")])
+        pipeline = MemoryRetrievalPipeline(
+            _RecordingMemoryService(),
+            _RecordingQueryService(calls, bundle),
+            _RecordingCondenseService(calls),
+            cache=MemoryCache(),
+        )
+
+        first = pipeline.retrieve(query)
+        second = pipeline.retrieve(query)
+
+        self.assertIs(second, first)
+        self.assertEqual(calls, ["query_service"])
+
+    def test_retrieve_with_report_reuses_cached_bundle_before_condense(self):
+        calls = []
+        query = self._query("engine")
+        bundle = self._bundle(query, [self._item("memory-a", "Engine notes")])
+        pipeline = MemoryRetrievalPipeline(
+            _RecordingMemoryService(),
+            _RecordingQueryService(calls, bundle),
+            _RecordingCondenseService(calls),
+            cache=MemoryCache(),
+        )
+
+        pipeline.retrieve(query)
+        result = pipeline.retrieve_with_report(query)
+
+        self.assertIs(result["bundle"], bundle)
+        self.assertEqual(calls, ["query_service", "condense_service"])
+
+    def test_behavior_unchanged_without_cache(self):
+        calls = []
+        query = self._query("engine")
+        bundle = self._bundle(query, [])
+        pipeline = MemoryRetrievalPipeline(
+            _RecordingMemoryService(),
+            _RecordingQueryService(calls, bundle),
+            _RecordingCondenseService(calls),
+        )
+
+        pipeline.retrieve(query)
+        pipeline.retrieve(query)
+
+        self.assertEqual(calls, ["query_service", "query_service"])
+
     def test_invalid_components_rejected(self):
         with self._workspace() as context:
             with self.assertRaises(ValueError) as error:
@@ -137,6 +196,18 @@ class MemoryRetrievalPipelineTests(unittest.TestCase):
 
             self.assertEqual(str(error.exception), "audit_log_must_be_memory_audit_log")
 
+    def test_invalid_cache_rejected(self):
+        with self._workspace() as context:
+            with self.assertRaises(ValueError) as error:
+                MemoryRetrievalPipeline(
+                    context["memory"],
+                    context["query"],
+                    context["condense"],
+                    cache=object(),
+                )
+
+            self.assertEqual(str(error.exception), "cache_must_be_memory_cache")
+
     def test_invalid_query_rejected(self):
         with self._workspace() as context:
             with self.assertRaises(ValueError) as error:
@@ -144,8 +215,8 @@ class MemoryRetrievalPipelineTests(unittest.TestCase):
 
             self.assertEqual(str(error.exception), "query_must_be_memory_query")
 
-    def _workspace(self, audit=False):
-        return _MemoryPipelineWorkspace(audit=audit)
+    def _workspace(self, audit=False, cache=False):
+        return _MemoryPipelineWorkspace(audit=audit, cache=cache)
 
     def _item(self, memory_id, title):
         return MemoryItem(
@@ -175,8 +246,9 @@ class MemoryRetrievalPipelineTests(unittest.TestCase):
 
 
 class _MemoryPipelineWorkspace:
-    def __init__(self, audit=False):
+    def __init__(self, audit=False, cache=False):
         self.audit_enabled = audit
+        self.cache_enabled = cache
 
     def __enter__(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -186,16 +258,19 @@ class _MemoryPipelineWorkspace:
         self.query = MemoryQueryService(self.memory)
         self.condense = MemoryCondenseService()
         self.audit = MemoryAuditLog(self.audit_path) if self.audit_enabled else None
+        self.cache = MemoryCache() if self.cache_enabled else None
         self.pipeline = MemoryRetrievalPipeline(
             self.memory,
             self.query,
             self.condense,
             audit_log=self.audit,
+            cache=self.cache,
         )
         return {
             "path": self.path,
             "audit_path": self.audit_path,
             "audit": self.audit,
+            "cache": self.cache,
             "memory": self.memory,
             "query": self.query,
             "condense": self.condense,

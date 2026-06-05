@@ -169,6 +169,33 @@ class MemoryBoundaryTests(unittest.TestCase):
 
             self.assertFalse(path.exists())
 
+    def test_importing_memory_cache_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_memory_cache_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_memory_cache_does_not_import_protected_modules(self):
+        self._fresh_memory_cache_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_memory_cache_creates_no_files(self):
+        memory_cache = self._fresh_memory_cache_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            memory_cache.MemoryCache()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
     def _fresh_memory_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.memory")
@@ -188,6 +215,10 @@ class MemoryBoundaryTests(unittest.TestCase):
     def _fresh_memory_audit_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.memory_audit")
+
+    def _fresh_memory_cache_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.memory_cache")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
