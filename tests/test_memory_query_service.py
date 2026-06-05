@@ -98,6 +98,56 @@ class MemoryQueryServiceTests(unittest.TestCase):
             self.assertEqual(len(result.items), 1)
             self.assertEqual(result.total_found, 2)
 
+    def test_retrieve_returns_provenance_summary_for_returned_items(self):
+        with self._workspace() as context:
+            context["memory"].save(
+                self._item(
+                    "alpha one",
+                    memory_id="memory-a",
+                    packet_id="packet-1",
+                    run_id="run-1",
+                ),
+            )
+            context["memory"].save(
+                self._item(
+                    "alpha two",
+                    memory_id="memory-b",
+                    packet_id="packet-2",
+                    run_id="run-1",
+                    artifact_id="artifact-1",
+                ),
+            )
+
+            result = context["query"].retrieve(self._query("alpha"))
+
+            self.assertEqual(
+                result.provenance_summary,
+                {
+                    "packet_ids": 2,
+                    "run_ids": 1,
+                    "task_ids": 0,
+                    "action_ids": 0,
+                    "artifact_ids": 1,
+                    "verification_ids": 0,
+                },
+            )
+
+    def test_retrieve_empty_result_provenance_summary(self):
+        with self._workspace() as context:
+            result = context["query"].retrieve(self._query("missing"))
+
+            self.assertEqual(
+                result.provenance_summary,
+                {
+                    "packet_ids": 0,
+                    "run_ids": 0,
+                    "task_ids": 0,
+                    "action_ids": 0,
+                    "artifact_ids": 0,
+                    "verification_ids": 0,
+                },
+            )
+
     def test_no_memory_writes(self):
         with self._workspace() as context:
             item = context["memory"].save(self._item("alpha"))
@@ -128,6 +178,12 @@ class MemoryQueryServiceTests(unittest.TestCase):
         memory_id=None,
         confidence=0.8,
         created_at="2026-01-01T00:00:00+00:00",
+        packet_id=None,
+        run_id=None,
+        task_id=None,
+        action_id=None,
+        artifact_id=None,
+        verification_id=None,
     ):
         kwargs = {}
         if memory_id is not None:
@@ -141,6 +197,12 @@ class MemoryQueryServiceTests(unittest.TestCase):
             confidence=confidence,
             created_at=created_at,
             updated_at=created_at,
+            packet_id=packet_id,
+            run_id=run_id,
+            task_id=task_id,
+            action_id=action_id,
+            artifact_id=artifact_id,
+            verification_id=verification_id,
             **kwargs,
         )
 

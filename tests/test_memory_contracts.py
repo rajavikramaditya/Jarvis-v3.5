@@ -62,6 +62,86 @@ class MemoryContractsTests(unittest.TestCase):
         self.assertEqual(restored.items[0].memory_id, "memory-123")
         self.assertEqual(restored.total_found, 1)
 
+    def test_memory_bundle_aggregates_provenance_summary(self):
+        query = MemoryQuery(
+            query_text="project state",
+            memory_kinds=["semantic"],
+            scopes=["project"],
+            limit=10,
+        )
+        first = self._item(
+            memory_id="memory-1",
+            packet_id="packet-1",
+            run_id="run-1",
+            task_id="task-1",
+            action_id="action-1",
+            artifact_id="artifact-1",
+            verification_id="verification-1",
+        )
+        second = self._item(
+            memory_id="memory-2",
+            packet_id="packet-2",
+            run_id="run-1",
+            task_id="task-2",
+            action_id="action-1",
+            artifact_id="artifact-2",
+            verification_id="verification-1",
+        )
+
+        bundle = MemoryBundle(query=query, items=[first, second], total_found=2)
+
+        self.assertEqual(
+            bundle.provenance_summary,
+            {
+                "packet_ids": 2,
+                "run_ids": 1,
+                "task_ids": 2,
+                "action_ids": 1,
+                "artifact_ids": 2,
+                "verification_ids": 1,
+            },
+        )
+
+    def test_empty_memory_bundle_provenance_summary(self):
+        query = MemoryQuery(
+            query_text="project state",
+            memory_kinds=[],
+            scopes=[],
+            limit=10,
+        )
+
+        bundle = MemoryBundle(query=query, items=[], total_found=0)
+
+        self.assertEqual(
+            bundle.provenance_summary,
+            {
+                "packet_ids": 0,
+                "run_ids": 0,
+                "task_ids": 0,
+                "action_ids": 0,
+                "artifact_ids": 0,
+                "verification_ids": 0,
+            },
+        )
+
+    def test_memory_bundle_serialization_preserves_provenance_summary(self):
+        query = MemoryQuery(
+            query_text="project state",
+            memory_kinds=[],
+            scopes=[],
+            limit=10,
+        )
+        item = self._item(memory_id="memory-1", packet_id="packet-1")
+        bundle = MemoryBundle(query=query, items=[item], total_found=1)
+
+        restored = MemoryBundle.from_dict(bundle.to_dict())
+
+        self.assertEqual(restored.provenance_summary, bundle.provenance_summary)
+        self.assertEqual(
+            restored.to_dict()["provenance_summary"],
+            {"packet_ids": 1, "run_ids": 0, "task_ids": 0, "action_ids": 0, "artifact_ids": 0, "verification_ids": 0},
+        )
+
     def test_condense_report_serializes_all_fields(self):
         report = CondenseReport(
             source_count=3,

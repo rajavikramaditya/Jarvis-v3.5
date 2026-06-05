@@ -233,6 +233,7 @@ class MemoryBundle:
     query: MemoryQuery
     items: List[MemoryItem]
     total_found: int
+    provenance_summary: dict = field(default_factory=dict)
 
     def __post_init__(self):
         if isinstance(self.query, dict):
@@ -255,12 +256,14 @@ class MemoryBundle:
 
         self.items = normalized_items
         self.total_found = _validate_count(self.total_found, "total_found")
+        self.provenance_summary = self._derive_provenance_summary()
 
     def to_dict(self):
         return {
             "query": self.query.to_dict(),
             "items": [item.to_dict() for item in self.items],
             "total_found": self.total_found,
+            "provenance_summary": dict(self.provenance_summary),
         }
 
     @classmethod
@@ -271,6 +274,27 @@ class MemoryBundle:
             items=payload.get("items"),
             total_found=payload.get("total_found"),
         )
+
+    def _derive_provenance_summary(self):
+        fields = {
+            "packet_id": "packet_ids",
+            "run_id": "run_ids",
+            "task_id": "task_ids",
+            "action_id": "action_ids",
+            "artifact_id": "artifact_ids",
+            "verification_id": "verification_ids",
+        }
+        summary = {}
+
+        for item_field, summary_field in fields.items():
+            values = {
+                getattr(item, item_field)
+                for item in self.items
+                if getattr(item, item_field) is not None
+            }
+            summary[summary_field] = len(values)
+
+        return summary
 
 
 @dataclass
