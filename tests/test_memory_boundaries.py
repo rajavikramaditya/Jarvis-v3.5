@@ -248,6 +248,46 @@ class MemoryBoundaryTests(unittest.TestCase):
 
             self.assertFalse(path.exists())
 
+    def test_importing_profile_recall_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_profile_recall_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_profile_recall_does_not_import_protected_modules(self):
+        self._fresh_profile_recall_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_profile_recall_creates_no_files(self):
+        profile_recall = self._fresh_profile_recall_import()
+        memory = importlib.import_module("core.services.memory")
+        memory_query = importlib.import_module("core.services.memory_query")
+        memory_condense = importlib.import_module("core.services.memory_condense")
+        memory_pipeline = importlib.import_module("core.services.memory_pipeline")
+        memory_context = importlib.import_module("core.services.memory_context")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "memory.json"
+            service = memory.MemoryService(path)
+            query_service = memory_query.MemoryQueryService(service)
+            condense_service = memory_condense.MemoryCondenseService()
+            pipeline = memory_pipeline.MemoryRetrievalPipeline(
+                service,
+                query_service,
+                condense_service,
+            )
+            context = memory_context.MemoryContextService(pipeline)
+
+            profile_recall.ProfileRecallService(context)
+
+            self.assertFalse(path.exists())
+
     def _fresh_memory_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.memory")
@@ -275,6 +315,10 @@ class MemoryBoundaryTests(unittest.TestCase):
     def _fresh_memory_context_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.memory_context")
+
+    def _fresh_profile_recall_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.profile_recall")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
