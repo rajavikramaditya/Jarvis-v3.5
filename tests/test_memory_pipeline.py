@@ -1,0 +1,176 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from core.contracts.memory import CondenseReport, MemoryBundle, MemoryItem, MemoryQuery
+from core.services.memory import MemoryService
+from core.services.memory_condense import MemoryCondenseService
+from core.services.memory_pipeline import MemoryRetrievalPipeline
+from core.services.memory_query import MemoryQueryService
+
+
+class MemoryRetrievalPipelineTests(unittest.TestCase):
+    def test_retrieve_returns_bundle(self):
+        with self._workspace() as context:
+            item = context["memory"].save(self._item("memory-a", "Engine notes"))
+
+            result = context["pipeline"].retrieve(self._query("engine"))
+
+            self.assertIsInstance(result, MemoryBundle)
+            self.assertEqual([memory.memory_id for memory in result.items], [item.memory_id])
+
+    def test_retrieve_with_report_returns_bundle_and_report(self):
+        with self._workspace() as context:
+            context["memory"].save(self._item("memory-a", "Engine notes"))
+
+            result = context["pipeline"].retrieve_with_report(self._query("engine"))
+
+            self.assertIsInstance(result["bundle"], MemoryBundle)
+            self.assertIsInstance(result["report"], CondenseReport)
+            self.assertEqual(result["report"].source_count, 1)
+            self.assertEqual(result["report"].recommended_keep_ids, ["memory-a"])
+
+    def test_services_called_in_order(self):
+        calls = []
+        query = self._query("engine")
+        bundle = self._bundle(query, [self._item("memory-a", "Engine notes")])
+        pipeline = MemoryRetrievalPipeline(
+            _RecordingMemoryService(),
+            _RecordingQueryService(calls, bundle),
+            _RecordingCondenseService(calls),
+        )
+
+        result = pipeline.retrieve_with_report(query)
+
+        self.assertEqual(calls, ["query_service", "condense_service"])
+        self.assertIs(result["bundle"], bundle)
+
+    def test_retrieve_only_calls_query_service(self):
+        calls = []
+        query = self._query("engine")
+        bundle = self._bundle(query, [])
+        pipeline = MemoryRetrievalPipeline(
+            _RecordingMemoryService(),
+            _RecordingQueryService(calls, bundle),
+            _RecordingCondenseService(calls),
+        )
+
+        result = pipeline.retrieve(query)
+
+        self.assertEqual(calls, ["query_service"])
+        self.assertIs(result, bundle)
+
+    def test_no_memory_writes(self):
+        with self._workspace() as context:
+            item = context["memory"].save(self._item("memory-a", "Engine notes"))
+            before = context["path"].read_text(encoding="utf-8")
+
+            context["pipeline"].retrieve_with_report(self._query("engine"))
+
+            after = context["path"].read_text(encoding="utf-8")
+            self.assertEqual(after, before)
+            self.assertEqual(context["memory"].get(item.memory_id).to_dict(), item.to_dict())
+
+    def test_invalid_components_rejected(self):
+        with self._workspace() as context:
+            with self.assertRaises(ValueError) as error:
+                MemoryRetrievalPipeline(
+                    object(),
+                    context["query"],
+                    context["condense"],
+                )
+
+            self.assertEqual(str(error.exception), "memory_service_must_be_memory_service")
+
+    def test_invalid_query_rejected(self):
+        with self._workspace() as context:
+            with self.assertRaises(ValueError) as error:
+                context["pipeline"].retrieve(object())
+
+            self.assertEqual(str(error.exception), "query_must_be_memory_query")
+
+    def _workspace(self):
+        return _MemoryPipelineWorkspace()
+
+    def _item(self, memory_id, title):
+        return MemoryItem(
+            memory_id=memory_id,
+            memory_kind="semantic",
+            scope="project",
+            title=title,
+            content_text=f"{title} content",
+            summary_text=f"{title} summary",
+            confidence=0.8,
+        )
+
+    def _query(self, text):
+        return MemoryQuery(
+            query_text=text,
+            memory_kinds=[],
+            scopes=[],
+            limit=10,
+        )
+
+    def _bundle(self, query, items):
+        return MemoryBundle(
+            query=query,
+            items=items,
+            total_found=len(items),
+        )
+
+
+class _MemoryPipelineWorkspace:
+    def __enter__(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.path = Path(self.temp_dir.name) / "memory.json"
+        self.memory = MemoryService(self.path)
+        self.query = MemoryQueryService(self.memory)
+        self.condense = MemoryCondenseService()
+        self.pipeline = MemoryRetrievalPipeline(
+            self.memory,
+            self.query,
+            self.condense,
+        )
+        return {
+            "path": self.path,
+            "memory": self.memory,
+            "query": self.query,
+            "condense": self.condense,
+            "pipeline": self.pipeline,
+        }
+
+    def __exit__(self, exc_type, exc, tb):
+        self.temp_dir.cleanup()
+
+
+class _RecordingMemoryService(MemoryService):
+    def __init__(self):
+        pass
+
+
+class _RecordingQueryService(MemoryQueryService):
+    def __init__(self, calls, bundle):
+        self.calls = calls
+        self.bundle = bundle
+
+    def retrieve(self, query):
+        self.calls.append("query_service")
+        return self.bundle
+
+
+class _RecordingCondenseService(MemoryCondenseService):
+    def __init__(self, calls):
+        self.calls = calls
+
+    def condense(self, bundle):
+        self.calls.append("condense_service")
+        return CondenseReport(
+            source_count=len(bundle.items),
+            memories_created=0,
+            memories_updated=0,
+            duration_ms=0,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
