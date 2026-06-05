@@ -200,6 +200,105 @@ class MemoryServiceTests(unittest.TestCase):
 
             self.assertEqual(restored.to_dict(), item.to_dict())
 
+    def test_save_get_preserves_provenance(self):
+        with self._service() as service:
+            item = service.save(
+                self._item(
+                    "semantic",
+                    "project",
+                    "Engine design notes",
+                    packet_id="packet-1",
+                    run_id="run-1",
+                    task_id="task-1",
+                    action_id="action-1",
+                    artifact_id="artifact-1",
+                    verification_id="verification-1",
+                    source="reflection",
+                ),
+            )
+
+            restored = service.get(item.memory_id)
+
+            self.assertEqual(restored.packet_id, "packet-1")
+            self.assertEqual(restored.run_id, "run-1")
+            self.assertEqual(restored.task_id, "task-1")
+            self.assertEqual(restored.action_id, "action-1")
+            self.assertEqual(restored.artifact_id, "artifact-1")
+            self.assertEqual(restored.verification_id, "verification-1")
+            self.assertEqual(restored.source, "reflection")
+
+    def test_search_preserves_provenance(self):
+        with self._service() as service:
+            service.save(
+                self._item(
+                    "semantic",
+                    "project",
+                    "Engine design notes",
+                    run_id="run-1",
+                    source="reflection",
+                ),
+            )
+
+            result = service.search(self._query("engine"))
+
+            self.assertEqual(result.items[0].run_id, "run-1")
+            self.assertEqual(result.items[0].source, "reflection")
+
+    def test_list_by_kind_preserves_provenance(self):
+        with self._service() as service:
+            service.save(
+                self._item(
+                    "profile",
+                    "user",
+                    "User preference",
+                    artifact_id="artifact-1",
+                    source="user_note",
+                ),
+            )
+
+            result = service.list_by_kind("profile")
+
+            self.assertEqual(result[0].artifact_id, "artifact-1")
+            self.assertEqual(result[0].source, "user_note")
+
+    def test_missing_provenance_remains_safe_default(self):
+        with self._service() as service:
+            item = service.save(self._item("semantic", "project", "Engine design notes"))
+
+            restored = service.get(item.memory_id)
+
+            self.assertIsNone(restored.packet_id)
+            self.assertIsNone(restored.run_id)
+            self.assertIsNone(restored.task_id)
+            self.assertIsNone(restored.action_id)
+            self.assertIsNone(restored.artifact_id)
+            self.assertIsNone(restored.verification_id)
+            self.assertIsNone(restored.source)
+
+    def test_audit_includes_provenance_summary_when_enabled(self):
+        with self._service(audit=True) as service:
+            service.save(
+                self._item(
+                    "semantic",
+                    "project",
+                    "Engine design notes",
+                    packet_id="packet-1",
+                    run_id="run-1",
+                    source="reflection",
+                ),
+            )
+
+            entries = service.audit_log.list_entries()
+
+            self.assertEqual(
+                entries[0]["provenance"],
+                {
+                    "packet_id": "packet-1",
+                    "run_id": "run-1",
+                    "source": "reflection",
+                },
+            )
+
     def test_invalid_inputs_rejected(self):
         with self._service() as service:
             with self.assertRaises(ValueError):
@@ -223,7 +322,20 @@ class MemoryServiceTests(unittest.TestCase):
     def _service(self, audit=False):
         return _MemoryServiceWorkspace(audit=audit)
 
-    def _item(self, memory_kind, scope, title, content=None):
+    def _item(
+        self,
+        memory_kind,
+        scope,
+        title,
+        content=None,
+        packet_id=None,
+        run_id=None,
+        task_id=None,
+        action_id=None,
+        artifact_id=None,
+        verification_id=None,
+        source=None,
+    ):
         return MemoryItem(
             memory_kind=memory_kind,
             scope=scope,
@@ -231,6 +343,13 @@ class MemoryServiceTests(unittest.TestCase):
             content_text=content or f"{title} content",
             summary_text=f"{title} summary",
             confidence=0.8,
+            packet_id=packet_id,
+            run_id=run_id,
+            task_id=task_id,
+            action_id=action_id,
+            artifact_id=artifact_id,
+            verification_id=verification_id,
+            source=source,
         )
 
     def _query(self, text, memory_kinds=None, scopes=None, limit=10):

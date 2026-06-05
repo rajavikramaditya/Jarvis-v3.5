@@ -143,11 +143,30 @@ class MemoryService:
         if self.audit_log is None:
             return
 
-        self.audit_log.append(
-            {
-                "memory_id": item.memory_id,
-                "memory_kind": item.memory_kind,
-                "scope": item.scope,
-                "timestamp": datetime.now(timezone.utc).isoformat(),
-            }
-        )
+        entry = {
+            "memory_id": item.memory_id,
+            "memory_kind": item.memory_kind,
+            "scope": item.scope,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+        }
+        provenance = self._provenance_summary(item)
+        if provenance:
+            entry["provenance"] = provenance
+
+        self.audit_log.append(entry)
+
+    def _provenance_summary(self, item):
+        fields = [
+            "packet_id",
+            "run_id",
+            "task_id",
+            "action_id",
+            "artifact_id",
+            "verification_id",
+            "source",
+        ]
+        return {
+            field_name: getattr(item, field_name)
+            for field_name in fields
+            if getattr(item, field_name) is not None
+        }
