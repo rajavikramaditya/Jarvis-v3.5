@@ -9,14 +9,19 @@
 # =========================================================
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from core.contracts.memory import MemoryBundle, MemoryItem, MemoryQuery
+from core.services.memory_audit import MemoryAuditLog
 
 
 class MemoryService:
-    def __init__(self, path):
+    def __init__(self, path, audit_log: MemoryAuditLog | None = None):
+        if audit_log is not None and not isinstance(audit_log, MemoryAuditLog):
+            raise ValueError("audit_log_must_be_memory_audit_log")
         self.path = Path(path)
+        self.audit_log = audit_log
 
     def save(self, item: MemoryItem) -> MemoryItem:
         if not isinstance(item, MemoryItem):
@@ -31,6 +36,7 @@ class MemoryService:
         records.append(item.to_dict())
         state["items"] = records
         self._write_state(state)
+        self._record_save_audit(item)
         return item
 
     def get(self, memory_id: str) -> MemoryItem | None:
@@ -119,3 +125,16 @@ class MemoryService:
 
     def _empty_state(self):
         return {"items": []}
+
+    def _record_save_audit(self, item):
+        if self.audit_log is None:
+            return
+
+        self.audit_log.append(
+            {
+                "memory_id": item.memory_id,
+                "memory_kind": item.memory_kind,
+                "scope": item.scope,
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        )

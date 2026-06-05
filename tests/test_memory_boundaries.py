@@ -52,6 +52,20 @@ class MemoryBoundaryTests(unittest.TestCase):
 
             self.assertFalse(path.exists())
 
+    def test_constructing_memory_service_with_audit_creates_no_files(self):
+        memory = self._fresh_memory_service_import()
+        memory_audit = importlib.import_module("core.services.memory_audit")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "memory.json"
+            audit_path = Path(temp_dir) / "memory_audit.jsonl"
+            audit_log = memory_audit.MemoryAuditLog(audit_path)
+
+            memory.MemoryService(path, audit_log=audit_log)
+
+            self.assertFalse(path.exists())
+            self.assertFalse(audit_path.exists())
+
     def test_importing_memory_query_service_has_no_side_effects(self):
         before = self._runtime_state_snapshot()
 

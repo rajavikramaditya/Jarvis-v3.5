@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from core.contracts.memory import MemoryBundle, MemoryItem, MemoryQuery
+from core.services.memory_audit import MemoryAuditLog
 from core.services.memory import MemoryService
 
 
@@ -104,6 +105,47 @@ class MemoryServiceTests(unittest.TestCase):
             self.assertEqual(service.get(first.memory_id).to_dict(), second.to_dict())
             self.assertEqual(len(service.list_by_kind("semantic")), 1)
 
+    def test_save_writes_audit_entry_when_enabled(self):
+        with self._service(audit=True) as service:
+            item = self._item("semantic", "project", "Engine design notes")
+
+            service.save(item)
+
+            entries = service.audit_log.list_entries()
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["memory_id"], item.memory_id)
+            self.assertEqual(entries[0]["memory_kind"], item.memory_kind)
+            self.assertEqual(entries[0]["scope"], item.scope)
+            self.assertTrue(entries[0]["timestamp"])
+
+    def test_save_audit_survives_new_instance(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            memory_path = Path(temp_dir) / "memory.json"
+            audit_path = Path(temp_dir) / "memory_audit.jsonl"
+            item = self._item("semantic", "project", "Engine design notes")
+            audit = MemoryAuditLog(audit_path)
+
+            MemoryService(memory_path, audit_log=audit).save(item)
+
+            restored = MemoryAuditLog(audit_path)
+            self.assertEqual(restored.list_entries()[0]["memory_id"], item.memory_id)
+
+    def test_no_audit_side_effect_when_disabled(self):
+        with self._service() as service:
+            audit_path = service.path.parent / "memory_audit.jsonl"
+
+            service.save(self._item("semantic", "project", "Engine design notes"))
+
+            self.assertFalse(audit_path.exists())
+
+    def test_saved_item_persists_with_audit_enabled(self):
+        with self._service(audit=True) as service:
+            item = service.save(self._item("semantic", "project", "Engine design notes"))
+
+            restored = service.get(item.memory_id)
+
+            self.assertEqual(restored.to_dict(), item.to_dict())
+
     def test_invalid_inputs_rejected(self):
         with self._service() as service:
             with self.assertRaises(ValueError):
@@ -115,8 +157,17 @@ class MemoryServiceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 service.list_by_kind("")
 
-    def _service(self):
-        return _MemoryServiceWorkspace()
+    def test_invalid_audit_log_rejected(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "memory.json"
+
+            with self.assertRaises(ValueError) as error:
+                MemoryService(path, audit_log=object())
+
+            self.assertEqual(str(error.exception), "audit_log_must_be_memory_audit_log")
+
+    def _service(self, audit=False):
+        return _MemoryServiceWorkspace(audit=audit)
 
     def _item(self, memory_kind, scope, title, content=None):
         return MemoryItem(
@@ -138,10 +189,15 @@ class MemoryServiceTests(unittest.TestCase):
 
 
 class _MemoryServiceWorkspace:
+    def __init__(self, audit=False):
+        self.audit_enabled = audit
+
     def __enter__(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.path = Path(self.temp_dir.name) / "memory.json"
-        return MemoryService(self.path)
+        self.audit_path = Path(self.temp_dir.name) / "memory_audit.jsonl"
+        self.audit_log = MemoryAuditLog(self.audit_path) if self.audit_enabled else None
+        return MemoryService(self.path, audit_log=self.audit_log)
 
     def __exit__(self, exc_type, exc, tb):
         self.temp_dir.cleanup()
