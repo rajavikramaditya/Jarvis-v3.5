@@ -1,11 +1,16 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from core.contracts.runtime import ActionRecord
 from core.services.execution_plan import ExecutionPlanBuilder
 from core.services.execution_plan_executor import ExecutionPlanExecutor
 from core.services.execution_request import ExecutionRequestBuilder
+from core.services.runtime_store import RuntimeStore
 from core.services.sandbox import SandboxService
 from core.services.sandbox_pipeline import SandboxDryRunPipeline
+from core.services.tool_audit_log import ToolAuditLog
+from core.services.tool_result_artifacts import ToolResultArtifactRegistrar
 
 
 class SandboxDryRunPipelineTests(unittest.TestCase):
@@ -112,6 +117,97 @@ class SandboxDryRunPipelineTests(unittest.TestCase):
             if isinstance(value, _ExternalIntegration):
                 self.assertEqual(value.calls, 0)
 
+    def test_dry_run_result_creates_audit_entry(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            audit_log = ToolAuditLog(Path(temp_dir) / "audit.jsonl")
+            result = self._pipeline(audit_log=audit_log).run(
+                self._action(),
+                self._call(),
+            )
+
+            entries = audit_log.read_all()
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["status"], "dry_run")
+            self.assertEqual(entries[0]["reason"], "sandbox_dry_run")
+            self.assertEqual(entries[0]["call_id"], result["call_id"])
+            self.assertEqual(entries[0]["action_id"], result["action_id"])
+
+    def test_blocked_result_creates_audit_entry(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            audit_log = ToolAuditLog(Path(temp_dir) / "audit.jsonl")
+            call = self._call()
+            call["bypass_approval"] = True
+
+            result = self._pipeline(audit_log=audit_log).run(self._action(), call)
+
+            entries = audit_log.read_all()
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["status"], "blocked")
+            self.assertEqual(entries[0]["reason"], "unsafe_flag_present")
+            self.assertEqual(entries[0]["call_id"], result["call_id"])
+
+    def test_dry_run_result_registers_artifact_metadata(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            store = RuntimeStore(Path(temp_dir) / "runtime_store.json")
+            registrar = ToolResultArtifactRegistrar(store)
+
+            result = self._pipeline(artifact_registrar=registrar).run(
+                self._action(),
+                self._call(),
+            )
+
+            links = store.list_artifact_links(parent_id=result["action_id"])
+            artifact = store.get_artifact(links[0].child_id)
+            self.assertEqual(len(links), 1)
+            self.assertEqual(artifact.bytes, 0)
+            self.assertEqual(artifact.metadata["status"], "dry_run")
+            self.assertEqual(artifact.metadata["reason"], "sandbox_dry_run")
+            self.assertEqual(artifact.metadata["operation"], "exists")
+
+    def test_blocked_result_registers_artifact_metadata(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            store = RuntimeStore(Path(temp_dir) / "runtime_store.json")
+            registrar = ToolResultArtifactRegistrar(store)
+            call = self._call()
+            call["bypass_approval"] = True
+
+            result = self._pipeline(artifact_registrar=registrar).run(
+                self._action(),
+                call,
+            )
+
+            links = store.list_artifact_links(parent_id=result["action_id"])
+            artifact = store.get_artifact(links[0].child_id)
+            self.assertEqual(len(links), 1)
+            self.assertEqual(artifact.bytes, 0)
+            self.assertEqual(artifact.metadata["status"], "blocked")
+            self.assertEqual(artifact.metadata["reason"], "unsafe_flag_present")
+
+    def test_no_audit_or_artifact_side_effects_when_dependencies_not_provided(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            before = set(root.iterdir())
+
+            self._pipeline().run(self._action(), self._call())
+
+            after = set(root.iterdir())
+            self.assertEqual(after, before)
+
+    def test_rejects_invalid_audit_log(self):
+        with self.assertRaises(ValueError) as error:
+            self._pipeline(audit_log=object())
+
+        self.assertEqual(str(error.exception), "audit_log_must_be_tool_audit_log")
+
+    def test_rejects_invalid_artifact_registrar(self):
+        with self.assertRaises(ValueError) as error:
+            self._pipeline(artifact_registrar=object())
+
+        self.assertEqual(
+            str(error.exception),
+            "artifact_registrar_must_be_tool_result_artifact_registrar",
+        )
+
     def test_rejects_invalid_components(self):
         with self.assertRaises(ValueError) as error:
             SandboxDryRunPipeline(
@@ -126,12 +222,14 @@ class SandboxDryRunPipelineTests(unittest.TestCase):
             "request_builder_must_be_execution_request_builder",
         )
 
-    def _pipeline(self):
+    def _pipeline(self, audit_log=None, artifact_registrar=None):
         return SandboxDryRunPipeline(
             ExecutionRequestBuilder(),
             SandboxService(),
             ExecutionPlanBuilder(),
             ExecutionPlanExecutor(),
+            audit_log=audit_log,
+            artifact_registrar=artifact_registrar,
         )
 
     def _action(self):
