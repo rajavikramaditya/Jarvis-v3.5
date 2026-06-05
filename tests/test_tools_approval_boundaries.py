@@ -292,6 +292,33 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
 
+    def test_importing_execution_request_builder_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_execution_request_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_execution_request_builder_does_not_import_protected_modules(self):
+        self._fresh_execution_request_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_execution_request_builder_creates_no_files(self):
+        execution_request = self._fresh_execution_request_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            execution_request.ExecutionRequestBuilder()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
     def _fresh_approval_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.approvals")
@@ -339,6 +366,10 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
     def _fresh_sandbox_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.sandbox")
+
+    def _fresh_execution_request_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.execution_request")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
