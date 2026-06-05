@@ -51,6 +51,24 @@ FORBIDDEN_ARTIFACT_SERVICE_REFERENCES = {
     "core.services.tool_result_artifacts",
 }
 
+FORBIDDEN_VERIFICATION_REPORT_REFERENCES = {
+    "VerificationService",
+    "CompletionGate",
+    "ToolInvoker",
+    "ExecutionBoundary",
+    "ToolResultArtifactRegistrar",
+    "RuntimeStore",
+    "create_artifact(",
+    "get_artifact(",
+    "list_artifacts(",
+    "core.services.verification",
+    "core.services.completion_gate",
+    "core.services.tool_invoker",
+    "core.services.execution_boundary",
+    "core.services.tool_result_artifacts",
+    "core.services.runtime_store",
+}
+
 
 class VerificationBoundaryTests(unittest.TestCase):
     def setUp(self):
@@ -175,6 +193,54 @@ class VerificationBoundaryTests(unittest.TestCase):
 
         self.assertEqual(found, set())
 
+    def test_importing_verification_report_service_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_verification_report_import()
+
+        after = self._runtime_state_snapshot()
+        self.assertEqual(after, before)
+
+    def test_importing_verification_report_service_does_not_import_protected_modules(self):
+        self._fresh_verification_report_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_verification_report_service_creates_no_files(self):
+        verification_report = self._fresh_verification_report_import()
+        artifact_service = importlib.import_module("core.services.artifact_service")
+        runtime_store = importlib.import_module("core.services.runtime_store")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            before = set(Path(temp_dir).iterdir())
+
+            verification_report.VerificationReportService(
+                artifact_service.ArtifactService(runtime_store.RuntimeStore(path)),
+            )
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_verification_report_has_no_writing_or_execution_integration(self):
+        source = "\n".join(
+            line
+            for line in (
+                self.root / "core" / "services" / "verification_report.py"
+            ).read_text(encoding="utf-8").splitlines()
+            if not line.strip().startswith("#")
+        )
+
+        found = {
+            reference
+            for reference in FORBIDDEN_VERIFICATION_REPORT_REFERENCES
+            if reference in source
+        }
+
+        self.assertEqual(found, set())
+
     def _fresh_verification_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.verification")
@@ -186,6 +252,10 @@ class VerificationBoundaryTests(unittest.TestCase):
     def _fresh_artifact_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.artifact_service")
+
+    def _fresh_verification_report_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.verification_report")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
