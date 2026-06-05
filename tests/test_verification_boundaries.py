@@ -77,9 +77,52 @@ class VerificationBoundaryTests(unittest.TestCase):
 
         self.assertEqual(found, set())
 
+    def test_importing_completion_gate_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_completion_gate_import()
+
+        after = self._runtime_state_snapshot()
+        self.assertEqual(after, before)
+
+    def test_importing_completion_gate_does_not_import_protected_modules(self):
+        self._fresh_completion_gate_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_completion_gate_creates_no_files(self):
+        completion_gate = self._fresh_completion_gate_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            completion_gate.CompletionGate()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_completion_gate_has_no_runtime_artifact_or_tool_integration(self):
+        source = (self.root / "core" / "services" / "completion_gate.py").read_text(
+            encoding="utf-8",
+        )
+
+        found = {
+            reference
+            for reference in FORBIDDEN_SERVICE_REFERENCES
+            if reference in source
+        }
+
+        self.assertEqual(found, set())
+
     def _fresh_verification_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.verification")
+
+    def _fresh_completion_gate_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.completion_gate")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
