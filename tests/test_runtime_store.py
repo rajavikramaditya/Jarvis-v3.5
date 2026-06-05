@@ -73,6 +73,17 @@ class RuntimeStoreTests(unittest.TestCase):
             self.assertEqual(created.to_dict(), result.to_dict())
             self.assertEqual(restored.to_dict(), result.to_dict())
 
+    def test_create_get_verification_preserves_evidence_fields(self):
+        with self._store() as store:
+            result = self._verification("action", "action-1")
+
+            store.create_verification(result)
+            restored = store.get_verification(result.verification_id)
+
+            self.assertEqual(restored.evidence_ids, ["evidence-1"])
+            self.assertEqual(restored.artifact_ids, ["artifact-1"])
+            self.assertEqual(restored.source_ids, ["source-1"])
+
     def test_list_verifications_filters_by_subject_kind_and_id(self):
         with self._store() as store:
             first = self._verification("action", "action-1")
@@ -207,6 +218,20 @@ class RuntimeStoreTests(unittest.TestCase):
                 second_store.get_verification(result.verification_id).to_dict(),
                 result.to_dict(),
             )
+
+    def test_persisted_verification_evidence_survives_new_store_instance(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            first_store = RuntimeStore(path)
+            result = first_store.create_verification(
+                self._verification("action", "action-1"),
+            )
+
+            restored = RuntimeStore(path).get_verification(result.verification_id)
+
+            self.assertEqual(restored.evidence_ids, ["evidence-1"])
+            self.assertEqual(restored.artifact_ids, ["artifact-1"])
+            self.assertEqual(restored.source_ids, ["source-1"])
 
     def test_persisted_artifact_survives_new_store_instance(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -640,6 +665,9 @@ class RuntimeStoreTests(unittest.TestCase):
             subject_id=subject_id,
             overall_status="passed",
             checks=[{"name": "recorded", "status": "passed"}],
+            evidence_ids=["evidence-1"],
+            artifact_ids=["artifact-1"],
+            source_ids=["source-1"],
         )
 
     def _artifact(self, producer_id):

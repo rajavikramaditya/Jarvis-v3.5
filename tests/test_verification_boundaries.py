@@ -33,6 +33,11 @@ FORBIDDEN_SERVICE_REFERENCES = {
     "core.services.tool_result_artifacts",
 }
 
+FORBIDDEN_VERIFICATION_REFERENCES = FORBIDDEN_SERVICE_REFERENCES | {
+    "CompletionGate",
+    "core.services.completion_gate",
+}
+
 
 class VerificationBoundaryTests(unittest.TestCase):
     def setUp(self):
@@ -71,7 +76,7 @@ class VerificationBoundaryTests(unittest.TestCase):
 
         found = {
             reference
-            for reference in FORBIDDEN_SERVICE_REFERENCES
+            for reference in FORBIDDEN_VERIFICATION_REFERENCES
             if reference in source
         }
 

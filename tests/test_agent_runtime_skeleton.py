@@ -267,6 +267,17 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
                 result.to_dict(),
             )
 
+    def test_create_verification_preserves_evidence_fields(self):
+        with self._workspace() as context:
+            result = self._verification("action", "action-1")
+
+            context["runtime"].create_verification(result)
+            restored = context["runtime"].get_verification(result.verification_id)
+
+            self.assertEqual(restored.evidence_ids, ["evidence-1"])
+            self.assertEqual(restored.artifact_ids, ["artifact-1"])
+            self.assertEqual(restored.source_ids, ["source-1"])
+
     def test_get_verification_returns_persisted_result(self):
         with self._workspace() as context:
             result = context["runtime"].create_verification(
@@ -301,6 +312,20 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
 
             self.assertEqual(restored.to_dict(), result.to_dict())
 
+    def test_new_runtime_store_instance_can_read_persisted_verification_evidence(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            runtime = AgentRuntime(RuntimeStore(path))
+            result = runtime.create_verification(
+                self._verification("action", "action-1"),
+            )
+
+            restored = RuntimeStore(path).get_verification(result.verification_id)
+
+            self.assertEqual(restored.evidence_ids, ["evidence-1"])
+            self.assertEqual(restored.artifact_ids, ["artifact-1"])
+            self.assertEqual(restored.source_ids, ["source-1"])
+
     def test_create_verification_does_not_update_action_status(self):
         with self._workspace() as context:
             run = context["runtime"].submit_goal(self._goal())
@@ -317,6 +342,18 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             actions = context["runtime"].list_actions(task.task_id)
 
             self.assertEqual(actions[0].status, "proposed")
+
+    def test_create_verification_does_not_create_artifacts(self):
+        with self._workspace() as context:
+            context["runtime"].create_verification(
+                self._verification("action", "action-1"),
+            )
+
+            payload = json.loads(context["path"].read_text(encoding="utf-8"))
+
+            self.assertEqual(payload["artifacts"], [])
+            self.assertEqual(payload["artifact_links"], [])
+            self.assertEqual(payload["artifact_manifests"], [])
 
     def test_create_artifact_persists_record(self):
         with self._workspace() as context:
@@ -713,6 +750,9 @@ class AgentRuntimeSkeletonTests(unittest.TestCase):
             subject_id=subject_id,
             overall_status="passed",
             checks=[{"name": "recorded", "status": "passed"}],
+            evidence_ids=["evidence-1"],
+            artifact_ids=["artifact-1"],
+            source_ids=["source-1"],
         )
 
     def _artifact(self, producer_id):
