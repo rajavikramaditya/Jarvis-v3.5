@@ -210,6 +210,44 @@ class MemoryBoundaryTests(unittest.TestCase):
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
 
+    def test_importing_memory_context_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_memory_context_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_memory_context_does_not_import_protected_modules(self):
+        self._fresh_memory_context_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_memory_context_creates_no_files(self):
+        memory_context = self._fresh_memory_context_import()
+        memory = importlib.import_module("core.services.memory")
+        memory_query = importlib.import_module("core.services.memory_query")
+        memory_condense = importlib.import_module("core.services.memory_condense")
+        memory_pipeline = importlib.import_module("core.services.memory_pipeline")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "memory.json"
+            service = memory.MemoryService(path)
+            query_service = memory_query.MemoryQueryService(service)
+            condense_service = memory_condense.MemoryCondenseService()
+            pipeline = memory_pipeline.MemoryRetrievalPipeline(
+                service,
+                query_service,
+                condense_service,
+            )
+
+            memory_context.MemoryContextService(pipeline)
+
+            self.assertFalse(path.exists())
+
     def _fresh_memory_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.memory")
@@ -233,6 +271,10 @@ class MemoryBoundaryTests(unittest.TestCase):
     def _fresh_memory_cache_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.memory_cache")
+
+    def _fresh_memory_context_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.memory_context")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
