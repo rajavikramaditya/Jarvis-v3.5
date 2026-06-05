@@ -9,6 +9,7 @@ from core.services.approval_gate import ApprovalGate
 from core.services.approvals import ApprovalService
 from core.services.execution_boundary import ExecutionBoundary
 from core.services.policy import PolicyService
+from core.services.sandbox import SandboxService
 from core.services.tool_audit_log import ToolAuditLog
 from core.services.tool_call_ledger import ToolCallLedger
 from core.services.tool_invoker import ToolInvoker
@@ -231,6 +232,93 @@ class ExecutionBoundaryTests(unittest.TestCase):
             self.assertFalse(first["idempotent"])
             self.assertTrue(second["idempotent"])
 
+    def test_valid_sandbox_request_preserves_dry_run_behavior(self):
+        with self._workspace(with_sandbox=True) as context:
+            action = self._action("read")
+
+            result = context["boundary"].execute(
+                action,
+                self._sandbox_call(),
+            )
+
+            self.assertEqual(
+                result,
+                {
+                    "status": "dry_run",
+                    "allowed": True,
+                    "reason": "read_allowed",
+                    "tool": "legacy.file.exists",
+                    "operation": "exists",
+                    "risk_level": "read",
+                },
+            )
+
+    def test_missing_required_sandbox_field_blocks(self):
+        with self._workspace(with_sandbox=True) as context:
+            action = self._action("read")
+            call = self._sandbox_call()
+            call.pop("call_id")
+
+            result = context["boundary"].execute(action, call)
+
+            self.assertEqual(
+                result,
+                {
+                    "status": "blocked",
+                    "allowed": False,
+                    "reason": "missing_required_field",
+                    "tool": "legacy.file.exists",
+                    "operation": "exists",
+                    "risk_level": "read",
+                },
+            )
+            self.assertEqual(context["provider"].invoked, 0)
+
+    def test_invalid_sandbox_risk_blocks(self):
+        with self._workspace(with_sandbox=True) as context:
+            action = self._action("read")
+            call = self._sandbox_call(risk_level="network_admin")
+
+            result = context["boundary"].execute(action, call)
+
+            self.assertEqual(result["status"], "blocked")
+            self.assertEqual(result["reason"], "invalid_risk_level")
+            self.assertEqual(result["risk_level"], "network_admin")
+            self.assertEqual(context["provider"].invoked, 0)
+
+    def test_unsafe_sandbox_flag_blocks(self):
+        with self._workspace(with_sandbox=True) as context:
+            action = self._action("read")
+            call = self._sandbox_call()
+            call["bypass_approval"] = True
+
+            result = context["boundary"].execute(action, call)
+
+            self.assertEqual(result["status"], "blocked")
+            self.assertEqual(result["reason"], "unsafe_flag_present")
+            self.assertEqual(context["provider"].invoked, 0)
+
+    def test_sandbox_disabled_preserves_current_behavior(self):
+        with self._workspace() as context:
+            action = self._action("read")
+            call = {"tool": "legacy.file.exists", "operation": "exists"}
+
+            result = context["boundary"].execute(action, call)
+
+            self.assertEqual(result["status"], "dry_run")
+            self.assertEqual(result["reason"], "read_allowed")
+            self.assertEqual(context["provider"].invoked, 0)
+
+    def test_boundary_rejects_invalid_sandbox_service(self):
+        with self._workspace() as context:
+            with self.assertRaises(ValueError) as error:
+                ExecutionBoundary(context["tool_invoker"], sandbox_service=object())
+
+            self.assertEqual(
+                str(error.exception),
+                "sandbox_service_must_be_sandbox_service",
+            )
+
     def test_boundary_rejects_invalid_ledger(self):
         with self._workspace() as context:
             with self.assertRaises(ValueError) as error:
@@ -251,10 +339,11 @@ class ExecutionBoundaryTests(unittest.TestCase):
 
             self.assertEqual(str(error.exception), "audit_log_must_be_tool_audit_log")
 
-    def _workspace(self, with_audit=False, with_ledger=False):
+    def _workspace(self, with_audit=False, with_ledger=False, with_sandbox=False):
         return _ExecutionBoundaryWorkspace(
             with_audit=with_audit,
             with_ledger=with_ledger,
+            with_sandbox=with_sandbox,
         )
 
     def _action(self, risk_level):
@@ -265,11 +354,21 @@ class ExecutionBoundaryTests(unittest.TestCase):
             risk_level=risk_level,
         )
 
+    def _sandbox_call(self, risk_level="read"):
+        return {
+            "call_id": "call-1",
+            "action_id": "action-1",
+            "tool": "legacy.file.exists",
+            "operation": "exists",
+            "risk_level": risk_level,
+        }
+
 
 class _ExecutionBoundaryWorkspace:
-    def __init__(self, with_audit=False, with_ledger=False):
+    def __init__(self, with_audit=False, with_ledger=False, with_sandbox=False):
         self.with_audit = with_audit
         self.with_ledger = with_ledger
+        self.with_sandbox = with_sandbox
 
     def __enter__(self):
         self.temp_dir = tempfile.TemporaryDirectory()
@@ -295,6 +394,7 @@ class _ExecutionBoundaryWorkspace:
         self.ledger = (
             ToolCallLedger(self.root / "tool_calls.json") if self.with_ledger else None
         )
+        self.sandbox_service = SandboxService() if self.with_sandbox else None
         return {
             "root": self.root,
             "approval_service": self.approval_service,
@@ -302,10 +402,12 @@ class _ExecutionBoundaryWorkspace:
             "tool_invoker": self.tool_invoker,
             "audit_log": self.audit_log,
             "ledger": self.ledger,
+            "sandbox_service": self.sandbox_service,
             "boundary": ExecutionBoundary(
                 self.tool_invoker,
                 audit_log=self.audit_log,
                 ledger=self.ledger,
+                sandbox_service=self.sandbox_service,
             ),
         }
 
