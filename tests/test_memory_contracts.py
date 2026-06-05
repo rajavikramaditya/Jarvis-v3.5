@@ -293,6 +293,28 @@ class MemoryContractsTests(unittest.TestCase):
         self.assertEqual(restored.contradiction_group, "group-1")
         self.assertEqual(restored.status, "superseded")
 
+    def test_memory_item_preference_fields_round_trip(self):
+        item = self._item(
+            memory_kind="profile",
+            preference_key="response_style",
+            preference_value="concise",
+            preference_category="communication",
+        )
+
+        restored = MemoryItem.from_dict(item.to_dict())
+
+        self.assertEqual(restored.to_dict(), item.to_dict())
+        self.assertEqual(restored.preference_key, "response_style")
+        self.assertEqual(restored.preference_value, "concise")
+        self.assertEqual(restored.preference_category, "communication")
+
+    def test_missing_preference_fields_default_safe(self):
+        item = self._item()
+
+        self.assertIsNone(item.preference_key)
+        self.assertIsNone(item.preference_value)
+        self.assertIsNone(item.preference_category)
+
     def test_invalid_memory_kind_rejected(self):
         with self.assertRaises(ValueError):
             self._item(memory_kind="transcript")
@@ -369,6 +391,9 @@ class MemoryContractsTests(unittest.TestCase):
         superseded_by_id=None,
         contradiction_group=None,
         status="active",
+        preference_key=None,
+        preference_value=None,
+        preference_category=None,
     ):
         kwargs = {}
 
@@ -393,6 +418,9 @@ class MemoryContractsTests(unittest.TestCase):
             superseded_by_id=superseded_by_id,
             contradiction_group=contradiction_group,
             status=status,
+            preference_key=preference_key,
+            preference_value=preference_value,
+            preference_category=preference_category,
             **kwargs,
         )
 

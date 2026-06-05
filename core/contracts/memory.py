@@ -131,6 +131,9 @@ class MemoryItem:
     superseded_by_id: str | None = None
     contradiction_group: str | None = None
     status: str = "active"
+    preference_key: str | None = None
+    preference_value: str | None = None
+    preference_category: str | None = None
 
     def __post_init__(self):
         self.memory_id = _require_text(self.memory_id, "memory_id")
@@ -169,6 +172,18 @@ class MemoryItem:
             "contradiction_group",
         )
         self.status = _validate_choice(self.status, MEMORY_STATUSES, "memory_status")
+        self.preference_key = _validate_optional_text(
+            self.preference_key,
+            "preference_key",
+        )
+        self.preference_value = _validate_optional_text(
+            self.preference_value,
+            "preference_value",
+        )
+        self.preference_category = _validate_optional_text(
+            self.preference_category,
+            "preference_category",
+        )
 
     def to_dict(self):
         return {
@@ -192,6 +207,9 @@ class MemoryItem:
             "superseded_by_id": self.superseded_by_id,
             "contradiction_group": self.contradiction_group,
             "status": self.status,
+            "preference_key": self.preference_key,
+            "preference_value": self.preference_value,
+            "preference_category": self.preference_category,
         }
 
     @classmethod
@@ -218,6 +236,9 @@ class MemoryItem:
             superseded_by_id=payload.get("superseded_by_id"),
             contradiction_group=payload.get("contradiction_group"),
             status=payload.get("status", "active"),
+            preference_key=payload.get("preference_key"),
+            preference_value=payload.get("preference_value"),
+            preference_category=payload.get("preference_category"),
         )
 
 
