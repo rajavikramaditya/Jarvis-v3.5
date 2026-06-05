@@ -346,6 +346,9 @@ class VerificationResult:
     overall_status: str
     checks: List[Dict[str, Any]]
     verification_id: str = field(default_factory=_new_id)
+    evidence_ids: List[str] = field(default_factory=list)
+    artifact_ids: List[str] = field(default_factory=list)
+    source_ids: List[str] = field(default_factory=list)
 
     def __post_init__(self):
         self.verification_id = _require_text(
@@ -360,6 +363,9 @@ class VerificationResult:
             "overall_status",
         )
         self.checks = _require_checks(self.checks)
+        self.evidence_ids = _require_list(self.evidence_ids, "evidence_ids")
+        self.artifact_ids = _require_list(self.artifact_ids, "artifact_ids")
+        self.source_ids = _require_list(self.source_ids, "source_ids")
 
     def to_dict(self):
         return {
@@ -368,6 +374,9 @@ class VerificationResult:
             "subject_id": self.subject_id,
             "overall_status": self.overall_status,
             "checks": [dict(check) for check in self.checks],
+            "evidence_ids": list(self.evidence_ids),
+            "artifact_ids": list(self.artifact_ids),
+            "source_ids": list(self.source_ids),
         }
 
     @classmethod
@@ -379,6 +388,9 @@ class VerificationResult:
             subject_id=payload.get("subject_id"),
             overall_status=payload.get("overall_status"),
             checks=payload.get("checks"),
+            evidence_ids=payload.get("evidence_ids", []),
+            artifact_ids=payload.get("artifact_ids", []),
+            source_ids=payload.get("source_ids", []),
         )
 
 

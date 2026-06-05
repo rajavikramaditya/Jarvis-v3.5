@@ -24,6 +24,7 @@ class VerificationService:
         subject_kind: str,
         subject_id: str,
         checks: list[dict],
+        evidence: dict | None = None,
     ) -> VerificationResult:
         if not isinstance(checks, list):
             raise ValueError("checks_must_be_list")
@@ -33,12 +34,16 @@ class VerificationService:
             if not isinstance(check, dict):
                 raise ValueError("checks_must_contain_dicts")
             normalized_checks.append(dict(check))
+        evidence = self._normalize_evidence(evidence)
 
         return VerificationResult(
             subject_kind=subject_kind,
             subject_id=subject_id,
             overall_status=self._overall_status(normalized_checks),
             checks=normalized_checks,
+            evidence_ids=evidence["evidence_ids"],
+            artifact_ids=evidence["artifact_ids"],
+            source_ids=evidence["source_ids"],
         )
 
     def summarize(self, result: VerificationResult) -> dict:
@@ -57,6 +62,9 @@ class VerificationService:
             "skipped": counts["skipped"],
             "inconclusive": counts["inconclusive"],
             "required_failed": counts["required_failed"],
+            "evidence_count": len(result.evidence_ids),
+            "artifact_count": len(result.artifact_ids),
+            "source_count": len(result.source_ids),
         }
 
     def _overall_status(self, checks):
@@ -101,3 +109,21 @@ class VerificationService:
         if status in INCONCLUSIVE_STATUSES:
             return "inconclusive"
         return "inconclusive"
+
+    def _normalize_evidence(self, evidence):
+        if evidence is None:
+            evidence = {}
+        if not isinstance(evidence, dict):
+            raise ValueError("evidence_must_be_dict")
+
+        return {
+            "evidence_ids": self._evidence_list(evidence, "evidence_ids"),
+            "artifact_ids": self._evidence_list(evidence, "artifact_ids"),
+            "source_ids": self._evidence_list(evidence, "source_ids"),
+        }
+
+    def _evidence_list(self, evidence, field_name):
+        value = evidence.get(field_name, [])
+        if not isinstance(value, list):
+            raise ValueError(f"{field_name}_must_be_list")
+        return list(value)

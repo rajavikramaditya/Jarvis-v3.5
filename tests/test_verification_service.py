@@ -85,6 +85,72 @@ class VerificationServiceTests(unittest.TestCase):
         self.assertEqual(summary["skipped"], 1)
         self.assertEqual(summary["inconclusive"], 1)
         self.assertEqual(summary["required_failed"], 0)
+        self.assertEqual(summary["evidence_count"], 0)
+        self.assertEqual(summary["artifact_count"], 0)
+        self.assertEqual(summary["source_count"], 0)
+
+    def test_evidence_references_are_preserved(self):
+        result = self.service.create_result(
+            "task",
+            "task-1",
+            [{"name": "unit", "status": "passed"}],
+            evidence={
+                "evidence_ids": ["evidence-1"],
+                "artifact_ids": ["artifact-1"],
+                "source_ids": ["source-1"],
+            },
+        )
+
+        self.assertEqual(result.evidence_ids, ["evidence-1"])
+        self.assertEqual(result.artifact_ids, ["artifact-1"])
+        self.assertEqual(result.source_ids, ["source-1"])
+
+    def test_empty_evidence_is_safe(self):
+        result = self.service.create_result(
+            "task",
+            "task-1",
+            [{"name": "unit", "status": "passed"}],
+        )
+
+        self.assertEqual(result.evidence_ids, [])
+        self.assertEqual(result.artifact_ids, [])
+        self.assertEqual(result.source_ids, [])
+
+    def test_summarize_includes_evidence_counts(self):
+        result = self.service.create_result(
+            "task",
+            "task-1",
+            [{"name": "unit", "status": "passed"}],
+            evidence={
+                "evidence_ids": ["evidence-1", "evidence-2"],
+                "artifact_ids": ["artifact-1"],
+                "source_ids": ["source-1", "source-2", "source-3"],
+            },
+        )
+
+        summary = self.service.summarize(result)
+
+        self.assertEqual(summary["evidence_count"], 2)
+        self.assertEqual(summary["artifact_count"], 1)
+        self.assertEqual(summary["source_count"], 3)
+
+    def test_verification_result_evidence_round_trip_works(self):
+        result = self.service.create_result(
+            "task",
+            "task-1",
+            [{"name": "unit", "status": "passed"}],
+            evidence={
+                "evidence_ids": ["evidence-1"],
+                "artifact_ids": ["artifact-1"],
+                "source_ids": ["source-1"],
+            },
+        )
+
+        restored = VerificationResult.from_dict(result.to_dict())
+
+        self.assertEqual(restored.evidence_ids, ["evidence-1"])
+        self.assertEqual(restored.artifact_ids, ["artifact-1"])
+        self.assertEqual(restored.source_ids, ["source-1"])
 
     def test_checks_are_caller_supplied_and_copied(self):
         checks = [{"name": "unit", "status": "passed", "required": True}]
