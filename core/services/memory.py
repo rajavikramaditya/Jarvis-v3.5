@@ -12,7 +12,13 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from core.contracts.memory import MemoryBundle, MemoryItem, MemoryQuery
+from core.contracts.memory import (
+    MEMORY_KINDS,
+    MEMORY_SCOPES,
+    MemoryBundle,
+    MemoryItem,
+    MemoryQuery,
+)
 from core.services.memory_audit import MemoryAuditLog
 
 
@@ -26,6 +32,7 @@ class MemoryService:
     def save(self, item: MemoryItem) -> MemoryItem:
         if not isinstance(item, MemoryItem):
             raise ValueError("item_must_be_memory_item")
+        self._validate_item_boundary(item)
 
         state = self._read_state()
         records = [
@@ -125,6 +132,12 @@ class MemoryService:
 
     def _empty_state(self):
         return {"items": []}
+
+    def _validate_item_boundary(self, item):
+        if item.memory_kind not in MEMORY_KINDS:
+            raise ValueError("invalid_memory_kind")
+        if item.scope not in MEMORY_SCOPES:
+            raise ValueError("invalid_memory_scope")
 
     def _record_save_audit(self, item):
         if self.audit_log is None:

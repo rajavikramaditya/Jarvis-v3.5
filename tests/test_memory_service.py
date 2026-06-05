@@ -2,7 +2,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.contracts.memory import MemoryBundle, MemoryItem, MemoryQuery
+from core.contracts.memory import (
+    MEMORY_KINDS,
+    MEMORY_SCOPES,
+    MemoryBundle,
+    MemoryItem,
+    MemoryQuery,
+)
 from core.services.memory_audit import MemoryAuditLog
 from core.services.memory import MemoryService
 
@@ -104,6 +110,54 @@ class MemoryServiceTests(unittest.TestCase):
 
             self.assertEqual(service.get(first.memory_id).to_dict(), second.to_dict())
             self.assertEqual(len(service.list_by_kind("semantic")), 1)
+
+    def test_valid_memory_kinds_accepted(self):
+        with self._service() as service:
+            for memory_kind in sorted(MEMORY_KINDS):
+                item = self._item(
+                    memory_kind,
+                    "project",
+                    f"{memory_kind} notes",
+                )
+
+                saved = service.save(item)
+
+                self.assertEqual(saved.memory_kind, memory_kind)
+
+    def test_invalid_memory_kind_rejected_by_save_boundary(self):
+        with self._service() as service:
+            item = self._item("semantic", "project", "Engine design notes")
+            item.memory_kind = "invalid-kind"
+
+            with self.assertRaises(ValueError) as error:
+                service.save(item)
+
+            self.assertEqual(str(error.exception), "invalid_memory_kind")
+            self.assertFalse(service.path.exists())
+
+    def test_valid_scopes_accepted(self):
+        with self._service() as service:
+            for scope in sorted(MEMORY_SCOPES):
+                item = self._item(
+                    "semantic",
+                    scope,
+                    f"{scope} notes",
+                )
+
+                saved = service.save(item)
+
+                self.assertEqual(saved.scope, scope)
+
+    def test_invalid_scope_rejected_by_save_boundary(self):
+        with self._service() as service:
+            item = self._item("semantic", "project", "Engine design notes")
+            item.scope = "invalid-scope"
+
+            with self.assertRaises(ValueError) as error:
+                service.save(item)
+
+            self.assertEqual(str(error.exception), "invalid_memory_scope")
+            self.assertFalse(service.path.exists())
 
     def test_save_writes_audit_entry_when_enabled(self):
         with self._service(audit=True) as service:
