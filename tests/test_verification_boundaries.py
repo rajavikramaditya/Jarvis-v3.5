@@ -38,6 +38,19 @@ FORBIDDEN_VERIFICATION_REFERENCES = FORBIDDEN_SERVICE_REFERENCES | {
     "core.services.completion_gate",
 }
 
+FORBIDDEN_ARTIFACT_SERVICE_REFERENCES = {
+    "VerificationService",
+    "CompletionGate",
+    "ToolInvoker",
+    "ExecutionBoundary",
+    "ToolResultArtifactRegistrar",
+    "core.services.verification",
+    "core.services.completion_gate",
+    "core.services.tool_invoker",
+    "core.services.execution_boundary",
+    "core.services.tool_result_artifacts",
+}
+
 
 class VerificationBoundaryTests(unittest.TestCase):
     def setUp(self):
@@ -121,6 +134,47 @@ class VerificationBoundaryTests(unittest.TestCase):
 
         self.assertEqual(found, set())
 
+    def test_importing_artifact_service_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_artifact_service_import()
+
+        after = self._runtime_state_snapshot()
+        self.assertEqual(after, before)
+
+    def test_importing_artifact_service_does_not_import_protected_modules(self):
+        self._fresh_artifact_service_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_artifact_service_creates_no_files(self):
+        artifact_service = self._fresh_artifact_service_import()
+        runtime_store = importlib.import_module("core.services.runtime_store")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            before = set(Path(temp_dir).iterdir())
+
+            artifact_service.ArtifactService(runtime_store.RuntimeStore(path))
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_artifact_service_has_no_verifier_tool_or_completion_integration(self):
+        source = (self.root / "core" / "services" / "artifact_service.py").read_text(
+            encoding="utf-8",
+        )
+
+        found = {
+            reference
+            for reference in FORBIDDEN_ARTIFACT_SERVICE_REFERENCES
+            if reference in source
+        }
+
+        self.assertEqual(found, set())
+
     def _fresh_verification_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.verification")
@@ -128,6 +182,10 @@ class VerificationBoundaryTests(unittest.TestCase):
     def _fresh_completion_gate_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.completion_gate")
+
+    def _fresh_artifact_service_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.artifact_service")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
