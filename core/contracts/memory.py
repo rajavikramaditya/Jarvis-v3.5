@@ -32,6 +32,13 @@ MEMORY_SCOPES = {
     "global",
 }
 
+MEMORY_STATUSES = {
+    "active",
+    "superseded",
+    "rejected",
+    "archived",
+}
+
 
 def _new_id():
     return str(uuid4())
@@ -120,6 +127,10 @@ class MemoryItem:
     artifact_id: str | None = None
     verification_id: str | None = None
     source: str | None = None
+    supersedes_id: str | None = None
+    superseded_by_id: str | None = None
+    contradiction_group: str | None = None
+    status: str = "active"
 
     def __post_init__(self):
         self.memory_id = _require_text(self.memory_id, "memory_id")
@@ -145,6 +156,19 @@ class MemoryItem:
             "verification_id",
         )
         self.source = _validate_optional_text(self.source, "source")
+        self.supersedes_id = _validate_optional_text(
+            self.supersedes_id,
+            "supersedes_id",
+        )
+        self.superseded_by_id = _validate_optional_text(
+            self.superseded_by_id,
+            "superseded_by_id",
+        )
+        self.contradiction_group = _validate_optional_text(
+            self.contradiction_group,
+            "contradiction_group",
+        )
+        self.status = _validate_choice(self.status, MEMORY_STATUSES, "memory_status")
 
     def to_dict(self):
         return {
@@ -164,6 +188,10 @@ class MemoryItem:
             "artifact_id": self.artifact_id,
             "verification_id": self.verification_id,
             "source": self.source,
+            "supersedes_id": self.supersedes_id,
+            "superseded_by_id": self.superseded_by_id,
+            "contradiction_group": self.contradiction_group,
+            "status": self.status,
         }
 
     @classmethod
@@ -186,6 +214,10 @@ class MemoryItem:
             artifact_id=payload.get("artifact_id"),
             verification_id=payload.get("verification_id"),
             source=payload.get("source"),
+            supersedes_id=payload.get("supersedes_id"),
+            superseded_by_id=payload.get("superseded_by_id"),
+            contradiction_group=payload.get("contradiction_group"),
+            status=payload.get("status", "active"),
         )
 
 

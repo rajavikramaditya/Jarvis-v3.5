@@ -255,6 +255,44 @@ class MemoryContractsTests(unittest.TestCase):
         self.assertIsNone(item.verification_id)
         self.assertIsNone(item.source)
 
+    def test_memory_item_default_status_active(self):
+        item = self._item()
+
+        self.assertEqual(item.status, "active")
+        self.assertIsNone(item.supersedes_id)
+        self.assertIsNone(item.superseded_by_id)
+        self.assertIsNone(item.contradiction_group)
+
+    def test_valid_memory_statuses_accepted(self):
+        for status in ["active", "superseded", "rejected", "archived"]:
+            with self.subTest(status=status):
+                item = self._item(status=status)
+
+                self.assertEqual(item.status, status)
+
+    def test_invalid_memory_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            self._item(status="pending")
+
+        self.assertEqual(str(error.exception), "invalid_memory_status")
+
+    def test_supersession_fields_round_trip(self):
+        item = self._item(
+            memory_id="memory-123",
+            supersedes_id="memory-100",
+            superseded_by_id="memory-200",
+            contradiction_group="group-1",
+            status="superseded",
+        )
+
+        restored = MemoryItem.from_dict(item.to_dict())
+
+        self.assertEqual(restored.to_dict(), item.to_dict())
+        self.assertEqual(restored.supersedes_id, "memory-100")
+        self.assertEqual(restored.superseded_by_id, "memory-200")
+        self.assertEqual(restored.contradiction_group, "group-1")
+        self.assertEqual(restored.status, "superseded")
+
     def test_invalid_memory_kind_rejected(self):
         with self.assertRaises(ValueError):
             self._item(memory_kind="transcript")
@@ -327,6 +365,10 @@ class MemoryContractsTests(unittest.TestCase):
         artifact_id=None,
         verification_id=None,
         source=None,
+        supersedes_id=None,
+        superseded_by_id=None,
+        contradiction_group=None,
+        status="active",
     ):
         kwargs = {}
 
@@ -347,6 +389,10 @@ class MemoryContractsTests(unittest.TestCase):
             artifact_id=artifact_id,
             verification_id=verification_id,
             source=source,
+            supersedes_id=supersedes_id,
+            superseded_by_id=superseded_by_id,
+            contradiction_group=contradiction_group,
+            status=status,
             **kwargs,
         )
 
