@@ -23,7 +23,8 @@ class MemoryQueryService:
             raise ValueError("query_must_be_memory_query")
 
         bundle = self.memory_service.search(query)
-        ordered = sorted(bundle.items, key=self._sort_key)
+        items = self._filter_by_status(bundle.items, query)
+        ordered = sorted(items, key=self._sort_key)
         limit = self._limit(query)
 
         return MemoryBundle(
@@ -31,6 +32,19 @@ class MemoryQueryService:
             items=ordered[:limit],
             total_found=bundle.total_found,
         )
+
+    def _filter_by_status(self, items, query):
+        if self._include_non_active(query):
+            return list(items)
+
+        return [
+            item
+            for item in items
+            if getattr(item, "status", "active") == "active"
+        ]
+
+    def _include_non_active(self, query):
+        return bool(getattr(query, "include_non_active", False))
 
     def _sort_key(self, item):
         return (

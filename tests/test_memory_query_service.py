@@ -98,6 +98,121 @@ class MemoryQueryServiceTests(unittest.TestCase):
             self.assertEqual(len(result.items), 1)
             self.assertEqual(result.total_found, 2)
 
+    def test_active_memories_returned_by_default(self):
+        with self._workspace() as context:
+            context["memory"].save(
+                self._item("alpha active", memory_id="memory-a", status="active")
+            )
+
+            result = context["query"].retrieve(self._query("alpha"))
+
+            self.assertEqual([item.memory_id for item in result.items], ["memory-a"])
+
+    def test_superseded_memories_excluded_by_default(self):
+        with self._workspace() as context:
+            context["memory"].save(
+                self._item("alpha active", memory_id="memory-a", status="active")
+            )
+            context["memory"].save(
+                self._item(
+                    "alpha superseded",
+                    memory_id="memory-b",
+                    status="superseded",
+                )
+            )
+
+            result = context["query"].retrieve(self._query("alpha"))
+
+            self.assertEqual([item.memory_id for item in result.items], ["memory-a"])
+
+    def test_rejected_memories_excluded_by_default(self):
+        with self._workspace() as context:
+            context["memory"].save(
+                self._item("alpha active", memory_id="memory-a", status="active")
+            )
+            context["memory"].save(
+                self._item("alpha rejected", memory_id="memory-b", status="rejected")
+            )
+
+            result = context["query"].retrieve(self._query("alpha"))
+
+            self.assertEqual([item.memory_id for item in result.items], ["memory-a"])
+
+    def test_archived_memories_excluded_by_default(self):
+        with self._workspace() as context:
+            context["memory"].save(
+                self._item("alpha active", memory_id="memory-a", status="active")
+            )
+            context["memory"].save(
+                self._item("alpha archived", memory_id="memory-b", status="archived")
+            )
+
+            result = context["query"].retrieve(self._query("alpha"))
+
+            self.assertEqual([item.memory_id for item in result.items], ["memory-a"])
+
+    def test_include_non_active_returns_all_statuses(self):
+        with self._workspace() as context:
+            context["memory"].save(
+                self._item("alpha active", memory_id="memory-a", status="active")
+            )
+            context["memory"].save(
+                self._item(
+                    "alpha superseded",
+                    memory_id="memory-b",
+                    status="superseded",
+                )
+            )
+            context["memory"].save(
+                self._item("alpha rejected", memory_id="memory-c", status="rejected")
+            )
+            context["memory"].save(
+                self._item("alpha archived", memory_id="memory-d", status="archived")
+            )
+            query = self._query("alpha")
+            query.include_non_active = True
+
+            result = context["query"].retrieve(query)
+
+            self.assertEqual(
+                [item.memory_id for item in result.items],
+                ["memory-a", "memory-b", "memory-c", "memory-d"],
+            )
+            self.assertEqual(result.total_found, 4)
+
+    def test_status_filtering_preserves_ordering_and_limits(self):
+        query = self._query("alpha", limit=1)
+        service = _RecordingMemoryService(
+            self._bundle(
+                query,
+                [
+                    self._item(
+                        "alpha superseded confident",
+                        memory_id="memory-a",
+                        confidence=1.0,
+                        status="superseded",
+                    ),
+                    self._item(
+                        "alpha active older",
+                        memory_id="memory-c",
+                        confidence=0.8,
+                        created_at="2026-01-01T00:00:00+00:00",
+                    ),
+                    self._item(
+                        "alpha active newer",
+                        memory_id="memory-b",
+                        confidence=0.8,
+                        created_at="2026-02-01T00:00:00+00:00",
+                    ),
+                ],
+            )
+        )
+
+        result = MemoryQueryService(service).retrieve(query)
+
+        self.assertEqual([item.memory_id for item in result.items], ["memory-b"])
+        self.assertEqual(result.total_found, 3)
+
     def test_retrieve_returns_provenance_summary_for_returned_items(self):
         with self._workspace() as context:
             context["memory"].save(
@@ -184,6 +299,7 @@ class MemoryQueryServiceTests(unittest.TestCase):
         action_id=None,
         artifact_id=None,
         verification_id=None,
+        status="active",
     ):
         kwargs = {}
         if memory_id is not None:
@@ -203,6 +319,7 @@ class MemoryQueryServiceTests(unittest.TestCase):
             action_id=action_id,
             artifact_id=artifact_id,
             verification_id=verification_id,
+            status=status,
             **kwargs,
         )
 
