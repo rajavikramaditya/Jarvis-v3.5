@@ -8,7 +8,10 @@
 # - No embeddings, semantic search, LLM calls, memory writes, or runtime integration
 # =========================================================
 
+from datetime import datetime, timezone
+
 from core.contracts.memory import MemoryBundle, MemoryQuery
+from core.services.memory_audit import MemoryAuditLog
 from core.services.memory import MemoryService
 from core.services.memory_condense import MemoryCondenseService
 from core.services.memory_query import MemoryQueryService
@@ -20,6 +23,7 @@ class MemoryRetrievalPipeline:
         memory_service: MemoryService,
         query_service: MemoryQueryService,
         condense_service: MemoryCondenseService,
+        audit_log: MemoryAuditLog | None = None,
     ):
         if not isinstance(memory_service, MemoryService):
             raise ValueError("memory_service_must_be_memory_service")
@@ -27,20 +31,48 @@ class MemoryRetrievalPipeline:
             raise ValueError("query_service_must_be_memory_query_service")
         if not isinstance(condense_service, MemoryCondenseService):
             raise ValueError("condense_service_must_be_memory_condense_service")
+        if audit_log is not None and not isinstance(audit_log, MemoryAuditLog):
+            raise ValueError("audit_log_must_be_memory_audit_log")
 
         self.memory_service = memory_service
         self.query_service = query_service
         self.condense_service = condense_service
+        self.audit_log = audit_log
 
     def retrieve(self, query: MemoryQuery) -> MemoryBundle:
         if not isinstance(query, MemoryQuery):
             raise ValueError("query_must_be_memory_query")
-        return self.query_service.retrieve(query)
+        bundle = self._retrieve(query)
+        self._record_audit(query, bundle)
+        return bundle
 
     def retrieve_with_report(self, query: MemoryQuery) -> dict:
-        bundle = self.retrieve(query)
+        if not isinstance(query, MemoryQuery):
+            raise ValueError("query_must_be_memory_query")
+        bundle = self._retrieve(query)
         report = self.condense_service.condense(bundle)
+        self._record_audit(query, bundle)
         return {
             "bundle": bundle,
             "report": report,
         }
+
+    def _retrieve(self, query):
+        return self.query_service.retrieve(query)
+
+    def _record_audit(self, query, bundle):
+        if self.audit_log is None:
+            return
+
+        self.audit_log.append(
+            {
+                "query": {
+                    "query_text": query.query_text,
+                    "memory_kinds": list(query.memory_kinds),
+                    "scopes": list(query.scopes),
+                    "limit": query.limit,
+                },
+                "result_count": len(bundle.items),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            }
+        )

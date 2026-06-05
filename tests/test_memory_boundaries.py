@@ -143,6 +143,32 @@ class MemoryBoundaryTests(unittest.TestCase):
 
             self.assertFalse(path.exists())
 
+    def test_importing_memory_audit_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_memory_audit_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_memory_audit_does_not_import_protected_modules(self):
+        self._fresh_memory_audit_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_memory_audit_creates_no_files(self):
+        memory_audit = self._fresh_memory_audit_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "memory_audit.jsonl"
+
+            memory_audit.MemoryAuditLog(path)
+
+            self.assertFalse(path.exists())
+
     def _fresh_memory_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.memory")
@@ -158,6 +184,10 @@ class MemoryBoundaryTests(unittest.TestCase):
     def _fresh_memory_pipeline_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.memory_pipeline")
+
+    def _fresh_memory_audit_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.memory_audit")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):

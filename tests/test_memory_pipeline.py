@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from core.contracts.memory import CondenseReport, MemoryBundle, MemoryItem, MemoryQuery
+from core.services.memory_audit import MemoryAuditLog
 from core.services.memory import MemoryService
 from core.services.memory_condense import MemoryCondenseService
 from core.services.memory_pipeline import MemoryRetrievalPipeline
@@ -71,6 +72,48 @@ class MemoryRetrievalPipelineTests(unittest.TestCase):
             self.assertEqual(after, before)
             self.assertEqual(context["memory"].get(item.memory_id).to_dict(), item.to_dict())
 
+    def test_retrieve_creates_audit_entry_when_enabled(self):
+        with self._workspace(audit=True) as context:
+            context["memory"].save(self._item("memory-a", "Engine notes"))
+
+            context["pipeline"].retrieve(self._query("engine"))
+
+            entries = context["audit"].list_entries()
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["query"]["query_text"], "engine")
+            self.assertEqual(entries[0]["result_count"], 1)
+            self.assertTrue(entries[0]["timestamp"])
+
+    def test_retrieve_with_report_creates_one_audit_entry_when_enabled(self):
+        with self._workspace(audit=True) as context:
+            context["memory"].save(self._item("memory-a", "Engine notes"))
+
+            context["pipeline"].retrieve_with_report(self._query("engine"))
+
+            entries = context["audit"].list_entries()
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["query"]["query_text"], "engine")
+            self.assertEqual(entries[0]["result_count"], 1)
+
+    def test_audit_survives_new_instance(self):
+        with self._workspace(audit=True) as context:
+            context["memory"].save(self._item("memory-a", "Engine notes"))
+            context["pipeline"].retrieve(self._query("engine"))
+
+            restored = MemoryAuditLog(context["audit_path"])
+
+            self.assertEqual(len(restored.list_entries()), 1)
+
+    def test_no_audit_side_effects_when_audit_disabled(self):
+        with self._workspace() as context:
+            context["memory"].save(self._item("memory-a", "Engine notes"))
+            audit_path = Path(context["path"].parent) / "memory_audit.jsonl"
+
+            context["pipeline"].retrieve(self._query("engine"))
+            context["pipeline"].retrieve_with_report(self._query("engine"))
+
+            self.assertFalse(audit_path.exists())
+
     def test_invalid_components_rejected(self):
         with self._workspace() as context:
             with self.assertRaises(ValueError) as error:
@@ -82,6 +125,18 @@ class MemoryRetrievalPipelineTests(unittest.TestCase):
 
             self.assertEqual(str(error.exception), "memory_service_must_be_memory_service")
 
+    def test_invalid_audit_log_rejected(self):
+        with self._workspace() as context:
+            with self.assertRaises(ValueError) as error:
+                MemoryRetrievalPipeline(
+                    context["memory"],
+                    context["query"],
+                    context["condense"],
+                    audit_log=object(),
+                )
+
+            self.assertEqual(str(error.exception), "audit_log_must_be_memory_audit_log")
+
     def test_invalid_query_rejected(self):
         with self._workspace() as context:
             with self.assertRaises(ValueError) as error:
@@ -89,8 +144,8 @@ class MemoryRetrievalPipelineTests(unittest.TestCase):
 
             self.assertEqual(str(error.exception), "query_must_be_memory_query")
 
-    def _workspace(self):
-        return _MemoryPipelineWorkspace()
+    def _workspace(self, audit=False):
+        return _MemoryPipelineWorkspace(audit=audit)
 
     def _item(self, memory_id, title):
         return MemoryItem(
@@ -120,19 +175,27 @@ class MemoryRetrievalPipelineTests(unittest.TestCase):
 
 
 class _MemoryPipelineWorkspace:
+    def __init__(self, audit=False):
+        self.audit_enabled = audit
+
     def __enter__(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.path = Path(self.temp_dir.name) / "memory.json"
+        self.audit_path = Path(self.temp_dir.name) / "memory_audit.jsonl"
         self.memory = MemoryService(self.path)
         self.query = MemoryQueryService(self.memory)
         self.condense = MemoryCondenseService()
+        self.audit = MemoryAuditLog(self.audit_path) if self.audit_enabled else None
         self.pipeline = MemoryRetrievalPipeline(
             self.memory,
             self.query,
             self.condense,
+            audit_log=self.audit,
         )
         return {
             "path": self.path,
+            "audit_path": self.audit_path,
+            "audit": self.audit,
             "memory": self.memory,
             "query": self.query,
             "condense": self.condense,
