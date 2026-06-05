@@ -183,6 +183,22 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
 
         self.assertEqual(imported, set())
 
+    def test_importing_execution_boundary_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_execution_boundary_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_importing_execution_boundary_does_not_import_protected_modules(self):
+        self._fresh_execution_boundary_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
     def _fresh_approval_service_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.approvals")
@@ -210,6 +226,10 @@ class ToolsApprovalBoundaryTests(unittest.TestCase):
     def _fresh_action_status_linker_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.action_status_linker")
+
+    def _fresh_execution_boundary_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.execution_boundary")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
