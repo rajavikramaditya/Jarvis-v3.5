@@ -1,6 +1,10 @@
 import unittest
 
 from core.contracts.voice import (
+    STTRequest,
+    STTResult,
+    TTSRequest,
+    TTSResult,
     VoiceInput,
     VoiceResponse,
     VoiceSession,
@@ -256,6 +260,139 @@ class VoiceContractsTests(unittest.TestCase):
             )
 
         self.assertEqual(str(error.exception), "invalid_source")
+
+    def test_stt_request_creation_and_round_trip(self):
+        voice_input = self._voice_input(input_id="input-123")
+        request = STTRequest(
+            request_id="stt-request-1",
+            voice_input=voice_input,
+            language_hint="en",
+            metadata={"adapter": "test"},
+        )
+
+        restored = STTRequest.from_dict(request.to_dict())
+
+        self.assertEqual(restored.request_id, "stt-request-1")
+        self.assertEqual(restored.voice_input.input_id, "input-123")
+        self.assertEqual(restored.language_hint, "en")
+        self.assertEqual(restored.metadata["adapter"], "test")
+
+    def test_stt_result_creation_and_round_trip(self):
+        transcript = self._transcript(
+            input_id="input-123",
+            transcript_id="transcript-123",
+        )
+        result = STTResult(
+            result_id="stt-result-1",
+            request_id="stt-request-1",
+            status="completed",
+            transcript=transcript,
+            duration_ms=250,
+        )
+
+        restored = STTResult.from_dict(result.to_dict())
+
+        self.assertEqual(restored.result_id, "stt-result-1")
+        self.assertEqual(restored.request_id, "stt-request-1")
+        self.assertEqual(restored.status, "completed")
+        self.assertEqual(restored.transcript.text, "hello jarvis")
+        self.assertEqual(restored.duration_ms, 250)
+
+    def test_tts_request_creation_and_round_trip(self):
+        request = TTSRequest(
+            request_id="tts-request-1",
+            text="ready",
+            mime_type="audio/wav",
+            voice_id="en-GB-RyanNeural",
+            locale="en-US",
+        )
+
+        restored = TTSRequest.from_dict(request.to_dict())
+
+        self.assertEqual(restored.request_id, "tts-request-1")
+        self.assertEqual(restored.text, "ready")
+        self.assertEqual(restored.mime_type, "audio/wav")
+        self.assertEqual(restored.voice_id, "en-GB-RyanNeural")
+
+    def test_tts_result_creation_and_round_trip(self):
+        response = self._response(response_id="response-123")
+        result = TTSResult(
+            result_id="tts-result-1",
+            request_id="tts-request-1",
+            status="completed",
+            response=response,
+            duration_ms=500,
+        )
+
+        restored = TTSResult.from_dict(result.to_dict())
+
+        self.assertEqual(restored.result_id, "tts-result-1")
+        self.assertEqual(restored.request_id, "tts-request-1")
+        self.assertEqual(restored.status, "completed")
+        self.assertEqual(restored.response.text, "ready")
+
+    def test_stt_request_accepts_nested_voice_input_dict(self):
+        request = STTRequest(
+            request_id="stt-request-1",
+            voice_input=self._voice_input().to_dict(),
+        )
+
+        self.assertIsInstance(request.voice_input, VoiceInput)
+
+    def test_stt_result_accepts_nested_transcript_dict(self):
+        result = STTResult(
+            request_id="stt-request-1",
+            status="completed",
+            transcript=self._transcript().to_dict(),
+        )
+
+        self.assertIsInstance(result.transcript, VoiceTranscript)
+
+    def test_tts_result_accepts_nested_response_dict(self):
+        result = TTSResult(
+            request_id="tts-request-1",
+            status="completed",
+            response=self._response().to_dict(),
+        )
+
+        self.assertIsInstance(result.response, VoiceResponse)
+
+    def test_missing_stt_request_voice_input_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            STTRequest(
+                request_id="stt-request-1",
+                voice_input={"session_id": "session-1"},
+            )
+
+        self.assertEqual(str(error.exception), "invalid_source")
+
+    def test_invalid_stt_result_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            STTResult(
+                request_id="stt-request-1",
+                status="pending",
+            )
+
+        self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_missing_tts_request_text_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            TTSRequest(
+                request_id="tts-request-1",
+                text="",
+                mime_type="audio/wav",
+            )
+
+        self.assertEqual(str(error.exception), "missing_text")
+
+    def test_invalid_tts_result_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            TTSResult(
+                request_id="tts-request-1",
+                status="pending",
+            )
+
+        self.assertEqual(str(error.exception), "invalid_status")
 
     def _voice_input(
         self,

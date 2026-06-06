@@ -37,6 +37,18 @@ VOICE_TURN_STATUSES = {
     "interrupted",
 }
 
+STT_STATUSES = {
+    "completed",
+    "empty",
+    "failed",
+}
+
+TTS_STATUSES = {
+    "completed",
+    "empty",
+    "failed",
+}
+
 
 def _new_id():
     return str(uuid4())
@@ -451,6 +463,213 @@ class VoiceTurn:
             raise ValueError("transcript_must_be_voice_transcript")
 
         return value
+
+    @staticmethod
+    def _normalize_response(value):
+        if value is None:
+            return None
+
+        if isinstance(value, dict):
+            value = VoiceResponse.from_dict(value)
+
+        if not isinstance(value, VoiceResponse):
+            raise ValueError("response_must_be_voice_response")
+
+        return value
+
+
+@dataclass
+class STTRequest:
+    voice_input: VoiceInput
+    request_id: str = field(default_factory=_new_id)
+    language_hint: str | None = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.request_id = _require_text(self.request_id, "request_id")
+        self.voice_input = self._normalize_voice_input(self.voice_input)
+        self.language_hint = _validate_optional_text(
+            self.language_hint,
+            "language_hint",
+        )
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "request_id": self.request_id,
+            "voice_input": self.voice_input.to_dict(),
+            "language_hint": self.language_hint,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            request_id=payload.get("request_id", _new_id()),
+            voice_input=payload.get("voice_input"),
+            language_hint=payload.get("language_hint"),
+            metadata=payload.get("metadata", {}),
+        )
+
+    @staticmethod
+    def _normalize_voice_input(value):
+        if isinstance(value, dict):
+            value = VoiceInput.from_dict(value)
+
+        if not isinstance(value, VoiceInput):
+            raise ValueError("voice_input_must_be_voice_input")
+
+        return value
+
+
+@dataclass
+class STTResult:
+    request_id: str
+    status: str
+    result_id: str = field(default_factory=_new_id)
+    transcript: VoiceTranscript | None = None
+    error_message: str | None = None
+    duration_ms: int = 0
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.result_id = _require_text(self.result_id, "result_id")
+        self.request_id = _require_text(self.request_id, "request_id")
+        self.status = _validate_choice(self.status, STT_STATUSES, "status")
+        self.transcript = self._normalize_transcript(self.transcript)
+        self.error_message = _validate_optional_text(
+            self.error_message,
+            "error_message",
+        )
+        self.duration_ms = _validate_duration_ms(self.duration_ms)
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "result_id": self.result_id,
+            "request_id": self.request_id,
+            "status": self.status,
+            "transcript": (
+                self.transcript.to_dict() if self.transcript is not None else None
+            ),
+            "error_message": self.error_message,
+            "duration_ms": self.duration_ms,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            result_id=payload.get("result_id", _new_id()),
+            request_id=payload.get("request_id"),
+            status=payload.get("status"),
+            transcript=payload.get("transcript"),
+            error_message=payload.get("error_message"),
+            duration_ms=payload.get("duration_ms", 0),
+            metadata=payload.get("metadata", {}),
+        )
+
+    @staticmethod
+    def _normalize_transcript(value):
+        if value is None:
+            return None
+
+        if isinstance(value, dict):
+            value = VoiceTranscript.from_dict(value)
+
+        if not isinstance(value, VoiceTranscript):
+            raise ValueError("transcript_must_be_voice_transcript")
+
+        return value
+
+
+@dataclass
+class TTSRequest:
+    text: str
+    mime_type: str
+    request_id: str = field(default_factory=_new_id)
+    voice_id: str | None = None
+    locale: str | None = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.request_id = _require_text(self.request_id, "request_id")
+        self.text = _require_text(self.text, "text")
+        self.mime_type = _require_text(self.mime_type, "mime_type")
+        self.voice_id = _validate_optional_text(self.voice_id, "voice_id")
+        self.locale = _validate_optional_text(self.locale, "locale")
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "request_id": self.request_id,
+            "text": self.text,
+            "mime_type": self.mime_type,
+            "voice_id": self.voice_id,
+            "locale": self.locale,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            request_id=payload.get("request_id", _new_id()),
+            text=payload.get("text"),
+            mime_type=payload.get("mime_type"),
+            voice_id=payload.get("voice_id"),
+            locale=payload.get("locale"),
+            metadata=payload.get("metadata", {}),
+        )
+
+
+@dataclass
+class TTSResult:
+    request_id: str
+    status: str
+    result_id: str = field(default_factory=_new_id)
+    response: VoiceResponse | None = None
+    error_message: str | None = None
+    duration_ms: int = 0
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.result_id = _require_text(self.result_id, "result_id")
+        self.request_id = _require_text(self.request_id, "request_id")
+        self.status = _validate_choice(self.status, TTS_STATUSES, "status")
+        self.response = self._normalize_response(self.response)
+        self.error_message = _validate_optional_text(
+            self.error_message,
+            "error_message",
+        )
+        self.duration_ms = _validate_duration_ms(self.duration_ms)
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "result_id": self.result_id,
+            "request_id": self.request_id,
+            "status": self.status,
+            "response": self.response.to_dict() if self.response is not None else None,
+            "error_message": self.error_message,
+            "duration_ms": self.duration_ms,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            result_id=payload.get("result_id", _new_id()),
+            request_id=payload.get("request_id"),
+            status=payload.get("status"),
+            response=payload.get("response"),
+            error_message=payload.get("error_message"),
+            duration_ms=payload.get("duration_ms", 0),
+            metadata=payload.get("metadata", {}),
+        )
 
     @staticmethod
     def _normalize_response(value):

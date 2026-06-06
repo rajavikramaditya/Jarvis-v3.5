@@ -24,6 +24,10 @@ PROTECTED_MODULES = {
 }
 
 EXPECTED_VOICE_CONTRACTS = {
+    "STTRequest",
+    "STTResult",
+    "TTSRequest",
+    "TTSResult",
     "VoiceInput",
     "VoiceResponse",
     "VoiceSession",
