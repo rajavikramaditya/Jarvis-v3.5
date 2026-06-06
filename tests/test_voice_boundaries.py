@@ -84,8 +84,12 @@ FORBIDDEN_VOICE_REFERENCES = {
     "whisper",
     "piper",
     "pyaudio",
+    "sounddevice",
     "speech_recognition",
     "pyttsx3",
+    "librosa",
+    "AudioSegment",
+    "ffmpeg",
 }
 
 
