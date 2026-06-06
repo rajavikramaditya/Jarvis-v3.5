@@ -47,7 +47,13 @@ VOICE_MODULE_PATHS = [
     "core/contracts/voice.py",
     "core/ports/voice.py",
     "core/services/voice_session.py",
+    "core/services/voice_adapters.py",
 ]
+
+EXPECTED_VOICE_ADAPTERS = {
+    "NullSpeechToTextAdapter",
+    "NullTextToSpeechAdapter",
+}
 
 FORBIDDEN_VOICE_REFERENCES = {
     "core.orchestrator",
@@ -199,6 +205,51 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(after, before)
 
+    def test_importing_voice_adapters_does_not_import_protected_modules(self):
+        self._fresh_voice_adapters_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_voice_adapters_creates_no_files(self):
+        voice_adapters = self._fresh_voice_adapters_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            voice_adapters.NullSpeechToTextAdapter()
+            voice_adapters.NullTextToSpeechAdapter()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_importing_voice_adapters_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_voice_adapters_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_voice_adapters_define_expected_classes(self):
+        voice_adapters = self._fresh_voice_adapters_import()
+
+        public_classes = {
+            name
+            for name, value in vars(voice_adapters).items()
+            if inspect.isclass(value)
+            and not name.startswith("_")
+            and value.__module__ == voice_adapters.__name__
+        }
+
+        self.assertEqual(public_classes, EXPECTED_VOICE_ADAPTERS)
+
+    def _fresh_voice_adapters_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.services.voice_adapters")
+
     def _fresh_voice_session_service_import(self):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.services.voice_session")
@@ -217,6 +268,7 @@ class VoiceBoundaryTests(unittest.TestCase):
                 "core.contracts.voice",
                 "core.ports.voice",
                 "core.services.voice_session",
+                "core.services.voice_adapters",
             }:
                 del sys.modules[module_name]
 
