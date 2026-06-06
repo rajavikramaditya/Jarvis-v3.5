@@ -58,7 +58,13 @@ VOICE_MODULE_PATHS = [
     "core/services/voice_adapters.py",
     "core/services/voice_pipeline.py",
     "core/services/voice_events.py",
+    "core/adapters/voice_local.py",
 ]
+
+EXPECTED_LOCAL_VOICE_ADAPTERS = {
+    "WhisperSTTAdapter",
+    "PiperTTSAdapter",
+}
 
 EXPECTED_VOICE_ADAPTERS = {
     "NullSpeechToTextAdapter",
@@ -326,6 +332,51 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(after, before)
 
+    def test_importing_voice_local_adapters_does_not_import_protected_modules(self):
+        self._fresh_voice_local_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_voice_local_adapters_creates_no_files(self):
+        voice_local = self._fresh_voice_local_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            voice_local.WhisperSTTAdapter()
+            voice_local.PiperTTSAdapter()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_importing_voice_local_adapters_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_voice_local_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_voice_local_adapters_define_expected_classes(self):
+        voice_local = self._fresh_voice_local_import()
+
+        public_classes = {
+            name
+            for name, value in vars(voice_local).items()
+            if inspect.isclass(value)
+            and not name.startswith("_")
+            and value.__module__ == voice_local.__name__
+        }
+
+        self.assertEqual(public_classes, EXPECTED_LOCAL_VOICE_ADAPTERS)
+
+    def _fresh_voice_local_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.adapters.voice_local")
+
     def _fresh_voice_events_import(self):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.services.voice_events")
@@ -359,6 +410,7 @@ class VoiceBoundaryTests(unittest.TestCase):
                 "core.services.voice_adapters",
                 "core.services.voice_pipeline",
                 "core.services.voice_events",
+                "core.adapters.voice_local",
             }:
                 del sys.modules[module_name]
 
