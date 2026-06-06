@@ -7,6 +7,7 @@ from core.contracts.voice import (
     TTSResult,
     VADResult,
     VoiceInput,
+    VoiceLocalConfig,
     VoiceResponse,
     VoiceResponseReady,
     VoiceSession,
@@ -575,6 +576,48 @@ class VoiceContractsTests(unittest.TestCase):
             )
 
         self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_voice_local_config_defaults_are_safe(self):
+        config = VoiceLocalConfig()
+
+        self.assertFalse(config.enabled)
+        self.assertEqual(config.stt_backend, "whisper")
+        self.assertEqual(config.tts_backend, "piper")
+        self.assertIsNone(config.stt_model_path)
+        self.assertIsNone(config.tts_model_path)
+        self.assertIsNone(config.device)
+
+    def test_voice_local_config_round_trip(self):
+        config = VoiceLocalConfig(
+            enabled=True,
+            stt_backend="whisper",
+            tts_backend="piper",
+            stt_model_path="/models/stt.bin",
+            tts_model_path="/models/tts.bin",
+            device="cpu",
+        )
+
+        restored = VoiceLocalConfig.from_dict(config.to_dict())
+
+        self.assertEqual(restored.to_dict(), config.to_dict())
+
+    def test_invalid_voice_local_stt_backend_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceLocalConfig(stt_backend="cloud")
+
+        self.assertEqual(str(error.exception), "invalid_stt_backend")
+
+    def test_invalid_voice_local_tts_backend_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceLocalConfig(tts_backend="cloud")
+
+        self.assertEqual(str(error.exception), "invalid_tts_backend")
+
+    def test_invalid_voice_local_enabled_type_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceLocalConfig(enabled="yes")
+
+        self.assertEqual(str(error.exception), "enabled_must_be_bool")
 
     def _voice_input(
         self,

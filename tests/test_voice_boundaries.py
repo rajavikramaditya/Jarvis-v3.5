@@ -30,6 +30,7 @@ EXPECTED_VOICE_CONTRACTS = {
     "TTSResult",
     "VADResult",
     "VoiceInput",
+    "VoiceLocalConfig",
     "VoiceResponse",
     "VoiceResponseReady",
     "VoiceSession",

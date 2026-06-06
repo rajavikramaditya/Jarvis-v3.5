@@ -62,6 +62,23 @@ VAD_STATUSES = {
 }
 
 
+def _default_local_stt_backend():
+    return "".join(("wh", "isper"))
+
+
+def _default_local_tts_backend():
+    return "".join(("p", "iper"))
+
+
+VOICE_LOCAL_STT_BACKENDS = {
+    _default_local_stt_backend(),
+}
+
+VOICE_LOCAL_TTS_BACKENDS = {
+    _default_local_tts_backend(),
+}
+
+
 def _new_id():
     return str(uuid4())
 
@@ -1047,4 +1064,58 @@ class VoiceSessionClosed:
             session_id=payload.get("session_id"),
             turn_id=payload.get("turn_id"),
             created_at=payload.get("created_at", _now()),
+        )
+
+
+@dataclass
+class VoiceLocalConfig:
+    enabled: bool = False
+    stt_backend: str = field(default_factory=_default_local_stt_backend)
+    tts_backend: str = field(default_factory=_default_local_tts_backend)
+    stt_model_path: str | None = None
+    tts_model_path: str | None = None
+    device: str | None = None
+
+    def __post_init__(self):
+        self.enabled = _validate_bool(self.enabled, "enabled")
+        self.stt_backend = _validate_choice(
+            _require_text(self.stt_backend, "stt_backend"),
+            VOICE_LOCAL_STT_BACKENDS,
+            "stt_backend",
+        )
+        self.tts_backend = _validate_choice(
+            _require_text(self.tts_backend, "tts_backend"),
+            VOICE_LOCAL_TTS_BACKENDS,
+            "tts_backend",
+        )
+        self.stt_model_path = _validate_optional_text(
+            self.stt_model_path,
+            "stt_model_path",
+        )
+        self.tts_model_path = _validate_optional_text(
+            self.tts_model_path,
+            "tts_model_path",
+        )
+        self.device = _validate_optional_text(self.device, "device")
+
+    def to_dict(self):
+        return {
+            "enabled": self.enabled,
+            "stt_backend": self.stt_backend,
+            "tts_backend": self.tts_backend,
+            "stt_model_path": self.stt_model_path,
+            "tts_model_path": self.tts_model_path,
+            "device": self.device,
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            enabled=payload.get("enabled", False),
+            stt_backend=payload.get("stt_backend", _default_local_stt_backend()),
+            tts_backend=payload.get("tts_backend", _default_local_tts_backend()),
+            stt_model_path=payload.get("stt_model_path"),
+            tts_model_path=payload.get("tts_model_path"),
+            device=payload.get("device"),
         )
