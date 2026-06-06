@@ -474,6 +474,24 @@ class VerificationBoundaryTests(unittest.TestCase):
 
         self.assertEqual(found, set())
 
+    def test_verification_phase_stack_imports_remain_protected_module_safe(self):
+        self._clear_services_and_protected_modules()
+
+        for module_name in [
+            "core.services.verification",
+            "core.services.completion_gate",
+            "core.services.artifact_service",
+            "core.services.verification_report",
+            "core.services.evidence_validator",
+            "core.services.verification_artifact_pipeline",
+            "core.services.completion_pipeline",
+        ]:
+            importlib.import_module(module_name)
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
     def _fresh_verification_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.verification")
