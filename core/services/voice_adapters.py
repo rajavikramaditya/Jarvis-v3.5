@@ -14,9 +14,11 @@ from core.contracts.voice import (
     STTResult,
     TTSRequest,
     TTSResult,
+    VADResult,
     VoiceInput,
     VoiceResponse,
     VoiceTranscript,
+    WakeDetectionResult,
 )
 
 
@@ -108,4 +110,81 @@ class NullTextToSpeechAdapter:
         return {
             "adapter": self.ADAPTER_NAME,
             "request_id": request_id,
+        }
+
+
+class NullWakeDetector:
+    ADAPTER_NAME = "NullWakeDetector"
+
+    def poll(self, timeout_ms: int = 0) -> WakeDetectionResult:
+        if not isinstance(timeout_ms, int):
+            raise ValueError("timeout_ms_must_be_int")
+        if timeout_ms < 0:
+            raise ValueError("invalid_timeout_ms")
+
+        if timeout_ms == 0:
+            return WakeDetectionResult(
+                detection_id=self._detection_id(timeout_ms),
+                detected=False,
+                status="not_detected",
+                confidence=0.0,
+                timeout_ms=timeout_ms,
+                metadata=self._metadata(timeout_ms),
+            )
+
+        return WakeDetectionResult(
+            detection_id=self._detection_id(timeout_ms),
+            detected=True,
+            status="detected",
+            wake_word="null-wake",
+            confidence=1.0,
+            timeout_ms=timeout_ms,
+            metadata=self._metadata(timeout_ms),
+        )
+
+    def _detection_id(self, timeout_ms: int) -> str:
+        return f"null-wake-detection-{timeout_ms}"
+
+    def _metadata(self, timeout_ms: int) -> dict:
+        return {
+            "adapter": self.ADAPTER_NAME,
+            "timeout_ms": timeout_ms,
+        }
+
+
+class NullVoiceActivityDetector:
+    ADAPTER_NAME = "NullVoiceActivityDetector"
+
+    def detect(self, voice_input: VoiceInput) -> VADResult:
+        if not isinstance(voice_input, VoiceInput):
+            raise ValueError("voice_input_must_be_voice_input")
+
+        if voice_input.duration_ms == 0:
+            return VADResult(
+                result_id=self._result_id(voice_input.input_id),
+                input_id=voice_input.input_id,
+                active=False,
+                status="inactive",
+                confidence=0.0,
+                duration_ms=0,
+                metadata=self._metadata(voice_input.input_id),
+            )
+
+        return VADResult(
+            result_id=self._result_id(voice_input.input_id),
+            input_id=voice_input.input_id,
+            active=True,
+            status="active",
+            confidence=1.0,
+            duration_ms=voice_input.duration_ms,
+            metadata=self._metadata(voice_input.input_id),
+        )
+
+    def _result_id(self, input_id: str) -> str:
+        return f"null-vad-result-{input_id}"
+
+    def _metadata(self, input_id: str) -> dict:
+        return {
+            "adapter": self.ADAPTER_NAME,
+            "input_id": input_id,
         }

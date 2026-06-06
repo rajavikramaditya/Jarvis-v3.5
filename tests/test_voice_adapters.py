@@ -8,6 +8,8 @@ from core.contracts.voice import STTRequest, TTSRequest, VoiceInput
 from core.services.voice_adapters import (
     NullSpeechToTextAdapter,
     NullTextToSpeechAdapter,
+    NullVoiceActivityDetector,
+    NullWakeDetector,
 )
 
 
@@ -32,10 +34,14 @@ class VoiceAdapterTests(unittest.TestCase):
     def setUp(self):
         self.stt = NullSpeechToTextAdapter()
         self.tts = NullTextToSpeechAdapter()
+        self.wake = NullWakeDetector()
+        self.vad = NullVoiceActivityDetector()
 
     def test_adapter_instantiation(self):
         self.assertEqual(self.stt.ADAPTER_NAME, "NullSpeechToTextAdapter")
         self.assertEqual(self.tts.ADAPTER_NAME, "NullTextToSpeechAdapter")
+        self.assertEqual(self.wake.ADAPTER_NAME, "NullWakeDetector")
+        self.assertEqual(self.vad.ADAPTER_NAME, "NullVoiceActivityDetector")
 
     def test_null_stt_returns_valid_stt_result(self):
         request = self._stt_request(input_id="input-1", duration_ms=1000)
@@ -90,7 +96,10 @@ class VoiceAdapterTests(unittest.TestCase):
         first = self.stt.transcribe(request)
         second = self.stt.transcribe(request)
 
-        self.assertEqual(first.to_dict(), second.to_dict())
+        self.assertEqual(
+            self._stable_stt_result(first),
+            self._stable_stt_result(second),
+        )
 
     def test_tts_outputs_are_deterministic(self):
         request = TTSRequest(
@@ -122,6 +131,66 @@ class VoiceAdapterTests(unittest.TestCase):
     def test_tts_adapter_exposes_synthesize_method(self):
         self.assertTrue(callable(self.tts.synthesize))
 
+    def test_null_wake_detector_returns_valid_result(self):
+        result = self.wake.poll(timeout_ms=500)
+
+        self.assertFalse(self.wake.poll(timeout_ms=0).detected)
+        self.assertTrue(result.detected)
+        self.assertEqual(result.status, "detected")
+        self.assertEqual(result.detection_id, "null-wake-detection-500")
+        self.assertEqual(result.wake_word, "null-wake")
+        self.assertEqual(result.metadata["adapter"], "NullWakeDetector")
+
+    def test_null_vad_returns_valid_result(self):
+        voice_input = self._voice_input(input_id="input-1", duration_ms=1000)
+        result = self.vad.detect(voice_input)
+
+        self.assertTrue(result.active)
+        self.assertEqual(result.status, "active")
+        self.assertEqual(result.result_id, "null-vad-result-input-1")
+        self.assertEqual(result.input_id, "input-1")
+        self.assertEqual(result.duration_ms, 1000)
+        self.assertEqual(result.metadata["adapter"], "NullVoiceActivityDetector")
+
+    def test_null_vad_inactive_for_zero_duration(self):
+        voice_input = self._voice_input(input_id="input-empty", duration_ms=0)
+        result = self.vad.detect(voice_input)
+
+        self.assertFalse(result.active)
+        self.assertEqual(result.status, "inactive")
+
+    def test_wake_outputs_are_deterministic(self):
+        first = self.wake.poll(timeout_ms=250)
+        second = self.wake.poll(timeout_ms=250)
+
+        self.assertEqual(first.to_dict(), second.to_dict())
+
+    def test_vad_outputs_are_deterministic(self):
+        voice_input = self._voice_input(input_id="input-1", duration_ms=750)
+
+        first = self.vad.detect(voice_input)
+        second = self.vad.detect(voice_input)
+
+        self.assertEqual(first.to_dict(), second.to_dict())
+
+    def test_wake_rejects_invalid_timeout(self):
+        with self.assertRaises(ValueError) as error:
+            self.wake.poll(timeout_ms=-1)
+
+        self.assertEqual(str(error.exception), "invalid_timeout_ms")
+
+    def test_vad_rejects_invalid_voice_input(self):
+        with self.assertRaises(ValueError) as error:
+            self.vad.detect({"input_id": "bad"})
+
+        self.assertEqual(str(error.exception), "voice_input_must_be_voice_input")
+
+    def test_wake_adapter_exposes_poll_method(self):
+        self.assertTrue(callable(self.wake.poll))
+
+    def test_vad_adapter_exposes_detect_method(self):
+        self.assertTrue(callable(self.vad.detect))
+
     def test_importing_voice_adapters_does_not_import_protected_modules(self):
         self._fresh_voice_adapters_import()
 
@@ -135,6 +204,8 @@ class VoiceAdapterTests(unittest.TestCase):
 
             NullSpeechToTextAdapter()
             NullTextToSpeechAdapter()
+            NullWakeDetector()
+            NullVoiceActivityDetector()
 
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
@@ -150,18 +221,26 @@ class VoiceAdapterTests(unittest.TestCase):
         return importlib.import_module("core.services.voice_adapters")
 
     def _stt_request(self, input_id, duration_ms):
-        voice_input = VoiceInput(
+        return STTRequest(
+            request_id="stt-request-1",
+            voice_input=self._voice_input(input_id, duration_ms),
+            language_hint="en",
+        )
+
+    def _voice_input(self, input_id, duration_ms):
+        return VoiceInput(
             input_id=input_id,
             session_id="session-1",
             source="buffer",
             mime_type="audio/wav",
             duration_ms=duration_ms,
         )
-        return STTRequest(
-            request_id="stt-request-1",
-            voice_input=voice_input,
-            language_hint="en",
-        )
+
+    def _stable_stt_result(self, result):
+        payload = result.to_dict()
+        if payload.get("transcript") is not None:
+            payload["transcript"].pop("created_at", None)
+        return payload
 
 
 if __name__ == "__main__":

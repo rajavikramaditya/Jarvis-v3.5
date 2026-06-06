@@ -56,6 +56,8 @@ VOICE_MODULE_PATHS = [
 EXPECTED_VOICE_ADAPTERS = {
     "NullSpeechToTextAdapter",
     "NullTextToSpeechAdapter",
+    "NullVoiceActivityDetector",
+    "NullWakeDetector",
 }
 
 FORBIDDEN_VOICE_REFERENCES = {
@@ -223,6 +225,8 @@ class VoiceBoundaryTests(unittest.TestCase):
 
             voice_adapters.NullSpeechToTextAdapter()
             voice_adapters.NullTextToSpeechAdapter()
+            voice_adapters.NullWakeDetector()
+            voice_adapters.NullVoiceActivityDetector()
 
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
