@@ -25,7 +25,9 @@ PROTECTED_MODULES = {
 EXPECTED_VOICE_CONTRACTS = {
     "VoiceInput",
     "VoiceResponse",
+    "VoiceSession",
     "VoiceTranscript",
+    "VoiceTurn",
     "VoiceTurnResult",
 }
 

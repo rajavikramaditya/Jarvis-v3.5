@@ -22,6 +22,13 @@ VOICE_INPUT_SOURCES = {
     "buffer",
 }
 
+VOICE_SESSION_STATUSES = {
+    "active",
+    "paused",
+    "ended",
+    "cancelled",
+}
+
 VOICE_TURN_STATUSES = {
     "completed",
     "empty",
@@ -312,6 +319,123 @@ class VoiceTurnResult:
 
         if not isinstance(value, VoiceInput):
             raise ValueError("voice_input_must_be_voice_input")
+
+        return value
+
+    @staticmethod
+    def _normalize_transcript(value):
+        if value is None:
+            return None
+
+        if isinstance(value, dict):
+            value = VoiceTranscript.from_dict(value)
+
+        if not isinstance(value, VoiceTranscript):
+            raise ValueError("transcript_must_be_voice_transcript")
+
+        return value
+
+    @staticmethod
+    def _normalize_response(value):
+        if value is None:
+            return None
+
+        if isinstance(value, dict):
+            value = VoiceResponse.from_dict(value)
+
+        if not isinstance(value, VoiceResponse):
+            raise ValueError("response_must_be_voice_response")
+
+        return value
+
+
+@dataclass
+class VoiceSession:
+    session_id: str
+    status: str
+    started_at: str
+    ended_at: str | None = None
+
+    def __post_init__(self):
+        self.session_id = _require_text(self.session_id, "session_id")
+        self.status = _validate_choice(
+            self.status,
+            VOICE_SESSION_STATUSES,
+            "status",
+        )
+        self.started_at = _require_text(self.started_at, "started_at")
+        self.ended_at = _validate_optional_text(self.ended_at, "ended_at")
+
+    def to_dict(self):
+        return {
+            "session_id": self.session_id,
+            "status": self.status,
+            "started_at": self.started_at,
+            "ended_at": self.ended_at,
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            session_id=payload.get("session_id"),
+            status=payload.get("status"),
+            started_at=payload.get("started_at"),
+            ended_at=payload.get("ended_at"),
+        )
+
+
+@dataclass
+class VoiceTurn:
+    session_id: str
+    status: str
+    turn_id: str = field(default_factory=_new_id)
+    input: VoiceInput | None = None
+    transcript: VoiceTranscript | None = None
+    response: VoiceResponse | None = None
+
+    def __post_init__(self):
+        self.turn_id = _require_text(self.turn_id, "turn_id")
+        self.session_id = _require_text(self.session_id, "session_id")
+        self.status = _validate_choice(self.status, VOICE_TURN_STATUSES, "status")
+        self.input = self._normalize_input(self.input)
+        self.transcript = self._normalize_transcript(self.transcript)
+        self.response = self._normalize_response(self.response)
+
+    def to_dict(self):
+        return {
+            "turn_id": self.turn_id,
+            "session_id": self.session_id,
+            "status": self.status,
+            "input": self.input.to_dict() if self.input is not None else None,
+            "transcript": (
+                self.transcript.to_dict() if self.transcript is not None else None
+            ),
+            "response": self.response.to_dict() if self.response is not None else None,
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            turn_id=payload.get("turn_id", _new_id()),
+            session_id=payload.get("session_id"),
+            status=payload.get("status"),
+            input=payload.get("input"),
+            transcript=payload.get("transcript"),
+            response=payload.get("response"),
+        )
+
+    @staticmethod
+    def _normalize_input(value):
+        if value is None:
+            return None
+
+        if isinstance(value, dict):
+            value = VoiceInput.from_dict(value)
+
+        if not isinstance(value, VoiceInput):
+            raise ValueError("input_must_be_voice_input")
 
         return value
 

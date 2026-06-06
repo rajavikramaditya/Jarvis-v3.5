@@ -3,7 +3,9 @@ import unittest
 from core.contracts.voice import (
     VoiceInput,
     VoiceResponse,
+    VoiceSession,
     VoiceTranscript,
+    VoiceTurn,
     VoiceTurnResult,
 )
 
@@ -150,6 +152,110 @@ class VoiceContractsTests(unittest.TestCase):
         self.assertIsNone(restored.transcript)
         self.assertIsNone(restored.response)
         self.assertEqual(restored.status, "empty")
+
+    def test_session_creation_and_round_trip(self):
+        session = VoiceSession(
+            session_id="session-123",
+            status="active",
+            started_at="2026-06-06T10:00:00+00:00",
+        )
+
+        restored = VoiceSession.from_dict(session.to_dict())
+
+        self.assertEqual(restored.session_id, "session-123")
+        self.assertEqual(restored.status, "active")
+        self.assertEqual(restored.started_at, "2026-06-06T10:00:00+00:00")
+        self.assertIsNone(restored.ended_at)
+
+    def test_session_with_ended_at_round_trip(self):
+        session = VoiceSession(
+            session_id="session-123",
+            status="ended",
+            started_at="2026-06-06T10:00:00+00:00",
+            ended_at="2026-06-06T10:15:00+00:00",
+        )
+
+        restored = VoiceSession.from_dict(session.to_dict())
+
+        self.assertEqual(restored.status, "ended")
+        self.assertEqual(restored.ended_at, "2026-06-06T10:15:00+00:00")
+
+    def test_turn_creation_and_round_trip(self):
+        voice_input = self._voice_input(input_id="input-123")
+        transcript = self._transcript(
+            input_id="input-123",
+            transcript_id="transcript-123",
+        )
+        response = self._response(response_id="response-123")
+        turn = VoiceTurn(
+            turn_id="turn-123",
+            session_id="session-1",
+            status="completed",
+            input=voice_input,
+            transcript=transcript,
+            response=response,
+        )
+
+        restored = VoiceTurn.from_dict(turn.to_dict())
+
+        self.assertEqual(restored.turn_id, "turn-123")
+        self.assertEqual(restored.session_id, "session-1")
+        self.assertEqual(restored.status, "completed")
+        self.assertEqual(restored.input.input_id, "input-123")
+        self.assertEqual(restored.transcript.text, "hello jarvis")
+        self.assertEqual(restored.response.text, "ready")
+
+    def test_turn_accepts_nested_dict_payloads(self):
+        turn = VoiceTurn(
+            session_id="session-1",
+            status="completed",
+            input=self._voice_input().to_dict(),
+            transcript=self._transcript().to_dict(),
+            response=self._response().to_dict(),
+        )
+
+        self.assertIsInstance(turn.input, VoiceInput)
+        self.assertIsInstance(turn.transcript, VoiceTranscript)
+        self.assertIsInstance(turn.response, VoiceResponse)
+
+    def test_invalid_session_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceSession(
+                session_id="session-1",
+                status="pending",
+                started_at="2026-06-06T10:00:00+00:00",
+            )
+
+        self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_missing_session_started_at_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceSession(
+                session_id="session-1",
+                status="active",
+                started_at="",
+            )
+
+        self.assertEqual(str(error.exception), "missing_started_at")
+
+    def test_missing_turn_session_id_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceTurn(
+                session_id="",
+                status="completed",
+            )
+
+        self.assertEqual(str(error.exception), "missing_session_id")
+
+    def test_invalid_turn_nested_input_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceTurn(
+                session_id="session-1",
+                status="completed",
+                input={"session_id": "session-1"},
+            )
+
+        self.assertEqual(str(error.exception), "invalid_source")
 
     def _voice_input(
         self,
