@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 from core.contracts.voice import STTRequest, TTSRequest, VoiceInput
+from core.ports.voice import SpeechToText, TextToSpeech
 from core.services.voice_adapters import (
     NullSpeechToTextAdapter,
     NullTextToSpeechAdapter,
@@ -130,6 +131,12 @@ class VoiceAdapterTests(unittest.TestCase):
 
     def test_tts_adapter_exposes_synthesize_method(self):
         self.assertTrue(callable(self.tts.synthesize))
+
+    def test_null_stt_satisfies_speech_to_text_port(self):
+        self.assertIsInstance(self.stt, SpeechToText)
+
+    def test_null_tts_satisfies_text_to_speech_port(self):
+        self.assertIsInstance(self.tts, TextToSpeech)
 
     def test_null_wake_detector_returns_valid_result(self):
         result = self.wake.poll(timeout_ms=500)

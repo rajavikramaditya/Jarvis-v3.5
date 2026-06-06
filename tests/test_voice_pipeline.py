@@ -5,10 +5,16 @@ import unittest
 from pathlib import Path
 
 from core.contracts.voice import (
+    STTRequest,
+    STTResult,
+    TTSRequest,
+    TTSResult,
     VoiceInput,
+    VoiceResponse,
     VoiceResponseReady,
     VoiceSessionClosed,
     VoiceSessionStarted,
+    VoiceTranscript,
     VoiceTranscriptReady,
     VoiceTurnCompleted,
     VoiceTurnResult,
@@ -58,6 +64,58 @@ class _RecordingTTSAdapter(NullTextToSpeechAdapter):
     def synthesize(self, request):
         self.calls.append(request)
         return super().synthesize(request)
+
+
+class _FakeSTTAdapter:
+    ADAPTER_NAME = "FakeSTTAdapter"
+
+    def transcribe(self, request: STTRequest) -> STTResult:
+        if request.voice_input.duration_ms == 0:
+            return STTResult(
+                result_id=f"fake-stt-result-{request.request_id}",
+                request_id=request.request_id,
+                status="empty",
+                duration_ms=0,
+                metadata={"adapter": self.ADAPTER_NAME},
+            )
+
+        transcript = VoiceTranscript(
+            transcript_id=f"fake-stt-transcript-{request.request_id}",
+            input_id=request.voice_input.input_id,
+            text=f"fake-stt:{request.voice_input.input_id}",
+            language=request.language_hint or "und",
+            confidence=1.0,
+            is_final=True,
+        )
+        return STTResult(
+            result_id=f"fake-stt-result-{request.request_id}",
+            request_id=request.request_id,
+            status="completed",
+            transcript=transcript,
+            duration_ms=request.voice_input.duration_ms,
+            metadata={"adapter": self.ADAPTER_NAME},
+        )
+
+
+class _FakeTTSAdapter:
+    ADAPTER_NAME = "FakeTTSAdapter"
+
+    def synthesize(self, request: TTSRequest) -> TTSResult:
+        response = VoiceResponse(
+            response_id=f"fake-tts-response-{request.request_id}",
+            text=request.text,
+            mime_type=request.mime_type,
+            duration_ms=len(request.text) * 10,
+            voice_id=request.voice_id or "fake-voice",
+        )
+        return TTSResult(
+            result_id=f"fake-tts-result-{request.request_id}",
+            request_id=request.request_id,
+            status="completed",
+            response=response,
+            duration_ms=response.duration_ms,
+            metadata={"adapter": self.ADAPTER_NAME},
+        )
 
 
 class VoicePipelineTests(unittest.TestCase):
@@ -288,6 +346,50 @@ class VoicePipelineTests(unittest.TestCase):
         self.assertIsInstance(turn_completed, VoiceTurnCompleted)
         self.assertEqual(turn_completed.turn_id, result.turn_id)
         self.assertEqual(turn_completed.status, "empty")
+
+    def test_pipeline_accepts_protocol_compatible_fake_adapters(self):
+        pipeline = VoicePipeline(
+            VoiceSessionService(),
+            _FakeSTTAdapter(),
+            _FakeTTSAdapter(),
+            VoiceEventPublisher(),
+        )
+        session = pipeline.start_session()
+        voice_input = self._voice_input(session.session_id)
+
+        result = pipeline.process_input(session.session_id, voice_input)
+
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.transcript.text, "fake-stt:input-1")
+        self.assertEqual(result.response.text, "null-pipeline:fake-stt:input-1")
+
+    def test_pipeline_rejects_non_protocol_stt_adapter(self):
+        with self.assertRaises(ValueError) as error:
+            VoicePipeline(
+                VoiceSessionService(),
+                object(),
+                _FakeTTSAdapter(),
+                VoiceEventPublisher(),
+            )
+
+        self.assertEqual(
+            str(error.exception),
+            "stt_adapter_must_implement_speech_to_text",
+        )
+
+    def test_pipeline_rejects_non_protocol_tts_adapter(self):
+        with self.assertRaises(ValueError) as error:
+            VoicePipeline(
+                VoiceSessionService(),
+                _FakeSTTAdapter(),
+                object(),
+                VoiceEventPublisher(),
+            )
+
+        self.assertEqual(
+            str(error.exception),
+            "tts_adapter_must_implement_text_to_speech",
+        )
 
     def test_importing_voice_pipeline_does_not_import_protected_modules(self):
         self._fresh_voice_pipeline_import()

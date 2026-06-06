@@ -22,10 +22,7 @@ from core.contracts.voice import (
     VoiceTurnResult,
     VoiceTurnStarted,
 )
-from core.services.voice_adapters import (
-    NullSpeechToTextAdapter,
-    NullTextToSpeechAdapter,
-)
+from core.ports.voice import SpeechToText, TextToSpeech
 from core.services.voice_events import VoiceEventPublisher
 from core.services.voice_session import VoiceSessionService
 
@@ -34,16 +31,16 @@ class VoicePipeline:
     def __init__(
         self,
         session_service: VoiceSessionService,
-        stt_adapter: NullSpeechToTextAdapter,
-        tts_adapter: NullTextToSpeechAdapter,
+        stt_adapter: SpeechToText,
+        tts_adapter: TextToSpeech,
         event_publisher: VoiceEventPublisher,
     ):
         if not isinstance(session_service, VoiceSessionService):
             raise ValueError("session_service_must_be_voice_session_service")
-        if not isinstance(stt_adapter, NullSpeechToTextAdapter):
-            raise ValueError("stt_adapter_must_be_null_speech_to_text_adapter")
-        if not isinstance(tts_adapter, NullTextToSpeechAdapter):
-            raise ValueError("tts_adapter_must_be_null_text_to_speech_adapter")
+        if not isinstance(stt_adapter, SpeechToText):
+            raise ValueError("stt_adapter_must_implement_speech_to_text")
+        if not isinstance(tts_adapter, TextToSpeech):
+            raise ValueError("tts_adapter_must_implement_text_to_speech")
         if not isinstance(event_publisher, VoiceEventPublisher):
             raise ValueError("event_publisher_must_be_voice_event_publisher")
 

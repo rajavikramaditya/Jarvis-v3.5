@@ -10,29 +10,28 @@
 # - No microphone access, audio processing, or voice loop behavior
 # =========================================================
 
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from core.contracts.voice import (
+    STTRequest,
+    STTResult,
+    TTSRequest,
+    TTSResult,
     VADResult,
     VoiceInput,
-    VoiceResponse,
-    VoiceTranscript,
     WakeDetectionResult,
 )
 
 
+@runtime_checkable
 class SpeechToText(Protocol):
-    def transcribe(self, voice_input: VoiceInput) -> VoiceTranscript:
+    def transcribe(self, request: STTRequest) -> STTResult:
         ...
 
 
+@runtime_checkable
 class TextToSpeech(Protocol):
-    def synthesize(
-        self,
-        text: str,
-        *,
-        voice_id: str | None = None,
-    ) -> VoiceResponse:
+    def synthesize(self, request: TTSRequest) -> TTSResult:
         ...
 
 

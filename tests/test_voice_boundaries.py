@@ -142,12 +142,11 @@ class VoiceBoundaryTests(unittest.TestCase):
         wake = inspect.signature(voice_ports.WakeDetector.poll)
         vad = inspect.signature(voice_ports.VoiceActivityDetector.detect)
 
-        self.assertEqual(list(stt.parameters), ["self", "voice_input"])
-        self.assertEqual(stt.return_annotation.__name__, "VoiceTranscript")
+        self.assertEqual(list(stt.parameters), ["self", "request"])
+        self.assertEqual(stt.return_annotation.__name__, "STTResult")
 
-        self.assertEqual(list(tts.parameters), ["self", "text", "voice_id"])
-        self.assertEqual(tts.parameters["voice_id"].default, None)
-        self.assertEqual(tts.return_annotation.__name__, "VoiceResponse")
+        self.assertEqual(list(tts.parameters), ["self", "request"])
+        self.assertEqual(tts.return_annotation.__name__, "TTSResult")
 
         self.assertEqual(list(wake.parameters), ["self", "timeout_ms"])
         self.assertEqual(wake.parameters["timeout_ms"].default, 0)
