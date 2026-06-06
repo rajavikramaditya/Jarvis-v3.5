@@ -48,6 +48,7 @@ VOICE_MODULE_PATHS = [
     "core/ports/voice.py",
     "core/services/voice_session.py",
     "core/services/voice_adapters.py",
+    "core/services/voice_pipeline.py",
 ]
 
 EXPECTED_VOICE_ADAPTERS = {
@@ -246,6 +247,43 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(public_classes, EXPECTED_VOICE_ADAPTERS)
 
+    def test_importing_voice_pipeline_does_not_import_protected_modules(self):
+        self._fresh_voice_pipeline_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_voice_pipeline_creates_no_files(self):
+        voice_pipeline = self._fresh_voice_pipeline_import()
+        voice_session = importlib.import_module("core.services.voice_session")
+        voice_adapters = importlib.import_module("core.services.voice_adapters")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            voice_pipeline.VoicePipeline(
+                voice_session.VoiceSessionService(),
+                voice_adapters.NullSpeechToTextAdapter(),
+                voice_adapters.NullTextToSpeechAdapter(),
+            )
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_importing_voice_pipeline_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_voice_pipeline_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def _fresh_voice_pipeline_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.services.voice_pipeline")
+
     def _fresh_voice_adapters_import(self):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.services.voice_adapters")
@@ -269,6 +307,7 @@ class VoiceBoundaryTests(unittest.TestCase):
                 "core.ports.voice",
                 "core.services.voice_session",
                 "core.services.voice_adapters",
+                "core.services.voice_pipeline",
             }:
                 del sys.modules[module_name]
 
