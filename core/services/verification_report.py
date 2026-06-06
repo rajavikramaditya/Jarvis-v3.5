@@ -37,6 +37,7 @@ class VerificationReportService:
             "evidence_ids": list(result.evidence_ids),
             "artifact_ids": list(result.artifact_ids),
             "source_ids": list(result.source_ids),
+            "artifact_references": self._artifact_references(result.artifact_ids),
             "check_counts": self._check_counts(result.checks),
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
@@ -73,3 +74,12 @@ class VerificationReportService:
         if status in INCONCLUSIVE_STATUSES:
             return "inconclusive"
         return "inconclusive"
+
+    def _artifact_references(self, artifact_ids):
+        return [
+            {
+                "artifact_id": artifact_id,
+                "exists": self.artifact_service.get_artifact(artifact_id) is not None,
+            }
+            for artifact_id in artifact_ids
+        ]

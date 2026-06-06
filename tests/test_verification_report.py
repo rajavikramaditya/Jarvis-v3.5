@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core.contracts.artifacts import ArtifactRecord
 from core.contracts.runtime import VerificationResult
 from core.services.artifact_service import ArtifactService
 from core.services.runtime_store import RuntimeStore
@@ -21,6 +22,10 @@ class VerificationReportServiceTests(unittest.TestCase):
             self.assertEqual(manifest["evidence_ids"], ["evidence-1"])
             self.assertEqual(manifest["artifact_ids"], ["artifact-1"])
             self.assertEqual(manifest["source_ids"], ["source-1"])
+            self.assertEqual(
+                manifest["artifact_references"],
+                [{"artifact_id": "artifact-1", "exists": False}],
+            )
             self.assertTrue(manifest["created_at"])
 
     def test_empty_evidence_is_safe(self):
@@ -36,6 +41,32 @@ class VerificationReportServiceTests(unittest.TestCase):
             self.assertEqual(manifest["evidence_ids"], [])
             self.assertEqual(manifest["artifact_ids"], [])
             self.assertEqual(manifest["source_ids"], [])
+            self.assertEqual(manifest["artifact_references"], [])
+
+    def test_linked_artifacts_are_reported(self):
+        with self._workspace() as context:
+            artifact = context["artifact_service"].create_artifact(
+                self._artifact("artifact-1"),
+            )
+            result = self._result(artifact_ids=[artifact.artifact_id])
+
+            manifest = context["service"].build_manifest(result)
+
+            self.assertEqual(
+                manifest["artifact_references"],
+                [{"artifact_id": "artifact-1", "exists": True}],
+            )
+
+    def test_missing_artifacts_are_flagged(self):
+        with self._workspace() as context:
+            result = self._result(artifact_ids=["missing-artifact"])
+
+            manifest = context["service"].build_manifest(result)
+
+            self.assertEqual(
+                manifest["artifact_references"],
+                [{"artifact_id": "missing-artifact", "exists": False}],
+            )
 
     def test_check_counts_are_correct(self):
         with self._workspace() as context:
@@ -72,19 +103,19 @@ class VerificationReportServiceTests(unittest.TestCase):
 
             self.assertEqual(decoded, manifest)
 
-    def test_build_manifest_does_not_write_runtime_store(self):
+    def test_build_manifest_does_not_write_runtime_store_for_missing_artifacts(self):
         with self._workspace() as context:
             context["service"].build_manifest(self._result())
 
             self.assertFalse(context["path"].exists())
 
-    def test_build_manifest_does_not_call_artifact_service_methods(self):
+    def test_build_manifest_only_reads_artifact_service(self):
         artifact_service = _RecordingArtifactService(RuntimeStore("unused.json"))
         service = VerificationReportService(artifact_service)
 
         service.build_manifest(self._result())
 
-        self.assertEqual(artifact_service.calls, [])
+        self.assertEqual(artifact_service.calls, [("get_artifact", "artifact-1")])
 
     def test_rejects_invalid_artifact_service(self):
         with self.assertRaises(ValueError) as error:
@@ -123,6 +154,20 @@ class VerificationReportServiceTests(unittest.TestCase):
             source_ids=source_ids if source_ids is not None else ["source-1"],
         )
 
+    def _artifact(self, artifact_id):
+        return ArtifactRecord(
+            artifact_id=artifact_id,
+            kind="report",
+            uri=f"artifact://verification/{artifact_id}",
+            mime_type="application/json",
+            sha256="0" * 64,
+            bytes=0,
+            producer_kind="verification",
+            producer_id="verification-1",
+            metadata={"source": "test"},
+            retention_class="runtime",
+        )
+
 
 class _VerificationReportWorkspace:
     def __enter__(self):
@@ -133,6 +178,7 @@ class _VerificationReportWorkspace:
         self.service = VerificationReportService(self.artifact_service)
         return {
             "path": self.path,
+            "artifact_service": self.artifact_service,
             "service": self.service,
         }
 

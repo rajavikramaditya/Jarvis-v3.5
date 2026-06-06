@@ -59,7 +59,6 @@ FORBIDDEN_VERIFICATION_REPORT_REFERENCES = {
     "ToolResultArtifactRegistrar",
     "RuntimeStore",
     "create_artifact(",
-    "get_artifact(",
     "list_artifacts(",
     "core.services.verification",
     "core.services.completion_gate",
