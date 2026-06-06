@@ -58,6 +58,7 @@ VOICE_MODULE_PATHS = [
     "core/services/voice_session.py",
     "core/services/voice_adapters.py",
     "core/services/voice_adapter_factory.py",
+    "core/services/voice_loop.py",
     "core/services/voice_pipeline.py",
     "core/services/voice_events.py",
     "core/adapters/voice_local.py",
@@ -419,6 +420,48 @@ class VoiceBoundaryTests(unittest.TestCase):
         self.assertTrue(callable(factory.create_stt))
         self.assertTrue(callable(factory.create_tts))
 
+    def test_importing_voice_loop_does_not_import_protected_modules(self):
+        self._fresh_voice_loop_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_voice_loop_creates_no_files(self):
+        voice_loop = self._fresh_voice_loop_import()
+        voice_contracts = importlib.import_module("core.contracts.voice")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            voice_loop.VoiceLoop(voice_contracts.VoiceLocalConfig())
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_importing_voice_loop_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_voice_loop_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_voice_loop_exposes_expected_api(self):
+        voice_loop = self._fresh_voice_loop_import()
+        voice_contracts = importlib.import_module("core.contracts.voice")
+
+        loop = voice_loop.VoiceLoop(voice_contracts.VoiceLocalConfig())
+
+        self.assertTrue(callable(loop.start))
+        self.assertTrue(callable(loop.stop))
+        self.assertTrue(callable(loop.run_once))
+
+    def _fresh_voice_loop_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.services.voice_loop")
+
     def _fresh_voice_adapter_factory_import(self):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.services.voice_adapter_factory")
@@ -459,6 +502,7 @@ class VoiceBoundaryTests(unittest.TestCase):
                 "core.services.voice_session",
                 "core.services.voice_adapters",
                 "core.services.voice_adapter_factory",
+                "core.services.voice_loop",
                 "core.services.voice_pipeline",
                 "core.services.voice_events",
                 "core.adapters.voice_local",
