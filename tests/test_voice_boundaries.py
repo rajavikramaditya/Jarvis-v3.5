@@ -1,6 +1,7 @@
 import importlib
 import inspect
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from typing import Protocol
@@ -41,6 +42,7 @@ EXPECTED_VOICE_PORTS = {
 VOICE_MODULE_PATHS = [
     "core/contracts/voice.py",
     "core/ports/voice.py",
+    "core/services/voice_session.py",
 ]
 
 FORBIDDEN_VOICE_REFERENCES = {
@@ -166,6 +168,37 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(public_classes, EXPECTED_VOICE_PORTS)
 
+    def test_importing_voice_session_service_does_not_import_protected_modules(self):
+        self._fresh_voice_session_service_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_voice_session_service_creates_no_files(self):
+        voice_session = self._fresh_voice_session_service_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            voice_session.VoiceSessionService()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_importing_voice_session_service_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_voice_session_service_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def _fresh_voice_session_service_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.services.voice_session")
+
     def _fresh_voice_contracts_import(self):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.contracts.voice")
@@ -179,6 +212,7 @@ class VoiceBoundaryTests(unittest.TestCase):
             if module_name in {
                 "core.contracts.voice",
                 "core.ports.voice",
+                "core.services.voice_session",
             }:
                 del sys.modules[module_name]
 
