@@ -8,10 +8,16 @@ from core.contracts.voice import (
     VADResult,
     VoiceInput,
     VoiceResponse,
+    VoiceResponseReady,
     VoiceSession,
+    VoiceSessionClosed,
+    VoiceSessionStarted,
     VoiceTranscript,
+    VoiceTranscriptReady,
     VoiceTurn,
+    VoiceTurnCompleted,
     VoiceTurnResult,
+    VoiceTurnStarted,
     WakeDetectionResult,
 )
 
@@ -456,6 +462,116 @@ class VoiceContractsTests(unittest.TestCase):
                 input_id="input-1",
                 active=False,
                 status="pending",
+            )
+
+        self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_voice_session_started_round_trip(self):
+        event = VoiceSessionStarted(
+            event_id="event-1",
+            session_id="session-1",
+            created_at="2026-06-06T12:00:00+00:00",
+        )
+
+        restored = VoiceSessionStarted.from_dict(event.to_dict())
+
+        self.assertEqual(restored.event_id, "event-1")
+        self.assertEqual(restored.session_id, "session-1")
+        self.assertIsNone(restored.turn_id)
+
+    def test_voice_turn_started_round_trip(self):
+        event = VoiceTurnStarted(
+            event_id="event-2",
+            session_id="session-1",
+            turn_id="turn-1",
+            created_at="2026-06-06T12:00:01+00:00",
+        )
+
+        restored = VoiceTurnStarted.from_dict(event.to_dict())
+
+        self.assertEqual(restored.turn_id, "turn-1")
+        self.assertEqual(restored.session_id, "session-1")
+
+    def test_voice_transcript_ready_round_trip(self):
+        event = VoiceTranscriptReady(
+            event_id="event-3",
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_id="transcript-1",
+            created_at="2026-06-06T12:00:02+00:00",
+        )
+
+        restored = VoiceTranscriptReady.from_dict(event.to_dict())
+
+        self.assertEqual(restored.transcript_id, "transcript-1")
+
+    def test_voice_response_ready_round_trip(self):
+        event = VoiceResponseReady(
+            event_id="event-4",
+            session_id="session-1",
+            turn_id="turn-1",
+            response_id="response-1",
+            created_at="2026-06-06T12:00:03+00:00",
+        )
+
+        restored = VoiceResponseReady.from_dict(event.to_dict())
+
+        self.assertEqual(restored.response_id, "response-1")
+
+    def test_voice_turn_completed_round_trip(self):
+        event = VoiceTurnCompleted(
+            event_id="event-5",
+            session_id="session-1",
+            turn_id="turn-1",
+            status="completed",
+            created_at="2026-06-06T12:00:04+00:00",
+        )
+
+        restored = VoiceTurnCompleted.from_dict(event.to_dict())
+
+        self.assertEqual(restored.status, "completed")
+
+    def test_voice_session_closed_round_trip(self):
+        event = VoiceSessionClosed(
+            event_id="event-6",
+            session_id="session-1",
+            created_at="2026-06-06T12:00:05+00:00",
+        )
+
+        restored = VoiceSessionClosed.from_dict(event.to_dict())
+
+        self.assertEqual(restored.session_id, "session-1")
+        self.assertIsNone(restored.turn_id)
+
+    def test_missing_voice_event_session_id_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceSessionStarted(
+                session_id="",
+                event_id="event-1",
+                created_at="2026-06-06T12:00:00+00:00",
+            )
+
+        self.assertEqual(str(error.exception), "missing_session_id")
+
+    def test_missing_voice_turn_started_turn_id_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceTurnStarted(
+                session_id="session-1",
+                turn_id="",
+                event_id="event-2",
+                created_at="2026-06-06T12:00:01+00:00",
+            )
+
+        self.assertEqual(str(error.exception), "missing_turn_id")
+
+    def test_invalid_voice_turn_completed_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceTurnCompleted(
+                session_id="session-1",
+                turn_id="turn-1",
+                status="pending",
+                event_id="event-5",
+                created_at="2026-06-06T12:00:04+00:00",
             )
 
         self.assertEqual(str(error.exception), "invalid_status")

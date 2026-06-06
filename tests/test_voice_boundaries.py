@@ -31,10 +31,16 @@ EXPECTED_VOICE_CONTRACTS = {
     "VADResult",
     "VoiceInput",
     "VoiceResponse",
+    "VoiceResponseReady",
     "VoiceSession",
+    "VoiceSessionClosed",
+    "VoiceSessionStarted",
     "VoiceTranscript",
+    "VoiceTranscriptReady",
     "VoiceTurn",
+    "VoiceTurnCompleted",
     "VoiceTurnResult",
+    "VoiceTurnStarted",
     "WakeDetectionResult",
 }
 

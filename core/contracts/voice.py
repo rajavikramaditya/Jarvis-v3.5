@@ -787,3 +787,264 @@ class VADResult:
             duration_ms=payload.get("duration_ms", 0),
             metadata=payload.get("metadata", {}),
         )
+
+
+def _voice_event_fields(event_id, session_id, turn_id, created_at):
+    return {
+        "event_id": _require_text(event_id, "event_id"),
+        "session_id": _require_text(session_id, "session_id"),
+        "turn_id": _validate_optional_text(turn_id, "turn_id"),
+        "created_at": _require_text(created_at, "created_at"),
+    }
+
+
+def _voice_event_to_dict(event_id, session_id, turn_id, created_at):
+    return {
+        "event_id": event_id,
+        "session_id": session_id,
+        "turn_id": turn_id,
+        "created_at": created_at,
+    }
+
+
+@dataclass
+class VoiceSessionStarted:
+    session_id: str
+    event_id: str = field(default_factory=_new_id)
+    turn_id: str | None = None
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        fields = _voice_event_fields(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+        self.event_id = fields["event_id"]
+        self.session_id = fields["session_id"]
+        self.turn_id = fields["turn_id"]
+        self.created_at = fields["created_at"]
+
+    def to_dict(self):
+        return _voice_event_to_dict(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            event_id=payload.get("event_id", _new_id()),
+            session_id=payload.get("session_id"),
+            turn_id=payload.get("turn_id"),
+            created_at=payload.get("created_at", _now()),
+        )
+
+
+@dataclass
+class VoiceTurnStarted:
+    session_id: str
+    turn_id: str
+    event_id: str = field(default_factory=_new_id)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        fields = _voice_event_fields(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+        self.event_id = fields["event_id"]
+        self.session_id = fields["session_id"]
+        self.turn_id = _require_text(self.turn_id, "turn_id")
+        self.created_at = fields["created_at"]
+
+    def to_dict(self):
+        return _voice_event_to_dict(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            event_id=payload.get("event_id", _new_id()),
+            session_id=payload.get("session_id"),
+            turn_id=payload.get("turn_id"),
+            created_at=payload.get("created_at", _now()),
+        )
+
+
+@dataclass
+class VoiceTranscriptReady:
+    session_id: str
+    turn_id: str
+    transcript_id: str
+    event_id: str = field(default_factory=_new_id)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        fields = _voice_event_fields(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+        self.event_id = fields["event_id"]
+        self.session_id = fields["session_id"]
+        self.turn_id = _require_text(self.turn_id, "turn_id")
+        self.transcript_id = _require_text(self.transcript_id, "transcript_id")
+        self.created_at = fields["created_at"]
+
+    def to_dict(self):
+        payload = _voice_event_to_dict(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+        payload["transcript_id"] = self.transcript_id
+        return payload
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            event_id=payload.get("event_id", _new_id()),
+            session_id=payload.get("session_id"),
+            turn_id=payload.get("turn_id"),
+            transcript_id=payload.get("transcript_id"),
+            created_at=payload.get("created_at", _now()),
+        )
+
+
+@dataclass
+class VoiceResponseReady:
+    session_id: str
+    turn_id: str
+    response_id: str
+    event_id: str = field(default_factory=_new_id)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        fields = _voice_event_fields(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+        self.event_id = fields["event_id"]
+        self.session_id = fields["session_id"]
+        self.turn_id = _require_text(self.turn_id, "turn_id")
+        self.response_id = _require_text(self.response_id, "response_id")
+        self.created_at = fields["created_at"]
+
+    def to_dict(self):
+        payload = _voice_event_to_dict(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+        payload["response_id"] = self.response_id
+        return payload
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            event_id=payload.get("event_id", _new_id()),
+            session_id=payload.get("session_id"),
+            turn_id=payload.get("turn_id"),
+            response_id=payload.get("response_id"),
+            created_at=payload.get("created_at", _now()),
+        )
+
+
+@dataclass
+class VoiceTurnCompleted:
+    session_id: str
+    turn_id: str
+    status: str
+    event_id: str = field(default_factory=_new_id)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        fields = _voice_event_fields(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+        self.event_id = fields["event_id"]
+        self.session_id = fields["session_id"]
+        self.turn_id = _require_text(self.turn_id, "turn_id")
+        self.status = _validate_choice(self.status, VOICE_TURN_STATUSES, "status")
+        self.created_at = fields["created_at"]
+
+    def to_dict(self):
+        payload = _voice_event_to_dict(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+        payload["status"] = self.status
+        return payload
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            event_id=payload.get("event_id", _new_id()),
+            session_id=payload.get("session_id"),
+            turn_id=payload.get("turn_id"),
+            status=payload.get("status"),
+            created_at=payload.get("created_at", _now()),
+        )
+
+
+@dataclass
+class VoiceSessionClosed:
+    session_id: str
+    event_id: str = field(default_factory=_new_id)
+    turn_id: str | None = None
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        fields = _voice_event_fields(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+        self.event_id = fields["event_id"]
+        self.session_id = fields["session_id"]
+        self.turn_id = fields["turn_id"]
+        self.created_at = fields["created_at"]
+
+    def to_dict(self):
+        return _voice_event_to_dict(
+            self.event_id,
+            self.session_id,
+            self.turn_id,
+            self.created_at,
+        )
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            event_id=payload.get("event_id", _new_id()),
+            session_id=payload.get("session_id"),
+            turn_id=payload.get("turn_id"),
+            created_at=payload.get("created_at", _now()),
+        )
