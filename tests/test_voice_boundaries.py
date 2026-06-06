@@ -275,10 +275,13 @@ class VoiceBoundaryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             before = set(Path(temp_dir).iterdir())
 
+            voice_events = importlib.import_module("core.services.voice_events")
+
             voice_pipeline.VoicePipeline(
                 voice_session.VoiceSessionService(),
                 voice_adapters.NullSpeechToTextAdapter(),
                 voice_adapters.NullTextToSpeechAdapter(),
+                voice_events.VoiceEventPublisher(),
             )
 
             after = set(Path(temp_dir).iterdir())

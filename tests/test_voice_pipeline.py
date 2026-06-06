@@ -4,11 +4,21 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.contracts.voice import VoiceInput, VoiceTurnResult
+from core.contracts.voice import (
+    VoiceInput,
+    VoiceResponseReady,
+    VoiceSessionClosed,
+    VoiceSessionStarted,
+    VoiceTranscriptReady,
+    VoiceTurnCompleted,
+    VoiceTurnResult,
+    VoiceTurnStarted,
+)
 from core.services.voice_adapters import (
     NullSpeechToTextAdapter,
     NullTextToSpeechAdapter,
 )
+from core.services.voice_events import VoiceEventPublisher
 from core.services.voice_pipeline import VoicePipeline
 from core.services.voice_session import VoiceSessionService
 
@@ -55,10 +65,12 @@ class VoicePipelineTests(unittest.TestCase):
         self.session_service = VoiceSessionService()
         self.stt_adapter = _RecordingSTTAdapter()
         self.tts_adapter = _RecordingTTSAdapter()
+        self.event_publisher = VoiceEventPublisher()
         self.pipeline = VoicePipeline(
             self.session_service,
             self.stt_adapter,
             self.tts_adapter,
+            self.event_publisher,
         )
 
     def test_start_process_close_flow_works(self):
@@ -155,6 +167,7 @@ class VoicePipelineTests(unittest.TestCase):
             second_session_service,
             second_stt,
             second_tts,
+            VoiceEventPublisher(),
         )
         second_session = second_pipeline.start_session()
         second_input = self._voice_input(second_session.session_id)
@@ -167,6 +180,114 @@ class VoicePipelineTests(unittest.TestCase):
             self._stable_result(first_result),
             self._stable_result(second_result),
         )
+
+    def test_session_lifecycle_publishes_event_sequence(self):
+        session = self.pipeline.start_session()
+        voice_input = self._voice_input(session.session_id)
+        self.pipeline.process_input(session.session_id, voice_input)
+        self.pipeline.close_session(session.session_id)
+
+        events = self.event_publisher.list_events()
+        event_types = [type(event) for event in events]
+
+        self.assertEqual(
+            event_types,
+            [
+                VoiceSessionStarted,
+                VoiceTurnStarted,
+                VoiceTranscriptReady,
+                VoiceResponseReady,
+                VoiceTurnCompleted,
+                VoiceSessionClosed,
+            ],
+        )
+
+    def test_event_counts_for_single_turn_session(self):
+        session = self.pipeline.start_session()
+        voice_input = self._voice_input(session.session_id)
+        self.pipeline.process_input(session.session_id, voice_input)
+        self.pipeline.close_session(session.session_id)
+
+        self.assertEqual(len(self.event_publisher.list_events()), 6)
+
+    def test_event_counts_for_empty_turn_session(self):
+        session = self.pipeline.start_session()
+        voice_input = self._voice_input(session.session_id, duration_ms=0)
+        self.pipeline.process_input(session.session_id, voice_input)
+        self.pipeline.close_session(session.session_id)
+
+        events = self.event_publisher.list_events()
+        event_types = [type(event) for event in events]
+
+        self.assertEqual(len(events), 5)
+        self.assertNotIn(VoiceTranscriptReady, event_types)
+
+    def test_event_payloads_are_correct(self):
+        session = self.pipeline.start_session()
+        voice_input = self._voice_input(session.session_id)
+        result = self.pipeline.process_input(session.session_id, voice_input)
+        self.pipeline.close_session(session.session_id)
+
+        events = self.event_publisher.list_events()
+        session_started, turn_started, transcript_ready, response_ready, turn_completed, session_closed = events
+
+        self.assertEqual(session_started.event_id, f"event-session-started-{session.session_id}")
+        self.assertEqual(session_started.session_id, session.session_id)
+        self.assertEqual(session_started.created_at, session.started_at)
+
+        self.assertEqual(turn_started.event_id, f"event-turn-started-{result.turn_id}")
+        self.assertEqual(turn_started.session_id, session.session_id)
+        self.assertEqual(turn_started.turn_id, result.turn_id)
+
+        self.assertEqual(
+            transcript_ready.event_id,
+            f"event-transcript-ready-{result.turn_id}",
+        )
+        self.assertEqual(transcript_ready.session_id, session.session_id)
+        self.assertEqual(transcript_ready.turn_id, result.turn_id)
+        self.assertEqual(
+            transcript_ready.transcript_id,
+            result.transcript.transcript_id,
+        )
+
+        self.assertEqual(
+            response_ready.event_id,
+            f"event-response-ready-{result.turn_id}",
+        )
+        self.assertEqual(response_ready.session_id, session.session_id)
+        self.assertEqual(response_ready.turn_id, result.turn_id)
+        self.assertEqual(
+            response_ready.response_id,
+            result.response.response_id,
+        )
+
+        self.assertEqual(
+            turn_completed.event_id,
+            f"event-turn-completed-{result.turn_id}",
+        )
+        self.assertEqual(turn_completed.session_id, session.session_id)
+        self.assertEqual(turn_completed.turn_id, result.turn_id)
+        self.assertEqual(turn_completed.status, "completed")
+
+        closed_session = self.session_service.get_session(session.session_id)
+        self.assertEqual(
+            session_closed.event_id,
+            f"event-session-closed-{session.session_id}",
+        )
+        self.assertEqual(session_closed.session_id, session.session_id)
+        self.assertEqual(session_closed.created_at, closed_session.ended_at)
+
+    def test_empty_turn_event_payloads_are_correct(self):
+        session = self.pipeline.start_session()
+        voice_input = self._voice_input(session.session_id, duration_ms=0)
+        result = self.pipeline.process_input(session.session_id, voice_input)
+        self.pipeline.close_session(session.session_id)
+
+        turn_completed = self.event_publisher.list_events()[3]
+
+        self.assertIsInstance(turn_completed, VoiceTurnCompleted)
+        self.assertEqual(turn_completed.turn_id, result.turn_id)
+        self.assertEqual(turn_completed.status, "empty")
 
     def test_importing_voice_pipeline_does_not_import_protected_modules(self):
         self._fresh_voice_pipeline_import()
@@ -183,6 +304,7 @@ class VoicePipelineTests(unittest.TestCase):
                 VoiceSessionService(),
                 NullSpeechToTextAdapter(),
                 NullTextToSpeechAdapter(),
+                VoiceEventPublisher(),
             )
 
             after = set(Path(temp_dir).iterdir())
