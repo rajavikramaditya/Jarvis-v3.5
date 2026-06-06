@@ -49,6 +49,18 @@ TTS_STATUSES = {
     "failed",
 }
 
+WAKE_DETECTION_STATUSES = {
+    "detected",
+    "not_detected",
+    "timeout",
+}
+
+VAD_STATUSES = {
+    "active",
+    "inactive",
+    "unknown",
+}
+
 
 def _new_id():
     return str(uuid4())
@@ -683,3 +695,95 @@ class TTSResult:
             raise ValueError("response_must_be_voice_response")
 
         return value
+
+
+@dataclass
+class WakeDetectionResult:
+    detected: bool
+    status: str
+    detection_id: str = field(default_factory=_new_id)
+    wake_word: str | None = None
+    confidence: float = 0.0
+    timeout_ms: int = 0
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.detection_id = _require_text(self.detection_id, "detection_id")
+        self.detected = _validate_bool(self.detected, "detected")
+        self.status = _validate_choice(
+            self.status,
+            WAKE_DETECTION_STATUSES,
+            "status",
+        )
+        self.wake_word = _validate_optional_text(self.wake_word, "wake_word")
+        self.confidence = _validate_confidence(self.confidence)
+        self.timeout_ms = _validate_duration_ms(self.timeout_ms)
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "detection_id": self.detection_id,
+            "detected": self.detected,
+            "status": self.status,
+            "wake_word": self.wake_word,
+            "confidence": self.confidence,
+            "timeout_ms": self.timeout_ms,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            detection_id=payload.get("detection_id", _new_id()),
+            detected=payload.get("detected"),
+            status=payload.get("status"),
+            wake_word=payload.get("wake_word"),
+            confidence=payload.get("confidence", 0.0),
+            timeout_ms=payload.get("timeout_ms", 0),
+            metadata=payload.get("metadata", {}),
+        )
+
+
+@dataclass
+class VADResult:
+    input_id: str
+    active: bool
+    status: str
+    result_id: str = field(default_factory=_new_id)
+    confidence: float = 0.0
+    duration_ms: int = 0
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.result_id = _require_text(self.result_id, "result_id")
+        self.input_id = _require_text(self.input_id, "input_id")
+        self.active = _validate_bool(self.active, "active")
+        self.status = _validate_choice(self.status, VAD_STATUSES, "status")
+        self.confidence = _validate_confidence(self.confidence)
+        self.duration_ms = _validate_duration_ms(self.duration_ms)
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "result_id": self.result_id,
+            "input_id": self.input_id,
+            "active": self.active,
+            "status": self.status,
+            "confidence": self.confidence,
+            "duration_ms": self.duration_ms,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            result_id=payload.get("result_id", _new_id()),
+            input_id=payload.get("input_id"),
+            active=payload.get("active"),
+            status=payload.get("status"),
+            confidence=payload.get("confidence", 0.0),
+            duration_ms=payload.get("duration_ms", 0),
+            metadata=payload.get("metadata", {}),
+        )

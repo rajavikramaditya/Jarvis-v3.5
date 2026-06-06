@@ -12,7 +12,13 @@
 
 from typing import Protocol
 
-from core.contracts.voice import VoiceInput, VoiceResponse, VoiceTranscript
+from core.contracts.voice import (
+    VADResult,
+    VoiceInput,
+    VoiceResponse,
+    VoiceTranscript,
+    WakeDetectionResult,
+)
 
 
 class SpeechToText(Protocol):
@@ -31,10 +37,10 @@ class TextToSpeech(Protocol):
 
 
 class WakeDetector(Protocol):
-    def poll(self, timeout_ms: int = 0) -> bool:
+    def poll(self, timeout_ms: int = 0) -> WakeDetectionResult:
         ...
 
 
 class VoiceActivityDetector(Protocol):
-    def is_active(self, voice_input: VoiceInput) -> bool:
+    def detect(self, voice_input: VoiceInput) -> VADResult:
         ...

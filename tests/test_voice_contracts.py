@@ -5,12 +5,14 @@ from core.contracts.voice import (
     STTResult,
     TTSRequest,
     TTSResult,
+    VADResult,
     VoiceInput,
     VoiceResponse,
     VoiceSession,
     VoiceTranscript,
     VoiceTurn,
     VoiceTurnResult,
+    WakeDetectionResult,
 )
 
 
@@ -389,6 +391,70 @@ class VoiceContractsTests(unittest.TestCase):
         with self.assertRaises(ValueError) as error:
             TTSResult(
                 request_id="tts-request-1",
+                status="pending",
+            )
+
+        self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_wake_detection_result_creation_and_round_trip(self):
+        result = WakeDetectionResult(
+            detection_id="wake-1",
+            detected=True,
+            status="detected",
+            wake_word="jarvis",
+            confidence=0.99,
+            timeout_ms=500,
+            metadata={"source": "test"},
+        )
+
+        restored = WakeDetectionResult.from_dict(result.to_dict())
+
+        self.assertEqual(restored.detection_id, "wake-1")
+        self.assertTrue(restored.detected)
+        self.assertEqual(restored.status, "detected")
+        self.assertEqual(restored.wake_word, "jarvis")
+
+    def test_vad_result_creation_and_round_trip(self):
+        result = VADResult(
+            result_id="vad-1",
+            input_id="input-1",
+            active=True,
+            status="active",
+            confidence=0.85,
+            duration_ms=1000,
+        )
+
+        restored = VADResult.from_dict(result.to_dict())
+
+        self.assertEqual(restored.result_id, "vad-1")
+        self.assertEqual(restored.input_id, "input-1")
+        self.assertTrue(restored.active)
+        self.assertEqual(restored.status, "active")
+
+    def test_invalid_wake_detection_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            WakeDetectionResult(
+                detected=False,
+                status="pending",
+            )
+
+        self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_missing_vad_input_id_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VADResult(
+                input_id="",
+                active=True,
+                status="active",
+            )
+
+        self.assertEqual(str(error.exception), "missing_input_id")
+
+    def test_invalid_vad_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VADResult(
+                input_id="input-1",
+                active=False,
                 status="pending",
             )
 

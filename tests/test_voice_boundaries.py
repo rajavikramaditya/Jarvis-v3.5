@@ -28,12 +28,14 @@ EXPECTED_VOICE_CONTRACTS = {
     "STTResult",
     "TTSRequest",
     "TTSResult",
+    "VADResult",
     "VoiceInput",
     "VoiceResponse",
     "VoiceSession",
     "VoiceTranscript",
     "VoiceTurn",
     "VoiceTurnResult",
+    "WakeDetectionResult",
 }
 
 EXPECTED_VOICE_PORTS = {
@@ -117,7 +119,7 @@ class VoiceBoundaryTests(unittest.TestCase):
         self.assertTrue(hasattr(voice_ports.SpeechToText, "transcribe"))
         self.assertTrue(hasattr(voice_ports.TextToSpeech, "synthesize"))
         self.assertTrue(hasattr(voice_ports.WakeDetector, "poll"))
-        self.assertTrue(hasattr(voice_ports.VoiceActivityDetector, "is_active"))
+        self.assertTrue(hasattr(voice_ports.VoiceActivityDetector, "detect"))
 
     def test_voice_port_signatures_use_voice_contracts(self):
         voice_ports = self._fresh_voice_ports_import()
@@ -125,7 +127,7 @@ class VoiceBoundaryTests(unittest.TestCase):
         stt = inspect.signature(voice_ports.SpeechToText.transcribe)
         tts = inspect.signature(voice_ports.TextToSpeech.synthesize)
         wake = inspect.signature(voice_ports.WakeDetector.poll)
-        vad = inspect.signature(voice_ports.VoiceActivityDetector.is_active)
+        vad = inspect.signature(voice_ports.VoiceActivityDetector.detect)
 
         self.assertEqual(list(stt.parameters), ["self", "voice_input"])
         self.assertEqual(stt.return_annotation.__name__, "VoiceTranscript")
@@ -136,10 +138,10 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(list(wake.parameters), ["self", "timeout_ms"])
         self.assertEqual(wake.parameters["timeout_ms"].default, 0)
-        self.assertEqual(wake.return_annotation, bool)
+        self.assertEqual(wake.return_annotation.__name__, "WakeDetectionResult")
 
         self.assertEqual(list(vad.parameters), ["self", "voice_input"])
-        self.assertEqual(vad.return_annotation, bool)
+        self.assertEqual(vad.return_annotation.__name__, "VADResult")
 
     def test_voice_modules_create_no_runtime_state_files(self):
         before = self._runtime_state_snapshot()
