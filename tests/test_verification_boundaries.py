@@ -85,6 +85,23 @@ FORBIDDEN_EVIDENCE_VALIDATOR_REFERENCES = {
     "core.services.runtime_store",
 }
 
+FORBIDDEN_VERIFICATION_ARTIFACT_PIPELINE_REFERENCES = {
+    "CompletionGate",
+    "ToolInvoker",
+    "ExecutionBoundary",
+    "ToolResultArtifactRegistrar",
+    "RuntimeStore",
+    "create_artifact(",
+    "create_verification(",
+    "transition_",
+    "core.services.completion_gate",
+    "core.services.tool_invoker",
+    "core.services.execution_boundary",
+    "core.services.tool_result_artifacts",
+    "core.services.runtime",
+    "core.services.runtime_store",
+}
+
 
 class VerificationBoundaryTests(unittest.TestCase):
     def setUp(self):
@@ -305,6 +322,74 @@ class VerificationBoundaryTests(unittest.TestCase):
 
         self.assertEqual(found, set())
 
+    def test_importing_verification_artifact_pipeline_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_verification_artifact_pipeline_import()
+
+        after = self._runtime_state_snapshot()
+        self.assertEqual(after, before)
+
+    def test_importing_verification_artifact_pipeline_does_not_import_protected_modules(
+        self,
+    ):
+        self._fresh_verification_artifact_pipeline_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_verification_artifact_pipeline_creates_no_files(self):
+        verification_artifact_pipeline = (
+            self._fresh_verification_artifact_pipeline_import()
+        )
+        verification = importlib.import_module("core.services.verification")
+        evidence_validator = importlib.import_module("core.services.evidence_validator")
+        artifact_service = importlib.import_module("core.services.artifact_service")
+        verification_report = importlib.import_module(
+            "core.services.verification_report",
+        )
+        runtime_store = importlib.import_module("core.services.runtime_store")
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            artifact = artifact_service.ArtifactService(
+                runtime_store.RuntimeStore(path),
+            )
+            before = set(Path(temp_dir).iterdir())
+
+            verification_artifact_pipeline.VerificationArtifactPipeline(
+                verification.VerificationService(),
+                evidence_validator.EvidenceValidator(artifact),
+                artifact,
+                verification_report.VerificationReportService(artifact),
+            )
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_verification_artifact_pipeline_has_no_writing_or_execution_integration(
+        self,
+    ):
+        source = "\n".join(
+            line
+            for line in (
+                self.root
+                / "core"
+                / "services"
+                / "verification_artifact_pipeline.py"
+            ).read_text(encoding="utf-8").splitlines()
+            if not line.strip().startswith("#")
+        )
+
+        found = {
+            reference
+            for reference in FORBIDDEN_VERIFICATION_ARTIFACT_PIPELINE_REFERENCES
+            if reference in source
+        }
+
+        self.assertEqual(found, set())
+
     def _fresh_verification_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.verification")
@@ -324,6 +409,10 @@ class VerificationBoundaryTests(unittest.TestCase):
     def _fresh_evidence_validator_import(self):
         self._clear_services_and_protected_modules()
         return importlib.import_module("core.services.evidence_validator")
+
+    def _fresh_verification_artifact_pipeline_import(self):
+        self._clear_services_and_protected_modules()
+        return importlib.import_module("core.services.verification_artifact_pipeline")
 
     def _clear_services_and_protected_modules(self):
         for module_name in list(sys.modules):
