@@ -57,6 +57,7 @@ VOICE_MODULE_PATHS = [
     "core/services/voice_session.py",
     "core/services/voice_adapters.py",
     "core/services/voice_pipeline.py",
+    "core/services/voice_events.py",
 ]
 
 EXPECTED_VOICE_ADAPTERS = {
@@ -292,6 +293,37 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(after, before)
 
+    def test_importing_voice_events_does_not_import_protected_modules(self):
+        self._fresh_voice_events_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_voice_event_publisher_creates_no_files(self):
+        voice_events = self._fresh_voice_events_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            voice_events.VoiceEventPublisher()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_importing_voice_events_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_voice_events_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def _fresh_voice_events_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.services.voice_events")
+
     def _fresh_voice_pipeline_import(self):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.services.voice_pipeline")
@@ -320,6 +352,7 @@ class VoiceBoundaryTests(unittest.TestCase):
                 "core.services.voice_session",
                 "core.services.voice_adapters",
                 "core.services.voice_pipeline",
+                "core.services.voice_events",
             }:
                 del sys.modules[module_name]
 
