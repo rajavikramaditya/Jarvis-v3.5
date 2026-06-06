@@ -1,0 +1,215 @@
+import importlib
+import inspect
+import sys
+import unittest
+from pathlib import Path
+from typing import Protocol
+
+
+PROTECTED_MODULES = {
+    "main",
+    "ai.reasoning_engine",
+    "ai.ai_understanding",
+    "ai.planner",
+    "core.orchestrator",
+    "core.cognitive_selector",
+    "core.executor",
+    "core.verifier",
+    "core.diagnostics",
+    "core.semantic_memory",
+    "modules.memory_system",
+    "plugins.file_plugin",
+    "agents.code_agent",
+}
+
+EXPECTED_VOICE_CONTRACTS = {
+    "VoiceInput",
+    "VoiceResponse",
+    "VoiceTranscript",
+    "VoiceTurnResult",
+}
+
+EXPECTED_VOICE_PORTS = {
+    "SpeechToText",
+    "TextToSpeech",
+    "WakeDetector",
+    "VoiceActivityDetector",
+}
+
+VOICE_MODULE_PATHS = [
+    "core/contracts/voice.py",
+    "core/ports/voice.py",
+]
+
+FORBIDDEN_VOICE_REFERENCES = {
+    "core.orchestrator",
+    "core.executor",
+    "core.verifier",
+    "core.services.runtime",
+    "core.services.runtime_store",
+    "ai.reasoning_engine",
+    "ReasoningEngine",
+    "AgentRuntime",
+    "RuntimeStore",
+    "open(",
+    "write_bytes",
+    "read_bytes",
+    "subprocess",
+    "whisper",
+    "piper",
+    "pyaudio",
+    "speech_recognition",
+    "pyttsx3",
+}
+
+
+class VoiceBoundaryTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+
+    def test_importing_voice_contracts_does_not_import_protected_modules(self):
+        self._fresh_voice_contracts_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_importing_voice_ports_does_not_import_protected_modules(self):
+        self._fresh_voice_ports_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_voice_contracts_are_importable(self):
+        voice = self._fresh_voice_contracts_import()
+
+        for name in EXPECTED_VOICE_CONTRACTS:
+            with self.subTest(name=name):
+                self.assertTrue(hasattr(voice, name))
+
+    def test_voice_ports_are_importable_protocols(self):
+        voice_ports = self._fresh_voice_ports_import()
+
+        for name in EXPECTED_VOICE_PORTS:
+            with self.subTest(name=name):
+                protocol = getattr(voice_ports, name)
+                self.assertTrue(issubclass(protocol, Protocol))
+
+    def test_voice_ports_expose_expected_methods(self):
+        voice_ports = self._fresh_voice_ports_import()
+
+        self.assertTrue(hasattr(voice_ports.SpeechToText, "transcribe"))
+        self.assertTrue(hasattr(voice_ports.TextToSpeech, "synthesize"))
+        self.assertTrue(hasattr(voice_ports.WakeDetector, "poll"))
+        self.assertTrue(hasattr(voice_ports.VoiceActivityDetector, "is_active"))
+
+    def test_voice_port_signatures_use_voice_contracts(self):
+        voice_ports = self._fresh_voice_ports_import()
+
+        stt = inspect.signature(voice_ports.SpeechToText.transcribe)
+        tts = inspect.signature(voice_ports.TextToSpeech.synthesize)
+        wake = inspect.signature(voice_ports.WakeDetector.poll)
+        vad = inspect.signature(voice_ports.VoiceActivityDetector.is_active)
+
+        self.assertEqual(list(stt.parameters), ["self", "voice_input"])
+        self.assertEqual(stt.return_annotation.__name__, "VoiceTranscript")
+
+        self.assertEqual(list(tts.parameters), ["self", "text", "voice_id"])
+        self.assertEqual(tts.parameters["voice_id"].default, None)
+        self.assertEqual(tts.return_annotation.__name__, "VoiceResponse")
+
+        self.assertEqual(list(wake.parameters), ["self", "timeout_ms"])
+        self.assertEqual(wake.parameters["timeout_ms"].default, 0)
+        self.assertEqual(wake.return_annotation, bool)
+
+        self.assertEqual(list(vad.parameters), ["self", "voice_input"])
+        self.assertEqual(vad.return_annotation, bool)
+
+    def test_voice_modules_create_no_runtime_state_files(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_voice_contracts_import()
+        self._fresh_voice_ports_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_voice_modules_have_no_forbidden_references(self):
+        found = {}
+
+        for relative_path in VOICE_MODULE_PATHS:
+            source = self._source_without_comments(relative_path)
+            matches = {
+                reference
+                for reference in FORBIDDEN_VOICE_REFERENCES
+                if reference in source
+            }
+            if matches:
+                found[relative_path] = matches
+
+        self.assertEqual(found, {})
+
+    def test_voice_ports_define_no_implementation_classes(self):
+        voice_ports = self._fresh_voice_ports_import()
+
+        public_classes = {
+            name
+            for name, value in vars(voice_ports).items()
+            if inspect.isclass(value)
+            and not name.startswith("_")
+            and value.__module__ == voice_ports.__name__
+        }
+
+        self.assertEqual(public_classes, EXPECTED_VOICE_PORTS)
+
+    def _fresh_voice_contracts_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.contracts.voice")
+
+    def _fresh_voice_ports_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.ports.voice")
+
+    def _clear_voice_and_protected_modules(self):
+        for module_name in list(sys.modules):
+            if module_name in {
+                "core.contracts.voice",
+                "core.ports.voice",
+            }:
+                del sys.modules[module_name]
+
+        for module_name in PROTECTED_MODULES:
+            sys.modules.pop(module_name, None)
+
+    def _runtime_state_snapshot(self):
+        patterns = [
+            "data/semantic/*.db",
+            "data/semantic/*.db-*",
+            "data/memory/*.db",
+            "data/memory/*.db-*",
+            "data/cache/*",
+            "*.log",
+        ]
+        found = set()
+
+        for pattern in patterns:
+            for path in self.root.glob(pattern):
+                if path.is_file():
+                    found.add(path.relative_to(self.root).as_posix())
+
+        return found
+
+    def _source_without_comments(self, relative_path):
+        return "\n".join(
+            line
+            for line in (self.root / relative_path).read_text(
+                encoding="utf-8",
+            ).splitlines()
+            if not line.strip().startswith("#")
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

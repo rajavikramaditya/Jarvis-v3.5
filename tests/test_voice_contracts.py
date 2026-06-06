@@ -1,0 +1,212 @@
+import unittest
+
+from core.contracts.voice import (
+    VoiceInput,
+    VoiceResponse,
+    VoiceTranscript,
+    VoiceTurnResult,
+)
+
+
+class VoiceContractsTests(unittest.TestCase):
+    def test_contract_creation(self):
+        voice_input = self._voice_input()
+        transcript = self._transcript(input_id=voice_input.input_id)
+        response = self._response()
+        turn = VoiceTurnResult(
+            session_id="session-1",
+            status="completed",
+            voice_input=voice_input,
+            transcript=transcript,
+            response=response,
+            duration_ms=1500,
+        )
+
+        self.assertEqual(voice_input.source, "microphone")
+        self.assertEqual(transcript.text, "hello jarvis")
+        self.assertEqual(response.mime_type, "audio/wav")
+        self.assertEqual(turn.status, "completed")
+
+    def test_serialization_round_trip(self):
+        voice_input = self._voice_input(input_id="input-123")
+        transcript = self._transcript(
+            input_id="input-123",
+            transcript_id="transcript-123",
+        )
+        response = self._response(response_id="response-123")
+        turn = VoiceTurnResult(
+            turn_id="turn-123",
+            session_id="session-1",
+            status="completed",
+            voice_input=voice_input,
+            transcript=transcript,
+            response=response,
+            duration_ms=1500,
+        )
+
+        restored_input = VoiceInput.from_dict(voice_input.to_dict())
+        restored_transcript = VoiceTranscript.from_dict(transcript.to_dict())
+        restored_response = VoiceResponse.from_dict(response.to_dict())
+        restored_turn = VoiceTurnResult.from_dict(turn.to_dict())
+
+        self.assertEqual(restored_input.input_id, "input-123")
+        self.assertEqual(restored_transcript.transcript_id, "transcript-123")
+        self.assertEqual(restored_response.response_id, "response-123")
+        self.assertEqual(restored_turn.turn_id, "turn-123")
+        self.assertEqual(restored_turn.voice_input.input_id, "input-123")
+        self.assertEqual(restored_turn.transcript.text, "hello jarvis")
+        self.assertEqual(restored_turn.response.text, "ready")
+
+    def test_turn_result_accepts_nested_dict_payloads(self):
+        turn = VoiceTurnResult(
+            session_id="session-1",
+            status="completed",
+            voice_input=self._voice_input().to_dict(),
+            transcript=self._transcript().to_dict(),
+            response=self._response().to_dict(),
+        )
+
+        self.assertIsInstance(turn.voice_input, VoiceInput)
+        self.assertIsInstance(turn.transcript, VoiceTranscript)
+        self.assertIsInstance(turn.response, VoiceResponse)
+
+    def test_metadata_is_copied(self):
+        voice_input = self._voice_input(metadata={"channel": "front"})
+        restored = VoiceInput.from_dict(voice_input.to_dict())
+
+        voice_input.metadata["channel"] = "changed"
+
+        self.assertEqual(restored.metadata["channel"], "front")
+
+    def test_invalid_source_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            self._voice_input(source="stream")
+
+        self.assertEqual(str(error.exception), "invalid_source")
+
+    def test_missing_session_id_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceInput(
+                session_id="",
+                source="microphone",
+                mime_type="audio/wav",
+                duration_ms=1000,
+            )
+
+        self.assertEqual(str(error.exception), "missing_session_id")
+
+    def test_invalid_duration_ms_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            self._voice_input(duration_ms=-1)
+
+        self.assertEqual(str(error.exception), "invalid_duration_ms")
+
+    def test_missing_transcript_text_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceTranscript(
+                input_id="input-1",
+                text="",
+                language="en",
+                confidence=0.9,
+                is_final=True,
+            )
+
+        self.assertEqual(str(error.exception), "missing_text")
+
+    def test_invalid_confidence_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            self._transcript(confidence=1.5)
+
+        self.assertEqual(str(error.exception), "invalid_confidence")
+
+    def test_invalid_turn_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceTurnResult(
+                session_id="session-1",
+                status="pending",
+            )
+
+        self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_invalid_nested_turn_payload_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceTurnResult(
+                session_id="session-1",
+                status="completed",
+                voice_input={"session_id": "session-1"},
+            )
+
+        self.assertEqual(str(error.exception), "invalid_source")
+
+    def test_empty_turn_result_serializes_safely(self):
+        turn = VoiceTurnResult(
+            session_id="session-1",
+            status="empty",
+        )
+
+        restored = VoiceTurnResult.from_dict(turn.to_dict())
+
+        self.assertIsNone(restored.voice_input)
+        self.assertIsNone(restored.transcript)
+        self.assertIsNone(restored.response)
+        self.assertEqual(restored.status, "empty")
+
+    def _voice_input(
+        self,
+        input_id=None,
+        source="microphone",
+        duration_ms=1000,
+        metadata=None,
+    ):
+        kwargs = {}
+
+        if input_id is not None:
+            kwargs["input_id"] = input_id
+
+        return VoiceInput(
+            session_id="session-1",
+            source=source,
+            mime_type="audio/wav",
+            duration_ms=duration_ms,
+            locale="en-US",
+            metadata=metadata or {"suite": "voice_contracts"},
+            **kwargs,
+        )
+
+    def _transcript(
+        self,
+        input_id="input-1",
+        transcript_id=None,
+        confidence=0.95,
+    ):
+        kwargs = {}
+
+        if transcript_id is not None:
+            kwargs["transcript_id"] = transcript_id
+
+        return VoiceTranscript(
+            input_id=input_id,
+            text="hello jarvis",
+            language="en",
+            confidence=confidence,
+            is_final=True,
+            **kwargs,
+        )
+
+    def _response(self, response_id=None):
+        kwargs = {}
+
+        if response_id is not None:
+            kwargs["response_id"] = response_id
+
+        return VoiceResponse(
+            text="ready",
+            mime_type="audio/wav",
+            duration_ms=500,
+            voice_id="en-GB-RyanNeural",
+            **kwargs,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

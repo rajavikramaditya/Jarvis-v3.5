@@ -1,0 +1,342 @@
+# =========================================================
+# FILE: core/contracts/voice.py
+# JARVIS v3.5 - FOUNDATION VOICE CONTRACTS
+# =========================================================
+#
+# CONTRACT:
+# - Durable voice contract shapes only
+# - No runtime integration
+# - No user I/O
+# - No microphone access, audio processing, or voice loop behavior
+# =========================================================
+
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any, Dict
+from uuid import uuid4
+
+
+VOICE_INPUT_SOURCES = {
+    "microphone",
+    "file",
+    "buffer",
+}
+
+VOICE_TURN_STATUSES = {
+    "completed",
+    "empty",
+    "cancelled",
+    "failed",
+    "interrupted",
+}
+
+
+def _new_id():
+    return str(uuid4())
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _require_payload(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("payload_must_be_dict")
+
+
+def _require_text(value, field_name):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"missing_{field_name}")
+    return value
+
+
+def _validate_optional_text(value, field_name):
+    if value is None:
+        return None
+    return _require_text(value, field_name)
+
+
+def _require_dict(value, field_name):
+    if not isinstance(value, dict):
+        raise ValueError(f"{field_name}_must_be_dict")
+    return dict(value)
+
+
+def _validate_choice(value, allowed, field_name):
+    if value not in allowed:
+        raise ValueError(f"invalid_{field_name}")
+    return value
+
+
+def _validate_duration_ms(value):
+    if not isinstance(value, int):
+        raise ValueError("duration_ms_must_be_int")
+
+    if value < 0:
+        raise ValueError("invalid_duration_ms")
+
+    return value
+
+
+def _validate_confidence(value):
+    if not isinstance(value, (int, float)):
+        raise ValueError("confidence_must_be_number")
+
+    value = float(value)
+
+    if value < 0.0 or value > 1.0:
+        raise ValueError("invalid_confidence")
+
+    return value
+
+
+def _validate_bool(value, field_name):
+    if not isinstance(value, bool):
+        raise ValueError(f"{field_name}_must_be_bool")
+    return value
+
+
+@dataclass
+class VoiceInput:
+    session_id: str
+    source: str
+    mime_type: str
+    duration_ms: int
+    input_id: str = field(default_factory=_new_id)
+    captured_at: str = field(default_factory=_now)
+    locale: str | None = None
+    artifact_id: str | None = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.input_id = _require_text(self.input_id, "input_id")
+        self.session_id = _require_text(self.session_id, "session_id")
+        self.source = _validate_choice(self.source, VOICE_INPUT_SOURCES, "source")
+        self.mime_type = _require_text(self.mime_type, "mime_type")
+        self.duration_ms = _validate_duration_ms(self.duration_ms)
+        self.captured_at = _require_text(self.captured_at, "captured_at")
+        self.locale = _validate_optional_text(self.locale, "locale")
+        self.artifact_id = _validate_optional_text(self.artifact_id, "artifact_id")
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "input_id": self.input_id,
+            "session_id": self.session_id,
+            "source": self.source,
+            "mime_type": self.mime_type,
+            "duration_ms": self.duration_ms,
+            "captured_at": self.captured_at,
+            "locale": self.locale,
+            "artifact_id": self.artifact_id,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            input_id=payload.get("input_id", _new_id()),
+            session_id=payload.get("session_id"),
+            source=payload.get("source"),
+            mime_type=payload.get("mime_type"),
+            duration_ms=payload.get("duration_ms"),
+            captured_at=payload.get("captured_at", _now()),
+            locale=payload.get("locale"),
+            artifact_id=payload.get("artifact_id"),
+            metadata=payload.get("metadata", {}),
+        )
+
+
+@dataclass
+class VoiceTranscript:
+    input_id: str
+    text: str
+    language: str
+    confidence: float
+    is_final: bool
+    transcript_id: str = field(default_factory=_new_id)
+    created_at: str = field(default_factory=_now)
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.transcript_id = _require_text(self.transcript_id, "transcript_id")
+        self.input_id = _require_text(self.input_id, "input_id")
+        self.text = _require_text(self.text, "text")
+        self.language = _require_text(self.language, "language")
+        self.confidence = _validate_confidence(self.confidence)
+        self.is_final = _validate_bool(self.is_final, "is_final")
+        self.created_at = _require_text(self.created_at, "created_at")
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "transcript_id": self.transcript_id,
+            "input_id": self.input_id,
+            "text": self.text,
+            "language": self.language,
+            "confidence": self.confidence,
+            "is_final": self.is_final,
+            "created_at": self.created_at,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            transcript_id=payload.get("transcript_id", _new_id()),
+            input_id=payload.get("input_id"),
+            text=payload.get("text"),
+            language=payload.get("language"),
+            confidence=payload.get("confidence"),
+            is_final=payload.get("is_final"),
+            created_at=payload.get("created_at", _now()),
+            metadata=payload.get("metadata", {}),
+        )
+
+
+@dataclass
+class VoiceResponse:
+    text: str
+    mime_type: str
+    duration_ms: int
+    response_id: str = field(default_factory=_new_id)
+    voice_id: str | None = None
+    artifact_id: str | None = None
+    created_at: str = field(default_factory=_now)
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.response_id = _require_text(self.response_id, "response_id")
+        self.text = _require_text(self.text, "text")
+        self.mime_type = _require_text(self.mime_type, "mime_type")
+        self.duration_ms = _validate_duration_ms(self.duration_ms)
+        self.voice_id = _validate_optional_text(self.voice_id, "voice_id")
+        self.artifact_id = _validate_optional_text(self.artifact_id, "artifact_id")
+        self.created_at = _require_text(self.created_at, "created_at")
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "response_id": self.response_id,
+            "text": self.text,
+            "mime_type": self.mime_type,
+            "duration_ms": self.duration_ms,
+            "voice_id": self.voice_id,
+            "artifact_id": self.artifact_id,
+            "created_at": self.created_at,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            response_id=payload.get("response_id", _new_id()),
+            text=payload.get("text"),
+            mime_type=payload.get("mime_type"),
+            duration_ms=payload.get("duration_ms"),
+            voice_id=payload.get("voice_id"),
+            artifact_id=payload.get("artifact_id"),
+            created_at=payload.get("created_at", _now()),
+            metadata=payload.get("metadata", {}),
+        )
+
+
+@dataclass
+class VoiceTurnResult:
+    session_id: str
+    status: str
+    turn_id: str = field(default_factory=_new_id)
+    voice_input: VoiceInput | None = None
+    transcript: VoiceTranscript | None = None
+    response: VoiceResponse | None = None
+    error_message: str | None = None
+    duration_ms: int = 0
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.turn_id = _require_text(self.turn_id, "turn_id")
+        self.session_id = _require_text(self.session_id, "session_id")
+        self.status = _validate_choice(self.status, VOICE_TURN_STATUSES, "status")
+        self.voice_input = self._normalize_voice_input(self.voice_input)
+        self.transcript = self._normalize_transcript(self.transcript)
+        self.response = self._normalize_response(self.response)
+        self.error_message = _validate_optional_text(
+            self.error_message,
+            "error_message",
+        )
+        self.duration_ms = _validate_duration_ms(self.duration_ms)
+        self.created_at = _require_text(self.created_at, "created_at")
+
+    def to_dict(self):
+        return {
+            "turn_id": self.turn_id,
+            "session_id": self.session_id,
+            "status": self.status,
+            "voice_input": (
+                self.voice_input.to_dict() if self.voice_input is not None else None
+            ),
+            "transcript": (
+                self.transcript.to_dict() if self.transcript is not None else None
+            ),
+            "response": self.response.to_dict() if self.response is not None else None,
+            "error_message": self.error_message,
+            "duration_ms": self.duration_ms,
+            "created_at": self.created_at,
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            turn_id=payload.get("turn_id", _new_id()),
+            session_id=payload.get("session_id"),
+            status=payload.get("status"),
+            voice_input=payload.get("voice_input"),
+            transcript=payload.get("transcript"),
+            response=payload.get("response"),
+            error_message=payload.get("error_message"),
+            duration_ms=payload.get("duration_ms", 0),
+            created_at=payload.get("created_at", _now()),
+        )
+
+    @staticmethod
+    def _normalize_voice_input(value):
+        if value is None:
+            return None
+
+        if isinstance(value, dict):
+            value = VoiceInput.from_dict(value)
+
+        if not isinstance(value, VoiceInput):
+            raise ValueError("voice_input_must_be_voice_input")
+
+        return value
+
+    @staticmethod
+    def _normalize_transcript(value):
+        if value is None:
+            return None
+
+        if isinstance(value, dict):
+            value = VoiceTranscript.from_dict(value)
+
+        if not isinstance(value, VoiceTranscript):
+            raise ValueError("transcript_must_be_voice_transcript")
+
+        return value
+
+    @staticmethod
+    def _normalize_response(value):
+        if value is None:
+            return None
+
+        if isinstance(value, dict):
+            value = VoiceResponse.from_dict(value)
+
+        if not isinstance(value, VoiceResponse):
+            raise ValueError("response_must_be_voice_response")
+
+        return value
