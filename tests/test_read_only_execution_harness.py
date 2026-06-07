@@ -324,7 +324,8 @@ class ReadOnlyExecutionHarnessTests(unittest.TestCase):
             entries = audit_log.read_all()
             self.assertEqual(len(entries), 1)
             self.assertEqual(entries[0]["operation"], "read_file")
-            self.assertEqual(entries[0]["status"], "executed")
+            self.assertEqual(entries[0]["bridge_status"], "executed")
+            self.assertEqual(entries[0]["provider_status"], "executed")
             self.assertTrue(entries[0]["executed"])
 
     def test_default_harness_has_no_audit_log(self):

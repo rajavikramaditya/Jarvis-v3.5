@@ -131,7 +131,9 @@ class _RealFsExecutionWorkspace:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self.temp_dir.name)
         self.base = self.root / "workspace"
+        self.outside = self.root / "outside"
         self.base.mkdir()
+        self.outside.mkdir()
         self.approval_service = ApprovalService(self.root / "approvals.json")
         self.provider = _TrackingFsProvider(self.base)
         self.bridge = ReadOnlyExecutionBridge(
@@ -141,6 +143,7 @@ class _RealFsExecutionWorkspace:
         return {
             "root": self.root,
             "base": self.base,
+            "outside": self.outside,
             "provider": self.provider,
             "bridge": self.bridge,
         }
@@ -582,12 +585,56 @@ class ReadOnlyExecutionBridgeTests(unittest.TestCase):
             entries = audit_log.read_all()
             self.assertEqual(len(entries), 1)
             self.assertEqual(entries[0]["action_id"], "action-fs-read-1")
+            self.assertEqual(entries[0]["invoke_id"], "invoke-fs-read-1")
             self.assertEqual(entries[0]["tool"], "jarvis.fs.read_file")
             self.assertEqual(entries[0]["operation"], "read_file")
-            self.assertEqual(entries[0]["status"], "executed")
+            self.assertEqual(entries[0]["bridge_status"], "executed")
+            self.assertEqual(entries[0]["provider_status"], "executed")
             self.assertTrue(entries[0]["executed"])
             self.assertEqual(entries[0]["risk_level"], "read")
             self.assertTrue(entries[0]["timestamp"])
+
+    def test_successful_read_logs_executed_true(self):
+        with _fs_workspace() as context:
+            (context["base"] / "sample.txt").write_text("body", encoding="utf-8")
+            audit_log = ToolAuditLog(context["root"] / "read_audit.jsonl")
+            bridge = ReadOnlyExecutionBridge(
+                approval_service=ApprovalService(context["root"] / "approvals3.json"),
+                fs_provider=context["provider"],
+                audit_log=audit_log,
+            )
+
+            bridge.execute(_fs_contract())
+
+            entry = audit_log.read_all()[0]
+            self.assertEqual(entry["provider_status"], "executed")
+            self.assertTrue(entry["executed"])
+
+    def test_provider_blocked_traversal_logs_executed_false(self):
+        with _fs_workspace() as context:
+            (context["outside"] / "secret.txt").write_text("secret", encoding="utf-8")
+            audit_log = ToolAuditLog(context["root"] / "read_audit.jsonl")
+            bridge = ReadOnlyExecutionBridge(
+                approval_service=ApprovalService(context["root"] / "approvals3.json"),
+                fs_provider=context["provider"],
+                audit_log=audit_log,
+            )
+
+            result = bridge.execute(
+                _fs_contract(
+                    metadata={
+                        "task_id": "task-traversal-1",
+                        "action_kind": "read_file",
+                        "path": "../outside/secret.txt",
+                    },
+                ),
+            )
+
+            self.assertEqual(result["provider_result"]["status"], "blocked")
+            entry = audit_log.read_all()[0]
+            self.assertEqual(entry["bridge_status"], "executed")
+            self.assertEqual(entry["provider_status"], "blocked")
+            self.assertFalse(entry["executed"])
 
     def test_exists_and_list_folder_executions_record_audit_entries(self):
         with _fs_workspace() as context:

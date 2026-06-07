@@ -170,6 +170,9 @@ class ReadOnlyExecutionBridge:
         if self.audit_log is None:
             return
 
+        provider_status = self._provider_status(result.get("provider_result"))
+        executed = provider_status == "executed"
+
         self.audit_log.append(
             {
                 "service": self.SERVICE_NAME,
@@ -177,12 +180,23 @@ class ReadOnlyExecutionBridge:
                 "invoke_id": contract.invoke_id,
                 "tool": contract.derived_tool_name,
                 "operation": contract.derived_operation,
-                "status": result["status"],
-                "executed": result["executed"],
+                "bridge_status": result["status"],
+                "provider_status": provider_status,
+                "executed": executed,
                 "risk_level": result.get("risk_level"),
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             },
         )
+
+    def _provider_status(self, provider_result):
+        if not isinstance(provider_result, dict):
+            return "unknown"
+
+        status = provider_result.get("status")
+        if isinstance(status, str) and status.strip():
+            return status.strip()
+
+        return "unknown"
 
     def _default_execution_boundary(
         self,
