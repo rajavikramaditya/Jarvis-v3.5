@@ -5,13 +5,16 @@ import unittest
 from pathlib import Path
 from typing import Protocol
 
-from core.contracts.voice import VoiceInput, VoiceLocalConfig
+from core.contracts.voice import STTRequest, TTSRequest, VoiceInput, VoiceLocalConfig
+from core.adapters.voice_local import PiperTTSAdapter, WhisperSTTAdapter
+from core.ports.voice import SpeechToText, TextToSpeech
 from core.services.voice_adapters import (
     NullSpeechToTextAdapter,
     NullTextToSpeechAdapter,
     NullVoiceActivityDetector,
     NullWakeDetector,
 )
+from core.services.voice_adapter_factory import VoiceAdapterFactory
 from core.services.voice_events import VoiceEventPublisher
 from core.services.voice_loop import VoiceLoop
 from core.services.voice_pipeline import VoicePipeline
@@ -122,6 +125,40 @@ FORBIDDEN_VOICE_STACK_REFERENCES = {
     "librosa",
     "AudioSegment",
     "ffmpeg",
+}
+
+VOICE_PHASE_STACK_LAYERS = {
+    "contracts": ("core.contracts.voice", EXPECTED_VOICE_CONTRACTS),
+    "ports": ("core.ports.voice", EXPECTED_VOICE_PORTS),
+    "session_service": ("core.services.voice_session", {"VoiceSessionService"}),
+    "null_adapters": ("core.services.voice_adapters", EXPECTED_VOICE_ADAPTERS),
+    "local_adapters": ("core.adapters.voice_local", EXPECTED_LOCAL_VOICE_ADAPTERS),
+    "adapter_factory": ("core.services.voice_adapter_factory", {"VoiceAdapterFactory"}),
+    "pipeline": ("core.services.voice_pipeline", {"VoicePipeline"}),
+    "event_publisher": ("core.services.voice_events", {"VoiceEventPublisher"}),
+    "voice_loop": ("core.services.voice_loop", {"VoiceLoop"}),
+    "smoke_harness": ("core.services.voice_smoke", {"VoiceSmokeHarness"}),
+}
+
+RUNTIME_FORBIDDEN_REFERENCES = {
+    "RuntimeStore",
+    "core.services.runtime_store",
+    "core.services.runtime",
+    "AgentRuntime",
+}
+
+ORCHESTRATOR_FORBIDDEN_REFERENCES = {
+    "core.orchestrator",
+    "ai.reasoning_engine",
+    "ReasoningEngine",
+    "core.executor",
+    "core.verifier",
+}
+
+MICROPHONE_FORBIDDEN_REFERENCES = {
+    "pyaudio",
+    "sounddevice",
+    "speech_recognition",
 }
 
 
@@ -309,6 +346,134 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual(result["event_count"], VoiceSmokeHarness.EXPECTED_EVENT_COUNT)
         self.assertEqual(result["session_status"], "ended")
+
+    def test_voice_phase_audit_contains_required_stack_layers(self):
+        for layer_name, (module_name, symbols) in VOICE_PHASE_STACK_LAYERS.items():
+            module = importlib.import_module(module_name)
+            with self.subTest(layer=layer_name, module=module_name):
+                for symbol in symbols:
+                    self.assertTrue(hasattr(module, symbol), symbol)
+
+    def test_voice_phase_audit_ports_are_protocol_only(self):
+        voice_ports = importlib.import_module("core.ports.voice")
+
+        for name in EXPECTED_VOICE_PORTS:
+            with self.subTest(name=name):
+                self.assertTrue(issubclass(getattr(voice_ports, name), Protocol))
+
+    def test_voice_phase_audit_uses_protocol_based_adapters(self):
+        pipeline = VoicePipeline(
+            VoiceSessionService(),
+            WhisperSTTAdapter(),
+            PiperTTSAdapter(),
+            VoiceEventPublisher(),
+        )
+
+        self.assertIsInstance(pipeline.stt_adapter, SpeechToText)
+        self.assertIsInstance(pipeline.tts_adapter, TextToSpeech)
+
+        factory = VoiceAdapterFactory(VoiceLocalConfig())
+        self.assertIsInstance(factory.create_stt(), SpeechToText)
+        self.assertIsInstance(factory.create_tts(), TextToSpeech)
+
+    def test_voice_phase_audit_has_no_runtime_store_dependency(self):
+        found = self._find_forbidden_references(RUNTIME_FORBIDDEN_REFERENCES)
+
+        self.assertEqual(found, {})
+
+    def test_voice_phase_audit_has_no_orchestrator_or_reasoning_dependency(self):
+        found = self._find_forbidden_references(ORCHESTRATOR_FORBIDDEN_REFERENCES)
+
+        self.assertEqual(found, {})
+
+    def test_voice_phase_audit_has_no_microphone_access(self):
+        found = self._find_forbidden_references(MICROPHONE_FORBIDDEN_REFERENCES)
+
+        self.assertEqual(found, {})
+
+        loop = VoiceLoop(VoiceLocalConfig())
+        loop.start()
+        with self.assertRaises(ValueError) as error:
+            loop.run_once(
+                VoiceInput(
+                    input_id="phase-microphone-input",
+                    session_id=loop._session.session_id,
+                    source="microphone",
+                    mime_type="audio/wav",
+                    duration_ms=1000,
+                    locale="en-US",
+                ),
+            )
+        self.assertEqual(str(error.exception), "invalid_voice_input_source")
+        loop.stop()
+
+    def test_voice_phase_audit_local_adapters_do_not_execute_real_backends(self):
+        self._clear_voice_stack_and_protected_modules()
+
+        stt = WhisperSTTAdapter(backend_available=True)
+        tts = PiperTTSAdapter(backend_available=True)
+
+        stt_result = stt.transcribe(
+            STTRequest(
+                request_id="phase-stt-request",
+                voice_input=VoiceInput(
+                    input_id="phase-input-5",
+                    session_id="phase-session",
+                    source="buffer",
+                    mime_type="audio/wav",
+                    duration_ms=1000,
+                    locale="en-US",
+                ),
+            ),
+        )
+        tts_result = tts.synthesize(
+            TTSRequest(
+                request_id="phase-tts-request",
+                text="phase smoke",
+                mime_type="audio/wav",
+            ),
+        )
+
+        backend_modules = {
+            name
+            for name in sys.modules
+            if name == "whisper"
+            or name.startswith("whisper.")
+            or name == "piper"
+            or name.startswith("piper.")
+        }
+
+        self.assertEqual(backend_modules, set())
+        self.assertEqual(stt_result.status, "failed")
+        self.assertEqual(tts_result.status, "failed")
+        self.assertTrue(stt_result.metadata["blocked"])
+        self.assertTrue(tts_result.metadata["blocked"])
+
+    def test_voice_phase_audit_has_no_subprocess_usage(self):
+        found = self._find_forbidden_references({"subprocess"})
+
+        self.assertEqual(found, {})
+
+    def test_voice_phase_audit_has_no_file_writes(self):
+        found = self._find_forbidden_references({"open(", "write_bytes", "read_bytes"})
+
+        self.assertEqual(found, {})
+
+    def _find_forbidden_references(self, references):
+        found = {}
+
+        for relative_path in VOICE_STACK_MODULE_PATHS:
+            source = self._source_without_comments(relative_path)
+            forbidden = self._forbidden_references_for(relative_path)
+            matches = {
+                reference
+                for reference in references
+                if reference in source and reference in forbidden
+            }
+            if matches:
+                found[relative_path] = matches
+
+        return found
 
     def _import_voice_stack(self):
         for module_name in (

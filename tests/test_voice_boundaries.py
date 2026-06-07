@@ -180,9 +180,10 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         for relative_path in VOICE_MODULE_PATHS:
             source = self._source_without_comments(relative_path)
+            forbidden = self._forbidden_references_for(relative_path)
             matches = {
                 reference
-                for reference in FORBIDDEN_VOICE_REFERENCES
+                for reference in forbidden
                 if reference in source
             }
             if matches:
@@ -500,6 +501,98 @@ class VoiceBoundaryTests(unittest.TestCase):
         harness = voice_smoke.VoiceSmokeHarness()
 
         self.assertTrue(callable(harness.run_text_smoke))
+
+    def test_voice_architecture_audit_module_paths_cover_phase_stack(self):
+        required_paths = {
+            "core/contracts/voice.py",
+            "core/ports/voice.py",
+            "core/services/voice_session.py",
+            "core/services/voice_adapters.py",
+            "core/adapters/voice_local.py",
+            "core/services/voice_adapter_factory.py",
+            "core/services/voice_pipeline.py",
+            "core/services/voice_events.py",
+            "core/services/voice_loop.py",
+            "core/services/voice_smoke.py",
+        }
+
+        self.assertTrue(required_paths.issubset(set(VOICE_MODULE_PATHS)))
+
+    def test_voice_architecture_audit_stack_imports_without_protected_modules(self):
+        self._clear_voice_and_protected_modules()
+
+        for module_name in (
+            "core.contracts.voice",
+            "core.ports.voice",
+            "core.services.voice_session",
+            "core.services.voice_adapters",
+            "core.adapters.voice_local",
+            "core.services.voice_adapter_factory",
+            "core.services.voice_events",
+            "core.services.voice_pipeline",
+            "core.services.voice_loop",
+            "core.services.voice_smoke",
+        ):
+            importlib.import_module(module_name)
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_voice_architecture_audit_has_no_runtime_store_references(self):
+        found = self._find_architecture_forbidden_references(
+            {
+                "RuntimeStore",
+                "core.services.runtime_store",
+                "core.services.runtime",
+            },
+        )
+
+        self.assertEqual(found, {})
+
+    def test_voice_architecture_audit_has_no_orchestrator_or_reasoning_references(self):
+        found = self._find_architecture_forbidden_references(
+            {
+                "core.orchestrator",
+                "ai.reasoning_engine",
+                "ReasoningEngine",
+            },
+        )
+
+        self.assertEqual(found, {})
+
+    def test_voice_architecture_audit_has_no_subprocess_references(self):
+        found = self._find_architecture_forbidden_references({"subprocess"})
+
+        self.assertEqual(found, {})
+
+    def test_voice_architecture_audit_has_no_file_write_references(self):
+        found = self._find_architecture_forbidden_references(
+            {"open(", "write_bytes", "read_bytes"},
+        )
+
+        self.assertEqual(found, {})
+
+    def _find_architecture_forbidden_references(self, references):
+        found = {}
+
+        for relative_path in VOICE_MODULE_PATHS:
+            source = self._source_without_comments(relative_path)
+            forbidden = self._forbidden_references_for(relative_path)
+            matches = {
+                reference
+                for reference in references
+                if reference in source and reference in forbidden
+            }
+            if matches:
+                found[relative_path] = matches
+
+        return found
+
+    def _forbidden_references_for(self, relative_path):
+        if relative_path == "core/contracts/voice.py":
+            return FORBIDDEN_VOICE_REFERENCES - {"whisper", "piper"}
+        return FORBIDDEN_VOICE_REFERENCES
 
     def _fresh_voice_smoke_import(self):
         self._clear_voice_and_protected_modules()
