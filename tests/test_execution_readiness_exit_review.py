@@ -11,6 +11,7 @@ from core.services.action_draft import ActionDraftService
 from core.services.action_materializer import ActionMaterializer
 from core.services.action_selection import ActionSelectionService
 from core.services.approvals import ApprovalService
+from core.services.execution_authorize_bridge import ExecutionAuthorizeBridge
 from core.services.execution_prepare_bridge import ExecutionPrepareBridge
 from core.services.execution_readiness_bridge import ExecutionReadinessBridge
 from core.services.execution_readiness_harness import ExecutionReadinessHarness
@@ -392,6 +393,94 @@ class ExecutionReadinessExitReviewTests(unittest.TestCase):
 
         for module_name in EXECUTION_READINESS_IMPORT_MODULES:
             importlib.import_module(module_name)
+
+
+class ExecutionAuthorizePhaseExitReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.approval_path = Path(self._tmpdir.name) / "approvals.json"
+        self.harness = _build_harness(self.approval_path)
+        self.authorize_bridge = ExecutionAuthorizeBridge()
+
+    def test_readiness_harness_feeds_authorize_without_exists_probe_leakage(self):
+        _, prepared, harness_package = _full_readiness_chain(self.harness)
+        authorize_review = self.authorize_bridge.review_authorization(harness_package)
+
+        self.assertEqual(
+            authorize_review["derived_operation"],
+            prepared["derived_operation"],
+        )
+        self.assertNotEqual(authorize_review["derived_operation"], "exists")
+        self.assertNotIn("legacy.file.exists", authorize_review["derived_tool_name"])
+        self.assertEqual(
+            harness_package["readiness_review"]["derived_operation"],
+            prepared["derived_operation"],
+        )
+
+    def test_authorize_after_readiness_remains_non_executable(self):
+        _, _, harness_package = _full_readiness_chain(self.harness)
+        authorize_review = self.authorize_bridge.review_authorization(harness_package)
+
+        self.assertTrue(harness_package["ready"])
+        self.assertTrue(authorize_review["authorized"])
+        self.assertTrue(harness_package["review_only"])
+        self.assertTrue(authorize_review["review_only"])
+        self.assertFalse(harness_package["executable"])
+        self.assertFalse(authorize_review["executable"])
+        self.assertFalse(harness_package["executed"])
+        self.assertFalse(authorize_review["executed"])
+        self.assertFalse(harness_package["execution_complete"])
+        self.assertFalse(authorize_review["execution_complete"])
+
+    def test_authorize_phase_does_not_invoke_providers_or_mutate_approvals(self):
+        before_approvals = self._approval_state()
+        source = (
+            self.root / "core/services/execution_authorize_bridge.py"
+        ).read_text(encoding="utf-8")
+        code_lines = [
+            line
+            for line in source.splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        joined_code = "\n".join(code_lines)
+
+        _, _, harness_package = _full_readiness_chain(self.harness)
+        self.authorize_bridge.review_authorization(harness_package)
+
+        self.assertNotIn(".invoke(", joined_code)
+        self.assertNotIn("def invoke", joined_code)
+        self.assertEqual(before_approvals, self._approval_state())
+        self.assertFalse(self.approval_path.exists())
+
+    def test_file_write_readiness_stays_blocked_at_authorize_without_approval(self):
+        harness_package = self.harness.review(
+            _read_action(kind="file_write", risk_level="local_write"),
+        )
+        authorize_review = self.authorize_bridge.review_authorization(harness_package)
+
+        self.assertFalse(harness_package["ready"])
+        self.assertFalse(authorize_review["authorized"])
+        self.assertTrue(authorize_review["blocked"])
+        self.assertFalse(authorize_review["executable"])
+
+    def test_shell_exec_prepare_package_rejected_at_authorize(self):
+        harness_package = json.loads(
+            json.dumps(self.harness.review(_read_action(kind="ask_user"))),
+        )
+        harness_package["prepare_package"]["action_kind"] = "shell_exec"
+        harness_package["prepare_package"]["derived_operation"] = "shell_exec"
+        harness_package["readiness_review"]["derived_operation"] = "shell_exec"
+
+        with self.assertRaises(ValueError):
+            self.authorize_bridge.review_authorization(harness_package)
+
+    def _approval_state(self):
+        if not self.approval_path.exists():
+            return {"requests": [], "decisions": []}
+
+        return json.loads(self.approval_path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
