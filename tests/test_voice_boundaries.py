@@ -61,6 +61,7 @@ VOICE_MODULE_PATHS = [
     "core/services/voice_session.py",
     "core/services/voice_adapters.py",
     "core/services/voice_adapter_factory.py",
+    "core/services/voice_runtime_bridge.py",
     "core/services/voice_loop.py",
     "core/services/voice_smoke.py",
     "core/services/voice_pipeline.py",
@@ -407,6 +408,42 @@ class VoiceBoundaryTests(unittest.TestCase):
         self.assertEqual(voice.BRIDGE_NOT_WIRED, "bridge_not_wired")
         self.assertIn("blocked", voice.VOICE_RUNTIME_BRIDGE_STATUSES)
         self.assertIn("not_available", voice.VOICE_RUNTIME_BRIDGE_AVAILABILITIES)
+
+    def test_importing_voice_runtime_bridge_does_not_import_protected_modules(self):
+        self._fresh_voice_runtime_bridge_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_voice_runtime_bridge_creates_no_files(self):
+        voice_runtime_bridge = self._fresh_voice_runtime_bridge_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            voice_runtime_bridge.VoiceRuntimeBridge()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_voice_runtime_bridge_has_no_runtime_module_imports(self):
+        path = self.root / "core/services/voice_runtime_bridge.py"
+        source = path.read_text(encoding="utf-8")
+
+        self.assertNotIn("core.services.runtime", source)
+        self.assertNotIn("core.services.runtime_store", source)
+        self.assertNotIn("core.orchestrator", source)
+        self.assertNotIn("ai.reasoning_engine", source)
+        self.assertNotIn("import main", source)
+
+    def test_voice_runtime_bridge_exposes_expected_api(self):
+        voice_runtime_bridge = self._fresh_voice_runtime_bridge_import()
+
+        bridge = voice_runtime_bridge.VoiceRuntimeBridge()
+
+        self.assertTrue(callable(bridge.submit))
+        self.assertTrue(callable(bridge.inspect))
 
     def test_voice_ports_are_importable_protocols(self):
         voice_ports = self._fresh_voice_ports_import()
@@ -991,6 +1028,10 @@ class VoiceBoundaryTests(unittest.TestCase):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.services.voice_adapter_factory")
 
+    def _fresh_voice_runtime_bridge_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.services.voice_runtime_bridge")
+
     def _fresh_voice_local_import(self):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.adapters.voice_local")
@@ -1027,6 +1068,7 @@ class VoiceBoundaryTests(unittest.TestCase):
                 "core.services.voice_session",
                 "core.services.voice_adapters",
                 "core.services.voice_adapter_factory",
+                "core.services.voice_runtime_bridge",
                 "core.services.voice_loop",
                 "core.services.voice_smoke",
                 "core.services.voice_pipeline",
@@ -1070,6 +1112,7 @@ class VoicePhaseExitReadinessAuditTests(unittest.TestCase):
             "core/services/voice_adapters.py",
             "core/adapters/voice_local.py",
             "core/services/voice_adapter_factory.py",
+            "core/services/voice_runtime_bridge.py",
             "core/services/voice_pipeline.py",
             "core/services/voice_events.py",
             "core/services/voice_loop.py",
@@ -1227,6 +1270,7 @@ class VoicePhaseExitReviewAuditTests(unittest.TestCase):
             "core/services/voice_adapters.py",
             "core/adapters/voice_local.py",
             "core/services/voice_adapter_factory.py",
+            "core/services/voice_runtime_bridge.py",
             "core/services/voice_pipeline.py",
             "core/services/voice_events.py",
             "core/services/voice_loop.py",
