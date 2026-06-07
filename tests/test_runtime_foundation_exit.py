@@ -1,0 +1,306 @@
+import importlib
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Protocol
+
+from core.adapters.runtime import RuntimeBridgeAdapter
+from core.contracts.runtime import GoalRequest, RunRecord
+from core.ports.runtime import RuntimeBridgePort
+from core.services.runtime_cli import submit_runtime_goal
+from core.services.runtime_link import (
+    RuntimeLinkConfig,
+    RuntimeSubmissionHarness,
+    create_runtime_bridge,
+    describe_runtime_link,
+)
+from core.services.runtime_store import RuntimeStore
+from tests.test_voice_boundaries import (
+    ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
+    VoiceBoundaryAstScanner,
+)
+
+RUNTIME_FOUNDATION_MODULE_PATHS = [
+    "core/contracts/runtime.py",
+    "core/ports/runtime.py",
+    "core/services/runtime_store.py",
+    "core/services/runtime.py",
+    "core/adapters/runtime.py",
+    "core/services/runtime_link.py",
+    "core/services/runtime_cli.py",
+]
+
+RUNTIME_FOUNDATION_LAYERS = {
+    "contracts": ("core.contracts.runtime", {"GoalRequest", "RunRecord"}),
+    "port": ("core.ports.runtime", {"RuntimeBridgePort"}),
+    "store": ("core.services.runtime_store", {"RuntimeStore"}),
+    "runtime": ("core.services.runtime", {"AgentRuntime"}),
+    "adapter": ("core.adapters.runtime", {"RuntimeBridgeAdapter"}),
+    "composition": (
+        "core.services.runtime_link",
+        {
+            "RuntimeLinkConfig",
+            "RuntimeLinkSmokeHarness",
+            "RuntimeSubmissionHarness",
+            "create_runtime_bridge",
+            "describe_runtime_link",
+        },
+    ),
+    "dev_cli": ("core.services.runtime_cli", {"submit_runtime_goal"}),
+}
+
+LEGACY_MODULES = {
+    "main",
+    "core.orchestrator",
+    "core.conversation_state",
+    "ai.reasoning_engine",
+    "ai.ai_understanding",
+    "ai.planner",
+    "core.cognitive_selector",
+    "core.executor",
+    "core.verifier",
+}
+
+FORBIDDEN_SCOPE_CLAIM_KEYS = {
+    "planning_complete",
+    "task_execution_complete",
+    "tool_execution_complete",
+    "action_execution_complete",
+    "verification_complete",
+    "orchestrator_integration_complete",
+}
+
+FOUNDATION_IMPORT_MODULES = (
+    "core.contracts.runtime",
+    "core.ports.runtime",
+    "core.services.runtime_store",
+    "core.services.runtime",
+    "core.adapters.runtime",
+    "core.services.runtime_link",
+    "core.services.runtime_cli",
+)
+
+
+class RuntimeFoundationExitReviewTests(unittest.TestCase):
+    EXIT_GOAL_ID = "runtime-foundation-exit-goal"
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.store_path = Path(self._tmpdir.name) / "foundation_exit_state.json"
+        self.config = RuntimeLinkConfig(store_path=self.store_path)
+
+    def _exit_goal(self):
+        return GoalRequest(
+            goal_id=self.EXIT_GOAL_ID,
+            title="runtime-foundation-exit",
+            objective="Verify runtime foundation exit readiness",
+            constraints=[],
+            acceptance_criteria=["foundation_exit_verified"],
+        )
+
+    def test_runtime_foundation_inventory_is_complete(self):
+        for relative_path in RUNTIME_FOUNDATION_MODULE_PATHS:
+            with self.subTest(path=relative_path):
+                self.assertTrue((self.root / relative_path).is_file())
+
+        runtime_ports = importlib.import_module("core.ports.runtime")
+
+        for layer_name, (module_name, symbols) in RUNTIME_FOUNDATION_LAYERS.items():
+            module = importlib.import_module(module_name)
+            with self.subTest(layer=layer_name, module=module_name):
+                for symbol in symbols:
+                    self.assertTrue(hasattr(module, symbol), symbol)
+
+        self.assertTrue(issubclass(runtime_ports.RuntimeBridgePort, Protocol))
+
+    def test_runtime_foundation_supports_goal_submission(self):
+        result = submit_runtime_goal(
+            title="Foundation exit goal",
+            objective="Submit through dev CLI",
+            store_path=self.store_path,
+            goal_id=self.EXIT_GOAL_ID,
+        )
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["run_id"], self.EXIT_GOAL_ID)
+        self.assertEqual(result["run_status"], "pending")
+
+    def test_runtime_foundation_supports_run_persistence(self):
+        submit_runtime_goal(
+            title="Foundation exit goal",
+            objective="Persist run record",
+            store_path=self.store_path,
+            goal_id=self.EXIT_GOAL_ID,
+        )
+
+        store = RuntimeStore(self.store_path)
+        persisted = store.get_run(self.EXIT_GOAL_ID)
+
+        self.assertIsNotNone(persisted)
+        self.assertIsInstance(persisted, RunRecord)
+        self.assertEqual(persisted.status, "pending")
+
+    def test_runtime_foundation_supports_run_inspection(self):
+        adapter = create_runtime_bridge(self.config)
+        submitted = adapter.submit_run(self._exit_goal())
+        inspected = adapter.inspect_run(submitted.run_id)
+
+        self.assertIsInstance(submitted, RunRecord)
+        self.assertIsInstance(inspected, RunRecord)
+        self.assertEqual(inspected.run_id, submitted.run_id)
+        self.assertEqual(inspected.to_dict(), submitted.to_dict())
+
+    def test_runtime_foundation_supports_structured_summary(self):
+        harness = RuntimeSubmissionHarness()
+        result = harness.submit_goal(self.config, self._exit_goal())
+        summary = result["summary"]
+
+        self.assertIn("goal_title", summary)
+        self.assertIn("goal_objective", summary)
+        self.assertIn("run_id", summary)
+        self.assertIn("run_status", summary)
+        self.assertIn("inspect_matches_submitted", summary)
+        self.assertIn("persisted_matches_submitted", summary)
+        self.assertIn("link_description", summary)
+        self.assertIn("adapter_description", summary)
+
+    def test_runtime_foundation_invalid_inputs_fail_closed(self):
+        with self.assertRaises(ValueError):
+            submit_runtime_goal(
+                title="   ",
+                objective="Valid objective",
+                store_path=self.store_path,
+            )
+
+        with self.assertRaises(ValueError):
+            submit_runtime_goal(
+                title="Valid title",
+                objective="Valid objective",
+                store_path=self._tmpdir.name,
+            )
+
+        self.assertFalse(self.store_path.exists())
+
+    def test_runtime_foundation_summary_does_not_fake_success(self):
+        result = submit_runtime_goal(
+            title="Foundation exit goal",
+            objective="Verify summary truthfulness",
+            store_path=self.store_path,
+            goal_id=self.EXIT_GOAL_ID,
+        )
+        summary = result["summary"]
+
+        expected_ok = (
+            summary["inspect_matches_submitted"]
+            and summary["persisted_matches_submitted"]
+            and result["persisted_matches_submitted"]
+        )
+
+        self.assertEqual(result["ok"], expected_ok)
+        self.assertTrue(result["ok"])
+
+    def test_runtime_foundation_has_no_legacy_coupling(self):
+        orchestrator_found = self.scanner.find_violations_matching(
+            self.root,
+            RUNTIME_FOUNDATION_MODULE_PATHS,
+            ORCHESTRATOR_FORBIDDEN_VIOLATIONS
+            | frozenset(
+                {
+                    "import:core.conversation_state",
+                    "import:main",
+                    "dynamic_import:main",
+                    "import:ai.ai_understanding",
+                    "import:ai.planner",
+                    "import:core.cognitive_selector",
+                },
+            ),
+        )
+
+        self.assertEqual(orchestrator_found, {})
+
+        before = set(sys.modules)
+        self._fresh_foundation_import()
+        newly_loaded = set(sys.modules) - before
+        forbidden = {
+            name
+            for name in newly_loaded
+            if name in LEGACY_MODULES or name == "main"
+        }
+        self.assertEqual(forbidden, set())
+
+    def test_runtime_foundation_import_has_no_side_effects(self):
+        temp_dir = Path(self._tmpdir.name) / "foundation-exit-import"
+        temp_dir.mkdir()
+        before = set(temp_dir.iterdir())
+
+        self._fresh_foundation_import()
+
+        after = set(temp_dir.iterdir())
+        self.assertEqual(after, before)
+        self.assertFalse(self.store_path.exists())
+
+    def test_runtime_foundation_does_not_claim_planning_complete(self):
+        self._assert_foundation_does_not_claim_scope("planning_complete")
+
+    def test_runtime_foundation_does_not_claim_task_execution_complete(self):
+        self._assert_foundation_does_not_claim_scope("task_execution_complete")
+
+    def test_runtime_foundation_does_not_claim_tool_or_action_execution_complete(self):
+        self._assert_foundation_does_not_claim_scope("tool_execution_complete")
+        self._assert_foundation_does_not_claim_scope("action_execution_complete")
+
+    def test_runtime_foundation_does_not_claim_verification_complete(self):
+        self._assert_foundation_does_not_claim_scope("verification_complete")
+
+    def test_runtime_foundation_does_not_claim_orchestrator_integration_complete(self):
+        self._assert_foundation_does_not_claim_scope(
+            "orchestrator_integration_complete",
+        )
+
+    def test_runtime_foundation_describe_marks_automatic_execution_disabled(self):
+        composition = describe_runtime_link(self.config)
+        adapter = create_runtime_bridge(self.config)
+
+        self.assertFalse(composition["automatic_execution"])
+        self.assertTrue(composition["fail_closed"])
+        self.assertTrue(adapter.describe()["fail_closed"])
+        self.assertIsInstance(adapter, RuntimeBridgePort)
+
+    def _assert_foundation_does_not_claim_scope(self, claim_key: str):
+        self.assertIn(claim_key, FORBIDDEN_SCOPE_CLAIM_KEYS)
+
+        result = submit_runtime_goal(
+            title="Foundation scope check",
+            objective="Verify foundation scope limits",
+            store_path=self.store_path,
+            goal_id=f"{self.EXIT_GOAL_ID}-{claim_key}",
+        )
+
+        self.assertNotIn(claim_key, result)
+        self.assertNotIn(claim_key, result["summary"])
+        self.assertEqual(result["run_status"], "pending")
+
+        composition = describe_runtime_link(self.config)
+        adapter_description = create_runtime_bridge(self.config).describe()
+
+        self.assertNotIn(claim_key, composition)
+        self.assertNotIn(claim_key, adapter_description)
+
+    def _fresh_foundation_import(self):
+        for module_name in list(sys.modules):
+            if module_name in FOUNDATION_IMPORT_MODULES:
+                del sys.modules[module_name]
+
+        for module_name in LEGACY_MODULES | {"main"}:
+            sys.modules.pop(module_name, None)
+
+        for module_name in FOUNDATION_IMPORT_MODULES:
+            importlib.import_module(module_name)
+
+
+if __name__ == "__main__":
+    unittest.main()

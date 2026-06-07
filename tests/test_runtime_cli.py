@@ -195,6 +195,27 @@ class RuntimeCliTests(unittest.TestCase):
         self.assertIn("summary", result)
         self.assertEqual(result["run_id"], self.CLI_GOAL_ID)
 
+    def test_runtime_cli_does_not_claim_execution_scope_complete(self):
+        result = submit_runtime_goal(
+            title="Scope boundary goal",
+            objective="Verify CLI does not claim later phases complete",
+            store_path=self.store_path,
+            goal_id=self.CLI_GOAL_ID,
+        )
+
+        forbidden_keys = {
+            "planning_complete",
+            "task_execution_complete",
+            "tool_execution_complete",
+            "action_execution_complete",
+            "verification_complete",
+            "orchestrator_integration_complete",
+        }
+
+        self.assertEqual(forbidden_keys & set(result.keys()), set())
+        self.assertEqual(forbidden_keys & set(result["summary"].keys()), set())
+        self.assertEqual(result["run_status"], "pending")
+
     def _fresh_runtime_cli_import(self):
         for module_name in list(sys.modules):
             if module_name.startswith("core.services.runtime_cli"):
