@@ -11,6 +11,7 @@ from core.contracts.voice import (
     VoiceLocalConfig,
     VoiceResponse,
     VoiceResponseReady,
+    VoiceRuntimeContext,
     VoiceRuntimeRequest,
     VoiceRuntimeResponse,
     VoiceSession,
@@ -673,6 +674,74 @@ class VoiceContractsTests(unittest.TestCase):
             VoiceStageStatus.resolve_failure_error_message(None, {}),
             "voice_turn_failed",
         )
+
+    def test_voice_runtime_context_creation(self):
+        context = VoiceRuntimeContext(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="schedule a reminder",
+            run_id="run-1",
+            task_id="task-1",
+            metadata={"source": "voice"},
+        )
+
+        self.assertEqual(context.session_id, "session-1")
+        self.assertEqual(context.turn_id, "turn-1")
+        self.assertEqual(context.transcript_text, "schedule a reminder")
+        self.assertEqual(context.run_id, "run-1")
+        self.assertEqual(context.task_id, "task-1")
+
+    def test_voice_runtime_context_round_trip(self):
+        context = VoiceRuntimeContext(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="open the project plan",
+            run_id="run-1",
+            task_id="task-1",
+            metadata={"source": "voice"},
+        )
+
+        restored = VoiceRuntimeContext.from_dict(context.to_dict())
+
+        self.assertEqual(restored.to_dict(), context.to_dict())
+
+    def test_voice_runtime_context_missing_run_and_task_are_safe(self):
+        context = VoiceRuntimeContext(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="hello jarvis",
+        )
+
+        restored = VoiceRuntimeContext.from_dict(context.to_dict())
+
+        self.assertIsNone(context.run_id)
+        self.assertIsNone(context.task_id)
+        self.assertIsNone(restored.run_id)
+        self.assertIsNone(restored.task_id)
+
+    def test_voice_runtime_context_metadata_is_copied(self):
+        context = VoiceRuntimeContext(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="hello jarvis",
+            metadata={"channel": "voice"},
+        )
+
+        restored = VoiceRuntimeContext.from_dict(context.to_dict())
+
+        context.metadata["channel"] = "changed"
+
+        self.assertEqual(restored.metadata["channel"], "voice")
+
+    def test_invalid_voice_runtime_context_transcript_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceRuntimeContext(
+                session_id="session-1",
+                turn_id="turn-1",
+                transcript_text="",
+            )
+
+        self.assertEqual(str(error.exception), "missing_transcript_text")
 
     def test_voice_runtime_request_creation(self):
         request = VoiceRuntimeRequest(

@@ -1201,6 +1201,46 @@ class VoiceLocalConfig:
 
 
 @dataclass
+class VoiceRuntimeContext:
+    session_id: str
+    turn_id: str
+    transcript_text: str
+    run_id: str | None = None
+    task_id: str | None = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.session_id = _require_text(self.session_id, "session_id")
+        self.turn_id = _require_text(self.turn_id, "turn_id")
+        self.transcript_text = _require_text(self.transcript_text, "transcript_text")
+        self.run_id = _validate_optional_text(self.run_id, "run_id")
+        self.task_id = _validate_optional_text(self.task_id, "task_id")
+        self.metadata = _require_dict(self.metadata, "metadata")
+
+    def to_dict(self):
+        return {
+            "session_id": self.session_id,
+            "turn_id": self.turn_id,
+            "transcript_text": self.transcript_text,
+            "run_id": self.run_id,
+            "task_id": self.task_id,
+            "metadata": dict(self.metadata),
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            session_id=payload.get("session_id"),
+            turn_id=payload.get("turn_id"),
+            transcript_text=payload.get("transcript_text"),
+            run_id=payload.get("run_id"),
+            task_id=payload.get("task_id"),
+            metadata=payload.get("metadata", {}),
+        )
+
+
+@dataclass
 class VoiceRuntimeRequest:
     session_id: str
     turn_id: str
