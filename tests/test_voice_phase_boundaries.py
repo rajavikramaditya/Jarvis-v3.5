@@ -130,6 +130,20 @@ VOICE_PHASE_EXIT_FORBIDDEN_VIOLATIONS = (
     | frozenset({"import:subprocess", "call:open", "attr:write_bytes", "attr:read_bytes"})
 )
 
+VOICE_PHASE_EXIT_REVIEW_FORBIDDEN_VIOLATIONS = (
+    VOICE_PHASE_EXIT_FORBIDDEN_VIOLATIONS
+    | frozenset({"import:main", "dynamic_import:main"})
+)
+
+VOICE_PHASE_EXIT_REVIEW_EVENT_TYPES = [
+    "VoiceSessionStarted",
+    "VoiceTurnStarted",
+    "VoiceTranscriptReady",
+    "VoiceResponseReady",
+    "VoiceTurnCompleted",
+    "VoiceSessionClosed",
+]
+
 
 class VoicePhaseBoundaryTests(unittest.TestCase):
     def setUp(self):
@@ -684,6 +698,254 @@ class VoicePhaseExitReadinessTests(unittest.TestCase):
         )
 
         self.assertEqual(found, {})
+
+    def _import_voice_stack(self):
+        for module_name in (
+            "core.contracts.voice",
+            "core.ports.voice",
+            "core.services.voice_session",
+            "core.services.voice_adapters",
+            "core.adapters.voice_local",
+            "core.services.voice_adapter_factory",
+            "core.services.voice_events",
+            "core.services.voice_pipeline",
+            "core.services.voice_loop",
+            "core.services.voice_smoke",
+        ):
+            importlib.import_module(module_name)
+
+    def _clear_voice_stack_and_protected_modules(self):
+        for module_name in list(sys.modules):
+            if module_name in {
+                "core.contracts.voice",
+                "core.ports.voice",
+                "core.services.voice_session",
+                "core.services.voice_adapters",
+                "core.adapters.voice_local",
+                "core.services.voice_adapter_factory",
+                "core.services.voice_pipeline",
+                "core.services.voice_events",
+                "core.services.voice_loop",
+                "core.services.voice_smoke",
+            }:
+                del sys.modules[module_name]
+
+        for module_name in PROTECTED_MODULES:
+            sys.modules.pop(module_name, None)
+
+
+class VoicePhaseExitReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
+
+    def test_voice_phase_exit_review_stack_layers_are_complete(self):
+        for relative_path in VOICE_STACK_MODULE_PATHS:
+            with self.subTest(path=relative_path):
+                self.assertTrue((self.root / relative_path).is_file())
+
+        voice_ports = importlib.import_module("core.ports.voice")
+
+        for layer_name, (module_name, symbols) in VOICE_PHASE_STACK_LAYERS.items():
+            module = importlib.import_module(module_name)
+            with self.subTest(layer=layer_name, module=module_name):
+                for symbol in symbols:
+                    self.assertTrue(hasattr(module, symbol), symbol)
+
+        for port_name in EXPECTED_VOICE_PORTS:
+            with self.subTest(port=port_name):
+                self.assertTrue(issubclass(getattr(voice_ports, port_name), Protocol))
+
+    def test_voice_phase_exit_review_null_voice_loop_completes(self):
+        loop = VoiceLoop(VoiceLocalConfig())
+        loop.start()
+        result = loop.run_once(
+            VoiceInput(
+                input_id="phase-exit-review-input",
+                session_id=loop._session.session_id,
+                source="buffer",
+                mime_type="audio/wav",
+                duration_ms=1000,
+                locale="en-US",
+            ),
+        )
+        session = loop.stop()
+
+        self.assertEqual(result.status, "completed")
+        self.assertEqual(session.status, "ended")
+        self.assertIsNotNone(result.transcript)
+        self.assertIsNotNone(result.response)
+
+    def test_voice_phase_exit_review_event_stream_inspection_works(self):
+        loop = VoiceLoop(VoiceLocalConfig())
+        loop.start()
+        loop.run_once(
+            VoiceInput(
+                input_id="phase-exit-review-events",
+                session_id=loop._session.session_id,
+                source="buffer",
+                mime_type="audio/wav",
+                duration_ms=1000,
+                locale="en-US",
+            ),
+        )
+        loop.stop()
+
+        summary = loop.event_publisher.describe()
+        type_counts = loop.event_publisher.count_events_by_type()
+        event_types = loop.event_publisher.list_event_types()
+
+        self.assertEqual(summary["total_count"], VoiceSmokeHarness.EXPECTED_EVENT_COUNT)
+        self.assertEqual(summary["type_counts"], type_counts)
+        self.assertEqual(summary["event_types"], event_types)
+        self.assertEqual(event_types, VOICE_PHASE_EXIT_REVIEW_EVENT_TYPES)
+        self.assertEqual(type_counts["VoiceSessionStarted"], 1)
+        self.assertEqual(type_counts["VoiceTurnCompleted"], 1)
+        self.assertEqual(type_counts["VoiceSessionClosed"], 1)
+
+    def test_voice_phase_exit_review_failure_semantics_remain_enforced(self):
+        pipeline_path = self.root / "core/services/voice_pipeline.py"
+
+        self.assertTrue(self.scanner.pipeline_propagates_adapter_failures(pipeline_path))
+
+        factory = VoiceAdapterFactory(VoiceLocalConfig(enabled=True))
+        pipeline = VoicePipeline(
+            VoiceSessionService(),
+            factory.create_stt(),
+            factory.create_tts(),
+            VoiceEventPublisher(),
+        )
+        session = pipeline.start_session()
+        result = pipeline.process_input(
+            session.session_id,
+            VoiceInput(
+                input_id="phase-exit-review-failure",
+                session_id=session.session_id,
+                source="buffer",
+                mime_type="audio/wav",
+                duration_ms=1000,
+                locale="en-US",
+            ),
+        )
+        pipeline.close_session(session.session_id)
+
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_message, "backend_not_available")
+        self.assertIsNone(result.transcript)
+        self.assertIsNone(result.response)
+
+    def test_voice_phase_exit_review_smoke_harness_does_not_mask_failures(self):
+        default_result = VoiceSmokeHarness().run_text_smoke("phase exit review")
+        failed_result = VoiceSmokeHarness(
+            VoiceLocalConfig(enabled=True),
+        ).run_text_smoke("phase exit review")
+
+        self.assertTrue(default_result["ok"])
+        self.assertFalse(failed_result["ok"])
+        self.assertEqual(failed_result["error_message"], "backend_not_available")
+        self.assertIsNone(failed_result["transcript_text"])
+        self.assertIsNone(failed_result["response_text"])
+
+    def test_voice_phase_exit_review_adapter_factory_is_side_effect_free(self):
+        self._clear_voice_stack_and_protected_modules()
+
+        for module_name in ("whisper", "piper"):
+            sys.modules.pop(module_name, None)
+
+        factory = VoiceAdapterFactory(VoiceLocalConfig(enabled=True))
+        factory.describe()
+        factory.create_stt()
+        factory.create_tts()
+
+        loaded_backends = {"whisper", "piper"} & set(sys.modules)
+        self.assertEqual(loaded_backends, set())
+
+    def test_voice_phase_exit_review_forbidden_integrations_are_absent(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_STACK_MODULE_PATHS,
+            VOICE_PHASE_EXIT_REVIEW_FORBIDDEN_VIOLATIONS,
+        )
+
+        self.assertEqual(found, {})
+
+        self._clear_voice_stack_and_protected_modules()
+        self._import_voice_stack()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+        self.assertEqual(imported, set())
+
+    def test_voice_phase_exit_review_has_no_microphone_or_audio_execution(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_STACK_MODULE_PATHS,
+            MICROPHONE_FORBIDDEN_VIOLATIONS
+            | frozenset({"import:subprocess", "call:open"}),
+        )
+
+        self.assertEqual(found, {})
+
+        loop = VoiceLoop(VoiceLocalConfig())
+        loop.start()
+        with self.assertRaises(ValueError) as error:
+            loop.run_once(
+                VoiceInput(
+                    input_id="phase-exit-review-microphone",
+                    session_id=loop._session.session_id,
+                    source="microphone",
+                    mime_type="audio/wav",
+                    duration_ms=1000,
+                    locale="en-US",
+                ),
+            )
+        self.assertEqual(str(error.exception), "invalid_voice_input_source")
+        loop.stop()
+
+    def test_voice_phase_exit_review_has_no_real_whisper_piper_execution(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_STACK_MODULE_PATHS,
+            BACKEND_FORBIDDEN_VIOLATIONS,
+        )
+
+        self.assertEqual(found, {})
+
+        stt = WhisperSTTAdapter(backend_available=True)
+        tts = PiperTTSAdapter(backend_available=True)
+
+        stt_result = stt.transcribe(
+            STTRequest(
+                request_id="phase-exit-review-stt",
+                voice_input=VoiceInput(
+                    input_id="phase-exit-review-input",
+                    session_id="phase-exit-review-session",
+                    source="buffer",
+                    mime_type="audio/wav",
+                    duration_ms=1000,
+                    locale="en-US",
+                ),
+            ),
+        )
+        tts_result = tts.synthesize(
+            TTSRequest(
+                request_id="phase-exit-review-tts",
+                text="phase exit review",
+                mime_type="audio/wav",
+            ),
+        )
+
+        backend_modules = {
+            name
+            for name in sys.modules
+            if name == "whisper"
+            or name.startswith("whisper.")
+            or name == "piper"
+            or name.startswith("piper.")
+        }
+
+        self.assertEqual(backend_modules, set())
+        self.assertEqual(stt_result.status, "failed")
+        self.assertEqual(tts_result.status, "failed")
 
     def _import_voice_stack(self):
         for module_name in (
