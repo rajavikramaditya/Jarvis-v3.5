@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from typing import Protocol
 
-from core.contracts.voice import VoiceInput
+from core.contracts.voice import VoiceInput, VoiceLocalConfig
 from core.services.voice_adapters import (
     NullSpeechToTextAdapter,
     NullTextToSpeechAdapter,
@@ -13,8 +13,10 @@ from core.services.voice_adapters import (
     NullWakeDetector,
 )
 from core.services.voice_events import VoiceEventPublisher
+from core.services.voice_loop import VoiceLoop
 from core.services.voice_pipeline import VoicePipeline
 from core.services.voice_session import VoiceSessionService
+from core.services.voice_smoke import VoiceSmokeHarness
 
 
 PROTECTED_MODULES = {
@@ -40,6 +42,7 @@ EXPECTED_VOICE_CONTRACTS = {
     "TTSResult",
     "VADResult",
     "VoiceInput",
+    "VoiceLocalConfig",
     "VoiceResponse",
     "VoiceResponseReady",
     "VoiceSession",
@@ -68,6 +71,11 @@ EXPECTED_VOICE_ADAPTERS = {
     "NullWakeDetector",
 }
 
+EXPECTED_LOCAL_VOICE_ADAPTERS = {
+    "WhisperSTTAdapter",
+    "PiperTTSAdapter",
+}
+
 WAKE_VAD_CONTRACTS = {
     "WakeDetectionResult",
     "VADResult",
@@ -83,8 +91,12 @@ VOICE_STACK_MODULE_PATHS = [
     "core/ports/voice.py",
     "core/services/voice_session.py",
     "core/services/voice_adapters.py",
+    "core/services/voice_adapter_factory.py",
+    "core/services/voice_loop.py",
+    "core/services/voice_smoke.py",
     "core/services/voice_pipeline.py",
     "core/services/voice_events.py",
+    "core/adapters/voice_local.py",
 ]
 
 FORBIDDEN_VOICE_STACK_REFERENCES = {
@@ -124,6 +136,15 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(hasattr(voice, name))
 
+    def test_voice_local_config_defaults_are_safe(self):
+        voice = importlib.import_module("core.contracts.voice")
+
+        config = voice.VoiceLocalConfig()
+
+        self.assertFalse(config.enabled)
+        self.assertEqual(config.stt_backend, "whisper")
+        self.assertEqual(config.tts_backend, "piper")
+
     def test_voice_ports_exist(self):
         voice_ports = importlib.import_module("core.ports.voice")
 
@@ -144,15 +165,27 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertTrue(hasattr(voice_adapters, name))
 
-    def test_voice_pipeline_exists(self):
-        voice_pipeline = importlib.import_module("core.services.voice_pipeline")
+    def test_local_voice_adapters_exist(self):
+        voice_local = importlib.import_module("core.adapters.voice_local")
 
-        self.assertTrue(hasattr(voice_pipeline, "VoicePipeline"))
+        for name in EXPECTED_LOCAL_VOICE_ADAPTERS:
+            with self.subTest(name=name):
+                self.assertTrue(hasattr(voice_local, name))
 
-    def test_voice_event_publisher_exists(self):
-        voice_events = importlib.import_module("core.services.voice_events")
+    def test_voice_services_exist(self):
+        modules = {
+            "VoiceSessionService": "core.services.voice_session",
+            "VoicePipeline": "core.services.voice_pipeline",
+            "VoiceEventPublisher": "core.services.voice_events",
+            "VoiceAdapterFactory": "core.services.voice_adapter_factory",
+            "VoiceLoop": "core.services.voice_loop",
+            "VoiceSmokeHarness": "core.services.voice_smoke",
+        }
 
-        self.assertTrue(hasattr(voice_events, "VoiceEventPublisher"))
+        for class_name, module_name in modules.items():
+            with self.subTest(class_name=class_name):
+                module = importlib.import_module(module_name)
+                self.assertTrue(hasattr(module, class_name))
 
     def test_wake_vad_contracts_exist(self):
         voice = importlib.import_module("core.contracts.voice")
@@ -181,9 +214,10 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
 
         for relative_path in VOICE_STACK_MODULE_PATHS:
             source = self._source_without_comments(relative_path)
+            forbidden = self._forbidden_references_for(relative_path)
             matches = {
                 reference
-                for reference in FORBIDDEN_VOICE_STACK_REFERENCES
+                for reference in forbidden
                 if reference in source
             }
             if matches:
@@ -226,6 +260,22 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
                 ),
             )
 
+            loop = VoiceLoop(VoiceLocalConfig())
+            loop.start()
+            loop.run_once(
+                VoiceInput(
+                    input_id="phase-input-3",
+                    session_id=loop._session.session_id,
+                    source="file",
+                    mime_type="audio/wav",
+                    duration_ms=1000,
+                    locale="en-US",
+                ),
+            )
+            loop.stop()
+
+            VoiceSmokeHarness().run_text_smoke("phase smoke")
+
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
 
@@ -241,7 +291,7 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
         pipeline.process_input(
             session.session_id,
             VoiceInput(
-                input_id="phase-input-3",
+                input_id="phase-input-4",
                 session_id=session.session_id,
                 source="buffer",
                 mime_type="audio/wav",
@@ -253,13 +303,27 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
 
         self.assertEqual(len(publisher.list_events()), 6)
 
+    def test_voice_smoke_harness_run_succeeds(self):
+        result = VoiceSmokeHarness().run_text_smoke("phase smoke")
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["event_count"], VoiceSmokeHarness.EXPECTED_EVENT_COUNT)
+        self.assertEqual(result["session_status"], "ended")
+
     def _import_voice_stack(self):
-        importlib.import_module("core.contracts.voice")
-        importlib.import_module("core.ports.voice")
-        importlib.import_module("core.services.voice_session")
-        importlib.import_module("core.services.voice_adapters")
-        importlib.import_module("core.services.voice_events")
-        importlib.import_module("core.services.voice_pipeline")
+        for module_name in (
+            "core.contracts.voice",
+            "core.ports.voice",
+            "core.services.voice_session",
+            "core.services.voice_adapters",
+            "core.adapters.voice_local",
+            "core.services.voice_adapter_factory",
+            "core.services.voice_events",
+            "core.services.voice_pipeline",
+            "core.services.voice_loop",
+            "core.services.voice_smoke",
+        ):
+            importlib.import_module(module_name)
 
     def _clear_voice_stack_and_protected_modules(self):
         for module_name in list(sys.modules):
@@ -268,13 +332,22 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
                 "core.ports.voice",
                 "core.services.voice_session",
                 "core.services.voice_adapters",
+                "core.adapters.voice_local",
+                "core.services.voice_adapter_factory",
                 "core.services.voice_pipeline",
                 "core.services.voice_events",
+                "core.services.voice_loop",
+                "core.services.voice_smoke",
             }:
                 del sys.modules[module_name]
 
         for module_name in PROTECTED_MODULES:
             sys.modules.pop(module_name, None)
+
+    def _forbidden_references_for(self, relative_path):
+        if relative_path == "core/contracts/voice.py":
+            return FORBIDDEN_VOICE_STACK_REFERENCES - {"whisper", "piper"}
+        return FORBIDDEN_VOICE_STACK_REFERENCES
 
     def _source_without_comments(self, relative_path):
         return "\n".join(
