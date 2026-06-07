@@ -13,7 +13,11 @@ from core.services.action_materializer import ActionMaterializer
 from core.services.action_selection import ActionSelectionService
 from core.services.approvals import ApprovalService
 from core.services.execution_authorize_bridge import ExecutionAuthorizeBridge
+from core.contracts.execution import ProviderInvokeContract
 from core.services.execution_invoke_plan_bridge import ExecutionInvokePlanBridge
+from core.services.execution_provider_invoke_contract_bridge import (
+    ExecutionProviderInvokeContractBridge,
+)
 from core.services.execution_prepare_bridge import ExecutionPrepareBridge
 from core.services.execution_readiness_bridge import ExecutionReadinessBridge
 from core.services.execution_readiness_harness import ExecutionReadinessHarness
@@ -629,6 +633,133 @@ class ExecutionInvokePlanExitReviewTests(unittest.TestCase):
 
         for module_name in EXECUTION_INVOKE_PLAN_IMPORT_MODULES:
             importlib.import_module(module_name)
+
+
+class ExecutionProviderInvokeContractPhaseExitReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.approval_path = Path(self._tmpdir.name) / "approvals.json"
+        self.harness = _build_harness(self.approval_path)
+        self.authorize_bridge = ExecutionAuthorizeBridge()
+        self.invoke_plan_bridge = ExecutionInvokePlanBridge()
+        self.contract_bridge = ExecutionProviderInvokeContractBridge()
+
+    def test_invoke_plan_feeds_contract_without_exists_probe_leakage(self):
+        _, prepared, _, _, invoke_plan_review = _full_invoke_plan_chain(
+            self.harness,
+            self.authorize_bridge,
+            self.invoke_plan_bridge,
+        )
+        contract_review = self.contract_bridge.review_invoke_contract(
+            invoke_plan_review,
+        )
+        contract = contract_review["contract"]
+
+        self.assertEqual(contract["derived_operation"], invoke_plan_review["derived_operation"])
+        self.assertEqual(contract["derived_operation"], prepared["derived_operation"])
+        self.assertNotEqual(contract["derived_operation"], "exists")
+        self.assertNotIn("legacy.file.exists", contract["derived_tool_name"])
+
+    def test_contract_after_invoke_plan_remains_non_executable(self):
+        _, _, harness_package, authorize_review, invoke_plan_review = (
+            _full_invoke_plan_chain(
+                self.harness,
+                self.authorize_bridge,
+                self.invoke_plan_bridge,
+            )
+        )
+        contract_review = self.contract_bridge.review_invoke_contract(
+            invoke_plan_review,
+        )
+        contract = contract_review["contract"]
+
+        self.assertTrue(invoke_plan_review["invoke_planned"])
+        self.assertTrue(contract_review["invoke_ready"])
+        self.assertTrue(invoke_plan_review["review_only"])
+        self.assertTrue(contract_review["review_only"])
+        self.assertTrue(contract["review_only"])
+        self.assertFalse(invoke_plan_review["executable"])
+        self.assertFalse(contract_review["executable"])
+        self.assertFalse(contract["executable"])
+        self.assertFalse(invoke_plan_review["executed"])
+        self.assertFalse(contract_review["executed"])
+        self.assertFalse(contract["executed"])
+        self.assertFalse(authorize_review["executed"])
+        self.assertFalse(harness_package["executed"])
+
+    def test_contract_phase_does_not_invoke_providers_or_mutate_approvals(self):
+        before_approvals = self._approval_state()
+        source = (
+            self.root / "core/services/execution_provider_invoke_contract_bridge.py"
+        ).read_text(encoding="utf-8")
+        code_lines = [
+            line
+            for line in source.splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        joined_code = "\n".join(code_lines)
+
+        _, _, _, _, invoke_plan_review = _full_invoke_plan_chain(
+            self.harness,
+            self.authorize_bridge,
+            self.invoke_plan_bridge,
+        )
+        self.contract_bridge.review_invoke_contract(invoke_plan_review)
+
+        self.assertNotIn(".invoke(", joined_code)
+        self.assertNotIn("def invoke", joined_code)
+        self.assertNotIn("ToolInvoker", joined_code)
+        self.assertEqual(before_approvals, self._approval_state())
+        self.assertFalse(self.approval_path.exists())
+
+    def test_provider_invoke_contract_round_trip_from_invoke_plan_chain(self):
+        _, _, _, _, invoke_plan_review = _full_invoke_plan_chain(
+            self.harness,
+            self.authorize_bridge,
+            self.invoke_plan_bridge,
+        )
+        contract_review = self.contract_bridge.review_invoke_contract(
+            invoke_plan_review,
+        )
+
+        restored = ProviderInvokeContract.from_dict(contract_review["contract"])
+        self.assertEqual(restored.to_dict(), contract_review["contract"])
+
+    def test_file_write_invoke_plan_stays_blocked_at_contract_without_approval(
+        self,
+    ):
+        harness_package = self.harness.review(
+            _read_action(kind="file_write", risk_level="local_write"),
+        )
+        authorize_review = self.authorize_bridge.review_authorization(harness_package)
+        invoke_plan_review = self.invoke_plan_bridge.review_invoke_plan(authorize_review)
+        contract_review = self.contract_bridge.review_invoke_contract(
+            invoke_plan_review,
+        )
+
+        self.assertFalse(invoke_plan_review["invoke_planned"])
+        self.assertFalse(contract_review["invoke_ready"])
+        self.assertFalse(contract_review["contract"]["executable"])
+
+    def test_shell_exec_derived_operation_rejected_at_contract(self):
+        invoke_plan_review = self.invoke_plan_bridge.review_invoke_plan(
+            self.authorize_bridge.review_authorization(
+                self.harness.review(_read_action(kind="ask_user")),
+            ),
+        )
+        crafted = json.loads(json.dumps(invoke_plan_review))
+        crafted["derived_operation"] = "shell_exec"
+
+        with self.assertRaises(ValueError):
+            self.contract_bridge.review_invoke_contract(crafted)
+
+    def _approval_state(self):
+        if not self.approval_path.exists():
+            return {"requests": [], "decisions": []}
+
+        return json.loads(self.approval_path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

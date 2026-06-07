@@ -366,5 +366,334 @@ class ExecutionProviderInvokeContractBridgeTests(unittest.TestCase):
         self.assertEqual(FORBIDDEN_MODULES & set(sys.modules), set())
 
 
+class ExecutionProviderInvokeContractExitReviewTests(unittest.TestCase):
+    EXIT_GOAL_ID = "goal-provider-invoke-contract-exit-1"
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.approval_path = Path(self._tmpdir.name) / "approvals.json"
+        self.harness = _build_harness(self.approval_path)
+        self.authorize_bridge = ExecutionAuthorizeBridge()
+        self.invoke_plan_bridge = ExecutionInvokePlanBridge()
+        self.bridge = ExecutionProviderInvokeContractBridge()
+
+    def test_provider_invoke_contract_inventory_is_complete(self):
+        for relative_path in EXECUTION_PROVIDER_INVOKE_CONTRACT_MODULE_PATHS:
+            with self.subTest(path=relative_path):
+                self.assertTrue((self.root / relative_path).is_file())
+
+        for layer_name, (module_name, symbols) in (
+            EXECUTION_PROVIDER_INVOKE_CONTRACT_LAYERS.items()
+        ):
+            module = importlib.import_module(module_name)
+            with self.subTest(layer=layer_name, module=module_name):
+                for symbol in symbols:
+                    self.assertTrue(hasattr(module, symbol), symbol)
+
+    def test_invoke_plan_to_contract_chain_from_policy_review(self):
+        (
+            policy_review,
+            prepared,
+            _,
+            authorize_review,
+            invoke_plan_review,
+            contract_review,
+        ) = _full_contract_chain(
+            self.harness,
+            self.authorize_bridge,
+            self.invoke_plan_bridge,
+            self.bridge,
+        )
+
+        self.assertEqual(invoke_plan_review["service"], "execution_invoke_plan_bridge")
+        self.assertEqual(
+            contract_review["service"],
+            "execution_provider_invoke_contract_bridge",
+        )
+        self.assertEqual(contract_review["contract"]["action_id"], prepared["action_id"])
+        self.assertEqual(prepared["action_kind"], policy_review["kind"])
+        self.assertTrue(invoke_plan_review["invoke_planned"])
+        self.assertTrue(contract_review["invoke_ready"])
+
+    def test_invoke_ready_does_not_imply_executable_in_chain(self):
+        _, _, harness_package, authorize_review, invoke_plan_review, contract_review = (
+            _full_contract_chain(
+                self.harness,
+                self.authorize_bridge,
+                self.invoke_plan_bridge,
+                self.bridge,
+            )
+        )
+        contract = contract_review["contract"]
+
+        self.assertTrue(contract_review["invoke_ready"])
+        self.assertTrue(invoke_plan_review["invoke_planned"])
+        self.assertTrue(authorize_review["authorized"])
+        self.assertTrue(harness_package["ready"])
+        self.assertFalse(contract_review["executable"])
+        self.assertFalse(contract["executable"])
+        self.assertFalse(invoke_plan_review["executable"])
+        self.assertFalse(contract_review["executed"])
+
+    def test_provider_invoke_contract_chain_round_trip_safe(self):
+        _, _, _, _, _, contract_review = _full_contract_chain(
+            self.harness,
+            self.authorize_bridge,
+            self.invoke_plan_bridge,
+            self.bridge,
+        )
+
+        restored = ProviderInvokeContract.from_dict(contract_review["contract"])
+        self.assertEqual(restored.to_dict(), contract_review["contract"])
+
+    def test_file_write_without_approval_remains_blocked_at_contract(self):
+        harness_package = self.harness.review(
+            _read_action(kind="file_write", risk_level="local_write"),
+        )
+        authorize_review = self.authorize_bridge.review_authorization(harness_package)
+        invoke_plan_review = self.invoke_plan_bridge.review_invoke_plan(authorize_review)
+        contract_review = self.bridge.review_invoke_contract(invoke_plan_review)
+        contract = contract_review["contract"]
+
+        self.assertFalse(invoke_plan_review["invoke_planned"])
+        self.assertFalse(contract_review["invoke_ready"])
+        self.assertEqual(contract["authorization_status"], "blocked")
+        self.assertFalse(contract["executable"])
+
+    def test_shell_exec_and_code_run_remain_rejected_at_contract(self):
+        invoke_plan_review = self.invoke_plan_bridge.review_invoke_plan(
+            self.authorize_bridge.review_authorization(
+                self.harness.review(_read_action(kind="ask_user")),
+            ),
+        )
+
+        for operation in ("shell_exec", "code_run"):
+            with self.subTest(operation=operation):
+                crafted = json.loads(json.dumps(invoke_plan_review))
+                crafted["derived_operation"] = operation
+
+                with self.assertRaises(ValueError):
+                    self.bridge.review_invoke_contract(crafted)
+
+    def test_contract_chain_has_no_dry_run_exists_probe_leakage(self):
+        source = (
+            self.root / "core/services/execution_provider_invoke_contract_bridge.py"
+        ).read_text(encoding="utf-8")
+        _, prepared, _, _, invoke_plan_review, contract_review = _full_contract_chain(
+            self.harness,
+            self.authorize_bridge,
+            self.invoke_plan_bridge,
+            self.bridge,
+        )
+        contract = contract_review["contract"]
+
+        for marker in DRY_RUN_PROBE_MARKERS:
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, source)
+
+        self.assertNotEqual(prepared["derived_operation"], "exists")
+        self.assertNotEqual(invoke_plan_review["derived_operation"], "exists")
+        self.assertNotEqual(contract["derived_operation"], "exists")
+
+    def test_contract_chain_does_not_invoke_providers_or_tool_invoker(self):
+        code_lines = [
+            line
+            for line in (
+                self.root / "core/services/execution_provider_invoke_contract_bridge.py"
+            )
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        joined_code = "\n".join(code_lines)
+
+        _full_contract_chain(
+            self.harness,
+            self.authorize_bridge,
+            self.invoke_plan_bridge,
+            self.bridge,
+        )
+
+        self.assertNotIn(".invoke(", joined_code)
+        self.assertNotIn("def invoke", joined_code)
+        self.assertNotIn("ToolInvoker", joined_code)
+        self.assertNotIn("ToolRegistry", joined_code)
+        self.assertNotIn("ExecutionBoundary", joined_code)
+
+    def test_contract_chain_does_not_mutate_approvals_or_persist(self):
+        marker = Path(self._tmpdir.name) / "marker.txt"
+        marker.write_text("unchanged", encoding="utf-8")
+        before_files = set(Path(self._tmpdir.name).iterdir())
+        before_approvals = self._approval_state()
+
+        _full_contract_chain(
+            self.harness,
+            self.authorize_bridge,
+            self.invoke_plan_bridge,
+            self.bridge,
+        )
+        self.bridge.review_invoke_contract(
+            self.invoke_plan_bridge.review_invoke_plan(
+                self.authorize_bridge.review_authorization(
+                    self.harness.review(
+                        _read_action(kind="file_write", risk_level="local_write"),
+                    ),
+                ),
+            ),
+        )
+
+        after_files = set(Path(self._tmpdir.name).iterdir())
+        after_approvals = self._approval_state()
+        self.assertEqual(before_files, after_files)
+        self.assertEqual(marker.read_text(encoding="utf-8"), "unchanged")
+        self.assertEqual(before_approvals, after_approvals)
+        self.assertFalse(self.approval_path.exists())
+
+    def test_contract_chain_does_not_fake_execution_success(self):
+        _, _, harness_package, authorize_review, invoke_plan_review, contract_review = (
+            _full_contract_chain(
+                self.harness,
+                self.authorize_bridge,
+                self.invoke_plan_bridge,
+                self.bridge,
+            )
+        )
+        contract = contract_review["contract"]
+
+        self.assertFalse(contract_review["executed"])
+        self.assertFalse(contract["executed"])
+        self.assertFalse(invoke_plan_review["executed"])
+        self.assertFalse(authorize_review["executed"])
+        self.assertFalse(harness_package["executed"])
+        self.assertFalse(contract_review["executable"])
+        self.assertNotIn("success", contract)
+        self.assertNotIn("dry_run", contract_review)
+
+    def test_contract_chain_does_not_claim_completion(self):
+        _, _, harness_package, authorize_review, invoke_plan_review, contract_review = (
+            _full_contract_chain(
+                self.harness,
+                self.authorize_bridge,
+                self.invoke_plan_bridge,
+                self.bridge,
+            )
+        )
+
+        for package in (
+            harness_package,
+            authorize_review,
+            invoke_plan_review,
+            contract_review,
+        ):
+            with self.subTest(package=package["service"]):
+                self.assertFalse(package["executed"])
+                self.assertFalse(package["execution_complete"])
+                self.assertTrue(package["review_only"])
+
+        for claim_key in FORBIDDEN_COMPLETION_CLAIMS:
+            with self.subTest(claim_key=claim_key):
+                self.assertNotIn(claim_key, contract_review)
+
+    def test_contract_chain_wires_invoke_plan_to_contract_bridge(self):
+        _, prepared, _, authorize_review, invoke_plan_review, contract_review = (
+            _full_contract_chain(
+                self.harness,
+                self.authorize_bridge,
+                self.invoke_plan_bridge,
+                self.bridge,
+            )
+        )
+        contract = contract_review["contract"]
+
+        self.assertEqual(
+            contract["derived_operation"],
+            invoke_plan_review["derived_operation"],
+        )
+        self.assertEqual(
+            contract["derived_tool_name"],
+            invoke_plan_review["derived_tool_name"],
+        )
+        self.assertEqual(
+            contract["authorization_status"],
+            invoke_plan_review["authorization_status"],
+        )
+        self.assertEqual(
+            contract_review["invoke_ready"],
+            invoke_plan_review["invoke_planned"],
+        )
+        self.assertEqual(contract["action_id"], prepared["action_id"])
+        self.assertEqual(contract["action_id"], authorize_review["action_id"])
+
+    def test_contract_chain_output_is_deterministic(self):
+        invoke_plan_review = self.invoke_plan_bridge.review_invoke_plan(
+            self.authorize_bridge.review_authorization(
+                self.harness.review(_read_action(kind="ask_user")),
+            ),
+        )
+
+        first = self.bridge.review_invoke_contract(invoke_plan_review)
+        second = self.bridge.review_invoke_contract(invoke_plan_review)
+
+        self.assertEqual(first, second)
+
+    def test_provider_invoke_contract_has_no_legacy_coupling(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            ["core/services/execution_provider_invoke_contract_bridge.py"],
+            ORCHESTRATOR_FORBIDDEN_VIOLATIONS
+            | frozenset(
+                {
+                    "import:core.conversation_state",
+                    "import:main",
+                    "dynamic_import:main",
+                    "import:ai.ai_understanding",
+                    "import:ai.planner",
+                    "import:core.executor",
+                    "import:core.services.runtime",
+                    "import:core.services.runtime_store",
+                    "import:core.services.tool_invoker",
+                    "import:core.services.execution_boundary",
+                    "import:core.services.execution_boundary_bridge",
+                    "import:core.services.execution_dry_run_harness",
+                    "import:core.services.policy",
+                    "import:core.services.approval_gate",
+                    "import:core.services.approvals",
+                },
+            ),
+        )
+
+        self.assertEqual(found, {})
+
+        before = set(sys.modules)
+        self._fresh_provider_invoke_contract_import()
+        newly_loaded = set(sys.modules) - before
+        forbidden = {
+            name
+            for name in newly_loaded
+            if name in FORBIDDEN_MODULES or name == "main"
+        }
+        self.assertEqual(forbidden, set())
+
+    def _approval_state(self):
+        if not self.approval_path.exists():
+            return {"requests": [], "decisions": []}
+
+        return json.loads(self.approval_path.read_text(encoding="utf-8"))
+
+    def _fresh_provider_invoke_contract_import(self):
+        for module_name in list(sys.modules):
+            if module_name in EXECUTION_PROVIDER_INVOKE_CONTRACT_IMPORT_MODULES:
+                del sys.modules[module_name]
+
+        for module_name in LEGACY_MODULES | {"main"}:
+            sys.modules.pop(module_name, None)
+
+        for module_name in EXECUTION_PROVIDER_INVOKE_CONTRACT_IMPORT_MODULES:
+            importlib.import_module(module_name)
+
+
 if __name__ == "__main__":
     unittest.main()
