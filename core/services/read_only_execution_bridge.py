@@ -24,8 +24,11 @@ from core.services.policy import (
     READ_OPERATIONS,
     PolicyService,
 )
+from core.services.tool_audit_log import ToolAuditLog
 from core.services.tool_invoker import ToolInvoker
 from core.services.tool_registry import ToolRegistryService
+
+from datetime import datetime, timezone
 
 INVOKE_CONTRACT_BRIDGE_SERVICE_NAME = "execution_provider_invoke_contract_bridge"
 
@@ -90,6 +93,7 @@ class ReadOnlyExecutionBridge:
         test_provider: _ReadOnlyTestProvider | None = None,
         fs_provider: ReadOnlyFsProvider | None = None,
         registry: ToolRegistryService | None = None,
+        audit_log: ToolAuditLog | None = None,
     ):
         if execution_boundary is not None and not isinstance(
             execution_boundary,
@@ -100,6 +104,8 @@ class ReadOnlyExecutionBridge:
             raise ValueError("registry_must_be_tool_registry_service")
         if fs_provider is not None and not isinstance(fs_provider, ReadOnlyFsProvider):
             raise ValueError("fs_provider_must_be_read_only_fs_provider")
+        if audit_log is not None and not isinstance(audit_log, ToolAuditLog):
+            raise ValueError("audit_log_must_be_tool_audit_log")
 
         approval_service = approval_service or ApprovalService(
             "read-only-execution-bridge.json",
@@ -107,6 +113,7 @@ class ReadOnlyExecutionBridge:
         self.approval_service = approval_service
         self.fs_provider = fs_provider
         self.test_provider = test_provider
+        self.audit_log = audit_log
         self.execution_boundary = execution_boundary or self._default_execution_boundary(
             approval_service,
             test_provider=test_provider,
@@ -143,7 +150,7 @@ class ReadOnlyExecutionBridge:
             )
 
         provider_result = provider.invoke(call)
-        return {
+        result = {
             "service": self.SERVICE_NAME,
             "invoke_id": contract.invoke_id,
             "action_id": contract.action_id,
@@ -156,6 +163,26 @@ class ReadOnlyExecutionBridge:
             "reason": boundary_result.get("reason"),
             "risk_level": boundary_result.get("risk_level"),
         }
+        self._record_audit(contract, result)
+        return result
+
+    def _record_audit(self, contract: ProviderInvokeContract, result: dict) -> None:
+        if self.audit_log is None:
+            return
+
+        self.audit_log.append(
+            {
+                "service": self.SERVICE_NAME,
+                "action_id": contract.action_id,
+                "invoke_id": contract.invoke_id,
+                "tool": contract.derived_tool_name,
+                "operation": contract.derived_operation,
+                "status": result["status"],
+                "executed": result["executed"],
+                "risk_level": result.get("risk_level"),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+            },
+        )
 
     def _default_execution_boundary(
         self,

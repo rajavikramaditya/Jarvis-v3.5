@@ -17,6 +17,7 @@ from core.services.read_only_execution_bridge import (
     ReadOnlyExecutionBridge,
     _ReadOnlyTestProvider,
 )
+from core.services.tool_audit_log import ToolAuditLog
 from core.services.tool_invoker import ToolInvoker
 from core.services.tool_registry import ToolRegistryService
 from tests.test_voice_boundaries import (
@@ -559,6 +560,121 @@ class ReadOnlyExecutionBridgeTests(unittest.TestCase):
             ReadOnlyExecutionBridge(fs_provider=object())
 
         self.assertEqual(str(error.exception), "fs_provider_must_be_read_only_fs_provider")
+
+    def test_read_only_execution_bridge_rejects_invalid_audit_log(self):
+        with self.assertRaises(ValueError) as error:
+            ReadOnlyExecutionBridge(audit_log=object())
+
+        self.assertEqual(str(error.exception), "audit_log_must_be_tool_audit_log")
+
+    def test_real_read_file_records_one_audit_entry(self):
+        with _fs_workspace() as context:
+            (context["base"] / "sample.txt").write_text("audited", encoding="utf-8")
+            audit_log = ToolAuditLog(context["root"] / "read_audit.jsonl")
+            bridge = ReadOnlyExecutionBridge(
+                approval_service=ApprovalService(context["root"] / "approvals3.json"),
+                fs_provider=context["provider"],
+                audit_log=audit_log,
+            )
+
+            bridge.execute(_fs_contract())
+
+            entries = audit_log.read_all()
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["action_id"], "action-fs-read-1")
+            self.assertEqual(entries[0]["tool"], "jarvis.fs.read_file")
+            self.assertEqual(entries[0]["operation"], "read_file")
+            self.assertEqual(entries[0]["status"], "executed")
+            self.assertTrue(entries[0]["executed"])
+            self.assertEqual(entries[0]["risk_level"], "read")
+            self.assertTrue(entries[0]["timestamp"])
+
+    def test_exists_and_list_folder_executions_record_audit_entries(self):
+        with _fs_workspace() as context:
+            (context["base"] / "sample.txt").write_text("x", encoding="utf-8")
+            audit_log = ToolAuditLog(context["root"] / "read_audit.jsonl")
+            bridge = ReadOnlyExecutionBridge(
+                approval_service=ApprovalService(context["root"] / "approvals3.json"),
+                fs_provider=context["provider"],
+                audit_log=audit_log,
+            )
+
+            bridge.execute(
+                _fs_contract(
+                    derived_operation="exists",
+                    derived_tool_name="jarvis.fs.exists",
+                    metadata={
+                        "task_id": "task-e",
+                        "action_kind": "verify",
+                        "path": "sample.txt",
+                    },
+                ),
+            )
+            bridge.execute(
+                _fs_contract(
+                    invoke_id="invoke-fs-list-1",
+                    action_id="action-fs-list-1",
+                    derived_operation="list_folder",
+                    derived_tool_name="jarvis.fs.list_folder",
+                    metadata={
+                        "task_id": "task-l",
+                        "action_kind": "read_file",
+                        "path": "",
+                    },
+                ),
+            )
+
+            entries = audit_log.read_all()
+            self.assertEqual(
+                [entry["operation"] for entry in entries],
+                ["exists", "list_folder"],
+            )
+
+    def test_blocked_missing_tool_records_no_audit_entry(self):
+        with _fs_workspace() as context:
+            audit_log = ToolAuditLog(context["root"] / "read_audit.jsonl")
+            bridge = ReadOnlyExecutionBridge(
+                approval_service=ApprovalService(context["root"] / "approvals3.json"),
+                fs_provider=context["provider"],
+                audit_log=audit_log,
+            )
+
+            result = bridge.execute(
+                _fs_contract(derived_tool_name="jarvis.fs.missing_tool"),
+            )
+
+            self.assertEqual(result["status"], "blocked")
+            self.assertEqual(audit_log.read_all(), [])
+
+    def test_unsafe_op_records_no_audit_entry(self):
+        with _fs_workspace() as context:
+            audit_log = ToolAuditLog(context["root"] / "read_audit.jsonl")
+            bridge = ReadOnlyExecutionBridge(
+                approval_service=ApprovalService(context["root"] / "approvals3.json"),
+                fs_provider=context["provider"],
+                audit_log=audit_log,
+            )
+
+            with self.assertRaises(ValueError):
+                bridge.execute(
+                    _fs_contract(
+                        derived_operation="write_file",
+                        derived_tool_name="jarvis.fs.write_file",
+                    ),
+                )
+
+            self.assertEqual(audit_log.read_all(), [])
+
+    def test_default_bridge_without_audit_log_creates_no_files(self):
+        with _fs_workspace() as context:
+            (context["base"] / "sample.txt").write_text("x", encoding="utf-8")
+            before = sorted(path.name for path in context["root"].iterdir())
+
+            context["bridge"].execute(_fs_contract())
+
+            after = sorted(path.name for path in context["root"].iterdir())
+            self.assertEqual(before, after)
+            self.assertIsNone(context["bridge"].audit_log)
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ from core.services.read_only_execution_bridge import (
     INVOKE_CONTRACT_BRIDGE_SERVICE_NAME,
 )
 from core.services.read_only_execution_harness import ReadOnlyExecutionHarness
+from core.services.tool_audit_log import ToolAuditLog
 from tests.test_voice_boundaries import (
     ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
     VoiceBoundaryAstScanner,
@@ -311,6 +312,24 @@ class ReadOnlyExecutionHarnessTests(unittest.TestCase):
             for claim in FORBIDDEN_COMPLETION_CLAIMS:
                 self.assertNotIn(claim, result)
             self.assertNotEqual(result.get("status"), "dry_run")
+
+    def test_harness_records_audit_entry_when_audit_log_attached(self):
+        with _workspace() as context:
+            (context["base"] / "sample.txt").write_text("audited body", encoding="utf-8")
+            audit_log = ToolAuditLog(context["root"] / "harness_audit.jsonl")
+            context["harness"].bridge.audit_log = audit_log
+
+            context["harness"].run(_contract())
+
+            entries = audit_log.read_all()
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0]["operation"], "read_file")
+            self.assertEqual(entries[0]["status"], "executed")
+            self.assertTrue(entries[0]["executed"])
+
+    def test_default_harness_has_no_audit_log(self):
+        with _workspace() as context:
+            self.assertIsNone(context["harness"].bridge.audit_log)
 
     def test_no_orchestrator_main_reasoning_imports(self):
         scanner = VoiceBoundaryAstScanner()
