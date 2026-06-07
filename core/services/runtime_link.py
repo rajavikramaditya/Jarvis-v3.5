@@ -118,6 +118,43 @@ class RuntimeLinkSmokeHarness:
         )
 
 
+class RuntimeSubmissionHarness:
+    """Controlled GoalRequest submission through the composed runtime chain."""
+
+    def submit_goal(self, config: RuntimeLinkConfig, goal: GoalRequest) -> dict:
+        validate_runtime_link_config(config)
+
+        if not isinstance(goal, GoalRequest):
+            raise ValueError("goal_must_be_goal_request")
+
+        adapter = create_runtime_bridge(config)
+        submitted = adapter.submit_run(goal)
+        inspected = adapter.inspect_run(submitted.run_id)
+        persisted = create_runtime_store(config).get_run(submitted.run_id)
+
+        if persisted is None:
+            raise ValueError("persisted_run_missing")
+
+        return {
+            "ok": self._submission_ok(submitted, inspected, persisted),
+            "run_id": submitted.run_id,
+            "run_status": submitted.status,
+            "run_title": submitted.title,
+            "run_objective": submitted.objective,
+            "inspect_run_id": inspected.run_id,
+            "persisted_run_id": persisted.run_id,
+            "persisted_matches_submitted": submitted.to_dict() == persisted.to_dict(),
+            "error_message": None,
+        }
+
+    def _submission_ok(self, submitted, inspected, persisted) -> bool:
+        return (
+            submitted.run_id == inspected.run_id == persisted.run_id
+            and submitted.status == "pending"
+            and submitted.to_dict() == persisted.to_dict()
+        )
+
+
 def _normalize_store_path(store_path) -> Path:
     if not isinstance(store_path, (str, Path)):
         raise ValueError("store_path_must_be_text_or_path")

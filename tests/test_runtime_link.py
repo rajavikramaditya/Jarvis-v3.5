@@ -12,6 +12,7 @@ from core.services.runtime import AgentRuntime
 from core.services.runtime_link import (
     RuntimeLinkConfig,
     RuntimeLinkSmokeHarness,
+    RuntimeSubmissionHarness,
     create_runtime_bridge,
     describe_runtime_link,
     validate_runtime_link_config,
@@ -338,6 +339,119 @@ class RuntimeSubmissionPathReviewTests(unittest.TestCase):
 
         for module_name in RUNTIME_SUBMISSION_CHAIN_MODULES:
             importlib.import_module(module_name)
+
+
+class RuntimeSubmissionHarnessTests(unittest.TestCase):
+    HARNESS_GOAL_ID = "runtime-submission-harness-goal"
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.store_path = Path(self._tmpdir.name) / "runtime_state.json"
+        self.config = RuntimeLinkConfig(store_path=self.store_path)
+        self.harness = RuntimeSubmissionHarness()
+
+    def _harness_goal(self):
+        return GoalRequest(
+            goal_id=self.HARNESS_GOAL_ID,
+            title="runtime-submission-harness",
+            objective="Verify controlled runtime submission",
+            constraints=[],
+            acceptance_criteria=["submission_complete"],
+        )
+
+    def test_submission_harness_valid_path(self):
+        result = self.harness.submit_goal(self.config, self._harness_goal())
+
+        self.assertTrue(result["ok"])
+        self.assertIsNone(result["error_message"])
+        self.assertEqual(result["run_id"], self.HARNESS_GOAL_ID)
+        self.assertEqual(result["run_status"], "pending")
+        self.assertEqual(result["inspect_run_id"], result["run_id"])
+        self.assertEqual(result["persisted_run_id"], result["run_id"])
+        self.assertTrue(result["persisted_matches_submitted"])
+        self.assertTrue(self.store_path.exists())
+
+    def test_submission_harness_return_matches_persisted_run(self):
+        goal = self._harness_goal()
+        result = self.harness.submit_goal(self.config, goal)
+
+        store = RuntimeStore(self.store_path)
+        persisted = store.get_run(result["run_id"])
+
+        self.assertIsNotNone(persisted)
+        self.assertEqual(persisted.run_id, result["run_id"])
+        self.assertEqual(persisted.status, result["run_status"])
+        self.assertEqual(persisted.title, result["run_title"])
+        self.assertEqual(persisted.objective, result["run_objective"])
+        self.assertEqual(persisted.run_id, goal.goal_id)
+
+    def test_submission_harness_invalid_config_fail_closed(self):
+        with self.assertRaises(ValueError):
+            self.harness.submit_goal(_config("   "), self._harness_goal())
+
+        self.assertFalse(self.store_path.exists())
+
+    def test_submission_harness_invalid_goal_fail_closed(self):
+        with self.assertRaises(ValueError):
+            self.harness.submit_goal(self.config, object())
+
+        self.assertFalse(self.store_path.exists())
+
+    def test_submission_harness_result_is_deterministic(self):
+        goal = self._harness_goal()
+        config_a = RuntimeLinkConfig(
+            store_path=Path(self._tmpdir.name) / "harness_a.json",
+        )
+        config_b = RuntimeLinkConfig(
+            store_path=Path(self._tmpdir.name) / "harness_b.json",
+        )
+
+        first = self.harness.submit_goal(config_a, goal)
+        second = self.harness.submit_goal(config_b, goal)
+
+        self.assertEqual(first, second)
+        self.assertTrue(first["ok"])
+
+    def test_submission_harness_import_has_no_side_effects(self):
+        temp_dir = Path(self._tmpdir.name) / "submission-harness-import"
+        temp_dir.mkdir()
+        before = set(temp_dir.iterdir())
+
+        module = self._fresh_runtime_link_import()
+        harness = module.RuntimeSubmissionHarness()
+
+        after = set(temp_dir.iterdir())
+        self.assertEqual(after, before)
+        self.assertFalse(self.store_path.exists())
+        self.assertIsInstance(harness, module.RuntimeSubmissionHarness)
+
+    def test_submission_harness_has_no_forbidden_imports(self):
+        source = (self.root / "core/services/runtime_link.py").read_text(
+            encoding="utf-8",
+        )
+        import_lines = [
+            line
+            for line in source.splitlines()
+            if line.startswith("import ") or line.startswith("from ")
+        ]
+        joined = "\n".join(import_lines)
+
+        self.assertNotIn("core.orchestrator", joined)
+        self.assertNotIn("core.conversation_state", joined)
+        self.assertNotIn("voice", joined)
+        self.assertNotIn("import main", joined)
+
+    def _fresh_runtime_link_import(self):
+        for module_name in list(sys.modules):
+            if module_name.startswith("core.services.runtime_link"):
+                del sys.modules[module_name]
+
+        for module_name in FORBIDDEN_MODULES:
+            sys.modules.pop(module_name, None)
+
+        return importlib.import_module("core.services.runtime_link")
 
 
 if __name__ == "__main__":
