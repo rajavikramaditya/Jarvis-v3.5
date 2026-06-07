@@ -13,6 +13,7 @@ from core.services.action_materializer import ActionMaterializer
 from core.services.action_selection import ActionSelectionService
 from core.services.approvals import ApprovalService
 from core.services.execution_authorize_bridge import ExecutionAuthorizeBridge
+from core.services.execution_invoke_plan_bridge import ExecutionInvokePlanBridge
 from core.services.execution_prepare_bridge import ExecutionPrepareBridge
 from core.services.execution_readiness_bridge import ExecutionReadinessBridge
 from core.services.execution_readiness_harness import ExecutionReadinessHarness
@@ -604,6 +605,109 @@ class ExecutionAuthorizeExitReviewTests(unittest.TestCase):
 
         for module_name in EXECUTION_AUTHORIZE_IMPORT_MODULES:
             importlib.import_module(module_name)
+
+
+class ExecutionInvokePlanPhaseExitReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.approval_path = Path(self._tmpdir.name) / "approvals.json"
+        self.harness = _build_harness(self.approval_path)
+        self.authorize_bridge = ExecutionAuthorizeBridge()
+        self.invoke_plan_bridge = ExecutionInvokePlanBridge()
+
+    def test_authorize_review_feeds_invoke_plan_without_exists_probe_leakage(self):
+        _, prepared, _, authorize_review = _full_authorize_chain(
+            self.harness,
+            self.authorize_bridge,
+        )
+        invoke_plan_review = self.invoke_plan_bridge.review_invoke_plan(
+            authorize_review,
+        )
+
+        self.assertEqual(
+            invoke_plan_review["derived_operation"],
+            authorize_review["derived_operation"],
+        )
+        self.assertEqual(invoke_plan_review["derived_operation"], prepared["derived_operation"])
+        self.assertNotEqual(invoke_plan_review["derived_operation"], "exists")
+        self.assertNotIn("legacy.file.exists", invoke_plan_review["derived_tool_name"])
+
+    def test_invoke_plan_after_authorize_remains_non_executable(self):
+        _, _, harness_package, authorize_review = _full_authorize_chain(
+            self.harness,
+            self.authorize_bridge,
+        )
+        invoke_plan_review = self.invoke_plan_bridge.review_invoke_plan(
+            authorize_review,
+        )
+
+        self.assertTrue(authorize_review["authorized"])
+        self.assertTrue(invoke_plan_review["invoke_planned"])
+        self.assertTrue(authorize_review["review_only"])
+        self.assertTrue(invoke_plan_review["review_only"])
+        self.assertFalse(authorize_review["executable"])
+        self.assertFalse(invoke_plan_review["executable"])
+        self.assertFalse(authorize_review["executed"])
+        self.assertFalse(invoke_plan_review["executed"])
+        self.assertFalse(harness_package["executed"])
+
+    def test_invoke_plan_phase_does_not_invoke_providers_or_mutate_approvals(self):
+        before_approvals = self._approval_state()
+        source = (
+            self.root / "core/services/execution_invoke_plan_bridge.py"
+        ).read_text(encoding="utf-8")
+        code_lines = [
+            line
+            for line in source.splitlines()
+            if line.strip() and not line.strip().startswith("#")
+        ]
+        joined_code = "\n".join(code_lines)
+
+        _, _, _, authorize_review = _full_authorize_chain(
+            self.harness,
+            self.authorize_bridge,
+        )
+        self.invoke_plan_bridge.review_invoke_plan(authorize_review)
+
+        self.assertNotIn(".invoke(", joined_code)
+        self.assertNotIn("def invoke", joined_code)
+        self.assertNotIn("ToolInvoker", joined_code)
+        self.assertEqual(before_approvals, self._approval_state())
+        self.assertFalse(self.approval_path.exists())
+
+    def test_file_write_authorization_stays_blocked_at_invoke_plan_without_approval(
+        self,
+    ):
+        harness_package = self.harness.review(
+            _read_action(kind="file_write", risk_level="local_write"),
+        )
+        authorize_review = self.authorize_bridge.review_authorization(harness_package)
+        invoke_plan_review = self.invoke_plan_bridge.review_invoke_plan(
+            authorize_review,
+        )
+
+        self.assertFalse(authorize_review["authorized"])
+        self.assertFalse(invoke_plan_review["invoke_planned"])
+        self.assertTrue(invoke_plan_review["blocked"])
+        self.assertFalse(invoke_plan_review["executable"])
+
+    def test_shell_exec_derived_operation_rejected_at_invoke_plan(self):
+        authorize_review = self.authorize_bridge.review_authorization(
+            self.harness.review(_read_action(kind="ask_user")),
+        )
+        crafted = json.loads(json.dumps(authorize_review))
+        crafted["derived_operation"] = "shell_exec"
+
+        with self.assertRaises(ValueError):
+            self.invoke_plan_bridge.review_invoke_plan(crafted)
+
+    def _approval_state(self):
+        if not self.approval_path.exists():
+            return {"requests": [], "decisions": []}
+
+        return json.loads(self.approval_path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
