@@ -18,20 +18,44 @@ from core.services.voice_adapters import (
 
 
 class VoiceAdapterFactory:
+    """Side-effect-free composition boundary for null or local voice adapters."""
+
     def __init__(self, config: VoiceLocalConfig):
         if not isinstance(config, VoiceLocalConfig):
             raise ValueError("config_must_be_voice_local_config")
 
         self.config = config
 
-    def create_stt(self):
-        if not self.config.enabled:
-            return NullSpeechToTextAdapter()
+    def describe(self) -> dict:
+        return {
+            "enabled": self.config.enabled,
+            "stt_adapter": self._stt_adapter_name(),
+            "tts_adapter": self._tts_adapter_name(),
+        }
 
-        return WhisperSTTAdapter()
+    def to_dict(self) -> dict:
+        return self.describe()
+
+    def create_stt(self):
+        return self._stt_adapter_class()()
 
     def create_tts(self):
-        if not self.config.enabled:
-            return NullTextToSpeechAdapter()
+        return self._tts_adapter_class()()
 
-        return PiperTTSAdapter()
+    def _stt_adapter_class(self):
+        if not self.config.enabled:
+            return NullSpeechToTextAdapter
+
+        return WhisperSTTAdapter
+
+    def _tts_adapter_class(self):
+        if not self.config.enabled:
+            return NullTextToSpeechAdapter
+
+        return PiperTTSAdapter
+
+    def _stt_adapter_name(self) -> str:
+        return self._stt_adapter_class().ADAPTER_NAME
+
+    def _tts_adapter_name(self) -> str:
+        return self._tts_adapter_class().ADAPTER_NAME

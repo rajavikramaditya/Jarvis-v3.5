@@ -120,6 +120,93 @@ class VoiceAdapterFactoryTests(unittest.TestCase):
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
 
+    def test_disabled_describe_reports_null_adapters(self):
+        factory = VoiceAdapterFactory(VoiceLocalConfig())
+
+        self.assertEqual(
+            factory.describe(),
+            {
+                "enabled": False,
+                "stt_adapter": "NullSpeechToTextAdapter",
+                "tts_adapter": "NullTextToSpeechAdapter",
+            },
+        )
+
+    def test_enabled_describe_reports_local_adapters(self):
+        factory = VoiceAdapterFactory(VoiceLocalConfig(enabled=True))
+
+        self.assertEqual(
+            factory.describe(),
+            {
+                "enabled": True,
+                "stt_adapter": "WhisperSTTAdapter",
+                "tts_adapter": "PiperTTSAdapter",
+            },
+        )
+
+    def test_describe_and_to_dict_outputs_are_stable(self):
+        factory = VoiceAdapterFactory(VoiceLocalConfig(enabled=True))
+
+        first_describe = factory.describe()
+        second_describe = factory.describe()
+        first_to_dict = factory.to_dict()
+        second_to_dict = factory.to_dict()
+
+        self.assertEqual(first_describe, second_describe)
+        self.assertEqual(first_to_dict, second_to_dict)
+        self.assertEqual(first_describe, first_to_dict)
+
+    def test_describe_matches_created_adapter_types(self):
+        disabled = VoiceAdapterFactory(VoiceLocalConfig())
+        enabled = VoiceAdapterFactory(VoiceLocalConfig(enabled=True))
+
+        disabled_describe = disabled.describe()
+        enabled_describe = enabled.describe()
+
+        self.assertEqual(
+            disabled_describe["stt_adapter"],
+            disabled.create_stt().__class__.ADAPTER_NAME,
+        )
+        self.assertEqual(
+            disabled_describe["tts_adapter"],
+            disabled.create_tts().__class__.ADAPTER_NAME,
+        )
+        self.assertEqual(
+            enabled_describe["stt_adapter"],
+            enabled.create_stt().__class__.ADAPTER_NAME,
+        )
+        self.assertEqual(
+            enabled_describe["tts_adapter"],
+            enabled.create_tts().__class__.ADAPTER_NAME,
+        )
+
+    def test_factory_methods_do_not_load_backends(self):
+        for module_name in ("whisper", "piper"):
+            sys.modules.pop(module_name, None)
+
+        factory = VoiceAdapterFactory(VoiceLocalConfig(enabled=True))
+        factory.describe()
+        factory.to_dict()
+        factory.create_stt()
+        factory.create_tts()
+
+        loaded = {"whisper", "piper"} & set(sys.modules)
+
+        self.assertEqual(loaded, set())
+
+    def test_factory_methods_create_no_files(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+            factory = VoiceAdapterFactory(VoiceLocalConfig(enabled=True))
+
+            factory.describe()
+            factory.to_dict()
+            factory.create_stt()
+            factory.create_tts()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
     def _fresh_voice_adapter_factory_import(self):
         for module_name in list(sys.modules):
             if module_name == "core.services.voice_adapter_factory":

@@ -651,6 +651,39 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertTrue(callable(factory.create_stt))
         self.assertTrue(callable(factory.create_tts))
+        self.assertTrue(callable(factory.describe))
+        self.assertTrue(callable(factory.to_dict))
+
+    def test_voice_adapter_factory_methods_remain_side_effect_free(self):
+        voice_factory = self._fresh_voice_adapter_factory_import()
+        voice_contracts = importlib.import_module("core.contracts.voice")
+
+        for module_name in ("whisper", "piper"):
+            sys.modules.pop(module_name, None)
+
+        before = self._runtime_state_snapshot()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_before = set(Path(temp_dir).iterdir())
+
+            factory = voice_factory.VoiceAdapterFactory(
+                voice_contracts.VoiceLocalConfig(enabled=True),
+            )
+            factory.describe()
+            factory.to_dict()
+            factory.create_stt()
+            factory.create_tts()
+
+            temp_after = set(Path(temp_dir).iterdir())
+            self.assertEqual(temp_after, temp_before)
+
+        after = self._runtime_state_snapshot()
+        loaded_backends = {"whisper", "piper"} & set(sys.modules)
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(after, before)
+        self.assertEqual(loaded_backends, set())
+        self.assertEqual(imported, set())
 
     def test_importing_voice_loop_does_not_import_protected_modules(self):
         self._fresh_voice_loop_import()
