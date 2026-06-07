@@ -804,5 +804,65 @@ class RuntimePlanningHarnessTests(unittest.TestCase):
         self.assertFalse(package["action_draft"]["action_execution_complete"])
 
 
+class RuntimePlanningHarnessPhaseExitReviewTests(unittest.TestCase):
+    EXIT_GOAL_ID = "runtime-planning-phase-exit-goal"
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.store_path = Path(self._tmpdir.name) / "planning_phase_exit_state.json"
+        self.config = RuntimeLinkConfig(store_path=self.store_path)
+        self.harness = RuntimePlanningHarness()
+
+    def _exit_goal(self):
+        return GoalRequest(
+            goal_id=self.EXIT_GOAL_ID,
+            title="runtime-planning-phase-exit",
+            objective="Verify runtime planning harness exit readiness",
+            constraints=["no execution"],
+            acceptance_criteria=["planning_harness_verified"],
+        )
+
+    def test_runtime_planning_harness_exit_wires_submission_and_chain(self):
+        result = self.harness.submit_and_plan(self.config, self._exit_goal())
+
+        self.assertTrue(result["ok"])
+        self.assertIn("runtime_submission", result)
+        self.assertIn("planning_package", result)
+        self.assertEqual(result["planning_package"]["composition"], "planning_chain")
+        self.assertEqual(
+            result["runtime_submission"]["run_id"],
+            result["planning_package"]["run_id"],
+        )
+
+    def test_runtime_planning_harness_exit_persists_run_only(self):
+        result = self.harness.submit_and_plan(self.config, self._exit_goal())
+
+        store = RuntimeStore(self.store_path)
+        payload = json.loads(self.store_path.read_text(encoding="utf-8"))
+
+        self.assertIsNotNone(store.get_run(result["run_id"]))
+        self.assertEqual(len(payload["runs"]), 1)
+        self.assertEqual(payload["plans"], [])
+        self.assertEqual(payload["tasks"], [])
+        self.assertEqual(payload["actions"], [])
+
+    def test_runtime_planning_harness_exit_has_no_orchestrator_coupling(self):
+        source = (self.root / "core/services/runtime_link.py").read_text(
+            encoding="utf-8",
+        )
+        import_lines = [
+            line
+            for line in source.splitlines()
+            if line.startswith("import ") or line.startswith("from ")
+        ]
+        joined = "\n".join(import_lines)
+
+        self.assertNotIn("core.orchestrator", joined)
+        self.assertNotIn("ai.reasoning_engine", joined)
+        self.assertNotIn("import main", joined)
+
+
 if __name__ == "__main__":
     unittest.main()

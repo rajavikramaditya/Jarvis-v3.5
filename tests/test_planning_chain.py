@@ -10,6 +10,9 @@ from core.services.planning_chain import (
     create_planning_chain,
     describe_planning_chain,
 )
+from core.services.plan_draft import PlanDraftService
+from core.services.task_draft import TaskDraftService
+from core.services.action_draft import ActionDraftService
 
 
 FORBIDDEN_MODULES = {
@@ -204,6 +207,54 @@ class PlanningChainTests(unittest.TestCase):
         importlib.import_module("core.services.planning_chain")
 
         self.assertEqual(FORBIDDEN_MODULES & set(sys.modules), set())
+
+
+PLANNING_CHAIN_EXIT_MODULE_PATHS = [
+    "core/services/plan_draft.py",
+    "core/services/task_draft.py",
+    "core/services/action_draft.py",
+    "core/services/planning_chain.py",
+]
+
+
+class PlanningChainPhaseExitReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.chain = create_planning_chain()
+
+    def test_planning_chain_exit_inventory_includes_draft_services(self):
+        for relative_path in PLANNING_CHAIN_EXIT_MODULE_PATHS:
+            with self.subTest(path=relative_path):
+                self.assertTrue((self.root / relative_path).is_file())
+
+        self.assertIsInstance(PlanDraftService(), PlanDraftService)
+        self.assertIsInstance(TaskDraftService(), TaskDraftService)
+        self.assertIsInstance(ActionDraftService(), ActionDraftService)
+        self.assertIsInstance(self.chain, PlanningChain)
+
+    def test_planning_chain_exit_compose_preserves_draft_proposed_statuses(self):
+        package = self.chain.compose(_goal())
+
+        self.assertEqual(package["plan_draft"]["draft"]["status"], "draft")
+        self.assertTrue(
+            all(task["status"] == "draft" for task in package["task_draft"]["tasks"]),
+        )
+        self.assertTrue(
+            all(
+                action["status"] == "proposed"
+                for action in package["action_draft"]["actions"]
+            ),
+        )
+
+    def test_planning_chain_exit_does_not_claim_completion(self):
+        description = describe_planning_chain()
+        package = self.chain.compose(_goal())
+
+        self.assertFalse(description["planning_complete"])
+        self.assertFalse(description["execution_complete"])
+        self.assertFalse(package["planning_complete"])
+        self.assertFalse(package["execution_complete"])
+        self.assertFalse(package["plan_draft"]["planning_complete"])
 
 
 if __name__ == "__main__":
