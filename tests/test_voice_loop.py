@@ -4,7 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.adapters.voice_local import PiperTTSAdapter, WhisperSTTAdapter
+from core.adapters.voice_local import (
+    BACKEND_NOT_AVAILABLE,
+    PiperTTSAdapter,
+    WhisperSTTAdapter,
+)
 from core.contracts.voice import (
     VoiceInput,
     VoiceLocalConfig,
@@ -131,9 +135,10 @@ class VoiceLoopTests(unittest.TestCase):
 
         result = loop.run_once(self._voice_input(source="buffer"))
 
-        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.status, "failed")
         self.assertIsNone(result.transcript)
         self.assertIsNone(result.response)
+        self.assertEqual(result.error_message, BACKEND_NOT_AVAILABLE)
 
         loop.stop()
 

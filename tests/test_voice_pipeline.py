@@ -118,6 +118,49 @@ class _FakeTTSAdapter:
         )
 
 
+class _FailingSTTAdapter:
+    ADAPTER_NAME = "FailingSTTAdapter"
+
+    def transcribe(self, request: STTRequest) -> STTResult:
+        return STTResult(
+            result_id=f"failing-stt-result-{request.request_id}",
+            request_id=request.request_id,
+            status="failed",
+            error_message="stt_failed",
+            duration_ms=0,
+            metadata={
+                "adapter": self.ADAPTER_NAME,
+                "blocked_reason": "backend_not_available",
+            },
+        )
+
+
+class _RecordingFailingSTTAdapter(_FailingSTTAdapter):
+    def __init__(self):
+        self.calls = []
+
+    def transcribe(self, request: STTRequest) -> STTResult:
+        self.calls.append(request)
+        return super().transcribe(request)
+
+
+class _FailingTTSAdapter:
+    ADAPTER_NAME = "FailingTTSAdapter"
+
+    def synthesize(self, request: TTSRequest) -> TTSResult:
+        return TTSResult(
+            result_id=f"failing-tts-result-{request.request_id}",
+            request_id=request.request_id,
+            status="failed",
+            error_message="tts_failed",
+            duration_ms=0,
+            metadata={
+                "adapter": self.ADAPTER_NAME,
+                "blocked_reason": "backend_not_wired",
+            },
+        )
+
+
 class VoicePipelineTests(unittest.TestCase):
     def setUp(self):
         self.session_service = VoiceSessionService()
@@ -182,6 +225,117 @@ class VoicePipelineTests(unittest.TestCase):
         self.assertIsNone(result.transcript)
         self.assertEqual(result.response.text, "null-pipeline:empty")
         self.assertEqual(self.tts_adapter.calls[0].text, "null-pipeline:empty")
+
+    def test_failed_stt_blocks_tts(self):
+        stt_adapter = _RecordingFailingSTTAdapter()
+        tts_adapter = _RecordingTTSAdapter()
+        pipeline = VoicePipeline(
+            VoiceSessionService(),
+            stt_adapter,
+            tts_adapter,
+            VoiceEventPublisher(),
+        )
+        session = pipeline.start_session()
+        voice_input = self._voice_input(session.session_id)
+
+        pipeline.process_input(session.session_id, voice_input)
+
+        self.assertEqual(len(stt_adapter.calls), 1)
+        self.assertEqual(len(tts_adapter.calls), 0)
+
+    def test_failed_stt_returns_failed_turn(self):
+        pipeline = VoicePipeline(
+            VoiceSessionService(),
+            _FailingSTTAdapter(),
+            _RecordingTTSAdapter(),
+            VoiceEventPublisher(),
+        )
+        session = pipeline.start_session()
+        voice_input = self._voice_input(session.session_id)
+
+        result = pipeline.process_input(session.session_id, voice_input)
+
+        self.assertEqual(result.status, "failed")
+        self.assertIsNone(result.transcript)
+        self.assertIsNone(result.response)
+        self.assertEqual(result.error_message, "stt_failed")
+
+    def test_failed_tts_returns_failed_turn(self):
+        pipeline = VoicePipeline(
+            VoiceSessionService(),
+            _FakeSTTAdapter(),
+            _FailingTTSAdapter(),
+            VoiceEventPublisher(),
+        )
+        session = pipeline.start_session()
+        voice_input = self._voice_input(session.session_id)
+
+        result = pipeline.process_input(session.session_id, voice_input)
+
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.transcript.text, "fake-stt:input-1")
+        self.assertIsNone(result.response)
+        self.assertEqual(result.error_message, "tts_failed")
+
+    def test_failed_stt_events_reflect_failed_turn_completion(self):
+        publisher = VoiceEventPublisher()
+        pipeline = VoicePipeline(
+            VoiceSessionService(),
+            _FailingSTTAdapter(),
+            _RecordingTTSAdapter(),
+            publisher,
+        )
+        session = pipeline.start_session()
+        voice_input = self._voice_input(session.session_id)
+        result = pipeline.process_input(session.session_id, voice_input)
+        pipeline.close_session(session.session_id)
+
+        events = publisher.list_events()
+        event_types = [type(event) for event in events]
+
+        self.assertEqual(
+            event_types,
+            [
+                VoiceSessionStarted,
+                VoiceTurnStarted,
+                VoiceTurnCompleted,
+                VoiceSessionClosed,
+            ],
+        )
+        self.assertNotIn(VoiceTranscriptReady, event_types)
+        self.assertNotIn(VoiceResponseReady, event_types)
+        self.assertEqual(events[2].status, "failed")
+        self.assertEqual(events[2].turn_id, result.turn_id)
+
+    def test_failed_tts_events_reflect_failed_turn_completion(self):
+        publisher = VoiceEventPublisher()
+        pipeline = VoicePipeline(
+            VoiceSessionService(),
+            _FakeSTTAdapter(),
+            _FailingTTSAdapter(),
+            publisher,
+        )
+        session = pipeline.start_session()
+        voice_input = self._voice_input(session.session_id)
+        result = pipeline.process_input(session.session_id, voice_input)
+        pipeline.close_session(session.session_id)
+
+        events = publisher.list_events()
+        event_types = [type(event) for event in events]
+
+        self.assertEqual(
+            event_types,
+            [
+                VoiceSessionStarted,
+                VoiceTurnStarted,
+                VoiceTranscriptReady,
+                VoiceTurnCompleted,
+                VoiceSessionClosed,
+            ],
+        )
+        self.assertNotIn(VoiceResponseReady, event_types)
+        self.assertEqual(events[3].status, "failed")
+        self.assertEqual(events[3].turn_id, result.turn_id)
 
     def test_unknown_session_is_rejected(self):
         voice_input = self._voice_input("missing-session")

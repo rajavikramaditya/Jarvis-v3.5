@@ -573,6 +573,13 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(found, {})
 
+    def test_voice_pipeline_propagates_adapter_failures(self):
+        source = self._source_without_comments("core/services/voice_pipeline.py")
+
+        self.assertIn('stt_result.status == "failed"', source)
+        self.assertIn('tts_result.status == "failed"', source)
+        self.assertIn("_finalize_turn", source)
+
     def _find_architecture_forbidden_references(self, references):
         found = {}
 

@@ -204,9 +204,10 @@ class VoiceLocalAdapterTests(unittest.TestCase):
 
         result = pipeline.process_input(session.session_id, voice_input)
 
-        self.assertEqual(result.status, "completed")
+        self.assertEqual(result.status, "failed")
         self.assertIsNone(result.transcript)
         self.assertIsNone(result.response)
+        self.assertEqual(result.error_message, BACKEND_NOT_AVAILABLE)
 
     def test_importing_voice_local_does_not_import_protected_modules(self):
         self._fresh_voice_local_import()

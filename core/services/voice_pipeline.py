@@ -94,6 +94,20 @@ class VoicePipeline:
                 language_hint=voice_input.locale,
             ),
         )
+        if stt_result.status == "failed":
+            return self._finalize_turn(
+                turn_id=turn.turn_id,
+                session_id=session_id,
+                session_started_at=session.started_at,
+                voice_input=voice_input,
+                status="failed",
+                transcript=None,
+                response=None,
+                error_message=stt_result.error_message,
+                failure_metadata=stt_result.metadata,
+                duration_ms=voice_input.duration_ms + stt_result.duration_ms,
+            )
+
         if stt_result.transcript is not None:
             self.event_publisher.publish(
                 VoiceTranscriptReady(
@@ -114,6 +128,24 @@ class VoicePipeline:
                 voice_id=voice_input.locale,
             ),
         )
+        if tts_result.status == "failed":
+            return self._finalize_turn(
+                turn_id=turn.turn_id,
+                session_id=session_id,
+                session_started_at=session.started_at,
+                voice_input=voice_input,
+                status="failed",
+                transcript=stt_result.transcript,
+                response=None,
+                error_message=tts_result.error_message,
+                failure_metadata=tts_result.metadata,
+                duration_ms=(
+                    voice_input.duration_ms
+                    + stt_result.duration_ms
+                    + tts_result.duration_ms
+                ),
+            )
+
         if tts_result.response is not None:
             self.event_publisher.publish(
                 VoiceResponseReady(
@@ -125,29 +157,16 @@ class VoicePipeline:
                 ),
             )
 
-        finished = self.session_service.finish_turn(
-            turn.turn_id,
+        return self._finalize_turn(
+            turn_id=turn.turn_id,
+            session_id=session_id,
+            session_started_at=session.started_at,
+            voice_input=voice_input,
+            status=self._turn_status(stt_result),
             transcript=stt_result.transcript,
             response=tts_result.response,
-            status=self._turn_status(stt_result),
-        )
-        self.event_publisher.publish(
-            VoiceTurnCompleted(
-                event_id=self._turn_completed_event_id(turn.turn_id),
-                session_id=session_id,
-                turn_id=turn.turn_id,
-                status=finished.status,
-                created_at=session.started_at,
-            ),
-        )
-
-        return VoiceTurnResult(
-            turn_id=finished.turn_id,
-            session_id=finished.session_id,
-            status=finished.status,
-            voice_input=voice_input,
-            transcript=finished.transcript,
-            response=finished.response,
+            error_message=None,
+            failure_metadata=None,
             duration_ms=self._duration_ms(voice_input, tts_result),
         )
 
@@ -185,6 +204,67 @@ class VoicePipeline:
 
     def _tts_request_id(self, turn_id: str) -> str:
         return f"tts-{turn_id}"
+
+    def _finalize_turn(
+        self,
+        *,
+        turn_id: str,
+        session_id: str,
+        session_started_at: str,
+        voice_input: VoiceInput,
+        status: str,
+        transcript,
+        response,
+        error_message: str | None,
+        failure_metadata,
+        duration_ms: int,
+    ) -> VoiceTurnResult:
+        finished = self.session_service.finish_turn(
+            turn_id,
+            transcript=transcript,
+            response=response,
+            status=status,
+        )
+        self.event_publisher.publish(
+            VoiceTurnCompleted(
+                event_id=self._turn_completed_event_id(turn_id),
+                session_id=session_id,
+                turn_id=turn_id,
+                status=finished.status,
+                created_at=session_started_at,
+            ),
+        )
+
+        result_error_message = error_message
+        if failure_metadata:
+            result_error_message = self._failure_error_message(
+                error_message,
+                failure_metadata,
+            )
+
+        return VoiceTurnResult(
+            turn_id=finished.turn_id,
+            session_id=finished.session_id,
+            status=finished.status,
+            voice_input=voice_input,
+            transcript=finished.transcript,
+            response=finished.response,
+            error_message=result_error_message,
+            duration_ms=duration_ms,
+        )
+
+    def _failure_error_message(self, error_message, failure_metadata) -> str:
+        if not isinstance(failure_metadata, dict) or not failure_metadata:
+            return error_message or "voice_turn_failed"
+
+        if error_message:
+            return error_message
+
+        blocked_reason = failure_metadata.get("blocked_reason")
+        if isinstance(blocked_reason, str) and blocked_reason.strip():
+            return blocked_reason
+
+        return "voice_turn_failed"
 
     def _response_text(self, stt_result) -> str:
         if stt_result.status == "empty" or stt_result.transcript is None:
