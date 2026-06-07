@@ -83,6 +83,10 @@ EXPECTED_VOICE_RUNTIME_PORTS = {
     "VoiceRuntimeBridgePort",
 }
 
+EXPECTED_RUNTIME_BRIDGE_PORTS = {
+    "RuntimeBridgePort",
+}
+
 EXPECTED_VOICE_ADAPTERS = {
     "NullSpeechToTextAdapter",
     "NullTextToSpeechAdapter",
@@ -108,6 +112,7 @@ WAKE_VAD_ADAPTERS = {
 VOICE_STACK_MODULE_PATHS = [
     "core/contracts/voice.py",
     "core/ports/voice.py",
+    "core/ports/runtime.py",
     "core/ports/voice_runtime.py",
     "core/services/voice_session.py",
     "core/services/voice_adapters.py",
@@ -126,6 +131,10 @@ VOICE_PHASE_STACK_LAYERS = {
     "runtime_bridge_port": (
         "core.ports.voice_runtime",
         EXPECTED_VOICE_RUNTIME_PORTS,
+    ),
+    "kernel_runtime_port": (
+        "core.ports.runtime",
+        EXPECTED_RUNTIME_BRIDGE_PORTS,
     ),
     "runtime_bridge": (
         "core.services.voice_runtime_bridge",
@@ -199,6 +208,14 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
         for name in EXPECTED_VOICE_RUNTIME_PORTS:
             with self.subTest(name=name):
                 protocol = getattr(voice_runtime_ports, name)
+                self.assertTrue(issubclass(protocol, Protocol))
+
+    def test_runtime_bridge_port_exists(self):
+        runtime_ports = importlib.import_module("core.ports.runtime")
+
+        for name in EXPECTED_RUNTIME_BRIDGE_PORTS:
+            with self.subTest(name=name):
+                protocol = getattr(runtime_ports, name)
                 self.assertTrue(issubclass(protocol, Protocol))
 
     def test_voice_session_service_exists(self):
@@ -501,6 +518,7 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
         for module_name in (
             "core.contracts.voice",
             "core.ports.voice",
+            "core.ports.runtime",
             "core.ports.voice_runtime",
             "core.services.voice_session",
             "core.services.voice_adapters",
@@ -519,6 +537,7 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
             if module_name in {
                 "core.contracts.voice",
                 "core.ports.voice",
+                "core.ports.runtime",
                 "core.ports.voice_runtime",
                 "core.services.voice_session",
                 "core.services.voice_adapters",
@@ -735,6 +754,7 @@ class VoicePhaseExitReadinessTests(unittest.TestCase):
         for module_name in (
             "core.contracts.voice",
             "core.ports.voice",
+            "core.ports.runtime",
             "core.ports.voice_runtime",
             "core.services.voice_session",
             "core.services.voice_adapters",
@@ -753,6 +773,7 @@ class VoicePhaseExitReadinessTests(unittest.TestCase):
             if module_name in {
                 "core.contracts.voice",
                 "core.ports.voice",
+                "core.ports.runtime",
                 "core.ports.voice_runtime",
                 "core.services.voice_session",
                 "core.services.voice_adapters",
@@ -798,6 +819,14 @@ class VoicePhaseExitReviewTests(unittest.TestCase):
             with self.subTest(port=port_name):
                 self.assertTrue(
                     issubclass(getattr(voice_runtime_ports, port_name), Protocol),
+                )
+
+        runtime_ports = importlib.import_module("core.ports.runtime")
+
+        for port_name in EXPECTED_RUNTIME_BRIDGE_PORTS:
+            with self.subTest(port=port_name):
+                self.assertTrue(
+                    issubclass(getattr(runtime_ports, port_name), Protocol),
                 )
 
     def test_voice_phase_exit_review_null_voice_loop_completes(self):
@@ -995,6 +1024,7 @@ class VoicePhaseExitReviewTests(unittest.TestCase):
         for module_name in (
             "core.contracts.voice",
             "core.ports.voice",
+            "core.ports.runtime",
             "core.ports.voice_runtime",
             "core.services.voice_session",
             "core.services.voice_adapters",
@@ -1013,6 +1043,7 @@ class VoicePhaseExitReviewTests(unittest.TestCase):
             if module_name in {
                 "core.contracts.voice",
                 "core.ports.voice",
+                "core.ports.runtime",
                 "core.ports.voice_runtime",
                 "core.services.voice_session",
                 "core.services.voice_adapters",

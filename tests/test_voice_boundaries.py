@@ -62,6 +62,14 @@ EXPECTED_VOICE_RUNTIME_PORTS = {
     "VoiceRuntimeBridgePort",
 }
 
+EXPECTED_RUNTIME_BRIDGE_PORTS = {
+    "RuntimeBridgePort",
+}
+
+RUNTIME_BRIDGE_PORT_PATHS = [
+    "core/ports/runtime.py",
+]
+
 VOICE_MODULE_PATHS = [
     "core/contracts/voice.py",
     "core/ports/voice.py",
@@ -506,6 +514,45 @@ class VoiceBoundaryTests(unittest.TestCase):
         self.assertNotIn("core.orchestrator", source)
         self.assertNotIn("ai.reasoning_engine", source)
 
+    def test_runtime_bridge_port_is_importable_protocol(self):
+        runtime_ports = self._fresh_runtime_ports_import()
+
+        protocol = runtime_ports.RuntimeBridgePort
+
+        self.assertTrue(issubclass(protocol, Protocol))
+
+    def test_importing_runtime_ports_does_not_import_protected_modules(self):
+        self._fresh_runtime_ports_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_importing_runtime_ports_does_not_import_runtime_service_modules(self):
+        self._fresh_runtime_ports_import()
+
+        imported = {
+            name
+            for name in sys.modules
+            if name in {"core.services.runtime", "core.services.runtime_store"}
+        }
+
+        self.assertEqual(imported, set())
+
+    def test_runtime_bridge_port_has_no_runtime_module_imports(self):
+        path = self.root / "core/ports/runtime.py"
+        source = path.read_text(encoding="utf-8")
+
+        self.assertNotIn("core.services.runtime_store", source)
+        self.assertNotIn("core.orchestrator", source)
+        self.assertNotIn("ai.reasoning_engine", source)
+        self.assertNotIn("import main", source)
+
+    def test_runtime_bridge_port_has_no_forbidden_ast_violations(self):
+        found = self.scanner.scan_paths(self.root, RUNTIME_BRIDGE_PORT_PATHS)
+
+        self.assertEqual(found, {})
+
     def test_voice_ports_expose_expected_methods(self):
         voice_ports = self._fresh_voice_ports_import()
 
@@ -594,6 +641,19 @@ class VoiceBoundaryTests(unittest.TestCase):
         }
 
         self.assertEqual(public_classes, EXPECTED_VOICE_RUNTIME_PORTS)
+
+    def test_runtime_bridge_ports_define_no_implementation_classes(self):
+        runtime_ports = self._fresh_runtime_ports_import()
+
+        public_classes = {
+            name
+            for name, value in vars(runtime_ports).items()
+            if inspect.isclass(value)
+            and not name.startswith("_")
+            and value.__module__ == runtime_ports.__name__
+        }
+
+        self.assertEqual(public_classes, EXPECTED_RUNTIME_BRIDGE_PORTS)
 
     def test_importing_voice_session_service_does_not_import_protected_modules(self):
         self._fresh_voice_session_service_import()
@@ -1195,12 +1255,22 @@ class VoiceBoundaryTests(unittest.TestCase):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.ports.voice_runtime")
 
+    def _fresh_runtime_ports_import(self):
+        self._clear_voice_and_protected_modules()
+
+        for module_name in {"core.services.runtime", "core.services.runtime_store"}:
+            sys.modules.pop(module_name, None)
+
+        return importlib.import_module("core.ports.runtime")
+
     def _clear_voice_and_protected_modules(self):
         for module_name in list(sys.modules):
             if module_name in {
                 "core.contracts.voice",
+                "core.contracts.runtime",
                 "core.ports.voice",
                 "core.ports.voice_runtime",
+                "core.ports.runtime",
                 "core.services.voice_session",
                 "core.services.voice_adapters",
                 "core.services.voice_adapter_factory",
