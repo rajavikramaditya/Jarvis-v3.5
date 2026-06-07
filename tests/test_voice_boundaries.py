@@ -35,6 +35,8 @@ EXPECTED_VOICE_CONTRACTS = {
     "VoiceResponse",
     "VoiceResponseReady",
     "VoiceRuntimeContext",
+    "VoiceRuntimeInspectionRequest",
+    "VoiceRuntimeInspectionResponse",
     "VoiceRuntimeRequest",
     "VoiceRuntimeResponse",
     "VoiceSession",
@@ -407,6 +409,14 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertTrue(hasattr(voice, "VoiceRuntimeContext"))
         self.assertTrue(callable(voice.VoiceRuntimeContext))
+
+    def test_voice_runtime_inspection_contracts_are_importable(self):
+        voice = self._fresh_voice_contracts_import()
+
+        self.assertTrue(hasattr(voice, "VoiceRuntimeInspectionRequest"))
+        self.assertTrue(callable(voice.VoiceRuntimeInspectionRequest))
+        self.assertTrue(hasattr(voice, "VoiceRuntimeInspectionResponse"))
+        self.assertTrue(callable(voice.VoiceRuntimeInspectionResponse))
 
     def test_voice_runtime_bridge_contracts_expose_fail_closed_constants(self):
         voice = self._fresh_voice_contracts_import()

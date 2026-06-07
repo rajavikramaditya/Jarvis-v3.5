@@ -1375,3 +1375,124 @@ class VoiceRuntimeResponse:
             metadata=payload.get("metadata", {}),
             created_at=payload.get("created_at", _now()),
         )
+
+
+@dataclass
+class VoiceRuntimeInspectionRequest:
+    inspection_id: str = field(default_factory=_new_id)
+    run_id: str | None = None
+    task_id: str | None = None
+    session_id: str | None = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.inspection_id = _require_text(self.inspection_id, "inspection_id")
+        self.run_id = _validate_optional_text(self.run_id, "run_id")
+        self.task_id = _validate_optional_text(self.task_id, "task_id")
+        self.session_id = _validate_optional_text(self.session_id, "session_id")
+        self.metadata = _require_dict(self.metadata, "metadata")
+        self.created_at = _require_text(self.created_at, "created_at")
+
+    def to_dict(self):
+        return {
+            "inspection_id": self.inspection_id,
+            "run_id": self.run_id,
+            "task_id": self.task_id,
+            "session_id": self.session_id,
+            "metadata": dict(self.metadata),
+            "created_at": self.created_at,
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            inspection_id=payload.get("inspection_id", _new_id()),
+            run_id=payload.get("run_id"),
+            task_id=payload.get("task_id"),
+            session_id=payload.get("session_id"),
+            metadata=payload.get("metadata", {}),
+            created_at=payload.get("created_at", _now()),
+        )
+
+
+@dataclass
+class VoiceRuntimeInspectionResponse:
+    inspection_id: str
+    response_id: str = field(default_factory=_new_id)
+    status: str = "blocked"
+    availability: str = "not_available"
+    run_id: str | None = None
+    task_id: str | None = None
+    session_id: str | None = None
+    summary_text: str | None = None
+    error_message: str | None = None
+    blocked_reason: str = field(default_factory=_default_bridge_blocked_reason)
+    metadata: Dict[str, Any] = field(default_factory=dict)
+    created_at: str = field(default_factory=_now)
+
+    def __post_init__(self):
+        self.inspection_id = _require_text(self.inspection_id, "inspection_id")
+        self.response_id = _require_text(self.response_id, "response_id")
+        self.status = _validate_choice(
+            self.status,
+            VOICE_RUNTIME_BRIDGE_STATUSES,
+            "status",
+        )
+        self.availability = _validate_choice(
+            self.availability,
+            VOICE_RUNTIME_BRIDGE_AVAILABILITIES,
+            "availability",
+        )
+        self.run_id = _validate_optional_text(self.run_id, "run_id")
+        self.task_id = _validate_optional_text(self.task_id, "task_id")
+        self.session_id = _validate_optional_text(self.session_id, "session_id")
+        self.summary_text = _validate_optional_text(
+            self.summary_text,
+            "summary_text",
+        )
+        self.error_message = _validate_optional_text(
+            self.error_message,
+            "error_message",
+        )
+        self.blocked_reason = _require_text(self.blocked_reason, "blocked_reason")
+        self.metadata = _require_dict(self.metadata, "metadata")
+        self.created_at = _require_text(self.created_at, "created_at")
+
+    def to_dict(self):
+        return {
+            "inspection_id": self.inspection_id,
+            "response_id": self.response_id,
+            "status": self.status,
+            "availability": self.availability,
+            "run_id": self.run_id,
+            "task_id": self.task_id,
+            "session_id": self.session_id,
+            "summary_text": self.summary_text,
+            "error_message": self.error_message,
+            "blocked_reason": self.blocked_reason,
+            "metadata": dict(self.metadata),
+            "created_at": self.created_at,
+        }
+
+    @classmethod
+    def from_dict(cls, payload):
+        _require_payload(payload)
+        return cls(
+            inspection_id=payload.get("inspection_id"),
+            response_id=payload.get("response_id", _new_id()),
+            status=payload.get("status", "blocked"),
+            availability=payload.get("availability", "not_available"),
+            run_id=payload.get("run_id"),
+            task_id=payload.get("task_id"),
+            session_id=payload.get("session_id"),
+            summary_text=payload.get("summary_text"),
+            error_message=payload.get("error_message"),
+            blocked_reason=payload.get(
+                "blocked_reason",
+                _default_bridge_blocked_reason(),
+            ),
+            metadata=payload.get("metadata", {}),
+            created_at=payload.get("created_at", _now()),
+        )

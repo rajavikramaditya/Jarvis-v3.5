@@ -12,6 +12,8 @@ from core.contracts.voice import (
     VoiceResponse,
     VoiceResponseReady,
     VoiceRuntimeContext,
+    VoiceRuntimeInspectionRequest,
+    VoiceRuntimeInspectionResponse,
     VoiceRuntimeRequest,
     VoiceRuntimeResponse,
     VoiceSession,
@@ -742,6 +744,112 @@ class VoiceContractsTests(unittest.TestCase):
             )
 
         self.assertEqual(str(error.exception), "missing_transcript_text")
+
+    def test_voice_runtime_inspection_request_creation(self):
+        request = VoiceRuntimeInspectionRequest(
+            inspection_id="inspection-request-1",
+            run_id="run-1",
+            task_id="task-1",
+            session_id="session-1",
+            metadata={"source": "voice"},
+        )
+
+        self.assertEqual(request.inspection_id, "inspection-request-1")
+        self.assertEqual(request.run_id, "run-1")
+        self.assertEqual(request.task_id, "task-1")
+        self.assertEqual(request.session_id, "session-1")
+
+    def test_voice_runtime_inspection_request_round_trip(self):
+        request = VoiceRuntimeInspectionRequest(
+            inspection_id="inspection-request-1",
+            run_id="run-1",
+            task_id="task-1",
+            session_id="session-1",
+            metadata={"source": "voice"},
+            created_at="2026-06-07T10:00:00+00:00",
+        )
+
+        restored = VoiceRuntimeInspectionRequest.from_dict(request.to_dict())
+
+        self.assertEqual(restored.to_dict(), request.to_dict())
+
+    def test_voice_runtime_inspection_request_missing_identifiers_are_safe(self):
+        request = VoiceRuntimeInspectionRequest()
+
+        restored = VoiceRuntimeInspectionRequest.from_dict(request.to_dict())
+
+        self.assertIsNone(request.run_id)
+        self.assertIsNone(request.task_id)
+        self.assertIsNone(request.session_id)
+        self.assertIsNone(restored.run_id)
+        self.assertIsNone(restored.task_id)
+        self.assertIsNone(restored.session_id)
+
+    def test_voice_runtime_inspection_response_fail_closed_defaults(self):
+        response = VoiceRuntimeInspectionResponse(
+            inspection_id="inspection-request-1",
+        )
+
+        self.assertEqual(response.status, "blocked")
+        self.assertEqual(response.availability, "not_available")
+        self.assertEqual(response.blocked_reason, BRIDGE_NOT_AVAILABLE)
+        self.assertIsNone(response.run_id)
+        self.assertIsNone(response.task_id)
+        self.assertIsNone(response.session_id)
+        self.assertIsNone(response.summary_text)
+        self.assertIsNone(response.error_message)
+
+    def test_voice_runtime_inspection_response_round_trip(self):
+        response = VoiceRuntimeInspectionResponse(
+            inspection_id="inspection-request-1",
+            response_id="inspection-response-1",
+            status="completed",
+            availability="available",
+            run_id="run-1",
+            task_id="task-1",
+            session_id="session-1",
+            summary_text="run available",
+            metadata={"bridge": "voice-runtime"},
+            created_at="2026-06-07T10:00:01+00:00",
+        )
+
+        restored = VoiceRuntimeInspectionResponse.from_dict(response.to_dict())
+
+        self.assertEqual(restored.to_dict(), response.to_dict())
+
+    def test_voice_runtime_inspection_response_from_dict_uses_fail_closed_defaults(
+        self,
+    ):
+        restored = VoiceRuntimeInspectionResponse.from_dict(
+            {
+                "inspection_id": "inspection-request-1",
+            },
+        )
+
+        self.assertEqual(restored.status, "blocked")
+        self.assertEqual(restored.availability, "not_available")
+        self.assertEqual(restored.blocked_reason, BRIDGE_NOT_AVAILABLE)
+
+    def test_invalid_voice_runtime_inspection_response_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceRuntimeInspectionResponse(
+                inspection_id="inspection-request-1",
+                status="ready",
+            )
+
+        self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_voice_runtime_inspection_metadata_is_copied(self):
+        request = VoiceRuntimeInspectionRequest(
+            inspection_id="inspection-request-1",
+            metadata={"channel": "voice"},
+        )
+
+        restored = VoiceRuntimeInspectionRequest.from_dict(request.to_dict())
+
+        request.metadata["channel"] = "changed"
+
+        self.assertEqual(restored.metadata["channel"], "voice")
 
     def test_voice_runtime_request_creation(self):
         request = VoiceRuntimeRequest(
