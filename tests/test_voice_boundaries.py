@@ -59,6 +59,7 @@ VOICE_MODULE_PATHS = [
     "core/services/voice_adapters.py",
     "core/services/voice_adapter_factory.py",
     "core/services/voice_loop.py",
+    "core/services/voice_smoke.py",
     "core/services/voice_pipeline.py",
     "core/services/voice_events.py",
     "core/adapters/voice_local.py",
@@ -458,6 +459,44 @@ class VoiceBoundaryTests(unittest.TestCase):
         self.assertTrue(callable(loop.stop))
         self.assertTrue(callable(loop.run_once))
 
+    def test_importing_voice_smoke_does_not_import_protected_modules(self):
+        self._fresh_voice_smoke_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_constructing_voice_smoke_harness_creates_no_files(self):
+        voice_smoke = self._fresh_voice_smoke_import()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            voice_smoke.VoiceSmokeHarness()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_importing_voice_smoke_has_no_side_effects(self):
+        before = self._runtime_state_snapshot()
+
+        self._fresh_voice_smoke_import()
+
+        after = self._runtime_state_snapshot()
+
+        self.assertEqual(after, before)
+
+    def test_voice_smoke_exposes_expected_api(self):
+        voice_smoke = self._fresh_voice_smoke_import()
+
+        harness = voice_smoke.VoiceSmokeHarness()
+
+        self.assertTrue(callable(harness.run_text_smoke))
+
+    def _fresh_voice_smoke_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.services.voice_smoke")
+
     def _fresh_voice_loop_import(self):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.services.voice_loop")
@@ -503,6 +542,7 @@ class VoiceBoundaryTests(unittest.TestCase):
                 "core.services.voice_adapters",
                 "core.services.voice_adapter_factory",
                 "core.services.voice_loop",
+                "core.services.voice_smoke",
                 "core.services.voice_pipeline",
                 "core.services.voice_events",
                 "core.adapters.voice_local",
