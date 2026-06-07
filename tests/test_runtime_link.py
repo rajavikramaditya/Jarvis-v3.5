@@ -344,6 +344,30 @@ class RuntimeSubmissionPathReviewTests(unittest.TestCase):
 class RuntimeSubmissionHarnessTests(unittest.TestCase):
     HARNESS_GOAL_ID = "runtime-submission-harness-goal"
 
+    EXPECTED_RESULT_KEYS = {
+        "ok",
+        "run_id",
+        "run_status",
+        "run_title",
+        "run_objective",
+        "inspect_run_id",
+        "persisted_run_id",
+        "persisted_matches_submitted",
+        "error_message",
+        "summary",
+    }
+
+    EXPECTED_SUMMARY_KEYS = {
+        "goal_title",
+        "goal_objective",
+        "run_id",
+        "run_status",
+        "inspect_matches_submitted",
+        "persisted_matches_submitted",
+        "link_description",
+        "adapter_description",
+    }
+
     def setUp(self):
         self.root = Path(__file__).resolve().parents[1]
         self._tmpdir = tempfile.TemporaryDirectory()
@@ -372,6 +396,37 @@ class RuntimeSubmissionHarnessTests(unittest.TestCase):
         self.assertEqual(result["persisted_run_id"], result["run_id"])
         self.assertTrue(result["persisted_matches_submitted"])
         self.assertTrue(self.store_path.exists())
+
+    def test_submission_harness_summary_exists_on_success(self):
+        goal = self._harness_goal()
+        result = self.harness.submit_goal(self.config, goal)
+
+        self.assertEqual(set(result["summary"].keys()), self.EXPECTED_SUMMARY_KEYS)
+        self.assertEqual(result["summary"]["goal_title"], goal.title)
+        self.assertEqual(result["summary"]["goal_objective"], goal.objective)
+        self.assertIn("link_description", result["summary"])
+        self.assertIn("adapter_description", result["summary"])
+
+    def test_submission_harness_summary_preserves_run_identity_and_status(self):
+        result = self.harness.submit_goal(self.config, self._harness_goal())
+        summary = result["summary"]
+
+        self.assertEqual(summary["run_id"], result["run_id"])
+        self.assertEqual(summary["run_status"], result["run_status"])
+        self.assertEqual(summary["run_id"], self.HARNESS_GOAL_ID)
+        self.assertEqual(summary["run_status"], "pending")
+        self.assertTrue(summary["inspect_matches_submitted"])
+        self.assertTrue(summary["persisted_matches_submitted"])
+
+    def test_submission_harness_existing_result_fields_unchanged(self):
+        result = self.harness.submit_goal(self.config, self._harness_goal())
+
+        self.assertEqual(set(result.keys()), self.EXPECTED_RESULT_KEYS)
+        self.assertEqual(result["run_id"], result["summary"]["run_id"])
+        self.assertEqual(
+            result["persisted_matches_submitted"],
+            result["summary"]["persisted_matches_submitted"],
+        )
 
     def test_submission_harness_return_matches_persisted_run(self):
         goal = self._harness_goal()
@@ -413,6 +468,21 @@ class RuntimeSubmissionHarnessTests(unittest.TestCase):
 
         self.assertEqual(first, second)
         self.assertTrue(first["ok"])
+        self.assertEqual(first["summary"], second["summary"])
+
+    def test_submission_harness_summary_is_deterministic(self):
+        goal = self._harness_goal()
+        config_a = RuntimeLinkConfig(
+            store_path=Path(self._tmpdir.name) / "summary_a.json",
+        )
+        config_b = RuntimeLinkConfig(
+            store_path=Path(self._tmpdir.name) / "summary_b.json",
+        )
+
+        summary_a = self.harness.submit_goal(config_a, goal)["summary"]
+        summary_b = self.harness.submit_goal(config_b, goal)["summary"]
+
+        self.assertEqual(summary_a, summary_b)
 
     def test_submission_harness_import_has_no_side_effects(self):
         temp_dir = Path(self._tmpdir.name) / "submission-harness-import"

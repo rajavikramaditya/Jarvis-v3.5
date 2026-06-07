@@ -135,6 +135,14 @@ class RuntimeSubmissionHarness:
         if persisted is None:
             raise ValueError("persisted_run_missing")
 
+        link_description = describe_runtime_link(config)
+        adapter_description = adapter.describe()
+        inspect_matches_submitted = (
+            inspected.run_id == submitted.run_id
+            and inspected.to_dict() == submitted.to_dict()
+        )
+        persisted_matches_submitted = submitted.to_dict() == persisted.to_dict()
+
         return {
             "ok": self._submission_ok(submitted, inspected, persisted),
             "run_id": submitted.run_id,
@@ -143,8 +151,49 @@ class RuntimeSubmissionHarness:
             "run_objective": submitted.objective,
             "inspect_run_id": inspected.run_id,
             "persisted_run_id": persisted.run_id,
-            "persisted_matches_submitted": submitted.to_dict() == persisted.to_dict(),
+            "persisted_matches_submitted": persisted_matches_submitted,
             "error_message": None,
+            "summary": self._build_summary(
+                goal=goal,
+                submitted=submitted,
+                inspect_matches_submitted=inspect_matches_submitted,
+                persisted_matches_submitted=persisted_matches_submitted,
+                link_description=link_description,
+                adapter_description=adapter_description,
+            ),
+        }
+
+    def _build_summary(
+        self,
+        *,
+        goal: GoalRequest,
+        submitted,
+        inspect_matches_submitted: bool,
+        persisted_matches_submitted: bool,
+        link_description: dict,
+        adapter_description: dict,
+    ) -> dict:
+        return {
+            "goal_title": goal.title,
+            "goal_objective": goal.objective,
+            "run_id": submitted.run_id,
+            "run_status": submitted.status,
+            "inspect_matches_submitted": inspect_matches_submitted,
+            "persisted_matches_submitted": persisted_matches_submitted,
+            "link_description": {
+                "composition": link_description["composition"],
+                "direction": link_description["direction"],
+                "fail_closed": link_description["fail_closed"],
+                "automatic_execution": link_description["automatic_execution"],
+                "components": list(link_description["components"]),
+            },
+            "adapter_description": {
+                "adapter": adapter_description["adapter"],
+                "port": adapter_description["port"],
+                "direction": adapter_description["direction"],
+                "fail_closed": adapter_description["fail_closed"],
+                "operations": list(adapter_description["operations"]),
+            },
         }
 
     def _submission_ok(self, submitted, inspected, persisted) -> bool:
