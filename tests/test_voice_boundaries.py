@@ -1,3 +1,4 @@
+import ast
 import importlib
 import inspect
 import sys
@@ -77,35 +78,248 @@ EXPECTED_VOICE_ADAPTERS = {
     "NullWakeDetector",
 }
 
-FORBIDDEN_VOICE_REFERENCES = {
+FORBIDDEN_IMPORT_PREFIXES = (
+    "subprocess",
+    "pyaudio",
+    "sounddevice",
+    "speech_recognition",
+    "pyttsx3",
+    "librosa",
+    "pydub",
+    "whisper",
+    "piper",
+    "ffmpeg",
+    "main",
     "core.orchestrator",
     "core.executor",
     "core.verifier",
     "core.services.runtime",
     "core.services.runtime_store",
     "ai.reasoning_engine",
-    "ReasoningEngine",
-    "AgentRuntime",
-    "RuntimeStore",
-    "open(",
-    "write_bytes",
-    "read_bytes",
-    "subprocess",
-    "whisper",
-    "piper",
-    "pyaudio",
-    "sounddevice",
-    "speech_recognition",
-    "pyttsx3",
-    "librosa",
-    "AudioSegment",
-    "ffmpeg",
-}
+)
+
+FORBIDDEN_NAME_REFERENCES = frozenset(
+    {
+        "RuntimeStore",
+        "AgentRuntime",
+        "ReasoningEngine",
+    },
+)
+
+FORBIDDEN_ATTRIBUTE_REFERENCES = frozenset(
+    {
+        "write_bytes",
+        "read_bytes",
+    },
+)
+
+DYNAMIC_IMPORT_CALLEES = frozenset(
+    {
+        "import_module",
+        "__import__",
+    },
+)
+
+RUNTIME_FORBIDDEN_VIOLATIONS = frozenset(
+    {
+        "import:core.services.runtime",
+        "import:core.services.runtime_store",
+        "dynamic_import:core.services.runtime",
+        "dynamic_import:core.services.runtime_store",
+        "name:RuntimeStore",
+        "name:AgentRuntime",
+    },
+)
+
+ORCHESTRATOR_FORBIDDEN_VIOLATIONS = frozenset(
+    {
+        "import:core.orchestrator",
+        "import:ai.reasoning_engine",
+        "import:core.executor",
+        "import:core.verifier",
+        "dynamic_import:core.orchestrator",
+        "dynamic_import:ai.reasoning_engine",
+        "name:ReasoningEngine",
+    },
+)
+
+MICROPHONE_FORBIDDEN_VIOLATIONS = frozenset(
+    {
+        "import:pyaudio",
+        "import:sounddevice",
+        "import:speech_recognition",
+    },
+)
+
+BACKEND_FORBIDDEN_VIOLATIONS = frozenset(
+    {
+        "import:whisper",
+        "import:piper",
+        "dynamic_import:whisper",
+        "dynamic_import:piper",
+    },
+)
+
+
+class VoiceBoundaryAstScanner:
+    def scan_file(self, path: Path) -> set[str]:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        visitor = _VoiceBoundaryAstVisitor()
+        visitor.visit(tree)
+        return visitor.violations
+
+    def scan_paths(self, root: Path, relative_paths: list[str]) -> dict[str, set[str]]:
+        found = {}
+
+        for relative_path in relative_paths:
+            violations = self.scan_file(root / relative_path)
+            if violations:
+                found[relative_path] = violations
+
+        return found
+
+    def find_violations_matching(
+        self,
+        root: Path,
+        relative_paths: list[str],
+        matchers: frozenset[str],
+    ) -> dict[str, set[str]]:
+        found = {}
+
+        for relative_path in relative_paths:
+            violations = self.scan_file(root / relative_path)
+            matches = {
+                violation
+                for violation in violations
+                if self._violation_matches(violation, matchers)
+            }
+            if matches:
+                found[relative_path] = matches
+
+        return found
+
+    @staticmethod
+    def _violation_matches(violation: str, matchers: frozenset[str]) -> bool:
+        for matcher in matchers:
+            if violation == matcher:
+                return True
+
+            if violation.startswith(f"{matcher}."):
+                return True
+
+        return False
+
+    def pipeline_propagates_adapter_failures(self, path: Path) -> bool:
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        checks = set()
+
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Compare):
+                continue
+
+            for comparator in node.comparators:
+                if not (
+                    isinstance(comparator, ast.Constant)
+                    and comparator.value == "failed"
+                ):
+                    continue
+
+                if not _VoiceBoundaryAstVisitor._is_status_attribute(node.left):
+                    continue
+
+                checks.add(_VoiceBoundaryAstVisitor._attribute_root(node.left))
+
+        return {"stt_result", "tts_result"}.issubset(checks)
+
+
+class _VoiceBoundaryAstVisitor(ast.NodeVisitor):
+    def __init__(self):
+        self.violations: set[str] = set()
+
+    def visit_Import(self, node: ast.Import):
+        for alias in node.names:
+            violation = self._forbidden_module(alias.name)
+            if violation is not None:
+                self.violations.add(violation)
+
+        self.generic_visit(node)
+
+    def visit_ImportFrom(self, node: ast.ImportFrom):
+        if node.module is not None:
+            violation = self._forbidden_module(node.module)
+            if violation is not None:
+                self.violations.add(violation)
+
+        self.generic_visit(node)
+
+    def visit_Name(self, node: ast.Name):
+        if isinstance(node.ctx, ast.Load) and node.id in FORBIDDEN_NAME_REFERENCES:
+            self.violations.add(f"name:{node.id}")
+
+        self.generic_visit(node)
+
+    def visit_Attribute(self, node: ast.Attribute):
+        if isinstance(node.ctx, ast.Load) and node.attr in FORBIDDEN_ATTRIBUTE_REFERENCES:
+            self.violations.add(f"attr:{node.attr}")
+
+        self.generic_visit(node)
+
+    def visit_Call(self, node: ast.Call):
+        if isinstance(node.func, ast.Name) and node.func.id == "open":
+            self.violations.add("call:open")
+
+        callee_name = self._call_name(node.func)
+        if callee_name in DYNAMIC_IMPORT_CALLEES:
+            for arg in node.args:
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    violation = self._forbidden_module(arg.value)
+                    if violation is not None:
+                        self.violations.add(
+                            violation.replace("import:", "dynamic_import:"),
+                        )
+
+        self.generic_visit(node)
+
+    @staticmethod
+    def _forbidden_module(module: str) -> str | None:
+        for prefix in FORBIDDEN_IMPORT_PREFIXES:
+            if module == prefix or module.startswith(f"{prefix}."):
+                return f"import:{module}"
+
+        return None
+
+    @staticmethod
+    def _call_name(func) -> str | None:
+        if isinstance(func, ast.Name):
+            return func.id
+
+        if isinstance(func, ast.Attribute):
+            return func.attr
+
+        return None
+
+    @staticmethod
+    def _is_status_attribute(node) -> bool:
+        return (
+            isinstance(node, ast.Attribute)
+            and node.attr == "status"
+        )
+
+    @staticmethod
+    def _attribute_root(node) -> str | None:
+        if isinstance(node, ast.Name):
+            return node.id
+
+        if isinstance(node, ast.Attribute):
+            return _VoiceBoundaryAstVisitor._attribute_root(node.value)
+
+        return None
 
 
 class VoiceBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
 
     def test_importing_voice_contracts_does_not_import_protected_modules(self):
         self._fresh_voice_contracts_import()
@@ -175,21 +389,29 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(after, before)
 
-    def test_voice_modules_have_no_forbidden_references(self):
-        found = {}
-
-        for relative_path in VOICE_MODULE_PATHS:
-            source = self._source_without_comments(relative_path)
-            forbidden = self._forbidden_references_for(relative_path)
-            matches = {
-                reference
-                for reference in forbidden
-                if reference in source
-            }
-            if matches:
-                found[relative_path] = matches
+    def test_voice_modules_have_no_forbidden_ast_violations(self):
+        found = self.scanner.scan_paths(self.root, VOICE_MODULE_PATHS)
 
         self.assertEqual(found, {})
+
+    def test_voice_local_backend_names_are_plain_metadata_strings(self):
+        voice_local = self._fresh_voice_local_import()
+
+        self.assertEqual(voice_local.STT_BACKEND_NAME, "whisper")
+        self.assertEqual(voice_local.TTS_BACKEND_NAME, "piper")
+        self.assertEqual(voice_local.WhisperSTTAdapter.BACKEND_NAME, "whisper")
+        self.assertEqual(voice_local.PiperTTSAdapter.BACKEND_NAME, "piper")
+
+        violations = self.scanner.scan_file(self.root / "core/adapters/voice_local.py")
+
+        self.assertFalse(
+            {
+                violation
+                for violation in violations
+                if violation.startswith("import:whisper")
+                or violation.startswith("import:piper")
+            },
+        )
 
     def test_voice_ports_define_no_implementation_classes(self):
         voice_ports = self._fresh_voice_ports_import()
@@ -555,66 +777,63 @@ class VoiceBoundaryTests(unittest.TestCase):
         self.assertEqual(imported, set())
 
     def test_voice_architecture_audit_has_no_runtime_store_references(self):
-        found = self._find_architecture_forbidden_references(
-            {
-                "RuntimeStore",
-                "core.services.runtime_store",
-                "core.services.runtime",
-            },
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_MODULE_PATHS,
+            RUNTIME_FORBIDDEN_VIOLATIONS,
         )
 
         self.assertEqual(found, {})
 
     def test_voice_architecture_audit_has_no_orchestrator_or_reasoning_references(self):
-        found = self._find_architecture_forbidden_references(
-            {
-                "core.orchestrator",
-                "ai.reasoning_engine",
-                "ReasoningEngine",
-            },
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_MODULE_PATHS,
+            ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
         )
 
         self.assertEqual(found, {})
 
     def test_voice_architecture_audit_has_no_subprocess_references(self):
-        found = self._find_architecture_forbidden_references({"subprocess"})
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_MODULE_PATHS,
+            frozenset({"import:subprocess"}),
+        )
 
         self.assertEqual(found, {})
 
     def test_voice_architecture_audit_has_no_file_write_references(self):
-        found = self._find_architecture_forbidden_references(
-            {"open(", "write_bytes", "read_bytes"},
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_MODULE_PATHS,
+            frozenset({"call:open", "attr:write_bytes", "attr:read_bytes"}),
+        )
+
+        self.assertEqual(found, {})
+
+    def test_voice_architecture_audit_has_no_real_backend_imports(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_MODULE_PATHS,
+            BACKEND_FORBIDDEN_VIOLATIONS,
+        )
+
+        self.assertEqual(found, {})
+
+    def test_voice_architecture_audit_has_no_microphone_imports(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_MODULE_PATHS,
+            MICROPHONE_FORBIDDEN_VIOLATIONS,
         )
 
         self.assertEqual(found, {})
 
     def test_voice_pipeline_propagates_adapter_failures(self):
-        source = self._source_without_comments("core/services/voice_pipeline.py")
+        path = self.root / "core/services/voice_pipeline.py"
 
-        self.assertIn('stt_result.status == "failed"', source)
-        self.assertIn('tts_result.status == "failed"', source)
-        self.assertIn("_finalize_turn", source)
-
-    def _find_architecture_forbidden_references(self, references):
-        found = {}
-
-        for relative_path in VOICE_MODULE_PATHS:
-            source = self._source_without_comments(relative_path)
-            forbidden = self._forbidden_references_for(relative_path)
-            matches = {
-                reference
-                for reference in references
-                if reference in source and reference in forbidden
-            }
-            if matches:
-                found[relative_path] = matches
-
-        return found
-
-    def _forbidden_references_for(self, relative_path):
-        if relative_path == "core/contracts/voice.py":
-            return FORBIDDEN_VOICE_REFERENCES - {"whisper", "piper"}
-        return FORBIDDEN_VOICE_REFERENCES
+        self.assertTrue(self.scanner.pipeline_propagates_adapter_failures(path))
 
     def _fresh_voice_smoke_import(self):
         self._clear_voice_and_protected_modules()
@@ -692,16 +911,6 @@ class VoiceBoundaryTests(unittest.TestCase):
                     found.add(path.relative_to(self.root).as_posix())
 
         return found
-
-    def _source_without_comments(self, relative_path):
-        return "\n".join(
-            line
-            for line in (self.root / relative_path).read_text(
-                encoding="utf-8",
-            ).splitlines()
-            if not line.strip().startswith("#")
-        )
-
 
 if __name__ == "__main__":
     unittest.main()

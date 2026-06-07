@@ -20,6 +20,13 @@ from core.services.voice_loop import VoiceLoop
 from core.services.voice_pipeline import VoicePipeline
 from core.services.voice_session import VoiceSessionService
 from core.services.voice_smoke import VoiceSmokeHarness
+from tests.test_voice_boundaries import (
+    BACKEND_FORBIDDEN_VIOLATIONS,
+    MICROPHONE_FORBIDDEN_VIOLATIONS,
+    ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
+    RUNTIME_FORBIDDEN_VIOLATIONS,
+    VoiceBoundaryAstScanner,
+)
 
 
 PROTECTED_MODULES = {
@@ -102,31 +109,6 @@ VOICE_STACK_MODULE_PATHS = [
     "core/adapters/voice_local.py",
 ]
 
-FORBIDDEN_VOICE_STACK_REFERENCES = {
-    "core.orchestrator",
-    "core.executor",
-    "core.verifier",
-    "core.services.runtime",
-    "core.services.runtime_store",
-    "ai.reasoning_engine",
-    "ReasoningEngine",
-    "AgentRuntime",
-    "RuntimeStore",
-    "open(",
-    "write_bytes",
-    "read_bytes",
-    "subprocess",
-    "whisper",
-    "piper",
-    "pyaudio",
-    "sounddevice",
-    "speech_recognition",
-    "pyttsx3",
-    "librosa",
-    "AudioSegment",
-    "ffmpeg",
-}
-
 VOICE_PHASE_STACK_LAYERS = {
     "contracts": ("core.contracts.voice", EXPECTED_VOICE_CONTRACTS),
     "ports": ("core.ports.voice", EXPECTED_VOICE_PORTS),
@@ -140,31 +122,10 @@ VOICE_PHASE_STACK_LAYERS = {
     "smoke_harness": ("core.services.voice_smoke", {"VoiceSmokeHarness"}),
 }
 
-RUNTIME_FORBIDDEN_REFERENCES = {
-    "RuntimeStore",
-    "core.services.runtime_store",
-    "core.services.runtime",
-    "AgentRuntime",
-}
-
-ORCHESTRATOR_FORBIDDEN_REFERENCES = {
-    "core.orchestrator",
-    "ai.reasoning_engine",
-    "ReasoningEngine",
-    "core.executor",
-    "core.verifier",
-}
-
-MICROPHONE_FORBIDDEN_REFERENCES = {
-    "pyaudio",
-    "sounddevice",
-    "speech_recognition",
-}
-
-
 class VoicePhaseBoundaryTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
 
     def test_voice_contracts_exist(self):
         voice = importlib.import_module("core.contracts.voice")
@@ -246,19 +207,8 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
 
         self.assertEqual(imported, set())
 
-    def test_voice_stack_has_no_forbidden_references(self):
-        found = {}
-
-        for relative_path in VOICE_STACK_MODULE_PATHS:
-            source = self._source_without_comments(relative_path)
-            forbidden = self._forbidden_references_for(relative_path)
-            matches = {
-                reference
-                for reference in forbidden
-                if reference in source
-            }
-            if matches:
-                found[relative_path] = matches
+    def test_voice_stack_has_no_forbidden_ast_violations(self):
+        found = self.scanner.scan_paths(self.root, VOICE_STACK_MODULE_PATHS)
 
         self.assertEqual(found, {})
 
@@ -377,17 +327,29 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
         self.assertIsInstance(factory.create_tts(), TextToSpeech)
 
     def test_voice_phase_audit_has_no_runtime_store_dependency(self):
-        found = self._find_forbidden_references(RUNTIME_FORBIDDEN_REFERENCES)
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_STACK_MODULE_PATHS,
+            RUNTIME_FORBIDDEN_VIOLATIONS,
+        )
 
         self.assertEqual(found, {})
 
     def test_voice_phase_audit_has_no_orchestrator_or_reasoning_dependency(self):
-        found = self._find_forbidden_references(ORCHESTRATOR_FORBIDDEN_REFERENCES)
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_STACK_MODULE_PATHS,
+            ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
+        )
 
         self.assertEqual(found, {})
 
     def test_voice_phase_audit_has_no_microphone_access(self):
-        found = self._find_forbidden_references(MICROPHONE_FORBIDDEN_REFERENCES)
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_STACK_MODULE_PATHS,
+            MICROPHONE_FORBIDDEN_VIOLATIONS,
+        )
 
         self.assertEqual(found, {})
 
@@ -450,30 +412,39 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
         self.assertTrue(tts_result.metadata["blocked"])
 
     def test_voice_phase_audit_has_no_subprocess_usage(self):
-        found = self._find_forbidden_references({"subprocess"})
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_STACK_MODULE_PATHS,
+            frozenset({"import:subprocess"}),
+        )
 
         self.assertEqual(found, {})
 
     def test_voice_phase_audit_has_no_file_writes(self):
-        found = self._find_forbidden_references({"open(", "write_bytes", "read_bytes"})
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_STACK_MODULE_PATHS,
+            frozenset({"call:open", "attr:write_bytes", "attr:read_bytes"}),
+        )
 
         self.assertEqual(found, {})
 
-    def _find_forbidden_references(self, references):
-        found = {}
+    def test_voice_phase_audit_has_no_real_backend_imports(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_STACK_MODULE_PATHS,
+            BACKEND_FORBIDDEN_VIOLATIONS,
+        )
 
-        for relative_path in VOICE_STACK_MODULE_PATHS:
-            source = self._source_without_comments(relative_path)
-            forbidden = self._forbidden_references_for(relative_path)
-            matches = {
-                reference
-                for reference in references
-                if reference in source and reference in forbidden
-            }
-            if matches:
-                found[relative_path] = matches
+        self.assertEqual(found, {})
 
-        return found
+    def test_voice_local_backend_names_are_plain_metadata_strings(self):
+        voice_local = importlib.import_module("core.adapters.voice_local")
+
+        self.assertEqual(voice_local.STT_BACKEND_NAME, "whisper")
+        self.assertEqual(voice_local.TTS_BACKEND_NAME, "piper")
+        self.assertEqual(voice_local.WhisperSTTAdapter.BACKEND_NAME, "whisper")
+        self.assertEqual(voice_local.PiperTTSAdapter.BACKEND_NAME, "piper")
 
     def _import_voice_stack(self):
         for module_name in (
@@ -508,21 +479,6 @@ class VoicePhaseBoundaryTests(unittest.TestCase):
 
         for module_name in PROTECTED_MODULES:
             sys.modules.pop(module_name, None)
-
-    def _forbidden_references_for(self, relative_path):
-        if relative_path == "core/contracts/voice.py":
-            return FORBIDDEN_VOICE_STACK_REFERENCES - {"whisper", "piper"}
-        return FORBIDDEN_VOICE_STACK_REFERENCES
-
-    def _source_without_comments(self, relative_path):
-        return "\n".join(
-            line
-            for line in (self.root / relative_path).read_text(
-                encoding="utf-8",
-            ).splitlines()
-            if not line.strip().startswith("#")
-        )
-
 
 if __name__ == "__main__":
     unittest.main()

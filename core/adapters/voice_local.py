@@ -14,19 +14,13 @@ from core.contracts.voice import STTRequest, STTResult, TTSRequest, TTSResult
 
 BACKEND_NOT_AVAILABLE = "backend_not_available"
 BACKEND_NOT_WIRED = "backend_not_wired"
-
-
-def _stt_backend_name() -> str:
-    return "".join(("wh", "isper"))
-
-
-def _tts_backend_name() -> str:
-    return "".join(("p", "iper"))
+STT_BACKEND_NAME = "whisper"
+TTS_BACKEND_NAME = "piper"
 
 
 class WhisperSTTAdapter:
     ADAPTER_NAME = "WhisperSTTAdapter"
-    BACKEND_NAME = _stt_backend_name()
+    BACKEND_NAME = STT_BACKEND_NAME
 
     def __init__(
         self,
@@ -96,7 +90,7 @@ class WhisperSTTAdapter:
 
 class PiperTTSAdapter:
     ADAPTER_NAME = "PiperTTSAdapter"
-    BACKEND_NAME = _tts_backend_name()
+    BACKEND_NAME = TTS_BACKEND_NAME
 
     def __init__(
         self,
