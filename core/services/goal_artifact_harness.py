@@ -4,8 +4,8 @@
 # =========================================================
 #
 # CONTRACT:
-# - Compose planning, action selection, materialization, and evidence harness
-# - First vertical slice: goal -> plan -> task -> action -> execution -> artifact
+# - Compose planning, read-action planning, and evidence harness
+# - Vertical slice: goal -> plan -> task -> action -> execution -> artifact
 # - Uses existing services only; no persistence, runtime, or approval mutation
 # =========================================================
 
@@ -15,13 +15,8 @@ from core.services.action_evidence_harness import ActionEvidenceHarness
 from core.services.action_materializer import ActionMaterializer
 from core.services.action_selection import ActionSelectionService
 from core.services.plan_draft import PlanDraftService
+from core.services.read_action_planner import ReadActionPlanner
 from core.services.task_draft import TaskDraftService
-
-READ_GOAL_OPERATIONS = {
-    "exists",
-    "read_file",
-    "list_folder",
-}
 
 
 class GoalArtifactHarness:
@@ -34,6 +29,7 @@ class GoalArtifactHarness:
         action_draft_service: ActionDraftService | None = None,
         action_selection_service: ActionSelectionService | None = None,
         materializer: ActionMaterializer | None = None,
+        read_action_planner: ReadActionPlanner | None = None,
         evidence_harness: ActionEvidenceHarness | None = None,
     ):
         if plan_draft_service is not None and not isinstance(
@@ -60,6 +56,11 @@ class GoalArtifactHarness:
             )
         if materializer is not None and not isinstance(materializer, ActionMaterializer):
             raise ValueError("materializer_must_be_action_materializer")
+        if read_action_planner is not None and not isinstance(
+            read_action_planner,
+            ReadActionPlanner,
+        ):
+            raise ValueError("read_action_planner_must_be_read_action_planner")
         if evidence_harness is not None and not isinstance(
             evidence_harness,
             ActionEvidenceHarness,
@@ -73,18 +74,22 @@ class GoalArtifactHarness:
             action_selection_service or ActionSelectionService()
         )
         self.materializer = materializer or ActionMaterializer()
+        self.read_action_planner = read_action_planner or ReadActionPlanner()
         self.evidence_harness = evidence_harness or ActionEvidenceHarness()
 
     def run(self, goal_input, base_dir) -> dict:
         if base_dir is None or not str(base_dir).strip():
             raise ValueError("base_dir_required")
 
-        payload = self._validate_goal_input(goal_input)
-        goal_text = payload["goal"]
-        path = payload["path"]
-        operation = self._resolve_read_operation(goal_text)
+        if not isinstance(goal_input, dict):
+            raise ValueError("goal_input_must_be_dict")
 
-        goal_request = self._goal_request_from_goal(goal_text, operation)
+        goal_text = goal_input.get("goal")
+        if goal_text is None or not str(goal_text).strip():
+            raise ValueError("goal_required")
+
+        goal_text = str(goal_text).strip()
+        goal_request = self._goal_request_from_goal(goal_text)
 
         plan = self.plan_draft_service.draft_plan(goal_request)
         task = self.task_draft_service.draft_tasks(plan)
@@ -92,10 +97,10 @@ class GoalArtifactHarness:
         action_selection = self.action_selection_service.select_next(action_draft)
         action = self.materializer.materialize(action_selection)
 
-        executable_action = self._to_executable_read_action(
+        planner_output = self.read_action_planner.plan(goal_input)
+        executable_action = self._executable_action_from_planner(
             action["action"],
-            operation,
-            path,
+            planner_output,
         )
         evidence_result = self.evidence_harness.run(executable_action, base_dir)
 
@@ -110,52 +115,32 @@ class GoalArtifactHarness:
             "verified": evidence_result["verified"],
         }
 
-    def _validate_goal_input(self, goal_input) -> dict:
-        if not isinstance(goal_input, dict):
-            raise ValueError("goal_input_must_be_dict")
-
-        goal = goal_input.get("goal")
-        if goal is None or not str(goal).strip():
-            raise ValueError("goal_required")
-
-        path = goal_input.get("path", "")
-        if path is None:
-            path = ""
-        if not isinstance(path, str):
-            raise ValueError("path_must_be_text")
-
-        return {
-            "goal": str(goal).strip(),
-            "path": path.strip(),
-        }
-
-    def _resolve_read_operation(self, goal_text: str) -> str:
-        operation = goal_text.strip().lower()
-        if operation not in READ_GOAL_OPERATIONS:
-            raise ValueError("unsupported_read_goal")
-        return operation
-
-    def _goal_request_from_goal(self, goal_text: str, operation: str) -> GoalRequest:
-        goal_id = f"goal-{operation}-artifact-slice"
+    def _goal_request_from_goal(self, goal_text: str) -> GoalRequest:
+        goal_id = f"goal-artifact-{goal_text.strip().lower()}"
         return GoalRequest(
             goal_id=goal_id,
             title=f"Goal: {goal_text}",
-            objective=operation,
+            objective=goal_text,
             constraints=["read_only"],
-            acceptance_criteria=[f"Execute {operation}"],
+            acceptance_criteria=[f"Execute {goal_text}"],
         )
 
-    def _to_executable_read_action(
+    def _executable_action_from_planner(
         self,
         materialized_action: dict,
-        operation: str,
-        path: str,
+        planner_output: dict,
     ) -> dict:
         if not isinstance(materialized_action, dict):
             raise ValueError("materialized_action_must_be_dict")
 
+        if planner_output.get("service") != ReadActionPlanner.SERVICE_NAME:
+            raise ValueError("planner_output_must_be_from_read_action_planner")
+
+        if planner_output.get("executable") is not True:
+            raise ValueError("planner_output_must_be_executable")
+
         executable = dict(materialized_action)
-        executable["kind"] = operation
+        executable["kind"] = planner_output["action_kind"]
         executable["status"] = "approved"
-        executable["path"] = path
+        executable["path"] = planner_output["path"]
         return executable

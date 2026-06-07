@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from core.services.goal_artifact_harness import GoalArtifactHarness
+from core.services.read_action_planner import ReadActionPlanner
 from tests.test_voice_boundaries import (
     ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
     VoiceBoundaryAstScanner,
@@ -49,9 +50,27 @@ GOAL_ARTIFACT_HARNESS_MODULE_PATHS = [
     "core/services/goal_artifact_harness.py",
 ]
 
+MANUAL_OVERRIDE_MARKERS = (
+    "READ_GOAL_OPERATIONS",
+    "_resolve_read_operation",
+    "_to_executable_read_action",
+)
+
 
 def _goal_input(goal, path="sample.txt"):
     return {"goal": goal, "path": path}
+
+
+class _TrackingPlanner(ReadActionPlanner):
+    def __init__(self):
+        super().__init__()
+        self.plan_calls = 0
+        self.last_goal_input = None
+
+    def plan(self, goal_input):
+        self.plan_calls += 1
+        self.last_goal_input = dict(goal_input)
+        return super().plan(goal_input)
 
 
 class _HarnessWorkspace:
@@ -62,12 +81,14 @@ class _HarnessWorkspace:
         self.outside = self.root / "outside"
         self.base.mkdir()
         self.outside.mkdir()
-        self.harness = GoalArtifactHarness()
+        self.planner = _TrackingPlanner()
+        self.harness = GoalArtifactHarness(read_action_planner=self.planner)
         return {
             "root": self.root,
             "base": self.base,
             "outside": self.outside,
             "harness": self.harness,
+            "planner": self.planner,
         }
 
     def __exit__(self, exc_type, exc, tb):
@@ -78,7 +99,35 @@ class GoalArtifactHarnessTests(unittest.TestCase):
     def setUp(self):
         self.root = Path(__file__).resolve().parents[1]
 
-    def test_goal_exists_returns_artifact(self):
+    def test_planner_integration(self):
+        with _HarnessWorkspace() as context:
+            (context["base"] / "sample.txt").write_text("planner body", encoding="utf-8")
+
+            result = context["harness"].run(
+                _goal_input("read_file", "sample.txt"),
+                context["base"],
+            )
+
+            self.assertEqual(context["planner"].plan_calls, 1)
+            self.assertEqual(
+                context["planner"].last_goal_input,
+                _goal_input("read_file", "sample.txt"),
+            )
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                result["artifact"]["evidence"]["action_kind"],
+                "read_file",
+            )
+
+    def test_no_manual_override_path_remains(self):
+        harness_source = (
+            self.root / "core" / "services" / "goal_artifact_harness.py"
+        ).read_text(encoding="utf-8")
+
+        for marker in MANUAL_OVERRIDE_MARKERS:
+            self.assertNotIn(marker, harness_source)
+
+    def test_exists_end_to_end(self):
         with _HarnessWorkspace() as context:
             (context["base"] / "sample.txt").write_text("exists body", encoding="utf-8")
 
@@ -97,7 +146,7 @@ class GoalArtifactHarnessTests(unittest.TestCase):
             self.assertTrue(result["artifact"]["verified"])
             self.assertTrue(result["artifact"]["evidence"]["provider_data"]["exists"])
 
-    def test_goal_read_file_returns_artifact(self):
+    def test_read_file_end_to_end(self):
         with _HarnessWorkspace() as context:
             (context["base"] / "sample.txt").write_text("read body", encoding="utf-8")
 
@@ -112,7 +161,7 @@ class GoalArtifactHarnessTests(unittest.TestCase):
                 "read body",
             )
 
-    def test_goal_list_folder_returns_artifact(self):
+    def test_list_folder_end_to_end(self):
         with _HarnessWorkspace() as context:
             (context["base"] / "a.txt").write_text("a", encoding="utf-8")
             (context["base"] / "b.txt").write_text("b", encoding="utf-8")
@@ -125,7 +174,7 @@ class GoalArtifactHarnessTests(unittest.TestCase):
             self.assertTrue(result["verified"])
             self.assertEqual(len(result["artifact"]["evidence"]["provider_data"]["items"]), 2)
 
-    def test_malformed_goal_fails_closed(self):
+    def test_unsupported_goal_fails_closed(self):
         with _HarnessWorkspace() as context:
             invalid_inputs = [
                 None,
@@ -142,19 +191,17 @@ class GoalArtifactHarnessTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         context["harness"].run(goal_input, context["base"])
 
-    def test_blocked_path_traversal_returns_unverified_artifact(self):
+    def test_blocked_path_traversal_fails_closed_at_planner(self):
         with _HarnessWorkspace() as context:
             (context["outside"] / "secret.txt").write_text("secret", encoding="utf-8")
 
-            result = context["harness"].run(
-                _goal_input("read_file", "../outside/secret.txt"),
-                context["base"],
-            )
+            with self.assertRaises(ValueError) as error:
+                context["harness"].run(
+                    _goal_input("read_file", "../outside/secret.txt"),
+                    context["base"],
+                )
 
-            self.assertFalse(result["executed"])
-            self.assertFalse(result["verified"])
-            self.assertFalse(result["artifact"]["verified"])
-            self.assertEqual(result["artifact"]["verification_result"]["status"], "failed")
+            self.assertEqual(str(error.exception), "malformed_path")
 
     def test_failed_verification_preserves_evidence(self):
         with _HarnessWorkspace() as context:
