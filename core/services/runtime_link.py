@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from core.adapters.runtime import RuntimeBridgeAdapter
+from core.contracts.runtime import GoalRequest
 from core.services.runtime import AgentRuntime
 from core.services.runtime_store import RuntimeStore
 
@@ -71,6 +72,50 @@ def create_runtime_bridge(config: RuntimeLinkConfig) -> RuntimeBridgeAdapter:
         runtime,
         actor_id=_validate_actor_id(validated.actor_id),
     )
+
+
+class RuntimeLinkSmokeHarness:
+    """Deterministic smoke checks for runtime link composition."""
+
+    SMOKE_GOAL_ID = "runtime-link-smoke-goal"
+    SMOKE_GOAL_TITLE = "runtime-link-smoke"
+    SMOKE_GOAL_OBJECTIVE = "Verify runtime link composition"
+
+    def run_smoke(self, config: RuntimeLinkConfig) -> dict:
+        validate_runtime_link_config(config)
+        composition = describe_runtime_link(config)
+        adapter = create_runtime_bridge(config)
+        adapter_description = adapter.describe()
+
+        goal = GoalRequest(
+            goal_id=self.SMOKE_GOAL_ID,
+            title=self.SMOKE_GOAL_TITLE,
+            objective=self.SMOKE_GOAL_OBJECTIVE,
+            constraints=[],
+            acceptance_criteria=["composition_verified"],
+        )
+
+        run = adapter.submit_run(goal)
+        inspected = adapter.inspect_run(run.run_id)
+
+        return {
+            "ok": self._smoke_ok(run, inspected, adapter_description),
+            "composition": composition["composition"],
+            "adapter": adapter_description["adapter"],
+            "adapter_port": adapter_description["port"],
+            "run_id": run.run_id,
+            "run_status": run.status,
+            "inspect_run_id": inspected.run_id,
+            "error_message": None,
+        }
+
+    def _smoke_ok(self, run, inspected, adapter_description) -> bool:
+        return (
+            run.run_id == self.SMOKE_GOAL_ID
+            and run.status == "pending"
+            and inspected.run_id == run.run_id
+            and adapter_description.get("fail_closed") is True
+        )
 
 
 def _normalize_store_path(store_path) -> Path:

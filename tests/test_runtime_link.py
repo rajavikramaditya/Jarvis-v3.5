@@ -9,6 +9,7 @@ from core.contracts.runtime import GoalRequest
 from core.ports.runtime import RuntimeBridgePort
 from core.services.runtime_link import (
     RuntimeLinkConfig,
+    RuntimeLinkSmokeHarness,
     create_runtime_bridge,
     describe_runtime_link,
     validate_runtime_link_config,
@@ -132,6 +133,49 @@ class RuntimeLinkTests(unittest.TestCase):
         self._fresh_runtime_link_import()
 
         self.assertEqual(FORBIDDEN_MODULES & set(sys.modules), set())
+
+    def test_smoke_valid_path(self):
+        harness = RuntimeLinkSmokeHarness()
+        result = harness.run_smoke(_config(self.store_path))
+
+        self.assertTrue(result["ok"])
+        self.assertIsNone(result["error_message"])
+        self.assertEqual(result["composition"], "runtime_link")
+        self.assertEqual(result["adapter"], "RuntimeBridgeAdapter")
+        self.assertEqual(result["adapter_port"], "RuntimeBridgePort")
+        self.assertEqual(result["run_id"], RuntimeLinkSmokeHarness.SMOKE_GOAL_ID)
+        self.assertEqual(result["run_status"], "pending")
+        self.assertEqual(result["inspect_run_id"], result["run_id"])
+        self.assertTrue(self.store_path.exists())
+
+    def test_smoke_invalid_config_fail_closed(self):
+        harness = RuntimeLinkSmokeHarness()
+
+        with self.assertRaises(ValueError):
+            harness.run_smoke(_config("   "))
+
+        self.assertFalse(self.store_path.exists())
+
+    def test_smoke_result_is_deterministic(self):
+        harness = RuntimeLinkSmokeHarness()
+        config = _config(self.store_path)
+
+        first = harness.run_smoke(config)
+        second = harness.run_smoke(config)
+
+        self.assertEqual(first, second)
+
+    def test_smoke_import_has_no_side_effects(self):
+        temp_dir = Path(self._tmpdir.name) / "smoke-import-side-effects"
+        temp_dir.mkdir()
+        before = set(temp_dir.iterdir())
+
+        module = self._fresh_runtime_link_import()
+        harness = module.RuntimeLinkSmokeHarness()
+
+        after = set(temp_dir.iterdir())
+        self.assertEqual(after, before)
+        self.assertFalse(self.store_path.exists())
 
     def _runtime_link_import_lines(self):
         source = (self.root / "core/services/runtime_link.py").read_text(
