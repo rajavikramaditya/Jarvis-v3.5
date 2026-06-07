@@ -1,0 +1,95 @@
+# =========================================================
+# FILE: core/services/runtime_link.py
+# JARVIS v3.5 - RUNTIME LINK COMPOSITION
+# =========================================================
+#
+# CONTRACT:
+# - Composition-only wiring for RuntimeStore -> AgentRuntime -> RuntimeBridgeAdapter
+# - Deterministic factory/helper functions only
+# - Fail closed on invalid configuration/path
+# - No automatic execution, import-time side effects, or integration wiring
+# - No orchestrator, conversation_state, voice, or main integration
+# - No modifications to RuntimeStore, AgentRuntime, contracts, or ports
+# =========================================================
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from core.adapters.runtime import RuntimeBridgeAdapter
+from core.services.runtime import AgentRuntime
+from core.services.runtime_store import RuntimeStore
+
+
+@dataclass(frozen=True)
+class RuntimeLinkConfig:
+    store_path: str | Path
+    actor_id: str = "user"
+
+
+def validate_runtime_link_config(config: RuntimeLinkConfig) -> RuntimeLinkConfig:
+    if not isinstance(config, RuntimeLinkConfig):
+        raise ValueError("config_must_be_runtime_link_config")
+
+    _normalize_store_path(config.store_path)
+    _validate_actor_id(config.actor_id)
+    return config
+
+
+def describe_runtime_link(config: RuntimeLinkConfig) -> dict:
+    validated = validate_runtime_link_config(config)
+    store_path = _normalize_store_path(validated.store_path)
+    actor_id = _validate_actor_id(validated.actor_id)
+
+    return {
+        "composition": "runtime_link",
+        "direction": "store->runtime->adapter->port",
+        "store_path": str(store_path),
+        "actor_id": actor_id,
+        "fail_closed": True,
+        "automatic_execution": False,
+        "components": [
+            "RuntimeStore",
+            "AgentRuntime",
+            "RuntimeBridgeAdapter",
+        ],
+    }
+
+
+def create_runtime_store(config: RuntimeLinkConfig) -> RuntimeStore:
+    validated = validate_runtime_link_config(config)
+    return RuntimeStore(_normalize_store_path(validated.store_path))
+
+
+def create_agent_runtime(config: RuntimeLinkConfig) -> AgentRuntime:
+    return AgentRuntime(create_runtime_store(config))
+
+
+def create_runtime_bridge(config: RuntimeLinkConfig) -> RuntimeBridgeAdapter:
+    validated = validate_runtime_link_config(config)
+    runtime = AgentRuntime(RuntimeStore(_normalize_store_path(validated.store_path)))
+    return RuntimeBridgeAdapter(
+        runtime,
+        actor_id=_validate_actor_id(validated.actor_id),
+    )
+
+
+def _normalize_store_path(store_path) -> Path:
+    if not isinstance(store_path, (str, Path)):
+        raise ValueError("store_path_must_be_text_or_path")
+
+    if isinstance(store_path, str) and not store_path.strip():
+        raise ValueError("missing_store_path")
+
+    path = Path(store_path)
+
+    if path.exists() and path.is_dir():
+        raise ValueError("store_path_must_be_file")
+
+    return path
+
+
+def _validate_actor_id(actor_id: str) -> str:
+    if not isinstance(actor_id, str) or not actor_id.strip():
+        raise ValueError("actor_id_must_be_text")
+
+    return actor_id.strip()
