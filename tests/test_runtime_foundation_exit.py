@@ -1,4 +1,5 @@
 import importlib
+import json
 import sys
 import tempfile
 import unittest
@@ -15,6 +16,7 @@ from core.services.runtime_link import (
     create_runtime_bridge,
     describe_runtime_link,
 )
+from core.services.runtime import AgentRuntime
 from core.services.runtime_store import RuntimeStore
 from tests.test_voice_boundaries import (
     ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
@@ -300,6 +302,123 @@ class RuntimeFoundationExitReviewTests(unittest.TestCase):
 
         for module_name in FOUNDATION_IMPORT_MODULES:
             importlib.import_module(module_name)
+
+
+class PlanTaskContractReadinessTests(unittest.TestCase):
+    READINESS_GOAL_ID = "plan-task-readiness-goal"
+
+    PLAN_TASK_CONTRACT_SYMBOLS = (
+        "GoalRequest",
+        "RunRecord",
+        "PlanRecord",
+        "TaskRecord",
+        "ActionRecord",
+        "PLAN_STATUSES",
+        "TASK_STATUSES",
+        "ACTION_STATUSES",
+        "RUN_STATUSES",
+    )
+
+    AGENT_RUNTIME_BOUNDARY_METHODS = (
+        "create_draft_plan",
+        "create_task",
+        "create_action",
+        "get_plan",
+        "list_tasks",
+        "list_actions",
+        "transition_plan",
+        "transition_task",
+        "transition_action",
+    )
+
+    RUNTIME_STORE_BOUNDARY_METHODS = (
+        "create_plan",
+        "create_task",
+        "create_action",
+        "get_plan",
+        "list_tasks",
+        "list_actions",
+        "transition_plan",
+        "transition_task",
+        "transition_action",
+    )
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.store_path = Path(self._tmpdir.name) / "plan_task_readiness.json"
+
+    def test_runtime_contracts_expose_plan_task_action_primitives(self):
+        runtime_contracts = importlib.import_module("core.contracts.runtime")
+
+        for symbol in self.PLAN_TASK_CONTRACT_SYMBOLS:
+            with self.subTest(symbol=symbol):
+                self.assertTrue(hasattr(runtime_contracts, symbol))
+
+    def test_next_phase_can_start_from_agent_runtime_and_store_boundaries(self):
+        for method in self.AGENT_RUNTIME_BOUNDARY_METHODS:
+            with self.subTest(layer="AgentRuntime", method=method):
+                self.assertTrue(hasattr(AgentRuntime, method))
+
+        for method in self.RUNTIME_STORE_BOUNDARY_METHODS:
+            with self.subTest(layer="RuntimeStore", method=method):
+                self.assertTrue(hasattr(RuntimeStore, method))
+
+    def test_runtime_foundation_does_not_execute_plan_task_or_action(self):
+        result = submit_runtime_goal(
+            title="Foundation readiness goal",
+            objective="Verify foundation stops at run submission",
+            store_path=self.store_path,
+            goal_id=self.READINESS_GOAL_ID,
+        )
+        payload = json.loads(self.store_path.read_text(encoding="utf-8"))
+
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["run_status"], "pending")
+        self.assertEqual(len(payload["runs"]), 1)
+        self.assertEqual(payload["plans"], [])
+        self.assertEqual(payload["tasks"], [])
+        self.assertEqual(payload["actions"], [])
+
+    def test_runtime_bridge_port_does_not_yet_expose_plan_task_execution(self):
+        runtime_ports = importlib.import_module("core.ports.runtime")
+
+        self.assertTrue(hasattr(runtime_ports.RuntimeBridgePort, "submit_run"))
+        self.assertTrue(hasattr(runtime_ports.RuntimeBridgePort, "inspect_run"))
+        self.assertFalse(hasattr(runtime_ports.RuntimeBridgePort, "create_task"))
+        self.assertFalse(hasattr(runtime_ports.RuntimeBridgePort, "execute_action"))
+
+    def test_plan_task_readiness_has_no_legacy_coupling(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            RUNTIME_FOUNDATION_MODULE_PATHS,
+            ORCHESTRATOR_FORBIDDEN_VIOLATIONS
+            | frozenset(
+                {
+                    "import:core.conversation_state",
+                    "import:main",
+                    "import:ai.ai_understanding",
+                    "import:ai.planner",
+                },
+            ),
+        )
+
+        self.assertEqual(found, {})
+
+    def test_plan_task_readiness_does_not_fake_execution_success(self):
+        result = submit_runtime_goal(
+            title="No fake execution",
+            objective="Verify readiness does not claim execution",
+            store_path=self.store_path,
+            goal_id=self.READINESS_GOAL_ID,
+        )
+
+        self.assertEqual(result["run_status"], "pending")
+        self.assertNotEqual(result["run_status"], "completed")
+        self.assertFalse(result["summary"].get("task_execution_complete", False))
+        self.assertFalse(result["summary"].get("action_execution_complete", False))
 
 
 if __name__ == "__main__":

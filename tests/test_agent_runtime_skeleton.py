@@ -807,5 +807,109 @@ class _AgentRuntimeWorkspace:
         self.temp_dir.cleanup()
 
 
+class PlanTaskContractReadinessTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+
+    def test_runtime_contracts_include_lifecycle_status_sets(self):
+        import core.contracts.runtime as runtime_contracts
+
+        self.assertIn("draft", runtime_contracts.PLAN_STATUSES)
+        self.assertIn("pending", runtime_contracts.TASK_STATUSES)
+        self.assertIn("proposed", runtime_contracts.ACTION_STATUSES)
+        self.assertIn("pending", runtime_contracts.RUN_STATUSES)
+
+    def test_agent_runtime_source_has_no_orchestrator_or_reasoning_imports(self):
+        source = (self.root / "core/services/runtime.py").read_text(encoding="utf-8")
+        import_lines = [
+            line
+            for line in source.splitlines()
+            if line.startswith("import ") or line.startswith("from ")
+        ]
+        joined = "\n".join(import_lines)
+
+        self.assertNotIn("core.orchestrator", joined)
+        self.assertNotIn("ai.reasoning_engine", joined)
+        self.assertNotIn("ai.ai_understanding", joined)
+        self.assertNotIn("main", joined)
+
+    def test_runtime_store_supports_plan_task_action_persistence_without_execution(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            runtime = AgentRuntime(RuntimeStore(path))
+            run = runtime.submit_goal(
+                GoalRequest(
+                    title="Readiness run",
+                    objective="Persist lifecycle records only",
+                    constraints=[],
+                    acceptance_criteria=["records persist"],
+                ),
+            )
+            plan = runtime.create_draft_plan(
+                run.run_id,
+                PlanRecord(
+                    run_id=run.run_id,
+                    status="draft",
+                    assumptions=[],
+                    open_questions=[],
+                    completion_tests=["plan ready"],
+                ),
+            )
+            task = runtime.create_task(
+                run.run_id,
+                TaskRecord(
+                    run_id=run.run_id,
+                    title="Readiness task",
+                    description="Persist without execution",
+                    status="pending",
+                    priority=1,
+                    depends_on=[],
+                    acceptance_criteria=["task ready"],
+                ),
+            )
+            action = runtime.create_action(
+                task.task_id,
+                ActionRecord(
+                    task_id=task.task_id,
+                    kind="inspect",
+                    status="proposed",
+                    risk_level="read",
+                ),
+            )
+
+            payload = json.loads(path.read_text(encoding="utf-8"))
+
+            self.assertEqual(run.status, "pending")
+            self.assertEqual(plan.status, "draft")
+            self.assertEqual(task.status, "pending")
+            self.assertEqual(action.status, "proposed")
+            self.assertEqual(len(payload["plans"]), 1)
+            self.assertEqual(len(payload["tasks"]), 1)
+            self.assertEqual(len(payload["actions"]), 1)
+            self.assertNotEqual(action.status, "completed")
+            self.assertNotEqual(action.status, "running")
+
+    def test_submit_goal_path_does_not_auto_create_plan_task_or_action(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = Path(temp_dir) / "runtime_store.json"
+            runtime = AgentRuntime(RuntimeStore(path))
+
+            runtime.submit_goal(
+                GoalRequest(
+                    title="Goal only",
+                    objective="No auto plan/task/action",
+                    constraints=[],
+                    acceptance_criteria=["run only"],
+                ),
+            )
+
+            payload = json.loads(path.read_text(encoding="utf-8"))
+
+            self.assertEqual(len(payload["runs"]), 1)
+            self.assertEqual(payload["plans"], [])
+            self.assertEqual(payload["tasks"], [])
+            self.assertEqual(payload["actions"], [])
+
+
 if __name__ == "__main__":
     unittest.main()

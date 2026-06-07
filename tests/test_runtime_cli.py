@@ -1,4 +1,5 @@
 import importlib
+import json
 import sys
 import tempfile
 import unittest
@@ -215,6 +216,21 @@ class RuntimeCliTests(unittest.TestCase):
         self.assertEqual(forbidden_keys & set(result.keys()), set())
         self.assertEqual(forbidden_keys & set(result["summary"].keys()), set())
         self.assertEqual(result["run_status"], "pending")
+
+    def test_runtime_cli_does_not_create_plan_task_or_action_records(self):
+        submit_runtime_goal(
+            title="CLI readiness goal",
+            objective="Verify CLI stops at run submission",
+            store_path=self.store_path,
+            goal_id=self.CLI_GOAL_ID,
+        )
+
+        payload = json.loads(self.store_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(len(payload["runs"]), 1)
+        self.assertEqual(payload["plans"], [])
+        self.assertEqual(payload["tasks"], [])
+        self.assertEqual(payload["actions"], [])
 
     def _fresh_runtime_cli_import(self):
         for module_name in list(sys.modules):
