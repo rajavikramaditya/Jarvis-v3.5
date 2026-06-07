@@ -125,6 +125,58 @@ VOICE_STACK_MODULE_PATHS = [
     "core/adapters/voice_local.py",
 ]
 
+RUNTIME_SUBMISSION_CHAIN_MODULE_PATHS = [
+    "core/contracts/runtime.py",
+    "core/ports/runtime.py",
+    "core/services/runtime_store.py",
+    "core/services/runtime.py",
+    "core/adapters/runtime.py",
+    "core/services/runtime_link.py",
+]
+
+RUNTIME_SUBMISSION_CHAIN_LAYERS = {
+    "contracts": ("core.contracts.runtime", {"GoalRequest", "RunRecord"}),
+    "port": ("core.ports.runtime", EXPECTED_RUNTIME_BRIDGE_PORTS),
+    "store": ("core.services.runtime_store", {"RuntimeStore"}),
+    "runtime": ("core.services.runtime", {"AgentRuntime"}),
+    "adapter": ("core.adapters.runtime", {"RuntimeBridgeAdapter"}),
+    "composition": (
+        "core.services.runtime_link",
+        {
+            "RuntimeLinkConfig",
+            "RuntimeLinkSmokeHarness",
+            "create_runtime_bridge",
+            "describe_runtime_link",
+        },
+    ),
+}
+
+RUNTIME_CHAIN_ORCHESTRATOR_FORBIDDEN_VIOLATIONS = ORCHESTRATOR_FORBIDDEN_VIOLATIONS | frozenset(
+    {
+        "import:core.conversation_state",
+        "import:main",
+        "dynamic_import:main",
+    },
+)
+
+RUNTIME_CHAIN_VOICE_FORBIDDEN_VIOLATIONS = frozenset(
+    {
+        "import:core.contracts.voice",
+        "import:core.ports.voice",
+        "import:core.ports.voice_runtime",
+        "import:core.services.voice_runtime_bridge",
+        "import:core.adapters.voice_runtime",
+        "import:core.services.voice_loop",
+        "import:core.services.voice_smoke",
+        "import:core.services.voice_pipeline",
+        "import:core.services.voice_events",
+        "import:core.services.voice_session",
+        "import:core.services.voice_adapters",
+        "import:core.services.voice_adapter_factory",
+        "import:core.adapters.voice_local",
+    },
+)
+
 VOICE_PHASE_STACK_LAYERS = {
     "contracts": ("core.contracts.voice", EXPECTED_VOICE_CONTRACTS),
     "ports": ("core.ports.voice", EXPECTED_VOICE_PORTS),
@@ -1059,6 +1111,49 @@ class VoicePhaseExitReviewTests(unittest.TestCase):
 
         for module_name in PROTECTED_MODULES:
             sys.modules.pop(module_name, None)
+
+
+class RuntimeSubmissionPathReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
+
+    def test_runtime_submission_chain_inventory_is_complete(self):
+        for relative_path in RUNTIME_SUBMISSION_CHAIN_MODULE_PATHS:
+            with self.subTest(path=relative_path):
+                self.assertTrue((self.root / relative_path).is_file())
+
+        runtime_ports = importlib.import_module("core.ports.runtime")
+
+        for layer_name, (module_name, symbols) in RUNTIME_SUBMISSION_CHAIN_LAYERS.items():
+            module = importlib.import_module(module_name)
+            with self.subTest(layer=layer_name, module=module_name):
+                for symbol in symbols:
+                    self.assertTrue(hasattr(module, symbol), symbol)
+
+        for port_name in EXPECTED_RUNTIME_BRIDGE_PORTS:
+            with self.subTest(port=port_name):
+                self.assertTrue(
+                    issubclass(getattr(runtime_ports, port_name), Protocol),
+                )
+
+    def test_runtime_submission_chain_has_no_orchestrator_dependency(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            RUNTIME_SUBMISSION_CHAIN_MODULE_PATHS,
+            RUNTIME_CHAIN_ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
+        )
+
+        self.assertEqual(found, {})
+
+    def test_runtime_submission_chain_has_no_voice_dependency(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            RUNTIME_SUBMISSION_CHAIN_MODULE_PATHS,
+            RUNTIME_CHAIN_VOICE_FORBIDDEN_VIOLATIONS,
+        )
+
+        self.assertEqual(found, {})
 
 
 if __name__ == "__main__":

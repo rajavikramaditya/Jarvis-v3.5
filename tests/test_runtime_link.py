@@ -1,12 +1,14 @@
 import importlib
+import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 from core.adapters.runtime import RuntimeBridgeAdapter
-from core.contracts.runtime import GoalRequest
+from core.contracts.runtime import GoalRequest, RunRecord
 from core.ports.runtime import RuntimeBridgePort
+from core.services.runtime import AgentRuntime
 from core.services.runtime_link import (
     RuntimeLinkConfig,
     RuntimeLinkSmokeHarness,
@@ -14,6 +16,7 @@ from core.services.runtime_link import (
     describe_runtime_link,
     validate_runtime_link_config,
 )
+from core.services.runtime_store import RuntimeStore
 
 FORBIDDEN_MODULES = {
     "main",
@@ -25,6 +28,15 @@ FORBIDDEN_MODULES = {
     "core.services.voice_loop",
     "core.services.voice_smoke",
 }
+
+RUNTIME_SUBMISSION_CHAIN_MODULES = (
+    "core.contracts.runtime",
+    "core.ports.runtime",
+    "core.services.runtime_store",
+    "core.services.runtime",
+    "core.adapters.runtime",
+    "core.services.runtime_link",
+)
 
 
 def _config(store_path, actor_id="user"):
@@ -196,6 +208,136 @@ class RuntimeLinkTests(unittest.TestCase):
             sys.modules.pop(module_name, None)
 
         return importlib.import_module("core.services.runtime_link")
+
+
+class RuntimeSubmissionPathReviewTests(unittest.TestCase):
+    REVIEW_GOAL_ID = "runtime-submission-review-goal"
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.store_path = Path(self._tmpdir.name) / "runtime_state.json"
+        self.config = RuntimeLinkConfig(store_path=self.store_path)
+        self.adapter = create_runtime_bridge(self.config)
+
+    def _review_goal(self):
+        return GoalRequest(
+            goal_id=self.REVIEW_GOAL_ID,
+            title="runtime-submission-review",
+            objective="Verify runtime submission path review",
+            constraints=[],
+            acceptance_criteria=["submission_verified"],
+        )
+
+    def test_submit_inspect_consistency(self):
+        submitted = self.adapter.submit_run(self._review_goal())
+        inspected = self.adapter.inspect_run(submitted.run_id)
+
+        self.assertEqual(inspected.run_id, submitted.run_id)
+        self.assertEqual(inspected.status, submitted.status)
+        self.assertEqual(inspected.title, submitted.title)
+        self.assertEqual(inspected.objective, submitted.objective)
+
+    def test_persisted_run_identity_preserved(self):
+        goal = self._review_goal()
+        submitted = self.adapter.submit_run(goal)
+
+        with self.store_path.open(encoding="utf-8") as handle:
+            state = json.load(handle)
+
+        self.assertEqual(len(state["runs"]), 1)
+        persisted = state["runs"][0]
+        self.assertEqual(persisted["run_id"], submitted.run_id)
+        self.assertEqual(persisted["run_id"], goal.goal_id)
+        self.assertEqual(persisted["status"], "pending")
+
+    def test_composition_boundary_preserved(self):
+        self.assertIsInstance(self.adapter, RuntimeBridgeAdapter)
+        self.assertIsInstance(self.adapter, RuntimeBridgePort)
+
+        composition = describe_runtime_link(self.config)
+        adapter_description = self.adapter.describe()
+
+        self.assertEqual(
+            composition["direction"],
+            "store->runtime->adapter->port",
+        )
+        self.assertEqual(
+            adapter_description["direction"],
+            "port->adapter->runtime->store",
+        )
+        self.assertTrue(adapter_description["fail_closed"])
+
+    def test_runtime_submission_path_has_no_orchestrator_dependency(self):
+        before = set(sys.modules)
+        self._fresh_runtime_submission_chain_import()
+        newly_loaded = set(sys.modules) - before
+
+        forbidden = {
+            name
+            for name in newly_loaded
+            if name in {"core.orchestrator", "core.conversation_state", "main"}
+        }
+        self.assertEqual(forbidden, set())
+
+    def test_runtime_submission_path_has_no_voice_dependency(self):
+        before = set(sys.modules)
+        self._fresh_runtime_submission_chain_import()
+        newly_loaded = set(sys.modules) - before
+
+        voice_loaded = {
+            name
+            for name in newly_loaded
+            if "voice" in name and name.startswith("core.")
+        }
+        self.assertEqual(voice_loaded, set())
+
+    def test_runtime_submission_import_has_no_side_effects(self):
+        temp_dir = Path(self._tmpdir.name) / "submission-review-import"
+        temp_dir.mkdir()
+        before = set(temp_dir.iterdir())
+
+        self._fresh_runtime_submission_chain_import()
+
+        after = set(temp_dir.iterdir())
+        self.assertEqual(after, before)
+        self.assertFalse(self.store_path.exists())
+
+    def test_runtime_submission_path_is_deterministic(self):
+        review_store = Path(self._tmpdir.name) / "review_smoke_state.json"
+        config = RuntimeLinkConfig(store_path=review_store)
+        harness = RuntimeLinkSmokeHarness()
+
+        first = harness.run_smoke(config)
+        second = harness.run_smoke(config)
+
+        self.assertEqual(first, second)
+        self.assertTrue(first["ok"])
+
+    def test_runtime_submission_produces_real_persisted_run_record(self):
+        submitted = self.adapter.submit_run(self._review_goal())
+
+        self.assertIsInstance(submitted, RunRecord)
+        self.assertTrue(self.store_path.exists())
+
+        store = RuntimeStore(self.store_path)
+        persisted = store.get_run(submitted.run_id)
+
+        self.assertIsNotNone(persisted)
+        self.assertEqual(persisted.run_id, submitted.run_id)
+        self.assertEqual(persisted.to_dict(), submitted.to_dict())
+
+    def _fresh_runtime_submission_chain_import(self):
+        for module_name in list(sys.modules):
+            if module_name in RUNTIME_SUBMISSION_CHAIN_MODULES:
+                del sys.modules[module_name]
+
+        for module_name in FORBIDDEN_MODULES:
+            sys.modules.pop(module_name, None)
+
+        for module_name in RUNTIME_SUBMISSION_CHAIN_MODULES:
+            importlib.import_module(module_name)
 
 
 if __name__ == "__main__":
