@@ -18,6 +18,9 @@ from core.services.runtime_link import (
     describe_runtime_link,
     validate_runtime_link_config,
 )
+from core.services.action_readiness_gate import ActionReadinessGate
+from core.services.action_selection import ActionSelectionService
+from core.services.planning_chain import create_planning_chain
 from core.services.runtime_store import RuntimeStore
 
 FORBIDDEN_MODULES = {
@@ -862,6 +865,70 @@ class RuntimePlanningHarnessPhaseExitReviewTests(unittest.TestCase):
         self.assertNotIn("core.orchestrator", joined)
         self.assertNotIn("ai.reasoning_engine", joined)
         self.assertNotIn("import main", joined)
+
+
+class ExecutionFoundationExitReviewTests(unittest.TestCase):
+    EXIT_GOAL_ID = "execution-foundation-exit-goal"
+
+    def setUp(self):
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.store_path = Path(self._tmpdir.name) / "execution_foundation_exit_state.json"
+        self.config = RuntimeLinkConfig(store_path=self.store_path)
+
+    def _exit_goal(self):
+        return GoalRequest(
+            goal_id=self.EXIT_GOAL_ID,
+            title="execution-foundation-exit",
+            objective="Verify runtime-linked execution foundation chain",
+            constraints=["no execution"],
+            acceptance_criteria=["execution_foundation_verified"],
+        )
+
+    def test_execution_foundation_exit_runtime_chain_to_readiness_gate(self):
+        goal = self._exit_goal()
+        submission = RuntimeSubmissionHarness().submit_goal(self.config, goal)
+        persisted = RuntimeStore(self.store_path).get_run(submission["run_id"])
+        package = create_planning_chain().compose(persisted)
+        selection = ActionSelectionService().select_next(package["action_draft"])
+        readiness = ActionReadinessGate().assess(selection)
+
+        self.assertTrue(submission["ok"])
+        self.assertEqual(submission["run_id"], goal.goal_id)
+        self.assertEqual(package["run_id"], goal.goal_id)
+        self.assertEqual(selection["run_id"], goal.goal_id)
+        self.assertEqual(readiness["run_id"], goal.goal_id)
+        self.assertFalse(readiness["ready"])
+        self.assertTrue(readiness["blocked"])
+
+    def test_execution_foundation_exit_runtime_store_persists_run_not_actions(self):
+        RuntimePlanningHarness().submit_and_plan(self.config, self._exit_goal())
+        selection = ActionSelectionService().select_next(
+            create_planning_chain().compose(
+                RuntimeStore(self.store_path).get_run(self.EXIT_GOAL_ID),
+            )["action_draft"],
+        )
+        payload = json.loads(self.store_path.read_text(encoding="utf-8"))
+
+        self.assertEqual(len(payload["runs"]), 1)
+        self.assertEqual(payload["actions"], [])
+        self.assertEqual(selection["selected_action"]["status"], "selected")
+        self.assertFalse(selection["selected_action"]["executed"])
+
+    def test_execution_foundation_exit_runtime_link_has_no_main_or_reasoning_coupling(self):
+        source = (Path(__file__).resolve().parents[1] / "core/services/runtime_link.py").read_text(
+            encoding="utf-8",
+        )
+        import_lines = [
+            line
+            for line in source.splitlines()
+            if line.startswith("import ") or line.startswith("from ")
+        ]
+        joined = "\n".join(import_lines)
+
+        self.assertNotIn("import main", joined)
+        self.assertNotIn("ai.reasoning_engine", joined)
+        self.assertNotIn("core.orchestrator", joined)
 
 
 if __name__ == "__main__":

@@ -286,5 +286,38 @@ class ActionSelectionServiceTests(unittest.TestCase):
         self.assertEqual(FORBIDDEN_MODULES & set(sys.modules), set())
 
 
+class ExecutionFoundationExitReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.service = ActionSelectionService()
+
+    def test_execution_foundation_exit_selection_layer_produces_selected_candidate(self):
+        result = self.service.select_next(_action_draft_output())
+        selected = result["selected_action"]
+
+        self.assertEqual(result["service"], "action_selection")
+        self.assertEqual(selected["status"], SELECTED_STATUS)
+        self.assertFalse(selected["executable"])
+        self.assertFalse(selected["executed"])
+        self.assertFalse(result["action_execution_complete"])
+        self.assertFalse(result["executed"])
+
+    def test_execution_foundation_exit_selection_layer_has_no_executor_imports(self):
+        source = (self.root / "core/services/action_selection.py").read_text(
+            encoding="utf-8",
+        )
+        import_lines = [
+            line
+            for line in source.splitlines()
+            if line.startswith("import ") or line.startswith("from ")
+        ]
+        joined = "\n".join(import_lines)
+
+        self.assertEqual(import_lines, [])
+        self.assertNotIn("core.executor", joined)
+        self.assertNotIn("core.orchestrator", joined)
+        self.assertNotIn("ai.reasoning_engine", joined)
+
+
 if __name__ == "__main__":
     unittest.main()

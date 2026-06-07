@@ -257,5 +257,34 @@ class PlanningChainPhaseExitReviewTests(unittest.TestCase):
         self.assertFalse(package["plan_draft"]["planning_complete"])
 
 
+class ExecutionFoundationExitReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.chain = create_planning_chain()
+
+    def test_execution_foundation_exit_planning_chain_feeds_action_draft_without_execution(self):
+        package = self.chain.compose(_goal())
+        action_draft = package["action_draft"]
+
+        self.assertEqual(action_draft["service"], "action_draft")
+        self.assertFalse(action_draft["action_execution_complete"])
+        self.assertTrue(action_draft["actions"])
+        for action in action_draft["actions"]:
+            with self.subTest(action_id=action["action_id"]):
+                self.assertEqual(action["status"], "proposed")
+                self.assertFalse(action["executable"])
+                self.assertFalse(action["executed"])
+
+    def test_execution_foundation_exit_planning_chain_does_not_claim_task_or_action_complete(self):
+        package = self.chain.compose(_goal())
+
+        for task in package["task_draft"]["tasks"]:
+            with self.subTest(task_id=task["task_id"]):
+                self.assertFalse(task["completed"])
+
+        self.assertFalse(package["execution_complete"])
+        self.assertFalse(package["action_draft"]["action_execution_complete"])
+        self.assertNotIn("verification_complete", package)
+
+
 if __name__ == "__main__":
     unittest.main()
