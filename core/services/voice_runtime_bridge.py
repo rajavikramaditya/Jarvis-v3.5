@@ -12,6 +12,8 @@
 from core.contracts.voice import (
     BRIDGE_NOT_AVAILABLE,
     VoiceRuntimeContext,
+    VoiceRuntimeInspectionRequest,
+    VoiceRuntimeInspectionResponse,
     VoiceRuntimeRequest,
     VoiceRuntimeResponse,
 )
@@ -47,6 +49,23 @@ class VoiceRuntimeBridge:
             created_at=self._context_created_at(context.session_id, context.turn_id),
             operation="submit_context",
             extra_metadata=self._context_metadata(context),
+        )
+
+    def inspect_request(
+        self,
+        request: VoiceRuntimeInspectionRequest,
+    ) -> VoiceRuntimeInspectionResponse:
+        if not isinstance(request, VoiceRuntimeInspectionRequest):
+            raise ValueError("request_must_be_voice_runtime_inspection_request")
+
+        return self._blocked_inspection_response(
+            inspection_id=request.inspection_id,
+            run_id=request.run_id,
+            task_id=request.task_id,
+            session_id=request.session_id,
+            created_at=request.created_at,
+            operation="inspect_request",
+            extra_metadata=dict(request.metadata),
         )
 
     def inspect(self, run_id: str) -> VoiceRuntimeResponse:
@@ -124,3 +143,38 @@ class VoiceRuntimeBridge:
         metadata = dict(context.metadata)
         metadata["transcript_text"] = context.transcript_text
         return metadata
+
+    def _blocked_inspection_response(
+        self,
+        *,
+        inspection_id: str,
+        run_id: str | None,
+        task_id: str | None,
+        session_id: str | None,
+        created_at: str,
+        operation: str,
+        extra_metadata: dict | None = None,
+    ) -> VoiceRuntimeInspectionResponse:
+        metadata = {
+            "bridge": "voice_runtime",
+            "operation": operation,
+        }
+        if extra_metadata:
+            metadata.update(dict(extra_metadata))
+
+        return VoiceRuntimeInspectionResponse(
+            inspection_id=inspection_id,
+            response_id=self._inspection_response_id(inspection_id, operation),
+            status="blocked",
+            availability="not_available",
+            run_id=run_id,
+            task_id=task_id,
+            session_id=session_id,
+            error_message=BRIDGE_NOT_AVAILABLE,
+            blocked_reason=BRIDGE_NOT_AVAILABLE,
+            created_at=created_at,
+            metadata=metadata,
+        )
+
+    def _inspection_response_id(self, inspection_id: str, operation: str) -> str:
+        return f"bridge-{operation}-response-{inspection_id}"

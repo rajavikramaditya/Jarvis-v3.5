@@ -7,6 +7,7 @@ from pathlib import Path
 from core.contracts.voice import (
     BRIDGE_NOT_AVAILABLE,
     VoiceRuntimeContext,
+    VoiceRuntimeInspectionRequest,
     VoiceRuntimeRequest,
 )
 from core.services.voice_runtime_bridge import VoiceRuntimeBridge
@@ -186,6 +187,64 @@ class VoiceRuntimeBridgeTests(unittest.TestCase):
             self.bridge.submit_context({"session_id": "bad"})
 
         self.assertEqual(str(error.exception), "context_must_be_voice_runtime_context")
+
+    def test_inspect_request_returns_fail_closed_response(self):
+        request = VoiceRuntimeInspectionRequest(
+            inspection_id="inspection-request-1",
+            run_id="run-1",
+        )
+
+        response = self.bridge.inspect_request(request)
+
+        self.assertEqual(response.status, "blocked")
+        self.assertEqual(response.availability, "not_available")
+        self.assertEqual(response.blocked_reason, BRIDGE_NOT_AVAILABLE)
+        self.assertEqual(response.error_message, BRIDGE_NOT_AVAILABLE)
+        self.assertIsNone(response.summary_text)
+
+    def test_inspect_request_preserves_identifiers(self):
+        request = VoiceRuntimeInspectionRequest(
+            inspection_id="inspection-request-1",
+            run_id="run-1",
+            task_id="task-1",
+            session_id="session-1",
+            created_at="2026-06-07T10:00:00+00:00",
+        )
+
+        response = self.bridge.inspect_request(request)
+
+        self.assertEqual(response.inspection_id, "inspection-request-1")
+        self.assertEqual(response.run_id, "run-1")
+        self.assertEqual(response.task_id, "task-1")
+        self.assertEqual(response.session_id, "session-1")
+        self.assertEqual(
+            response.response_id,
+            "bridge-inspect_request-response-inspection-request-1",
+        )
+
+    def test_inspect_request_outputs_are_deterministic(self):
+        request = VoiceRuntimeInspectionRequest(
+            inspection_id="inspection-request-1",
+            run_id="run-1",
+            task_id="task-1",
+            session_id="session-1",
+            metadata={"channel": "voice"},
+            created_at="2026-06-07T10:00:00+00:00",
+        )
+
+        first = self.bridge.inspect_request(request)
+        second = self.bridge.inspect_request(request)
+
+        self.assertEqual(first.to_dict(), second.to_dict())
+
+    def test_inspect_request_rejects_invalid_request_type(self):
+        with self.assertRaises(ValueError) as error:
+            self.bridge.inspect_request({"inspection_id": "bad"})
+
+        self.assertEqual(
+            str(error.exception),
+            "request_must_be_voice_runtime_inspection_request",
+        )
 
     def test_importing_voice_runtime_bridge_does_not_import_protected_modules(self):
         self._fresh_voice_runtime_bridge_import()
