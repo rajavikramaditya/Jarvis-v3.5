@@ -4,7 +4,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.contracts.voice import BRIDGE_NOT_AVAILABLE, VoiceRuntimeRequest
+from core.contracts.voice import (
+    BRIDGE_NOT_AVAILABLE,
+    VoiceRuntimeContext,
+    VoiceRuntimeRequest,
+)
 from core.services.voice_runtime_bridge import VoiceRuntimeBridge
 
 
@@ -113,6 +117,75 @@ class VoiceRuntimeBridgeTests(unittest.TestCase):
             self.bridge.inspect("")
 
         self.assertEqual(str(error.exception), "missing_run_id")
+
+    def test_submit_context_returns_fail_closed_response(self):
+        context = VoiceRuntimeContext(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="schedule a reminder",
+        )
+
+        response = self.bridge.submit_context(context)
+
+        self.assertEqual(response.status, "blocked")
+        self.assertEqual(response.availability, "not_available")
+        self.assertEqual(response.blocked_reason, BRIDGE_NOT_AVAILABLE)
+        self.assertEqual(response.error_message, BRIDGE_NOT_AVAILABLE)
+        self.assertIsNone(response.summary_text)
+
+    def test_submit_context_preserves_context_identifiers(self):
+        context = VoiceRuntimeContext(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="open the project plan",
+            run_id="run-1",
+            task_id="task-1",
+        )
+
+        response = self.bridge.submit_context(context)
+
+        self.assertEqual(response.session_id, "session-1")
+        self.assertEqual(response.turn_id, "turn-1")
+        self.assertEqual(response.run_id, "run-1")
+        self.assertEqual(response.task_id, "task-1")
+        self.assertEqual(
+            response.request_id,
+            "bridge-context-request-session-1-turn-1",
+        )
+
+    def test_submit_context_preserves_transcript_reference(self):
+        context = VoiceRuntimeContext(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="hello jarvis",
+            metadata={"source": "voice"},
+        )
+
+        response = self.bridge.submit_context(context)
+
+        self.assertEqual(response.metadata["transcript_text"], "hello jarvis")
+        self.assertEqual(response.metadata["source"], "voice")
+        self.assertEqual(response.metadata["operation"], "submit_context")
+
+    def test_submit_context_outputs_are_deterministic(self):
+        context = VoiceRuntimeContext(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="hello jarvis",
+            run_id="run-1",
+            metadata={"channel": "voice"},
+        )
+
+        first = self.bridge.submit_context(context)
+        second = self.bridge.submit_context(context)
+
+        self.assertEqual(first.to_dict(), second.to_dict())
+
+    def test_submit_context_rejects_invalid_context_type(self):
+        with self.assertRaises(ValueError) as error:
+            self.bridge.submit_context({"session_id": "bad"})
+
+        self.assertEqual(str(error.exception), "context_must_be_voice_runtime_context")
 
     def test_importing_voice_runtime_bridge_does_not_import_protected_modules(self):
         self._fresh_voice_runtime_bridge_import()

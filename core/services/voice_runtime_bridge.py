@@ -11,6 +11,7 @@
 
 from core.contracts.voice import (
     BRIDGE_NOT_AVAILABLE,
+    VoiceRuntimeContext,
     VoiceRuntimeRequest,
     VoiceRuntimeResponse,
 )
@@ -31,6 +32,21 @@ class VoiceRuntimeBridge:
             task_id=request.task_id,
             created_at=request.created_at,
             operation="submit",
+        )
+
+    def submit_context(self, context: VoiceRuntimeContext) -> VoiceRuntimeResponse:
+        if not isinstance(context, VoiceRuntimeContext):
+            raise ValueError("context_must_be_voice_runtime_context")
+
+        return self._blocked_response(
+            request_id=self._context_request_id(context.session_id, context.turn_id),
+            session_id=context.session_id,
+            turn_id=context.turn_id,
+            run_id=context.run_id,
+            task_id=context.task_id,
+            created_at=self._context_created_at(context.session_id, context.turn_id),
+            operation="submit_context",
+            extra_metadata=self._context_metadata(context),
         )
 
     def inspect(self, run_id: str) -> VoiceRuntimeResponse:
@@ -59,7 +75,15 @@ class VoiceRuntimeBridge:
         task_id: str | None,
         created_at: str,
         operation: str,
+        extra_metadata: dict | None = None,
     ) -> VoiceRuntimeResponse:
+        metadata = {
+            "bridge": "voice_runtime",
+            "operation": operation,
+        }
+        if extra_metadata:
+            metadata.update(dict(extra_metadata))
+
         return VoiceRuntimeResponse(
             response_id=self._response_id(request_id, operation),
             request_id=request_id,
@@ -72,10 +96,7 @@ class VoiceRuntimeBridge:
             error_message=BRIDGE_NOT_AVAILABLE,
             blocked_reason=BRIDGE_NOT_AVAILABLE,
             created_at=created_at,
-            metadata={
-                "bridge": "voice_runtime",
-                "operation": operation,
-            },
+            metadata=metadata,
         )
 
     def _response_id(self, request_id: str, operation: str) -> str:
@@ -92,3 +113,14 @@ class VoiceRuntimeBridge:
 
     def _inspect_created_at(self, run_id: str) -> str:
         return f"bridge-inspect-created-at-{run_id}"
+
+    def _context_request_id(self, session_id: str, turn_id: str) -> str:
+        return f"bridge-context-request-{session_id}-{turn_id}"
+
+    def _context_created_at(self, session_id: str, turn_id: str) -> str:
+        return f"bridge-context-created-at-{session_id}-{turn_id}"
+
+    def _context_metadata(self, context: VoiceRuntimeContext) -> dict:
+        metadata = dict(context.metadata)
+        metadata["transcript_text"] = context.transcript_text
+        return metadata
