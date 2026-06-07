@@ -10,6 +10,7 @@
 # - No automatic execution, import-time side effects, or integration wiring
 # - No orchestrator, conversation_state, voice, or main integration
 # - No modifications to RuntimeStore, AgentRuntime, contracts, or ports
+# - Planning harness composes non-persistent drafts after run submission only
 # =========================================================
 
 from dataclasses import dataclass
@@ -17,6 +18,7 @@ from pathlib import Path
 
 from core.adapters.runtime import RuntimeBridgeAdapter
 from core.contracts.runtime import GoalRequest
+from core.services.planning_chain import PlanningChain, create_planning_chain
 from core.services.runtime import AgentRuntime
 from core.services.runtime_store import RuntimeStore
 
@@ -202,6 +204,43 @@ class RuntimeSubmissionHarness:
             and submitted.status == "pending"
             and submitted.to_dict() == persisted.to_dict()
         )
+
+
+class RuntimePlanningHarness:
+    """Submit a goal through runtime link, then compose non-persistent planning drafts."""
+
+    def __init__(
+        self,
+        submission_harness: RuntimeSubmissionHarness | None = None,
+        planning_chain: PlanningChain | None = None,
+    ):
+        self.submission_harness = submission_harness or RuntimeSubmissionHarness()
+        self.planning_chain = planning_chain or create_planning_chain()
+
+    def submit_and_plan(self, config: RuntimeLinkConfig, goal: GoalRequest) -> dict:
+        validate_runtime_link_config(config)
+
+        if not isinstance(goal, GoalRequest):
+            raise ValueError("goal_must_be_goal_request")
+
+        runtime_submission = self.submission_harness.submit_goal(config, goal)
+        persisted_run = create_runtime_store(config).get_run(runtime_submission["run_id"])
+
+        if persisted_run is None:
+            raise ValueError("persisted_run_missing")
+
+        planning_package = self.planning_chain.compose(persisted_run)
+
+        return {
+            "ok": runtime_submission["ok"],
+            "run_id": runtime_submission["run_id"],
+            "runtime_submission": runtime_submission["summary"],
+            "planning_package": planning_package,
+            "planning_complete": False,
+            "execution_complete": False,
+            "persisted_plan": False,
+            "error_message": None,
+        }
 
 
 def _normalize_store_path(store_path) -> Path:

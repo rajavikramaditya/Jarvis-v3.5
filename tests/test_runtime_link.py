@@ -12,6 +12,7 @@ from core.services.runtime import AgentRuntime
 from core.services.runtime_link import (
     RuntimeLinkConfig,
     RuntimeLinkSmokeHarness,
+    RuntimePlanningHarness,
     RuntimeSubmissionHarness,
     create_runtime_bridge,
     describe_runtime_link,
@@ -647,6 +648,160 @@ class RuntimeLinkPhaseReviewTests(unittest.TestCase):
 
         for module_name in RUNTIME_SUBMISSION_CHAIN_MODULES:
             importlib.import_module(module_name)
+
+
+class RuntimePlanningHarnessTests(unittest.TestCase):
+    HARNESS_GOAL_ID = "runtime-planning-harness-goal"
+
+    EXPECTED_RESULT_KEYS = {
+        "ok",
+        "run_id",
+        "runtime_submission",
+        "planning_package",
+        "planning_complete",
+        "execution_complete",
+        "persisted_plan",
+        "error_message",
+    }
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.store_path = Path(self._tmpdir.name) / "runtime_state.json"
+        self.config = RuntimeLinkConfig(store_path=self.store_path)
+        self.harness = RuntimePlanningHarness()
+
+    def _harness_goal(self):
+        return GoalRequest(
+            goal_id=self.HARNESS_GOAL_ID,
+            title="runtime-planning-harness",
+            objective="Submit run and compose planning drafts",
+            constraints=["no execution"],
+            acceptance_criteria=["planning_package_created"],
+        )
+
+    def test_valid_submit_and_planning_path(self):
+        goal = self._harness_goal()
+        result = self.harness.submit_and_plan(self.config, goal)
+
+        self.assertEqual(set(result.keys()), self.EXPECTED_RESULT_KEYS)
+        self.assertTrue(result["ok"])
+        self.assertIsNone(result["error_message"])
+        self.assertEqual(result["run_id"], self.HARNESS_GOAL_ID)
+        self.assertFalse(result["planning_complete"])
+        self.assertFalse(result["execution_complete"])
+        self.assertFalse(result["persisted_plan"])
+
+        self.assertEqual(result["runtime_submission"]["goal_title"], goal.title)
+        self.assertEqual(result["runtime_submission"]["run_id"], goal.goal_id)
+        self.assertTrue(result["runtime_submission"]["persisted_matches_submitted"])
+
+        package = result["planning_package"]
+        self.assertEqual(package["composition"], "planning_chain")
+        self.assertEqual(package["run_id"], goal.goal_id)
+        self.assertEqual(package["plan_draft"]["draft"]["status"], "draft")
+        self.assertEqual(len(package["task_draft"]["tasks"]), 1)
+        self.assertEqual(len(package["action_draft"]["actions"]), 1)
+        self.assertTrue(self.store_path.exists())
+
+    def test_run_persisted_but_plan_task_action_not_persisted(self):
+        result = self.harness.submit_and_plan(self.config, self._harness_goal())
+
+        store = RuntimeStore(self.store_path)
+        persisted_run = store.get_run(result["run_id"])
+
+        self.assertIsNotNone(persisted_run)
+        self.assertEqual(persisted_run.run_id, result["run_id"])
+
+        with self.store_path.open(encoding="utf-8") as handle:
+            state = json.load(handle)
+
+        self.assertEqual(len(state["runs"]), 1)
+        self.assertEqual(state["plans"], [])
+        self.assertEqual(state["tasks"], [])
+        self.assertEqual(state["actions"], [])
+
+        plan_id = result["planning_package"]["plan_id"]
+        self.assertIsNone(store.get_plan(plan_id))
+        self.assertEqual(store.list_tasks(result["run_id"]), [])
+
+    def test_planning_harness_statuses_remain_draft_and_proposed(self):
+        result = self.harness.submit_and_plan(self.config, self._harness_goal())
+        package = result["planning_package"]
+
+        self.assertEqual(package["plan_draft"]["draft"]["status"], "draft")
+
+        for task in package["task_draft"]["tasks"]:
+            with self.subTest(task_id=task["task_id"]):
+                self.assertEqual(task["status"], "draft")
+                self.assertFalse(task["executable"])
+                self.assertFalse(task["completed"])
+
+        for action in package["action_draft"]["actions"]:
+            with self.subTest(action_id=action["action_id"]):
+                self.assertEqual(action["status"], "proposed")
+                self.assertFalse(action["executable"])
+                self.assertFalse(action["executed"])
+
+    def test_planning_harness_invalid_config_fail_closed(self):
+        with self.assertRaises(ValueError):
+            self.harness.submit_and_plan(_config("   "), self._harness_goal())
+
+        self.assertFalse(self.store_path.exists())
+
+    def test_planning_harness_invalid_goal_fail_closed(self):
+        with self.assertRaises(ValueError):
+            self.harness.submit_and_plan(self.config, object())
+
+        self.assertFalse(self.store_path.exists())
+
+    def test_planning_harness_result_is_deterministic(self):
+        goal = self._harness_goal()
+        config_a = RuntimeLinkConfig(
+            store_path=Path(self._tmpdir.name) / "planning_a.json",
+        )
+        config_b = RuntimeLinkConfig(
+            store_path=Path(self._tmpdir.name) / "planning_b.json",
+        )
+
+        first = self.harness.submit_and_plan(config_a, goal)
+        second = self.harness.submit_and_plan(config_b, goal)
+
+        self.assertEqual(first, second)
+        self.assertTrue(first["ok"])
+
+    def test_planning_harness_has_no_forbidden_imports(self):
+        source = (self.root / "core/services/runtime_link.py").read_text(
+            encoding="utf-8",
+        )
+        import_lines = [
+            line
+            for line in source.splitlines()
+            if line.startswith("import ") or line.startswith("from ")
+        ]
+        joined = "\n".join(import_lines)
+
+        self.assertIn("core.services.planning_chain", joined)
+        self.assertNotIn("core.orchestrator", joined)
+        self.assertNotIn("core.conversation_state", joined)
+        self.assertNotIn("ai.reasoning_engine", joined)
+        self.assertNotIn("ai.planner", joined)
+        self.assertNotIn("import main", joined)
+        self.assertNotIn("voice", joined)
+
+    def test_planning_harness_does_not_claim_execution_complete(self):
+        result = self.harness.submit_and_plan(self.config, self._harness_goal())
+        package = result["planning_package"]
+
+        self.assertFalse(result["planning_complete"])
+        self.assertFalse(result["execution_complete"])
+        self.assertFalse(result["persisted_plan"])
+        self.assertFalse(package["planning_complete"])
+        self.assertFalse(package["execution_complete"])
+        self.assertFalse(package["plan_draft"]["planning_complete"])
+        self.assertFalse(package["task_draft"]["task_execution_complete"])
+        self.assertFalse(package["action_draft"]["action_execution_complete"])
 
 
 if __name__ == "__main__":
