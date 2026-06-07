@@ -602,6 +602,41 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(after, before)
 
+    def test_voice_event_publisher_exposes_inspection_api(self):
+        voice_events = self._fresh_voice_events_import()
+
+        publisher = voice_events.VoiceEventPublisher()
+
+        self.assertTrue(callable(publisher.describe))
+        self.assertTrue(callable(publisher.count_events_by_type))
+        self.assertTrue(callable(publisher.list_event_types))
+
+    def test_voice_event_publisher_inspection_remains_side_effect_free(self):
+        voice_events = self._fresh_voice_events_import()
+        voice_contracts = importlib.import_module("core.contracts.voice")
+
+        publisher = voice_events.VoiceEventPublisher()
+        publisher.publish(
+            voice_contracts.VoiceSessionStarted(
+                event_id="event-1",
+                session_id="session-1",
+                created_at="2026-06-06T12:00:00+00:00",
+            ),
+        )
+        before_events = publisher.list_events()
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            temp_before = set(Path(temp_dir).iterdir())
+
+            publisher.describe()
+            publisher.count_events_by_type()
+            publisher.list_event_types()
+
+            temp_after = set(Path(temp_dir).iterdir())
+            self.assertEqual(temp_after, temp_before)
+
+        self.assertEqual(publisher.list_events(), before_events)
+
     def test_importing_voice_local_adapters_does_not_import_protected_modules(self):
         self._fresh_voice_local_import()
 

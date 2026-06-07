@@ -173,6 +173,151 @@ class VoiceEventPublisherTests(unittest.TestCase):
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
 
+    def test_empty_publisher_summary_is_deterministic(self):
+        self.assertEqual(
+            self.publisher.describe(),
+            {
+                "total_count": 0,
+                "type_counts": {
+                    "VoiceSessionStarted": 0,
+                    "VoiceTurnStarted": 0,
+                    "VoiceTranscriptReady": 0,
+                    "VoiceResponseReady": 0,
+                    "VoiceTurnCompleted": 0,
+                    "VoiceSessionClosed": 0,
+                },
+                "event_types": [],
+            },
+        )
+        self.assertEqual(self.publisher.count_events_by_type()["VoiceSessionStarted"], 0)
+        self.assertEqual(self.publisher.list_event_types(), [])
+
+    def test_count_events_by_type_is_stable(self):
+        self.publisher.publish(
+            VoiceSessionStarted(
+                event_id="event-1",
+                session_id="session-1",
+                created_at="2026-06-06T12:00:00+00:00",
+            ),
+        )
+        self.publisher.publish(
+            VoiceTurnStarted(
+                event_id="event-2",
+                session_id="session-1",
+                turn_id="turn-1",
+                created_at="2026-06-06T12:00:01+00:00",
+            ),
+        )
+        self.publisher.publish(
+            VoiceTurnStarted(
+                event_id="event-3",
+                session_id="session-1",
+                turn_id="turn-2",
+                created_at="2026-06-06T12:00:02+00:00",
+            ),
+        )
+        self.publisher.publish(
+            VoiceSessionClosed(
+                event_id="event-4",
+                session_id="session-1",
+                created_at="2026-06-06T12:00:03+00:00",
+            ),
+        )
+
+        first = self.publisher.count_events_by_type()
+        second = self.publisher.count_events_by_type()
+
+        self.assertEqual(first, second)
+        self.assertEqual(
+            first,
+            {
+                "VoiceSessionStarted": 1,
+                "VoiceTurnStarted": 2,
+                "VoiceTranscriptReady": 0,
+                "VoiceResponseReady": 0,
+                "VoiceTurnCompleted": 0,
+                "VoiceSessionClosed": 1,
+            },
+        )
+
+    def test_list_event_types_preserves_publish_order(self):
+        self.publisher.publish(
+            VoiceSessionStarted(
+                event_id="event-1",
+                session_id="session-1",
+                created_at="2026-06-06T12:00:00+00:00",
+            ),
+        )
+        self.publisher.publish(
+            VoiceTurnStarted(
+                event_id="event-2",
+                session_id="session-1",
+                turn_id="turn-1",
+                created_at="2026-06-06T12:00:01+00:00",
+            ),
+        )
+        self.publisher.publish(
+            VoiceTranscriptReady(
+                event_id="event-3",
+                session_id="session-1",
+                turn_id="turn-1",
+                transcript_id="transcript-1",
+                created_at="2026-06-06T12:00:02+00:00",
+            ),
+        )
+
+        first = self.publisher.list_event_types()
+        second = self.publisher.list_event_types()
+
+        self.assertEqual(first, second)
+        self.assertEqual(
+            first,
+            [
+                "VoiceSessionStarted",
+                "VoiceTurnStarted",
+                "VoiceTranscriptReady",
+            ],
+        )
+
+    def test_describe_matches_count_and_type_listing(self):
+        self.publisher.publish(
+            VoiceSessionStarted(
+                event_id="event-1",
+                session_id="session-1",
+                created_at="2026-06-06T12:00:00+00:00",
+            ),
+        )
+        self.publisher.publish(
+            VoiceTurnCompleted(
+                event_id="event-2",
+                session_id="session-1",
+                turn_id="turn-1",
+                status="completed",
+                created_at="2026-06-06T12:00:01+00:00",
+            ),
+        )
+
+        summary = self.publisher.describe()
+
+        self.assertEqual(summary["total_count"], 2)
+        self.assertEqual(summary["type_counts"], self.publisher.count_events_by_type())
+        self.assertEqual(summary["event_types"], self.publisher.list_event_types())
+
+    def test_inspection_helpers_do_not_mutate_event_stream(self):
+        event = VoiceSessionStarted(
+            event_id="event-1",
+            session_id="session-1",
+            created_at="2026-06-06T12:00:00+00:00",
+        )
+        self.publisher.publish(event)
+        before = self.publisher.list_events()
+
+        self.publisher.describe()
+        self.publisher.count_events_by_type()
+        self.publisher.list_event_types()
+
+        self.assertEqual(self.publisher.list_events(), before)
+
     def _fresh_voice_events_import(self):
         for module_name in list(sys.modules):
             if module_name == "core.services.voice_events":
