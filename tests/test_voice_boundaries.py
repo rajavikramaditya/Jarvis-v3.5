@@ -34,6 +34,8 @@ EXPECTED_VOICE_CONTRACTS = {
     "VoiceLocalConfig",
     "VoiceResponse",
     "VoiceResponseReady",
+    "VoiceRuntimeRequest",
+    "VoiceRuntimeResponse",
     "VoiceSession",
     "VoiceSessionClosed",
     "VoiceSessionStarted",
@@ -389,6 +391,22 @@ class VoiceBoundaryTests(unittest.TestCase):
         for name in EXPECTED_VOICE_CONTRACTS:
             with self.subTest(name=name):
                 self.assertTrue(hasattr(voice, name))
+
+    def test_voice_runtime_bridge_contracts_have_no_runtime_module_import(self):
+        path = self.root / "core/contracts/voice.py"
+        source = path.read_text(encoding="utf-8")
+
+        self.assertNotIn("core.contracts.runtime", source)
+        self.assertNotIn("core.services.runtime", source)
+        self.assertNotIn("core.orchestrator", source)
+
+    def test_voice_runtime_bridge_contracts_expose_fail_closed_constants(self):
+        voice = self._fresh_voice_contracts_import()
+
+        self.assertEqual(voice.BRIDGE_NOT_AVAILABLE, "bridge_not_available")
+        self.assertEqual(voice.BRIDGE_NOT_WIRED, "bridge_not_wired")
+        self.assertIn("blocked", voice.VOICE_RUNTIME_BRIDGE_STATUSES)
+        self.assertIn("not_available", voice.VOICE_RUNTIME_BRIDGE_AVAILABILITIES)
 
     def test_voice_ports_are_importable_protocols(self):
         voice_ports = self._fresh_voice_ports_import()

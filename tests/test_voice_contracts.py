@@ -1,6 +1,7 @@
 import unittest
 
 from core.contracts.voice import (
+    BRIDGE_NOT_AVAILABLE,
     STTRequest,
     STTResult,
     TTSRequest,
@@ -10,6 +11,8 @@ from core.contracts.voice import (
     VoiceLocalConfig,
     VoiceResponse,
     VoiceResponseReady,
+    VoiceRuntimeRequest,
+    VoiceRuntimeResponse,
     VoiceSession,
     VoiceSessionClosed,
     VoiceSessionStarted,
@@ -670,6 +673,121 @@ class VoiceContractsTests(unittest.TestCase):
             VoiceStageStatus.resolve_failure_error_message(None, {}),
             "voice_turn_failed",
         )
+
+    def test_voice_runtime_request_creation(self):
+        request = VoiceRuntimeRequest(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="schedule a reminder",
+            run_id="run-1",
+            task_id="task-1",
+            locale="en-US",
+        )
+
+        self.assertEqual(request.session_id, "session-1")
+        self.assertEqual(request.turn_id, "turn-1")
+        self.assertEqual(request.transcript_text, "schedule a reminder")
+        self.assertEqual(request.run_id, "run-1")
+        self.assertEqual(request.task_id, "task-1")
+
+    def test_voice_runtime_request_round_trip(self):
+        request = VoiceRuntimeRequest(
+            request_id="bridge-request-1",
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="open the project plan",
+            run_id="run-1",
+            task_id="task-1",
+            locale="en-US",
+            metadata={"source": "voice"},
+            created_at="2026-06-07T10:00:00+00:00",
+        )
+
+        restored = VoiceRuntimeRequest.from_dict(request.to_dict())
+
+        self.assertEqual(restored.to_dict(), request.to_dict())
+
+    def test_voice_runtime_response_fail_closed_defaults(self):
+        response = VoiceRuntimeResponse(
+            request_id="bridge-request-1",
+            session_id="session-1",
+            turn_id="turn-1",
+        )
+
+        self.assertEqual(response.status, "blocked")
+        self.assertEqual(response.availability, "not_available")
+        self.assertEqual(response.blocked_reason, BRIDGE_NOT_AVAILABLE)
+        self.assertIsNone(response.run_id)
+        self.assertIsNone(response.task_id)
+        self.assertIsNone(response.summary_text)
+        self.assertIsNone(response.error_message)
+
+    def test_voice_runtime_response_round_trip(self):
+        response = VoiceRuntimeResponse(
+            response_id="bridge-response-1",
+            request_id="bridge-request-1",
+            session_id="session-1",
+            turn_id="turn-1",
+            status="completed",
+            availability="available",
+            run_id="run-1",
+            task_id="task-1",
+            summary_text="run created",
+            metadata={"bridge": "voice-runtime"},
+            created_at="2026-06-07T10:00:01+00:00",
+        )
+
+        restored = VoiceRuntimeResponse.from_dict(response.to_dict())
+
+        self.assertEqual(restored.to_dict(), response.to_dict())
+
+    def test_voice_runtime_response_from_dict_uses_fail_closed_defaults(self):
+        restored = VoiceRuntimeResponse.from_dict(
+            {
+                "request_id": "bridge-request-1",
+                "session_id": "session-1",
+                "turn_id": "turn-1",
+            },
+        )
+
+        self.assertEqual(restored.status, "blocked")
+        self.assertEqual(restored.availability, "not_available")
+        self.assertEqual(restored.blocked_reason, BRIDGE_NOT_AVAILABLE)
+
+    def test_invalid_voice_runtime_request_transcript_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceRuntimeRequest(
+                session_id="session-1",
+                turn_id="turn-1",
+                transcript_text="",
+            )
+
+        self.assertEqual(str(error.exception), "missing_transcript_text")
+
+    def test_invalid_voice_runtime_response_status_rejected(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceRuntimeResponse(
+                request_id="bridge-request-1",
+                session_id="session-1",
+                turn_id="turn-1",
+                status="ready",
+            )
+
+        self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_voice_runtime_bridge_metadata_is_copied(self):
+        request = VoiceRuntimeRequest(
+            session_id="session-1",
+            turn_id="turn-1",
+            transcript_text="hello",
+            metadata={"channel": "voice"},
+        )
+
+        restored = VoiceRuntimeRequest.from_dict(request.to_dict())
+
+        request.metadata["channel"] = "changed"
+
+        self.assertEqual(restored.metadata["channel"], "voice")
 
     def _voice_input(
         self,
