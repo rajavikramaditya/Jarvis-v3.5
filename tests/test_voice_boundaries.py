@@ -160,6 +160,16 @@ BACKEND_FORBIDDEN_VIOLATIONS = frozenset(
     },
 )
 
+VOICE_PHASE_EXIT_READINESS_PATHS = VOICE_MODULE_PATHS
+
+VOICE_PHASE_EXIT_FORBIDDEN_VIOLATIONS = (
+    RUNTIME_FORBIDDEN_VIOLATIONS
+    | ORCHESTRATOR_FORBIDDEN_VIOLATIONS
+    | MICROPHONE_FORBIDDEN_VIOLATIONS
+    | BACKEND_FORBIDDEN_VIOLATIONS
+    | frozenset({"import:subprocess", "call:open", "attr:write_bytes", "attr:read_bytes"})
+)
+
 
 class VoiceBoundaryAstScanner:
     def scan_file(self, path: Path) -> set[str]:
@@ -214,22 +224,55 @@ class VoiceBoundaryAstScanner:
         checks = set()
 
         for node in ast.walk(tree):
-            if not isinstance(node, ast.Compare):
-                continue
-
-            for comparator in node.comparators:
-                if not (
-                    isinstance(comparator, ast.Constant)
-                    and comparator.value == "failed"
-                ):
-                    continue
-
-                if not _VoiceBoundaryAstVisitor._is_status_attribute(node.left):
-                    continue
-
-                checks.add(_VoiceBoundaryAstVisitor._attribute_root(node.left))
+            if isinstance(node, ast.Compare):
+                checks.update(self._extract_failed_status_compare(node))
+            elif isinstance(node, ast.Call):
+                checks.update(self._extract_failed_status_call(node))
 
         return {"stt_result", "tts_result"}.issubset(checks)
+
+    @staticmethod
+    def _extract_failed_status_compare(node: ast.Compare) -> set[str]:
+        checks = set()
+
+        for comparator in node.comparators:
+            if not (
+                isinstance(comparator, ast.Constant)
+                and comparator.value == "failed"
+            ):
+                continue
+
+            if not _VoiceBoundaryAstVisitor._is_status_attribute(node.left):
+                continue
+
+            root = _VoiceBoundaryAstVisitor._attribute_root(node.left)
+            if root is not None:
+                checks.add(root)
+
+        return checks
+
+    @staticmethod
+    def _extract_failed_status_call(node: ast.Call) -> set[str]:
+        if not (
+            isinstance(node.func, ast.Attribute)
+            and node.func.attr == "is_failed"
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "VoiceStageStatus"
+        ):
+            return set()
+
+        if not node.args:
+            return set()
+
+        arg = node.args[0]
+        if not _VoiceBoundaryAstVisitor._is_status_attribute(arg):
+            return set()
+
+        root = _VoiceBoundaryAstVisitor._attribute_root(arg)
+        if root is None:
+            return set()
+
+        return {root}
 
 
 class _VoiceBoundaryAstVisitor(ast.NodeVisitor):
@@ -868,6 +911,16 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertTrue(self.scanner.pipeline_propagates_adapter_failures(path))
 
+    def test_voice_pipeline_uses_shared_stage_status_logic(self):
+        path = self.root / "core/services/voice_pipeline.py"
+        source = path.read_text(encoding="utf-8")
+
+        self.assertIn("VoiceStageStatus.is_failed(stt_result.status)", source)
+        self.assertIn("VoiceStageStatus.is_failed(tts_result.status)", source)
+        self.assertIn("VoiceStageStatus.turn_status_from_stt(stt_result.status)", source)
+        self.assertIn("VoiceStageStatus.pipeline_response_text(", source)
+        self.assertIn("VoiceStageStatus.resolve_failure_error_message(", source)
+
     def _fresh_voice_smoke_import(self):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.services.voice_smoke")
@@ -944,6 +997,164 @@ class VoiceBoundaryTests(unittest.TestCase):
                     found.add(path.relative_to(self.root).as_posix())
 
         return found
+
+
+class VoicePhaseExitReadinessAuditTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
+
+    def test_voice_phase_exit_readiness_module_inventory_is_complete(self):
+        required_paths = {
+            "core/contracts/voice.py",
+            "core/ports/voice.py",
+            "core/services/voice_session.py",
+            "core/services/voice_adapters.py",
+            "core/adapters/voice_local.py",
+            "core/services/voice_adapter_factory.py",
+            "core/services/voice_pipeline.py",
+            "core/services/voice_events.py",
+            "core/services/voice_loop.py",
+            "core/services/voice_smoke.py",
+        }
+
+        self.assertEqual(set(VOICE_PHASE_EXIT_READINESS_PATHS), required_paths)
+
+        for relative_path in required_paths:
+            with self.subTest(path=relative_path):
+                self.assertTrue((self.root / relative_path).is_file())
+
+    def test_voice_phase_exit_readiness_ast_audit_is_clean(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            VOICE_PHASE_EXIT_READINESS_PATHS,
+            VOICE_PHASE_EXIT_FORBIDDEN_VIOLATIONS,
+        )
+
+        self.assertEqual(found, {})
+
+    def test_voice_phase_exit_readiness_pipeline_failure_gate_is_enforced(self):
+        path = self.root / "core/services/voice_pipeline.py"
+
+        self.assertTrue(self.scanner.pipeline_propagates_adapter_failures(path))
+
+    def test_voice_phase_exit_readiness_adapter_factory_boundary_is_hardened(self):
+        voice_factory = self._fresh_voice_adapter_factory_import()
+        voice_contracts = importlib.import_module("core.contracts.voice")
+
+        for module_name in ("whisper", "piper"):
+            sys.modules.pop(module_name, None)
+
+        factory = voice_factory.VoiceAdapterFactory(
+            voice_contracts.VoiceLocalConfig(enabled=True),
+        )
+
+        self.assertTrue(callable(factory.describe))
+        self.assertTrue(callable(factory.to_dict))
+        self.assertTrue(callable(factory.create_stt))
+        self.assertTrue(callable(factory.create_tts))
+
+        disabled_describe = voice_factory.VoiceAdapterFactory(
+            voice_contracts.VoiceLocalConfig(),
+        ).describe()
+        enabled_describe = factory.describe()
+
+        self.assertEqual(
+            disabled_describe,
+            {
+                "enabled": False,
+                "stt_adapter": "NullSpeechToTextAdapter",
+                "tts_adapter": "NullTextToSpeechAdapter",
+            },
+        )
+        self.assertEqual(
+            enabled_describe,
+            {
+                "enabled": True,
+                "stt_adapter": "WhisperSTTAdapter",
+                "tts_adapter": "PiperTTSAdapter",
+            },
+        )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            factory.describe()
+            factory.to_dict()
+            factory.create_stt()
+            factory.create_tts()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+        loaded_backends = {"whisper", "piper"} & set(sys.modules)
+        self.assertEqual(loaded_backends, set())
+
+    def test_voice_phase_exit_readiness_smoke_harness_does_not_mask_failures(self):
+        voice_smoke = self._fresh_voice_smoke_import()
+        voice_contracts = importlib.import_module("core.contracts.voice")
+
+        default_result = voice_smoke.VoiceSmokeHarness().run_text_smoke(
+            "phase exit readiness",
+        )
+        failed_result = voice_smoke.VoiceSmokeHarness(
+            voice_contracts.VoiceLocalConfig(enabled=True),
+        ).run_text_smoke("phase exit readiness")
+
+        self.assertTrue(default_result["ok"])
+        self.assertFalse(failed_result["ok"])
+        self.assertEqual(failed_result["error_message"], "backend_not_available")
+        self.assertIsNone(failed_result["transcript_text"])
+        self.assertIsNone(failed_result["response_text"])
+
+    def test_voice_phase_exit_readiness_stack_imports_without_protected_modules(self):
+        self._clear_voice_and_protected_modules()
+
+        for module_name in (
+            "core.contracts.voice",
+            "core.ports.voice",
+            "core.services.voice_session",
+            "core.services.voice_adapters",
+            "core.adapters.voice_local",
+            "core.services.voice_adapter_factory",
+            "core.services.voice_events",
+            "core.services.voice_pipeline",
+            "core.services.voice_loop",
+            "core.services.voice_smoke",
+        ):
+            importlib.import_module(module_name)
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def _fresh_voice_adapter_factory_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.services.voice_adapter_factory")
+
+    def _fresh_voice_smoke_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.services.voice_smoke")
+
+    def _clear_voice_and_protected_modules(self):
+        for module_name in list(sys.modules):
+            if module_name in {
+                "core.contracts.voice",
+                "core.ports.voice",
+                "core.services.voice_session",
+                "core.services.voice_adapters",
+                "core.services.voice_adapter_factory",
+                "core.services.voice_loop",
+                "core.services.voice_smoke",
+                "core.services.voice_pipeline",
+                "core.services.voice_events",
+                "core.adapters.voice_local",
+            }:
+                del sys.modules[module_name]
+
+        for module_name in PROTECTED_MODULES:
+            sys.modules.pop(module_name, None)
+
 
 if __name__ == "__main__":
     unittest.main()

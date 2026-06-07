@@ -49,6 +49,65 @@ TTS_STATUSES = {
     "failed",
 }
 
+VOICE_STAGE_STATUSES = STT_STATUSES
+
+
+class VoiceStageStatus:
+    """Shared completed, empty, and failed status handling for voice stages."""
+
+    FAILED = "failed"
+    COMPLETED = "completed"
+    EMPTY = "empty"
+
+    @staticmethod
+    def validate(status: str) -> str:
+        return _validate_choice(status, VOICE_STAGE_STATUSES, "status")
+
+    @staticmethod
+    def is_failed(status: str) -> bool:
+        return VoiceStageStatus.validate(status) == VoiceStageStatus.FAILED
+
+    @staticmethod
+    def is_empty(status: str) -> bool:
+        return VoiceStageStatus.validate(status) == VoiceStageStatus.EMPTY
+
+    @staticmethod
+    def is_completed(status: str) -> bool:
+        return VoiceStageStatus.validate(status) == VoiceStageStatus.COMPLETED
+
+    @staticmethod
+    def turn_status_from_stt(stt_status: str) -> str:
+        status = VoiceStageStatus.validate(stt_status)
+        if status == VoiceStageStatus.EMPTY:
+            return VoiceStageStatus.EMPTY
+        return VoiceStageStatus.COMPLETED
+
+    @staticmethod
+    def pipeline_response_text(stt_status: str, transcript) -> str:
+        status = VoiceStageStatus.validate(stt_status)
+        if status == VoiceStageStatus.EMPTY or transcript is None:
+            return "null-pipeline:empty"
+
+        return f"null-pipeline:{transcript.text}"
+
+    @staticmethod
+    def resolve_failure_error_message(
+        error_message: str | None,
+        failure_metadata,
+    ) -> str:
+        if not isinstance(failure_metadata, dict) or not failure_metadata:
+            return error_message or "voice_turn_failed"
+
+        if error_message:
+            return error_message
+
+        blocked_reason = failure_metadata.get("blocked_reason")
+        if isinstance(blocked_reason, str) and blocked_reason.strip():
+            return blocked_reason
+
+        return "voice_turn_failed"
+
+
 WAKE_DETECTION_STATUSES = {
     "detected",
     "not_detected",
@@ -565,7 +624,7 @@ class STTResult:
     def __post_init__(self):
         self.result_id = _require_text(self.result_id, "result_id")
         self.request_id = _require_text(self.request_id, "request_id")
-        self.status = _validate_choice(self.status, STT_STATUSES, "status")
+        self.status = VoiceStageStatus.validate(self.status)
         self.transcript = self._normalize_transcript(self.transcript)
         self.error_message = _validate_optional_text(
             self.error_message,
@@ -667,7 +726,7 @@ class TTSResult:
     def __post_init__(self):
         self.result_id = _require_text(self.result_id, "result_id")
         self.request_id = _require_text(self.request_id, "request_id")
-        self.status = _validate_choice(self.status, TTS_STATUSES, "status")
+        self.status = VoiceStageStatus.validate(self.status)
         self.response = self._normalize_response(self.response)
         self.error_message = _validate_optional_text(
             self.error_message,

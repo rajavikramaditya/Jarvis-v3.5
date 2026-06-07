@@ -13,6 +13,7 @@ from core.contracts.voice import (
     VoiceSession,
     VoiceSessionClosed,
     VoiceSessionStarted,
+    VoiceStageStatus,
     VoiceTranscript,
     VoiceTranscriptReady,
     VoiceTurn,
@@ -618,6 +619,57 @@ class VoiceContractsTests(unittest.TestCase):
             VoiceLocalConfig(enabled="yes")
 
         self.assertEqual(str(error.exception), "enabled_must_be_bool")
+
+    def test_voice_stage_status_validation_rejects_invalid_values(self):
+        with self.assertRaises(ValueError) as error:
+            VoiceStageStatus.validate("pending")
+
+        self.assertEqual(str(error.exception), "invalid_status")
+
+    def test_voice_stage_status_predicates_are_deterministic(self):
+        self.assertTrue(VoiceStageStatus.is_failed("failed"))
+        self.assertTrue(VoiceStageStatus.is_empty("empty"))
+        self.assertTrue(VoiceStageStatus.is_completed("completed"))
+        self.assertFalse(VoiceStageStatus.is_failed("completed"))
+        self.assertFalse(VoiceStageStatus.is_empty("completed"))
+        self.assertFalse(VoiceStageStatus.is_completed("failed"))
+
+    def test_voice_stage_status_turn_mapping_is_deterministic(self):
+        self.assertEqual(VoiceStageStatus.turn_status_from_stt("empty"), "empty")
+        self.assertEqual(VoiceStageStatus.turn_status_from_stt("completed"), "completed")
+
+    def test_voice_stage_status_pipeline_response_text_is_deterministic(self):
+        transcript = self._transcript()
+
+        self.assertEqual(
+            VoiceStageStatus.pipeline_response_text("empty", transcript),
+            "null-pipeline:empty",
+        )
+        self.assertEqual(
+            VoiceStageStatus.pipeline_response_text("completed", None),
+            "null-pipeline:empty",
+        )
+        self.assertEqual(
+            VoiceStageStatus.pipeline_response_text("completed", transcript),
+            "null-pipeline:hello jarvis",
+        )
+
+    def test_voice_stage_status_resolve_failure_error_message_is_deterministic(self):
+        self.assertEqual(
+            VoiceStageStatus.resolve_failure_error_message("stt_failed", {}),
+            "stt_failed",
+        )
+        self.assertEqual(
+            VoiceStageStatus.resolve_failure_error_message(
+                None,
+                {"blocked_reason": "backend_not_available"},
+            ),
+            "backend_not_available",
+        )
+        self.assertEqual(
+            VoiceStageStatus.resolve_failure_error_message(None, {}),
+            "voice_turn_failed",
+        )
 
     def _voice_input(
         self,

@@ -17,6 +17,7 @@ from core.contracts.voice import (
     VoiceSession,
     VoiceSessionClosed,
     VoiceSessionStarted,
+    VoiceStageStatus,
     VoiceTranscriptReady,
     VoiceTurnCompleted,
     VoiceTurnResult,
@@ -94,7 +95,7 @@ class VoicePipeline:
                 language_hint=voice_input.locale,
             ),
         )
-        if stt_result.status == "failed":
+        if VoiceStageStatus.is_failed(stt_result.status):
             return self._finalize_turn(
                 turn_id=turn.turn_id,
                 session_id=session_id,
@@ -119,7 +120,10 @@ class VoicePipeline:
                 ),
             )
 
-        response_text = self._response_text(stt_result)
+        response_text = VoiceStageStatus.pipeline_response_text(
+            stt_result.status,
+            stt_result.transcript,
+        )
         tts_result = self.tts_adapter.synthesize(
             TTSRequest(
                 request_id=self._tts_request_id(turn.turn_id),
@@ -128,7 +132,7 @@ class VoicePipeline:
                 voice_id=voice_input.locale,
             ),
         )
-        if tts_result.status == "failed":
+        if VoiceStageStatus.is_failed(tts_result.status):
             return self._finalize_turn(
                 turn_id=turn.turn_id,
                 session_id=session_id,
@@ -162,7 +166,7 @@ class VoicePipeline:
             session_id=session_id,
             session_started_at=session.started_at,
             voice_input=voice_input,
-            status=self._turn_status(stt_result),
+            status=VoiceStageStatus.turn_status_from_stt(stt_result.status),
             transcript=stt_result.transcript,
             response=tts_result.response,
             error_message=None,
@@ -237,7 +241,7 @@ class VoicePipeline:
 
         result_error_message = error_message
         if failure_metadata:
-            result_error_message = self._failure_error_message(
+            result_error_message = VoiceStageStatus.resolve_failure_error_message(
                 error_message,
                 failure_metadata,
             )
@@ -252,30 +256,6 @@ class VoicePipeline:
             error_message=result_error_message,
             duration_ms=duration_ms,
         )
-
-    def _failure_error_message(self, error_message, failure_metadata) -> str:
-        if not isinstance(failure_metadata, dict) or not failure_metadata:
-            return error_message or "voice_turn_failed"
-
-        if error_message:
-            return error_message
-
-        blocked_reason = failure_metadata.get("blocked_reason")
-        if isinstance(blocked_reason, str) and blocked_reason.strip():
-            return blocked_reason
-
-        return "voice_turn_failed"
-
-    def _response_text(self, stt_result) -> str:
-        if stt_result.status == "empty" or stt_result.transcript is None:
-            return "null-pipeline:empty"
-
-        return f"null-pipeline:{stt_result.transcript.text}"
-
-    def _turn_status(self, stt_result) -> str:
-        if stt_result.status == "empty":
-            return "empty"
-        return "completed"
 
     def _duration_ms(self, voice_input, tts_result) -> int:
         return voice_input.duration_ms + tts_result.duration_ms

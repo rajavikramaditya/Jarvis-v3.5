@@ -14,6 +14,7 @@ from core.contracts.voice import (
     VoiceResponseReady,
     VoiceSessionClosed,
     VoiceSessionStarted,
+    VoiceStageStatus,
     VoiceTranscript,
     VoiceTranscriptReady,
     VoiceTurnCompleted,
@@ -276,6 +277,34 @@ class VoicePipelineTests(unittest.TestCase):
         self.assertEqual(result.transcript.text, "fake-stt:input-1")
         self.assertIsNone(result.response)
         self.assertEqual(result.error_message, "tts_failed")
+
+    def test_failed_stt_prefers_explicit_error_message_over_blocked_reason(self):
+        class _MetadataOnlyFailingSTTAdapter:
+            ADAPTER_NAME = "MetadataOnlyFailingSTTAdapter"
+
+            def transcribe(self, request: STTRequest) -> STTResult:
+                return STTResult(
+                    result_id=f"metadata-stt-result-{request.request_id}",
+                    request_id=request.request_id,
+                    status="failed",
+                    duration_ms=0,
+                    metadata={"blocked_reason": "backend_not_available"},
+                )
+
+        pipeline = VoicePipeline(
+            VoiceSessionService(),
+            _MetadataOnlyFailingSTTAdapter(),
+            _RecordingTTSAdapter(),
+            VoiceEventPublisher(),
+        )
+        session = pipeline.start_session()
+        result = pipeline.process_input(
+            session.session_id,
+            self._voice_input(session.session_id),
+        )
+
+        self.assertEqual(result.status, VoiceStageStatus.FAILED)
+        self.assertEqual(result.error_message, "backend_not_available")
 
     def test_failed_stt_events_reflect_failed_turn_completion(self):
         publisher = VoiceEventPublisher()
