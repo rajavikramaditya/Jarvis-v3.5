@@ -145,9 +145,18 @@ RUNTIME_SUBMISSION_CHAIN_LAYERS = {
         {
             "RuntimeLinkConfig",
             "RuntimeLinkSmokeHarness",
+            "RuntimeSubmissionHarness",
             "create_runtime_bridge",
             "describe_runtime_link",
         },
+    ),
+}
+
+RUNTIME_LINK_FOUNDATION_LAYERS = {
+    **RUNTIME_SUBMISSION_CHAIN_LAYERS,
+    "submission_harness": (
+        "core.services.runtime_link",
+        {"RuntimeSubmissionHarness"},
     ),
 }
 
@@ -1154,6 +1163,78 @@ class RuntimeSubmissionPathReviewTests(unittest.TestCase):
         )
 
         self.assertEqual(found, {})
+
+
+class RuntimeLinkPhaseReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
+
+    def test_runtime_link_foundation_inventory_is_complete(self):
+        for relative_path in RUNTIME_SUBMISSION_CHAIN_MODULE_PATHS:
+            with self.subTest(path=relative_path):
+                self.assertTrue((self.root / relative_path).is_file())
+
+        runtime_ports = importlib.import_module("core.ports.runtime")
+
+        for layer_name, (module_name, symbols) in RUNTIME_LINK_FOUNDATION_LAYERS.items():
+            module = importlib.import_module(module_name)
+            with self.subTest(layer=layer_name, module=module_name):
+                for symbol in symbols:
+                    self.assertTrue(hasattr(module, symbol), symbol)
+
+        for port_name in EXPECTED_RUNTIME_BRIDGE_PORTS:
+            with self.subTest(port=port_name):
+                self.assertTrue(
+                    issubclass(getattr(runtime_ports, port_name), Protocol),
+                )
+
+    def test_runtime_link_foundation_has_no_forbidden_coupling(self):
+        orchestrator_found = self.scanner.find_violations_matching(
+            self.root,
+            RUNTIME_SUBMISSION_CHAIN_MODULE_PATHS,
+            RUNTIME_CHAIN_ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
+        )
+        voice_found = self.scanner.find_violations_matching(
+            self.root,
+            RUNTIME_SUBMISSION_CHAIN_MODULE_PATHS,
+            RUNTIME_CHAIN_VOICE_FORBIDDEN_VIOLATIONS,
+        )
+
+        self.assertEqual(orchestrator_found, {})
+        self.assertEqual(voice_found, {})
+
+    def test_runtime_link_foundation_import_has_no_side_effects(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            self._fresh_runtime_link_foundation_import()
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def _fresh_runtime_link_foundation_import(self):
+        foundation_modules = {
+            "core.contracts.runtime",
+            "core.ports.runtime",
+            "core.services.runtime_store",
+            "core.services.runtime",
+            "core.adapters.runtime",
+            "core.services.runtime_link",
+        }
+
+        for module_name in list(sys.modules):
+            if module_name in foundation_modules:
+                del sys.modules[module_name]
+
+        for module_name in PROTECTED_MODULES | {"main"}:
+            sys.modules.pop(module_name, None)
+
+        for module_name in foundation_modules:
+            importlib.import_module(module_name)
+
+        imported = (PROTECTED_MODULES | {"main"}) & set(sys.modules)
+        self.assertEqual(imported, set())
 
 
 if __name__ == "__main__":

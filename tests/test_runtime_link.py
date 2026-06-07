@@ -524,5 +524,130 @@ class RuntimeSubmissionHarnessTests(unittest.TestCase):
         return importlib.import_module("core.services.runtime_link")
 
 
+RUNTIME_LINK_FOUNDATION_COMPONENTS = (
+    ("core.services.runtime_store", "RuntimeStore"),
+    ("core.services.runtime", "AgentRuntime"),
+    ("core.adapters.runtime", "RuntimeBridgeAdapter"),
+    ("core.services.runtime_link", "RuntimeLinkConfig"),
+    ("core.services.runtime_link", "RuntimeSubmissionHarness"),
+)
+
+
+class RuntimeLinkPhaseReviewTests(unittest.TestCase):
+    PHASE_GOAL_ID = "runtime-link-phase-review-goal"
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.store_path = Path(self._tmpdir.name) / "phase_review_state.json"
+        self.config = RuntimeLinkConfig(store_path=self.store_path)
+        self.harness = RuntimeSubmissionHarness()
+
+    def _phase_goal(self):
+        return GoalRequest(
+            goal_id=self.PHASE_GOAL_ID,
+            title="runtime-link-phase-review",
+            objective="Verify runtime linkage foundation",
+            constraints=[],
+            acceptance_criteria=["foundation_verified"],
+        )
+
+    def test_runtime_link_phase_review_composed_path_is_complete(self):
+        for module_name, symbol in RUNTIME_LINK_FOUNDATION_COMPONENTS:
+            module = importlib.import_module(module_name)
+            with self.subTest(module=module_name, symbol=symbol):
+                self.assertTrue(hasattr(module, symbol))
+
+        adapter = create_runtime_bridge(self.config)
+        composition = describe_runtime_link(self.config)
+
+        self.assertIsInstance(adapter, RuntimeBridgeAdapter)
+        self.assertIsInstance(adapter, RuntimeBridgePort)
+        self.assertEqual(
+            composition["direction"],
+            "store->runtime->adapter->port",
+        )
+        self.assertEqual(
+            composition["components"],
+            ["RuntimeStore", "AgentRuntime", "RuntimeBridgeAdapter"],
+        )
+
+    def test_runtime_link_phase_review_submit_goal_persists_real_run_record(self):
+        goal = self._phase_goal()
+        result = self.harness.submit_goal(self.config, goal)
+
+        store = RuntimeStore(self.store_path)
+        persisted = store.get_run(result["run_id"])
+
+        self.assertIsInstance(persisted, RunRecord)
+        self.assertIsNotNone(persisted)
+        self.assertEqual(persisted.run_id, goal.goal_id)
+        self.assertEqual(persisted.run_id, result["run_id"])
+        self.assertEqual(persisted.status, result["run_status"])
+        self.assertTrue(self.store_path.exists())
+
+    def test_runtime_link_phase_review_summary_does_not_fake_success(self):
+        result = self.harness.submit_goal(self.config, self._phase_goal())
+        summary = result["summary"]
+
+        expected_ok = (
+            summary["inspect_matches_submitted"]
+            and summary["persisted_matches_submitted"]
+            and result["persisted_matches_submitted"]
+        )
+
+        self.assertEqual(result["ok"], expected_ok)
+        self.assertTrue(result["ok"])
+        self.assertTrue(summary["inspect_matches_submitted"])
+        self.assertTrue(summary["persisted_matches_submitted"])
+
+    def test_runtime_link_phase_review_invalid_config_fail_closed(self):
+        with self.assertRaises(ValueError):
+            self.harness.submit_goal(_config("   "), self._phase_goal())
+
+        self.assertFalse(self.store_path.exists())
+
+    def test_runtime_link_phase_review_invalid_goal_fail_closed(self):
+        with self.assertRaises(ValueError):
+            self.harness.submit_goal(self.config, object())
+
+        self.assertFalse(self.store_path.exists())
+
+    def test_runtime_link_phase_review_has_no_forbidden_coupling(self):
+        before = set(sys.modules)
+        self._fresh_runtime_link_foundation_import()
+        newly_loaded = set(sys.modules) - before
+
+        forbidden = {
+            name
+            for name in newly_loaded
+            if name in FORBIDDEN_MODULES or name == "main"
+        }
+        self.assertEqual(forbidden, set())
+
+    def test_runtime_link_phase_review_import_has_no_side_effects(self):
+        temp_dir = Path(self._tmpdir.name) / "phase-review-import"
+        temp_dir.mkdir()
+        before = set(temp_dir.iterdir())
+
+        self._fresh_runtime_link_foundation_import()
+
+        after = set(temp_dir.iterdir())
+        self.assertEqual(after, before)
+        self.assertFalse(self.store_path.exists())
+
+    def _fresh_runtime_link_foundation_import(self):
+        for module_name in list(sys.modules):
+            if module_name in RUNTIME_SUBMISSION_CHAIN_MODULES:
+                del sys.modules[module_name]
+
+        for module_name in FORBIDDEN_MODULES | {"main"}:
+            sys.modules.pop(module_name, None)
+
+        for module_name in RUNTIME_SUBMISSION_CHAIN_MODULES:
+            importlib.import_module(module_name)
+
+
 if __name__ == "__main__":
     unittest.main()
