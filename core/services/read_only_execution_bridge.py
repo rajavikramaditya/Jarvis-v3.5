@@ -6,10 +6,11 @@
 # CONTRACT:
 # - First real read-only execution behind policy/approval boundaries
 # - Gates through ExecutionBoundary and ToolInvoker; invokes registered
-#   deterministic test provider only after read-only approval passes
+#   ReadOnlyFsProvider or deterministic test provider after approval passes
 # - No writes, shell, code execution, runtime integration, or persistence
 # =========================================================
 
+from core.adapters.read_only_fs_provider import ReadOnlyFsProvider
 from core.contracts.execution import ProviderInvokeContract
 from core.contracts.runtime import ActionRecord
 from core.services.action_approvals import ActionApprovalLinker
@@ -87,21 +88,30 @@ class ReadOnlyExecutionBridge:
         execution_boundary: ExecutionBoundary | None = None,
         approval_service: ApprovalService | None = None,
         test_provider: _ReadOnlyTestProvider | None = None,
+        fs_provider: ReadOnlyFsProvider | None = None,
+        registry: ToolRegistryService | None = None,
     ):
         if execution_boundary is not None and not isinstance(
             execution_boundary,
             ExecutionBoundary,
         ):
             raise ValueError("execution_boundary_must_be_execution_boundary")
+        if registry is not None and not isinstance(registry, ToolRegistryService):
+            raise ValueError("registry_must_be_tool_registry_service")
+        if fs_provider is not None and not isinstance(fs_provider, ReadOnlyFsProvider):
+            raise ValueError("fs_provider_must_be_read_only_fs_provider")
 
         approval_service = approval_service or ApprovalService(
             "read-only-execution-bridge.json",
         )
         self.approval_service = approval_service
-        self.test_provider = test_provider or _ReadOnlyTestProvider([])
+        self.fs_provider = fs_provider
+        self.test_provider = test_provider
         self.execution_boundary = execution_boundary or self._default_execution_boundary(
             approval_service,
-            self.test_provider,
+            test_provider=test_provider,
+            fs_provider=fs_provider,
+            registry=registry,
         )
 
     def execute(self, subject) -> dict:
@@ -150,18 +160,29 @@ class ReadOnlyExecutionBridge:
     def _default_execution_boundary(
         self,
         approval_service: ApprovalService,
-        test_provider: _ReadOnlyTestProvider,
+        test_provider: _ReadOnlyTestProvider | None = None,
+        fs_provider: ReadOnlyFsProvider | None = None,
+        registry: ToolRegistryService | None = None,
     ) -> ExecutionBoundary:
-        registry = ToolRegistryService()
-        if not test_provider.specs:
-            test_provider.specs = [
-                {
-                    "name": "jarvis.action.read_file",
-                    "operation": "read_file",
-                    "risk_level": "read",
-                },
-            ]
-        registry.register_provider("read_only_test", test_provider)
+        registry = registry or ToolRegistryService()
+
+        if fs_provider is not None and "read_only_fs" not in registry.list_providers():
+            registry.register_provider("read_only_fs", fs_provider)
+
+        if test_provider is None and fs_provider is None:
+            test_provider = _ReadOnlyTestProvider([])
+
+        if test_provider is not None:
+            if not test_provider.specs:
+                test_provider.specs = [
+                    {
+                        "name": "jarvis.action.read_file",
+                        "operation": "read_file",
+                        "risk_level": "read",
+                    },
+                ]
+            registry.register_provider("read_only_test", test_provider)
+
         tool_invoker = ToolInvoker(
             registry=registry,
             policy=PolicyService(),

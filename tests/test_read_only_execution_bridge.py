@@ -5,6 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core.adapters.read_only_fs_provider import ReadOnlyFsProvider
 from core.contracts.execution import ProviderInvokeContract
 from core.services.action_approvals import ActionApprovalLinker
 from core.services.approval_gate import ApprovalGate
@@ -87,8 +88,64 @@ def _invoke_ready_package(contract: ProviderInvokeContract) -> dict:
     }
 
 
+def _fs_contract(**overrides):
+    payload = {
+        "invoke_id": "invoke-fs-read-1",
+        "action_id": "action-fs-read-1",
+        "derived_operation": "read_file",
+        "derived_tool_name": "jarvis.fs.read_file",
+        "authorization_status": "authorized",
+        "metadata": {
+            "task_id": "task-fs-read-1",
+            "action_kind": "read_file",
+            "path": "sample.txt",
+        },
+    }
+    payload.update(overrides)
+    return ProviderInvokeContract(**payload)
+
+
+class _TrackingFsProvider(ReadOnlyFsProvider):
+    def __init__(self, base_dir):
+        super().__init__(base_dir)
+        self.invoked = 0
+        self.last_call = None
+
+    def invoke(self, call):
+        self.invoked += 1
+        self.last_call = dict(call) if isinstance(call, dict) else call
+        return super().invoke(call)
+
+
 def _workspace():
     return _ReadOnlyExecutionWorkspace()
+
+
+def _fs_workspace():
+    return _RealFsExecutionWorkspace()
+
+
+class _RealFsExecutionWorkspace:
+    def __enter__(self):
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp_dir.name)
+        self.base = self.root / "workspace"
+        self.base.mkdir()
+        self.approval_service = ApprovalService(self.root / "approvals.json")
+        self.provider = _TrackingFsProvider(self.base)
+        self.bridge = ReadOnlyExecutionBridge(
+            approval_service=self.approval_service,
+            fs_provider=self.provider,
+        )
+        return {
+            "root": self.root,
+            "base": self.base,
+            "provider": self.provider,
+            "bridge": self.bridge,
+        }
+
+    def __exit__(self, exc_type, exc, tb):
+        self.temp_dir.cleanup()
 
 
 class _ReadOnlyExecutionWorkspace:
@@ -375,6 +432,133 @@ class ReadOnlyExecutionBridgeTests(unittest.TestCase):
             str(error.exception),
             "execution_boundary_must_be_execution_boundary",
         )
+
+    def test_real_fs_exists_returns_real_result(self):
+        with _fs_workspace() as context:
+            (context["base"] / "sample.txt").write_text("hello", encoding="utf-8")
+
+            result = context["bridge"].execute(
+                _fs_contract(
+                    derived_operation="exists",
+                    derived_tool_name="jarvis.fs.exists",
+                    metadata={
+                        "task_id": "task-fs-exists-1",
+                        "action_kind": "verify",
+                        "path": "sample.txt",
+                    },
+                ),
+            )
+
+            self.assertEqual(result["status"], "executed")
+            self.assertEqual(result["provider_result"]["provider"], "read_only_fs")
+            self.assertTrue(result["provider_result"]["data"]["exists"])
+
+    def test_real_fs_read_file_returns_file_contents(self):
+        with _fs_workspace() as context:
+            (context["base"] / "sample.txt").write_text("real contents", encoding="utf-8")
+
+            result = context["bridge"].execute(_fs_contract())
+
+            self.assertEqual(result["status"], "executed")
+            self.assertEqual(
+                result["provider_result"]["data"]["content"],
+                "real contents",
+            )
+
+    def test_real_fs_list_folder_returns_deterministic_listing(self):
+        with _fs_workspace() as context:
+            (context["base"] / "b.txt").write_text("b", encoding="utf-8")
+            (context["base"] / "a.txt").write_text("a", encoding="utf-8")
+            (context["base"] / "nested").mkdir()
+
+            result = context["bridge"].execute(
+                _fs_contract(
+                    derived_operation="list_folder",
+                    derived_tool_name="jarvis.fs.list_folder",
+                    metadata={
+                        "task_id": "task-fs-list-1",
+                        "action_kind": "read_file",
+                        "path": "",
+                    },
+                ),
+            )
+
+            self.assertEqual(result["status"], "executed")
+            self.assertEqual(
+                result["provider_result"]["data"]["items"],
+                [
+                    {"name": "a.txt", "kind": "file"},
+                    {"name": "b.txt", "kind": "file"},
+                    {"name": "nested", "kind": "directory"},
+                ],
+            )
+
+    def test_real_fs_write_delete_shell_code_network_fail_closed(self):
+        with _fs_workspace() as context:
+            blocked = (
+                ("write_file", "jarvis.fs.write_file"),
+                ("delete_file", "jarvis.fs.delete_file"),
+                ("shell_exec", "jarvis.fs.shell_exec"),
+                ("code_run", "jarvis.fs.code_run"),
+                ("network", "jarvis.fs.network"),
+            )
+
+            for operation, tool_name in blocked:
+                with self.subTest(operation=operation):
+                    with self.assertRaises(ValueError):
+                        context["bridge"].execute(
+                            _fs_contract(
+                                derived_operation=operation,
+                                derived_tool_name=tool_name,
+                            ),
+                        )
+                    self.assertEqual(context["provider"].invoked, 0)
+
+    def test_real_fs_boundary_gate_runs_before_provider_invoke(self):
+        with _fs_workspace() as context:
+            result = context["bridge"].execute(_fs_contract())
+
+            self.assertEqual(result["boundary"]["status"], "dry_run")
+            self.assertTrue(result["boundary"]["allowed"])
+            self.assertEqual(result["boundary"]["risk_level"], "read")
+            self.assertEqual(result["status"], "executed")
+            self.assertEqual(context["provider"].invoked, 1)
+
+    def test_real_fs_provider_invoked_once_after_gate_passes(self):
+        with _fs_workspace() as context:
+            contract = _fs_contract(authorization_status="blocked")
+
+            with self.assertRaises(ValueError):
+                context["bridge"].execute(contract)
+
+            self.assertEqual(context["provider"].invoked, 0)
+
+            context["bridge"].execute(_fs_contract())
+            self.assertEqual(context["provider"].invoked, 1)
+
+    def test_real_fs_registry_injection_supported(self):
+        with _fs_workspace() as context:
+            registry = ToolRegistryService()
+            registry.register_provider("read_only_fs", context["provider"])
+            bridge = ReadOnlyExecutionBridge(
+                approval_service=ApprovalService(context["root"] / "approvals2.json"),
+                registry=registry,
+            )
+
+            (context["base"] / "sample.txt").write_text("registry path", encoding="utf-8")
+            result = bridge.execute(_fs_contract())
+
+            self.assertEqual(result["status"], "executed")
+            self.assertEqual(
+                result["provider_result"]["data"]["content"],
+                "registry path",
+            )
+
+    def test_read_only_execution_bridge_rejects_invalid_fs_provider(self):
+        with self.assertRaises(ValueError) as error:
+            ReadOnlyExecutionBridge(fs_provider=object())
+
+        self.assertEqual(str(error.exception), "fs_provider_must_be_read_only_fs_provider")
 
 
 if __name__ == "__main__":
