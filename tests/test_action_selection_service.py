@@ -4,8 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.contracts.runtime import GoalRequest
+from core.contracts.runtime import GoalRequest, ActionRecord, ACTION_STATUSES, RISK_LEVELS
 from core.services.action_draft import ActionDraftService, READ_SUGGEST_KIND
+from core.services.action_materializer import ActionMaterializer, DRAFT_KIND_MAP
 from core.services.action_selection import ActionSelectionService, SELECTED_STATUS
 from core.services.plan_draft import PlanDraftService
 from core.services.task_draft import TaskDraftService
@@ -317,6 +318,42 @@ class ExecutionFoundationExitReviewTests(unittest.TestCase):
         self.assertNotIn("core.executor", joined)
         self.assertNotIn("core.orchestrator", joined)
         self.assertNotIn("ai.reasoning_engine", joined)
+
+
+class ActionContractValidationReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.selection_service = ActionSelectionService()
+        self.materializer = ActionMaterializer()
+
+    def test_selection_layer_remains_draft_only_before_materialization(self):
+        result = self.selection_service.select_next(_action_draft_output())
+        selected = result["selected_action"]
+
+        self.assertEqual(selected["status"], SELECTED_STATUS)
+        self.assertEqual(selected["kind"], READ_SUGGEST_KIND)
+        self.assertNotIsInstance(selected, ActionRecord)
+        self.assertNotIn(selected["status"], ACTION_STATUSES)
+
+    def test_materialization_converts_selection_without_draft_leakage(self):
+        selection = self.selection_service.select_next(_action_draft_output())
+        materialized = self.materializer.materialize(selection)
+        action = ActionRecord.from_dict(materialized["action"])
+
+        self.assertEqual(selection["selected_action"]["kind"], "suggest")
+        self.assertEqual(action.kind, DRAFT_KIND_MAP["suggest"])
+        self.assertEqual(action.status, "proposed")
+        self.assertEqual(action.risk_level, "read")
+        self.assertIn(action.status, ACTION_STATUSES)
+        self.assertIn(action.risk_level, RISK_LEVELS)
+        self.assertNotEqual(action.kind, "suggest")
+        self.assertNotEqual(action.status, "selected")
+
+    def test_selection_output_does_not_claim_execution_complete(self):
+        result = self.selection_service.select_next(_action_draft_output())
+
+        self.assertFalse(result["executed"])
+        self.assertFalse(result["action_execution_complete"])
+        self.assertNotIn("execution_complete", result)
 
 
 if __name__ == "__main__":

@@ -12,6 +12,7 @@ from core.services.action_materializer import (
     READ_RISK_LEVEL,
     ActionMaterializer,
 )
+from core.services.action_selection import ActionSelectionService
 from core.services.plan_draft import PlanDraftService
 from core.services.task_draft import TaskDraftService
 
@@ -49,6 +50,11 @@ EXECUTION_CLAIM_KEYS = {
     "orchestrator_integration_complete",
     "task_execution_complete",
 }
+
+APPROVED_MATERIALIZED_KINDS = frozenset(DRAFT_KIND_MAP.values())
+DRAFT_ONLY_ACTION_STATUSES = frozenset({"selected", "draft"})
+DRAFT_ONLY_ACTION_KINDS = frozenset({"suggest"})
+FORBIDDEN_IN_ACTION_RECORD = DRAFT_ONLY_ACTION_STATUSES | DRAFT_ONLY_ACTION_KINDS
 
 
 def _action_selection_output():
@@ -237,6 +243,66 @@ class ActionMaterializerTests(unittest.TestCase):
         importlib.import_module("core.services.action_materializer")
 
         self.assertEqual(FORBIDDEN_MODULES & set(sys.modules), set())
+
+
+class ActionContractValidationReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.materializer = ActionMaterializer()
+
+    def test_materialized_action_is_valid_action_record_instance(self):
+        result = self.materializer.materialize(_action_selection_output())
+        action = ActionRecord.from_dict(result["action"])
+
+        self.assertIsInstance(action, ActionRecord)
+        self.assertEqual(action.action_id, result["materialized_action_id"])
+
+    def test_materialized_action_round_trips_through_contract(self):
+        result = self.materializer.materialize(_action_selection_output())
+        restored = ActionRecord.from_dict(result["action"])
+
+        self.assertEqual(restored.to_dict(), result["action"])
+
+    def test_materialized_status_is_contract_valid(self):
+        action = ActionRecord.from_dict(
+            self.materializer.materialize(_action_selection_output())["action"],
+        )
+
+        self.assertEqual(action.status, MATERIALIZED_STATUS)
+        self.assertIn(action.status, ACTION_STATUSES)
+        self.assertNotIn(action.status, DRAFT_ONLY_ACTION_STATUSES)
+
+    def test_materialized_kinds_map_only_to_approved_contract_safe_kinds(self):
+        for draft_kind, materialized_kind in DRAFT_KIND_MAP.items():
+            with self.subTest(draft_kind=draft_kind):
+                self.assertIn(materialized_kind, APPROVED_MATERIALIZED_KINDS)
+
+        result = self.materializer.materialize(_action_selection_output())
+        action = ActionRecord.from_dict(result["action"])
+
+        self.assertIn(action.kind, APPROVED_MATERIALIZED_KINDS)
+        self.assertNotIn(action.kind, DRAFT_ONLY_ACTION_KINDS)
+
+    def test_no_draft_only_values_leak_into_action_record(self):
+        result = self.materializer.materialize(_action_selection_output())
+        action = ActionRecord.from_dict(result["action"])
+
+        self.assertNotIn(action.status, FORBIDDEN_IN_ACTION_RECORD)
+        self.assertNotIn(action.kind, FORBIDDEN_IN_ACTION_RECORD)
+        self.assertNotIn(action.risk_level, FORBIDDEN_IN_ACTION_RECORD)
+
+    def test_materialization_has_no_fake_execution_state(self):
+        result = self.materializer.materialize(_action_selection_output())
+
+        self.assertFalse(result["persisted"])
+        self.assertFalse(result["executed"])
+        self.assertFalse(result["action_execution_complete"])
+        self.assertNotIn("execution_complete", result)
+        self.assertNotIn("success", result)
+
+        action = ActionRecord.from_dict(result["action"])
+        self.assertEqual(action.status, "proposed")
+        self.assertNotEqual(action.status, "completed")
+        self.assertNotEqual(action.status, "running")
 
 
 if __name__ == "__main__":

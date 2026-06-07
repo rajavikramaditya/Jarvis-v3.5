@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Protocol
 
 from core.adapters.runtime import RuntimeBridgeAdapter
-from core.contracts.runtime import GoalRequest, RunRecord
+from core.contracts.runtime import GoalRequest, RunRecord, ActionRecord, ACTION_STATUSES, RISK_LEVELS
 from core.ports.runtime import RuntimeBridgePort
 from core.services.runtime_cli import submit_runtime_goal
 from core.services.runtime_link import (
@@ -20,6 +20,8 @@ from core.services.runtime_link import (
 from core.services.runtime import AgentRuntime
 from core.services.runtime_store import RuntimeStore
 from core.services.action_draft import ActionDraftService, READ_SUGGEST_KIND
+from core.services.action_materializer import ActionMaterializer, DRAFT_KIND_MAP
+from core.services.action_selection import ActionSelectionService
 from core.services.plan_draft import PlanDraftService
 from core.services.planning_chain import create_planning_chain, describe_planning_chain
 from core.services.task_draft import TaskDraftService
@@ -693,6 +695,92 @@ class PlanningPhaseExitReviewTests(unittest.TestCase):
 
         for module_name in PLANNING_IMPORT_MODULES:
             importlib.import_module(module_name)
+
+
+ACTION_CONTRACT_REVIEW_MODULE_PATHS = [
+    "core/services/action_materializer.py",
+    "core/services/action_selection.py",
+    "core/contracts/runtime.py",
+]
+
+APPROVED_MATERIALIZED_KINDS = frozenset(DRAFT_KIND_MAP.values())
+DRAFT_ONLY_ACTION_VALUES = frozenset({"selected", "draft", "suggest"})
+
+
+def _materialized_action_from_goal(goal):
+    plan_draft = PlanDraftService().draft_plan(goal)
+    task_draft = TaskDraftService().draft_tasks(plan_draft)
+    action_draft = ActionDraftService().draft_actions(task_draft)
+    selection = ActionSelectionService().select_next(action_draft)
+    materialized = ActionMaterializer().materialize(selection)
+    return selection, materialized, ActionRecord.from_dict(materialized["action"])
+
+
+class ActionContractValidationReviewTests(unittest.TestCase):
+    REVIEW_GOAL_ID = "action-contract-validation-goal"
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+
+    def _review_goal(self):
+        return GoalRequest(
+            goal_id=self.REVIEW_GOAL_ID,
+            title="action-contract-validation",
+            objective="Verify materialized ActionRecord contract compatibility",
+            constraints=["no execution"],
+            acceptance_criteria=["action_record_valid"],
+        )
+
+    def test_action_contract_review_inventory_includes_materializer(self):
+        for relative_path in ACTION_CONTRACT_REVIEW_MODULE_PATHS:
+            with self.subTest(path=relative_path):
+                self.assertTrue((self.root / relative_path).is_file())
+
+        materializer = importlib.import_module("core.services.action_materializer")
+        self.assertTrue(hasattr(materializer, "ActionMaterializer"))
+
+    def test_materialized_action_from_draft_chain_is_valid_action_record(self):
+        _, materialized, action = _materialized_action_from_goal(self._review_goal())
+
+        self.assertIsInstance(action, ActionRecord)
+        self.assertEqual(materialized["materialized_action_id"], action.action_id)
+        self.assertEqual(materialized["draft_action_id"], f"action-draft-task-draft-plan-draft-{self.REVIEW_GOAL_ID}-0")
+
+    def test_materialized_action_uses_contract_valid_status_and_kind(self):
+        _, _, action = _materialized_action_from_goal(self._review_goal())
+
+        self.assertIn(action.status, ACTION_STATUSES)
+        self.assertIn(action.kind, APPROVED_MATERIALIZED_KINDS)
+        self.assertEqual(action.status, "proposed")
+        self.assertEqual(action.kind, "ask_user")
+        self.assertEqual(action.risk_level, "read")
+        self.assertIn(action.risk_level, RISK_LEVELS)
+
+    def test_no_draft_only_values_reach_materialized_action_record(self):
+        selection, materialized, action = _materialized_action_from_goal(self._review_goal())
+
+        self.assertEqual(selection["selected_action"]["status"], "selected")
+        self.assertEqual(selection["selected_action"]["kind"], "suggest")
+
+        for field_name in ("status", "kind"):
+            with self.subTest(field_name=field_name):
+                self.assertNotIn(getattr(action, field_name), DRAFT_ONLY_ACTION_VALUES)
+
+        action_payload = materialized["action"]
+        for value in action_payload.values():
+            if isinstance(value, str):
+                with self.subTest(value=value):
+                    self.assertNotIn(value, DRAFT_ONLY_ACTION_VALUES)
+
+    def test_materialization_review_has_no_fake_execution_state(self):
+        _, materialized, action = _materialized_action_from_goal(self._review_goal())
+
+        self.assertFalse(materialized["persisted"])
+        self.assertFalse(materialized["executed"])
+        self.assertFalse(materialized["action_execution_complete"])
+        self.assertNotIn("execution_complete", materialized)
+        self.assertNotEqual(action.status, "completed")
+        self.assertNotEqual(action.status, "running")
 
 
 if __name__ == "__main__":
