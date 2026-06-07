@@ -58,9 +58,14 @@ EXPECTED_VOICE_PORTS = {
     "VoiceActivityDetector",
 }
 
+EXPECTED_VOICE_RUNTIME_PORTS = {
+    "VoiceRuntimeBridgePort",
+}
+
 VOICE_MODULE_PATHS = [
     "core/contracts/voice.py",
     "core/ports/voice.py",
+    "core/ports/voice_runtime.py",
     "core/services/voice_session.py",
     "core/services/voice_adapters.py",
     "core/services/voice_adapter_factory.py",
@@ -473,6 +478,29 @@ class VoiceBoundaryTests(unittest.TestCase):
                 protocol = getattr(voice_ports, name)
                 self.assertTrue(issubclass(protocol, Protocol))
 
+    def test_voice_runtime_bridge_port_is_importable_protocol(self):
+        voice_runtime_ports = self._fresh_voice_runtime_ports_import()
+
+        protocol = voice_runtime_ports.VoiceRuntimeBridgePort
+
+        self.assertTrue(issubclass(protocol, Protocol))
+
+    def test_importing_voice_runtime_ports_does_not_import_protected_modules(self):
+        self._fresh_voice_runtime_ports_import()
+
+        imported = PROTECTED_MODULES & set(sys.modules)
+
+        self.assertEqual(imported, set())
+
+    def test_voice_runtime_bridge_port_has_no_runtime_module_imports(self):
+        path = self.root / "core/ports/voice_runtime.py"
+        source = path.read_text(encoding="utf-8")
+
+        self.assertNotIn("core.services.runtime", source)
+        self.assertNotIn("core.services.runtime_store", source)
+        self.assertNotIn("core.orchestrator", source)
+        self.assertNotIn("ai.reasoning_engine", source)
+
     def test_voice_ports_expose_expected_methods(self):
         voice_ports = self._fresh_voice_ports_import()
 
@@ -548,6 +576,19 @@ class VoiceBoundaryTests(unittest.TestCase):
         }
 
         self.assertEqual(public_classes, EXPECTED_VOICE_PORTS)
+
+    def test_voice_runtime_ports_define_no_implementation_classes(self):
+        voice_runtime_ports = self._fresh_voice_runtime_ports_import()
+
+        public_classes = {
+            name
+            for name, value in vars(voice_runtime_ports).items()
+            if inspect.isclass(value)
+            and not name.startswith("_")
+            and value.__module__ == voice_runtime_ports.__name__
+        }
+
+        self.assertEqual(public_classes, EXPECTED_VOICE_RUNTIME_PORTS)
 
     def test_importing_voice_session_service_does_not_import_protected_modules(self):
         self._fresh_voice_session_service_import()
@@ -944,10 +985,12 @@ class VoiceBoundaryTests(unittest.TestCase):
         required_paths = {
             "core/contracts/voice.py",
             "core/ports/voice.py",
+            "core/ports/voice_runtime.py",
             "core/services/voice_session.py",
             "core/services/voice_adapters.py",
             "core/adapters/voice_local.py",
             "core/services/voice_adapter_factory.py",
+            "core/services/voice_runtime_bridge.py",
             "core/services/voice_pipeline.py",
             "core/services/voice_events.py",
             "core/services/voice_loop.py",
@@ -1090,11 +1133,16 @@ class VoiceBoundaryTests(unittest.TestCase):
         self._clear_voice_and_protected_modules()
         return importlib.import_module("core.ports.voice")
 
+    def _fresh_voice_runtime_ports_import(self):
+        self._clear_voice_and_protected_modules()
+        return importlib.import_module("core.ports.voice_runtime")
+
     def _clear_voice_and_protected_modules(self):
         for module_name in list(sys.modules):
             if module_name in {
                 "core.contracts.voice",
                 "core.ports.voice",
+                "core.ports.voice_runtime",
                 "core.services.voice_session",
                 "core.services.voice_adapters",
                 "core.services.voice_adapter_factory",
@@ -1138,6 +1186,7 @@ class VoicePhaseExitReadinessAuditTests(unittest.TestCase):
         required_paths = {
             "core/contracts/voice.py",
             "core/ports/voice.py",
+            "core/ports/voice_runtime.py",
             "core/services/voice_session.py",
             "core/services/voice_adapters.py",
             "core/adapters/voice_local.py",
@@ -1296,6 +1345,7 @@ class VoicePhaseExitReviewAuditTests(unittest.TestCase):
         required_paths = {
             "core/contracts/voice.py",
             "core/ports/voice.py",
+            "core/ports/voice_runtime.py",
             "core/services/voice_session.py",
             "core/services/voice_adapters.py",
             "core/adapters/voice_local.py",
