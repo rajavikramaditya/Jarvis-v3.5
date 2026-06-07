@@ -463,6 +463,7 @@ class VoiceBoundaryTests(unittest.TestCase):
         self.assertTrue(callable(bridge.submit_context))
         self.assertTrue(callable(bridge.inspect))
         self.assertTrue(callable(bridge.inspect_request))
+        self.assertTrue(callable(bridge.describe))
 
     def test_voice_ports_are_importable_protocols(self):
         voice_ports = self._fresh_voice_ports_import()

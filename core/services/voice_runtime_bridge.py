@@ -18,9 +18,26 @@ from core.contracts.voice import (
     VoiceRuntimeResponse,
 )
 
+_BRIDGE_OPERATIONS = (
+    "submit",
+    "submit_context",
+    "inspect",
+    "inspect_request",
+)
+
 
 class VoiceRuntimeBridge:
     """Deterministic fail-closed bridge skeleton for future voice-runtime wiring."""
+
+    def describe(self) -> dict:
+        return {
+            "bridge": "voice_runtime",
+            "availability": "not_available",
+            "mode": "fail_closed",
+            "fail_closed": True,
+            "blocked_reason": BRIDGE_NOT_AVAILABLE,
+            "operations": list(_BRIDGE_OPERATIONS),
+        }
 
     def submit(self, request: VoiceRuntimeRequest) -> VoiceRuntimeResponse:
         if not isinstance(request, VoiceRuntimeRequest):

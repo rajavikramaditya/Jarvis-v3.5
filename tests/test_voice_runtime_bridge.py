@@ -246,6 +246,46 @@ class VoiceRuntimeBridgeTests(unittest.TestCase):
             "request_must_be_voice_runtime_inspection_request",
         )
 
+    def test_describe_outputs_are_deterministic(self):
+        first = self.bridge.describe()
+        second = self.bridge.describe()
+
+        self.assertEqual(first, second)
+
+    def test_describe_reports_supported_operations(self):
+        summary = self.bridge.describe()
+
+        self.assertEqual(
+            summary["operations"],
+            ["submit", "submit_context", "inspect", "inspect_request"],
+        )
+        self.assertEqual(summary["bridge"], "voice_runtime")
+
+    def test_describe_reports_fail_closed_state(self):
+        summary = self.bridge.describe()
+
+        self.assertEqual(summary["availability"], "not_available")
+        self.assertEqual(summary["mode"], "fail_closed")
+        self.assertTrue(summary["fail_closed"])
+        self.assertEqual(summary["blocked_reason"], BRIDGE_NOT_AVAILABLE)
+
+    def test_describe_does_not_mutate_bridge_state(self):
+        before = self.bridge.describe()
+
+        self.bridge.submit(
+            VoiceRuntimeRequest(
+                request_id="bridge-request-1",
+                session_id="session-1",
+                turn_id="turn-1",
+                transcript_text="hello jarvis",
+            ),
+        )
+        self.bridge.inspect("run-1")
+
+        after = self.bridge.describe()
+
+        self.assertEqual(before, after)
+
     def test_importing_voice_runtime_bridge_does_not_import_protected_modules(self):
         self._fresh_voice_runtime_bridge_import()
 
