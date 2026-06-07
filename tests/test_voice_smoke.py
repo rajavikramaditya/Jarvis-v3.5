@@ -4,7 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.contracts.voice import VoiceLocalConfig
+from core.contracts.voice import BRIDGE_NOT_AVAILABLE, VoiceLocalConfig
+from core.services.voice_runtime_bridge import VoiceRuntimeBridge
 from core.services.voice_smoke import VoiceSmokeHarness
 
 
@@ -23,7 +24,6 @@ PROTECTED_MODULES = {
     "plugins.file_plugin",
     "agents.code_agent",
 }
-
 
 class VoiceSmokeHarnessTests(unittest.TestCase):
     def setUp(self):
@@ -121,6 +121,68 @@ class VoiceSmokeHarnessTests(unittest.TestCase):
             before = set(Path(temp_dir).iterdir())
 
             self.harness.run_text_smoke("hello jarvis")
+
+            after = set(Path(temp_dir).iterdir())
+            self.assertEqual(after, before)
+
+    def test_bridge_smoke_exposes_blocked_bridge_state(self):
+        result = self.harness.run_bridge_smoke("hello jarvis")
+
+        self.assertTrue(result["bridge_checked"])
+        self.assertFalse(result["bridge_ok"])
+        self.assertEqual(result["bridge_status"], "blocked")
+        self.assertEqual(result["bridge_availability"], "not_available")
+        self.assertEqual(result["bridge_blocked_reason"], BRIDGE_NOT_AVAILABLE)
+        self.assertEqual(result["bridge_inspect_status"], "blocked")
+        self.assertEqual(result["bridge_inspect_availability"], "not_available")
+        self.assertEqual(result["bridge_inspect_blocked_reason"], BRIDGE_NOT_AVAILABLE)
+
+    def test_bridge_smoke_never_reports_success_from_bridge(self):
+        result = self.harness.run_bridge_smoke("hello jarvis")
+
+        self.assertTrue(result["ok"])
+        self.assertFalse(result["bridge_ok"])
+
+    def test_bridge_smoke_preserves_existing_voice_smoke_fields(self):
+        voice_result = self.harness.run_text_smoke("hello jarvis")
+        bridge_result = self.harness.run_bridge_smoke("hello jarvis")
+
+        for key in (
+            "ok",
+            "transcript_text",
+            "response_text",
+            "event_count",
+            "session_status",
+            "error_message",
+        ):
+            self.assertEqual(bridge_result[key], voice_result[key])
+
+    def test_bridge_smoke_is_deterministic(self):
+        first = self.harness.run_bridge_smoke("hello jarvis")
+        second = self.harness.run_bridge_smoke("hello jarvis")
+
+        self.assertEqual(first, second)
+
+    def test_bridge_smoke_with_injected_bridge_remains_fail_closed(self):
+        harness = VoiceSmokeHarness(runtime_bridge=VoiceRuntimeBridge())
+
+        result = harness.run_bridge_smoke("hello jarvis", run_id="run-1")
+
+        self.assertFalse(result["bridge_ok"])
+        self.assertEqual(result["bridge_status"], "blocked")
+        self.assertEqual(result["bridge_availability"], "not_available")
+
+    def test_bridge_smoke_rejects_missing_run_id(self):
+        with self.assertRaises(ValueError) as error:
+            self.harness.run_bridge_smoke("hello jarvis", run_id="")
+
+        self.assertEqual(str(error.exception), "missing_run_id")
+
+    def test_bridge_smoke_run_creates_no_files(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            before = set(Path(temp_dir).iterdir())
+
+            self.harness.run_bridge_smoke("hello jarvis")
 
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)

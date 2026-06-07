@@ -34,6 +34,7 @@ EXPECTED_VOICE_CONTRACTS = {
     "VoiceLocalConfig",
     "VoiceResponse",
     "VoiceResponseReady",
+    "VoiceRuntimeContext",
     "VoiceRuntimeRequest",
     "VoiceRuntimeResponse",
     "VoiceSession",
@@ -400,6 +401,12 @@ class VoiceBoundaryTests(unittest.TestCase):
         self.assertNotIn("core.contracts.runtime", source)
         self.assertNotIn("core.services.runtime", source)
         self.assertNotIn("core.orchestrator", source)
+
+    def test_voice_runtime_context_contract_is_importable(self):
+        voice = self._fresh_voice_contracts_import()
+
+        self.assertTrue(hasattr(voice, "VoiceRuntimeContext"))
+        self.assertTrue(callable(voice.VoiceRuntimeContext))
 
     def test_voice_runtime_bridge_contracts_expose_fail_closed_constants(self):
         voice = self._fresh_voice_contracts_import()
@@ -894,6 +901,16 @@ class VoiceBoundaryTests(unittest.TestCase):
         harness = voice_smoke.VoiceSmokeHarness()
 
         self.assertTrue(callable(harness.run_text_smoke))
+        self.assertTrue(callable(harness.run_bridge_smoke))
+
+    def test_voice_smoke_has_no_runtime_module_imports(self):
+        path = self.root / "core/services/voice_smoke.py"
+        source = path.read_text(encoding="utf-8")
+
+        self.assertNotIn("core.services.runtime_store", source)
+        self.assertNotIn("core.services.runtime", source)
+        self.assertNotIn("AgentRuntime", source)
+        self.assertNotIn("core.orchestrator", source)
 
     def test_voice_smoke_derives_ok_from_turn_status(self):
         voice_smoke = self._fresh_voice_smoke_import()
