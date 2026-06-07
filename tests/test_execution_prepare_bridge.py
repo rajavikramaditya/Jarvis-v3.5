@@ -327,5 +327,168 @@ class ExecutionPrepareBridgeTests(unittest.TestCase):
         return json.loads(self.approval_path.read_text(encoding="utf-8"))
 
 
+def _full_prepare_chain():
+    policy_review = _policy_review()
+    prepared = ExecutionPrepareBridge().prepare(policy_review)
+    return policy_review, prepared
+
+
+class ExecutionPrepareExitReviewTests(unittest.TestCase):
+    EXIT_GOAL_ID = "execution-prepare-exit-goal"
+
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self.scanner = VoiceBoundaryAstScanner()
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.approval_path = Path(self._tmpdir.name) / "approvals.json"
+        self.bridge = ExecutionPrepareBridge()
+
+    def test_execution_prepare_inventory_is_complete(self):
+        for relative_path in EXECUTION_PREPARE_MODULE_PATHS:
+            with self.subTest(path=relative_path):
+                self.assertTrue((self.root / relative_path).is_file())
+
+        for layer_name, (module_name, symbols) in EXECUTION_PREPARE_LAYERS.items():
+            module = importlib.import_module(module_name)
+            with self.subTest(layer=layer_name, module=module_name):
+                for symbol in symbols:
+                    self.assertTrue(hasattr(module, symbol), symbol)
+
+    def test_execution_prepare_chain_from_policy_review(self):
+        policy_review, prepared = _full_prepare_chain()
+
+        self.assertEqual(prepared["service"], "execution_prepare_bridge")
+        self.assertEqual(prepared["action_id"], policy_review["action_id"])
+        self.assertEqual(prepared["action_kind"], policy_review["kind"])
+        self.assertEqual(prepared["derived_operation"], policy_review["kind"])
+        self.assertEqual(
+            prepared["derived_tool_name"],
+            f"jarvis.action.{policy_review['kind']}",
+        )
+
+    def test_execution_prepare_derives_operation_from_action_kind(self):
+        for kind in ("ask_user", "verify"):
+            with self.subTest(kind=kind):
+                prepared = self.bridge.prepare(_read_action(kind=kind))
+                self.assertEqual(prepared["derived_operation"], kind)
+                self.assertEqual(prepared["derived_tool_name"], f"jarvis.action.{kind}")
+
+    def test_execution_prepare_has_no_dry_run_exists_probe_leakage(self):
+        source = (self.root / "core/services/execution_prepare_bridge.py").read_text(
+            encoding="utf-8",
+        )
+        policy_review, prepared = _full_prepare_chain()
+
+        for marker in DRY_RUN_PROBE_MARKERS:
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, source)
+
+        self.assertNotEqual(prepared["derived_operation"], "exists")
+        self.assertNotIn("legacy.file.exists", prepared["derived_tool_name"])
+
+    def test_execution_prepare_package_remains_review_only_non_executable(self):
+        prepared = self.bridge.prepare(_policy_review())
+
+        self.assertTrue(prepared["review_only"])
+        self.assertFalse(prepared["executable"])
+        self.assertFalse(prepared["executed"])
+        self.assertFalse(prepared["persisted"])
+        self.assertFalse(prepared["execution_complete"])
+
+    def test_unsafe_shell_exec_and_code_run_fail_closed_at_prepare(self):
+        for kind in ("shell_exec", "code_run"):
+            with self.subTest(kind=kind):
+                with self.assertRaises(ValueError):
+                    self.bridge.prepare(_read_action(kind=kind))
+
+    def test_file_write_prepare_fails_closed_to_execution(self):
+        prepared = self.bridge.prepare(
+            _read_action(kind="file_write", risk_level="local_write"),
+        )
+
+        self.assertTrue(prepared["requires_approval"])
+        self.assertFalse(prepared["executable"])
+        self.assertFalse(prepared["executed"])
+        self.assertFalse(prepared["execution_complete"])
+        self.assertEqual(prepared["derived_operation"], "file_write")
+
+    def test_execution_prepare_does_not_persist_or_mutate_approvals(self):
+        marker = Path(self._tmpdir.name) / "marker.txt"
+        marker.write_text("unchanged", encoding="utf-8")
+        before_files = set(Path(self._tmpdir.name).iterdir())
+        before_approvals = self._approval_state()
+
+        _full_prepare_chain()
+
+        after_files = set(Path(self._tmpdir.name).iterdir())
+        after_approvals = self._approval_state()
+        self.assertEqual(before_files, after_files)
+        self.assertEqual(marker.read_text(encoding="utf-8"), "unchanged")
+        self.assertEqual(before_approvals, after_approvals)
+        self.assertFalse(self.approval_path.exists())
+
+    def test_execution_prepare_does_not_invoke_providers(self):
+        source = (self.root / "core/services/execution_prepare_bridge.py").read_text(
+            encoding="utf-8",
+        )
+
+        _full_prepare_chain()
+
+        self.assertNotIn("invoke", source)
+        self.assertNotIn("ToolRegistry", source)
+        self.assertNotIn("ToolInvoker", source)
+
+    def test_execution_prepare_has_no_legacy_coupling(self):
+        found = self.scanner.find_violations_matching(
+            self.root,
+            EXECUTION_PREPARE_MODULE_PATHS,
+            ORCHESTRATOR_FORBIDDEN_VIOLATIONS
+            | frozenset(
+                {
+                    "import:core.conversation_state",
+                    "import:main",
+                    "dynamic_import:main",
+                    "import:ai.ai_understanding",
+                    "import:ai.planner",
+                    "import:core.executor",
+                    "import:core.services.runtime",
+                    "import:core.services.runtime_store",
+                    "import:core.services.tool_invoker",
+                    "import:core.services.execution_boundary",
+                },
+            ),
+        )
+
+        self.assertEqual(found, {})
+
+        before = set(sys.modules)
+        self._fresh_execution_prepare_import()
+        newly_loaded = set(sys.modules) - before
+        forbidden = {
+            name
+            for name in newly_loaded
+            if name in LEGACY_MODULES or name == "main"
+        }
+        self.assertEqual(forbidden, set())
+
+    def _approval_state(self):
+        if not self.approval_path.exists():
+            return {"requests": [], "decisions": []}
+
+        return json.loads(self.approval_path.read_text(encoding="utf-8"))
+
+    def _fresh_execution_prepare_import(self):
+        for module_name in list(sys.modules):
+            if module_name in EXECUTION_PREPARE_IMPORT_MODULES:
+                del sys.modules[module_name]
+
+        for module_name in LEGACY_MODULES | {"main"}:
+            sys.modules.pop(module_name, None)
+
+        for module_name in EXECUTION_PREPARE_IMPORT_MODULES:
+            importlib.import_module(module_name)
+
+
 if __name__ == "__main__":
     unittest.main()

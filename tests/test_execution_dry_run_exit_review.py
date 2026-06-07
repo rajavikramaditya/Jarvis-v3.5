@@ -16,6 +16,7 @@ from core.services.approvals import ApprovalService
 from core.services.execution_boundary import ExecutionBoundary
 from core.services.execution_boundary_bridge import ExecutionBoundaryBridge
 from core.services.execution_dry_run_harness import ExecutionDryRunHarness
+from core.services.execution_prepare_bridge import ExecutionPrepareBridge
 from core.services.plan_draft import PlanDraftService
 from core.services.policy import PolicyService
 from core.services.policy_execution_bridge import PolicyExecutionBridge
@@ -374,6 +375,68 @@ class ExecutionDryRunExitReviewTests(unittest.TestCase):
 
         for module_name in EXECUTION_DRY_RUN_IMPORT_MODULES:
             importlib.import_module(module_name)
+
+
+class ExecutionPreparePhaseExitReviewTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(__file__).resolve().parents[1]
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmpdir.cleanup)
+        self.approval_path = Path(self._tmpdir.name) / "approvals.json"
+        self.provider = _TrackingProvider(
+            [
+                {
+                    "name": "legacy.file.exists",
+                    "operation": "exists",
+                    "risk_level": "read",
+                },
+            ],
+        )
+        self.harness = _build_harness(self.approval_path, self.provider)
+        self.prepare_bridge = ExecutionPrepareBridge()
+
+    def test_dry_run_policy_review_feeds_prepare_without_exists_probe_leakage(self):
+        _, _, _, _, _, dry_run_package = _full_execution_dry_run_chain(self.harness)
+        policy_review = dry_run_package["policy_review"]
+        prepared = self.prepare_bridge.prepare(policy_review)
+
+        self.assertEqual(prepared["action_kind"], policy_review["kind"])
+        self.assertEqual(prepared["derived_operation"], policy_review["kind"])
+        self.assertNotEqual(prepared["derived_operation"], "exists")
+        self.assertNotIn("legacy.file.exists", prepared["derived_tool_name"])
+        self.assertEqual(
+            dry_run_package["boundary_review"]["call"]["operation"],
+            "exists",
+        )
+
+    def test_prepare_after_dry_run_remains_non_executable(self):
+        _, _, _, _, _, dry_run_package = _full_execution_dry_run_chain(self.harness)
+        prepared = self.prepare_bridge.prepare(dry_run_package["policy_review"])
+
+        self.assertTrue(prepared["review_only"])
+        self.assertFalse(prepared["executable"])
+        self.assertFalse(prepared["executed"])
+        self.assertFalse(prepared["persisted"])
+        self.assertFalse(prepared["execution_complete"])
+        self.assertTrue(dry_run_package["dry_run"])
+        self.assertFalse(dry_run_package["executed"])
+
+    def test_prepare_phase_does_not_invoke_providers_or_mutate_approvals(self):
+        before_approvals = self._approval_state()
+        provider_invoked_before = self.provider.invoked
+
+        _, _, _, _, _, dry_run_package = _full_execution_dry_run_chain(self.harness)
+        self.prepare_bridge.prepare(dry_run_package["policy_review"])
+
+        self.assertEqual(self.provider.invoked, provider_invoked_before)
+        self.assertEqual(before_approvals, self._approval_state())
+        self.assertFalse(self.approval_path.exists())
+
+    def _approval_state(self):
+        if not self.approval_path.exists():
+            return {"requests": [], "decisions": []}
+
+        return json.loads(self.approval_path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":
