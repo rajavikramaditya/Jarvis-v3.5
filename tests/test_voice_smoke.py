@@ -4,6 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core.contracts.voice import VoiceLocalConfig
 from core.services.voice_smoke import VoiceSmokeHarness
 
 
@@ -44,8 +45,10 @@ class VoiceSmokeHarnessTests(unittest.TestCase):
                 "response_text",
                 "event_count",
                 "session_status",
+                "error_message",
             },
         )
+        self.assertIsNone(result["error_message"])
         self.assertEqual(result["transcript_text"], "null-stt:voice-smoke-hello jarvis")
         self.assertEqual(
             result["response_text"],
@@ -85,6 +88,33 @@ class VoiceSmokeHarnessTests(unittest.TestCase):
 
             after = set(Path(temp_dir).iterdir())
             self.assertEqual(after, before)
+
+    def test_default_smoke_config_returns_ok_true(self):
+        result = VoiceSmokeHarness().run_text_smoke("hello jarvis")
+
+        self.assertTrue(result["ok"])
+
+    def test_enabled_local_config_smoke_returns_ok_false(self):
+        harness = VoiceSmokeHarness(VoiceLocalConfig(enabled=True))
+
+        result = harness.run_text_smoke("hello jarvis")
+
+        self.assertFalse(result["ok"])
+
+    def test_failed_smoke_preserves_error_message(self):
+        harness = VoiceSmokeHarness(VoiceLocalConfig(enabled=True))
+
+        result = harness.run_text_smoke("hello jarvis")
+
+        self.assertEqual(result["error_message"], "backend_not_available")
+
+    def test_failed_smoke_preserves_event_count_and_session_status(self):
+        harness = VoiceSmokeHarness(VoiceLocalConfig(enabled=True))
+
+        result = harness.run_text_smoke("hello jarvis")
+
+        self.assertEqual(result["event_count"], 4)
+        self.assertEqual(result["session_status"], "ended")
 
     def test_smoke_harness_run_creates_no_files(self):
         with tempfile.TemporaryDirectory() as temp_dir:

@@ -33,7 +33,7 @@ class VoiceSmokeHarness:
         session = loop.stop()
 
         return {
-            "ok": True,
+            "ok": result.status == "completed",
             "transcript_text": (
                 result.transcript.text if result.transcript is not None else None
             ),
@@ -42,6 +42,7 @@ class VoiceSmokeHarness:
             ),
             "event_count": len(loop.event_publisher.list_events()),
             "session_status": session.status,
+            "error_message": result.error_message,
         }
 
     def _voice_input(self, input_text: str) -> VoiceInput:

@@ -502,6 +502,21 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertTrue(callable(harness.run_text_smoke))
 
+    def test_voice_smoke_derives_ok_from_turn_status(self):
+        voice_smoke = self._fresh_voice_smoke_import()
+        voice_contracts = importlib.import_module("core.contracts.voice")
+
+        default_result = voice_smoke.VoiceSmokeHarness().run_text_smoke("boundary smoke")
+        failed_result = voice_smoke.VoiceSmokeHarness(
+            voice_contracts.VoiceLocalConfig(enabled=True),
+        ).run_text_smoke("boundary smoke")
+
+        self.assertTrue(default_result["ok"])
+        self.assertFalse(failed_result["ok"])
+        self.assertEqual(failed_result["error_message"], "backend_not_available")
+        self.assertEqual(failed_result["event_count"], 4)
+        self.assertEqual(failed_result["session_status"], "ended")
+
     def test_voice_architecture_audit_module_paths_cover_phase_stack(self):
         required_paths = {
             "core/contracts/voice.py",
