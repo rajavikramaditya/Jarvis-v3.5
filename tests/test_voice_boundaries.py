@@ -377,6 +377,14 @@ class VoiceBoundaryTests(unittest.TestCase):
 
         self.assertEqual(public_classes, EXPECTED_LOCAL_VOICE_ADAPTERS)
 
+    def test_voice_local_adapters_expose_backend_metadata_constants(self):
+        voice_local = self._fresh_voice_local_import()
+
+        self.assertEqual(voice_local.BACKEND_NOT_AVAILABLE, "backend_not_available")
+        self.assertEqual(voice_local.BACKEND_NOT_WIRED, "backend_not_wired")
+        self.assertEqual(voice_local.WhisperSTTAdapter.BACKEND_NAME, "whisper")
+        self.assertEqual(voice_local.PiperTTSAdapter.BACKEND_NAME, "piper")
+
     def test_importing_voice_adapter_factory_does_not_import_protected_modules(self):
         self._fresh_voice_adapter_factory_import()
 

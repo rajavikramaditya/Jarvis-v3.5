@@ -4,7 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.adapters.voice_local import PiperTTSAdapter, WhisperSTTAdapter
+from core.adapters.voice_local import (
+    BACKEND_NOT_AVAILABLE,
+    BACKEND_NOT_WIRED,
+    PiperTTSAdapter,
+    WhisperSTTAdapter,
+)
 from core.contracts.voice import STTRequest, TTSRequest, VoiceInput
 from core.ports.voice import SpeechToText, TextToSpeech
 from core.services.voice_pipeline import VoicePipeline
@@ -53,7 +58,10 @@ class VoiceLocalAdapterTests(unittest.TestCase):
         self.assertIsNone(result.transcript)
         self.assertEqual(result.metadata["availability"], "not_available")
         self.assertTrue(result.metadata["blocked"])
+        self.assertEqual(result.metadata["blocked_reason"], BACKEND_NOT_AVAILABLE)
+        self.assertEqual(result.metadata["backend"], "whisper")
         self.assertEqual(result.metadata["adapter"], "WhisperSTTAdapter")
+        self.assertIsNone(result.metadata["model_path"])
 
     def test_piper_returns_not_available_when_backend_missing(self):
         request = TTSRequest(
@@ -69,7 +77,10 @@ class VoiceLocalAdapterTests(unittest.TestCase):
         self.assertIsNone(result.response)
         self.assertEqual(result.metadata["availability"], "not_available")
         self.assertTrue(result.metadata["blocked"])
+        self.assertEqual(result.metadata["blocked_reason"], BACKEND_NOT_AVAILABLE)
+        self.assertEqual(result.metadata["backend"], "piper")
         self.assertEqual(result.metadata["adapter"], "PiperTTSAdapter")
+        self.assertIsNone(result.metadata["model_path"])
 
     def test_whisper_rejects_invalid_request_type(self):
         with self.assertRaises(ValueError) as error:
@@ -103,14 +114,19 @@ class VoiceLocalAdapterTests(unittest.TestCase):
 
         self.assertEqual(first.to_dict(), second.to_dict())
 
-    def test_whisper_raises_when_backend_flagged_available(self):
+    def test_whisper_blocks_when_backend_flagged_available(self):
         adapter = WhisperSTTAdapter(backend_available=True)
         request = self._stt_request(input_id="input-1", duration_ms=1000)
 
-        with self.assertRaises(NotImplementedError):
-            adapter.transcribe(request)
+        result = adapter.transcribe(request)
 
-    def test_piper_raises_when_backend_flagged_available(self):
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_message, BACKEND_NOT_WIRED)
+        self.assertEqual(result.metadata["availability"], "blocked")
+        self.assertEqual(result.metadata["blocked_reason"], BACKEND_NOT_WIRED)
+        self.assertEqual(result.metadata["backend"], "whisper")
+
+    def test_piper_blocks_when_backend_flagged_available(self):
         adapter = PiperTTSAdapter(backend_available=True)
         request = TTSRequest(
             request_id="tts-request-1",
@@ -118,8 +134,63 @@ class VoiceLocalAdapterTests(unittest.TestCase):
             mime_type="audio/wav",
         )
 
-        with self.assertRaises(NotImplementedError):
-            adapter.synthesize(request)
+        result = adapter.synthesize(request)
+
+        self.assertEqual(result.status, "failed")
+        self.assertEqual(result.error_message, BACKEND_NOT_WIRED)
+        self.assertEqual(result.metadata["availability"], "blocked")
+        self.assertEqual(result.metadata["blocked_reason"], BACKEND_NOT_WIRED)
+        self.assertEqual(result.metadata["backend"], "piper")
+
+    def test_missing_model_paths_do_not_crash(self):
+        stt = WhisperSTTAdapter(
+            backend_available=True,
+            model_path="/missing/stt-model.bin",
+        )
+        tts = PiperTTSAdapter(
+            backend_available=False,
+            model_path=None,
+        )
+
+        stt_result = stt.transcribe(self._stt_request(input_id="input-1", duration_ms=1000))
+        tts_result = tts.synthesize(
+            TTSRequest(
+                request_id="tts-request-1",
+                text="ready",
+                mime_type="audio/wav",
+            ),
+        )
+
+        self.assertEqual(stt_result.metadata["model_path"], "/missing/stt-model.bin")
+        self.assertIsNone(tts_result.metadata["model_path"])
+        self.assertEqual(stt_result.status, "failed")
+        self.assertEqual(tts_result.status, "failed")
+
+    def test_local_adapters_fail_closed_without_transcript_or_response(self):
+        stt_result = self.stt.transcribe(
+            self._stt_request(input_id="input-1", duration_ms=1000),
+        )
+        tts_result = self.tts.synthesize(
+            TTSRequest(
+                request_id="tts-request-1",
+                text="ready",
+                mime_type="audio/wav",
+            ),
+        )
+
+        self.assertIsNone(stt_result.transcript)
+        self.assertIsNone(tts_result.response)
+
+    def test_voice_local_module_has_no_subprocess_references(self):
+        source = self._fresh_voice_local_import().__file__
+        text = Path(source).read_text(encoding="utf-8")
+        non_comment_lines = [
+            line
+            for line in text.splitlines()
+            if not line.strip().startswith("#")
+        ]
+
+        self.assertNotIn("subprocess", "\n".join(non_comment_lines))
 
     def test_pipeline_accepts_local_adapters(self):
         pipeline = VoicePipeline(
