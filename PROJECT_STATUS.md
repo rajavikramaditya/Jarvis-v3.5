@@ -75,7 +75,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (legacy runtime retirement) | `d66d90f` | Block obsolete operator/runtime entrypoints |
 | Audit gap closure (metrics/traces) | `2fd5d42` | Local observability on authoritative path |
 | Audit gap closure (working memory) | `5b10871` | Bounded working memory in MemoryService |
-| Audit gap closure (legacy module tree) | `242d021` | Removed legacy chatbot modules after import scan |
+| Audit gap closure (legacy module tree) | `c5fa98b` | Removed legacy chatbot modules after import scan |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -83,7 +83,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — legacy module tree removal verified (`242d021`).
+None — legacy module tree removal verified (`c5fa98b`).
 
 ---
 
