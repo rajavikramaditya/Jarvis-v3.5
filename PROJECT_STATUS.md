@@ -57,7 +57,7 @@ python -m unittest tests.test_voice_runtime_service tests.test_voice_runtime_bri
 | Phase 13 | `0bf4514` | Replay harness + regression evals |
 | Phase 14 | `9128afc` | Storage upgrade path + event log seam |
 | Phase 15 | `f826b02` | Local embedding adapters + model routing |
-| Phase 16 | Uncommitted 2026-06-08 | Voice runtime bridge to authoritative path |
+| Phase 16 | `ada7052` | Voice runtime bridge to authoritative path |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -65,7 +65,7 @@ python -m unittest tests.test_voice_runtime_service tests.test_voice_runtime_bri
 
 ## Current Active Work
 
-None — Phase 16 ready to commit (2026-06-08).
+None — Phase 16 committed (`ada7052`, 2026-06-08).
 
 **Untracked (excluded):**
 
