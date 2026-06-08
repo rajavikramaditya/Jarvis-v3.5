@@ -75,7 +75,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (controlled autonomy CLI) | `e192f8f` | `runtime_cli autonomy` subcommands |
 | Audit gap closure (legacy runtime retirement) | `d66d90f` | Block obsolete operator/runtime entrypoints |
 | Audit gap closure (metrics/traces) | `2fd5d42` | Local observability on authoritative path |
-| Audit gap closure (working memory) | pending commit | Bounded working memory in MemoryService |
+| Audit gap closure (working memory) | `5b10871` | Bounded working memory in MemoryService |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -83,7 +83,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — working memory layer verified pending commit.
+None — working memory layer verified (`5b10871`).
 
 ---
 
