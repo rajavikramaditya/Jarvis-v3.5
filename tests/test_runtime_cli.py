@@ -4,8 +4,16 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from core.services.runtime_cli import run_runtime_dev_cli, submit_runtime_goal
+from core.services.runtime_cli import (
+    AUTHORITATIVE_ENTRY,
+    cli_main,
+    inspect_run_cli,
+    run_goal_cli,
+    run_runtime_dev_cli,
+    submit_runtime_goal,
+)
 from core.services.runtime_store import RuntimeStore
 
 LEGACY_MODULES = {
@@ -153,6 +161,7 @@ class RuntimeCliTests(unittest.TestCase):
         self.assertNotIn("ai.reasoning_engine", joined)
         self.assertNotIn("ai.ai_understanding", joined)
         self.assertNotIn("voice", joined)
+        self.assertIn("runtime_outcome_harness", joined)
 
     def test_runtime_cli_import_does_not_load_legacy_modules(self):
         before = set(sys.modules)
@@ -216,6 +225,138 @@ class RuntimeCliTests(unittest.TestCase):
         self.assertEqual(forbidden_keys & set(result.keys()), set())
         self.assertEqual(forbidden_keys & set(result["summary"].keys()), set())
         self.assertEqual(result["run_status"], "pending")
+
+    def test_run_goal_cli_uses_authoritative_outcome_path(self):
+        with patch("core.services.runtime_cli.run_goal_outcome") as run_outcome:
+            run_outcome.return_value = {
+                "authoritative_entry": AUTHORITATIVE_ENTRY,
+                "completed": True,
+                "verified": True,
+                "learning_processed": True,
+                "lifecycle_stages": ["goal", "run", "artifact", "memory_ingest", "reflection"],
+                "run": {"run_id": "run-1", "status": "completed"},
+                "artifact": {
+                    "artifact_id": "artifact-1",
+                    "uri": "runtime://x",
+                    "sha256": "abc",
+                    "metadata": {"operation": "read_file", "path": "sample.txt"},
+                },
+                "memory_records": [{"memory_id": "episodic-run-run-1"}],
+                "reflection": {
+                    "reflection_id": "reflection-1",
+                    "summary": "Run succeeded",
+                    "run_id": "run-1",
+                },
+                "verification": {"passed": True},
+            }
+
+            result = run_goal_cli(
+                goal="read_file",
+                path="sample.txt",
+                base_dir=str(Path(self._tmpdir.name) / "base"),
+                store_path=self.store_path,
+                memory_path=Path(self._tmpdir.name) / "memory.json",
+            )
+
+            run_outcome.assert_called_once()
+            self.assertEqual(result["authoritative_entry"], AUTHORITATIVE_ENTRY)
+            self.assertEqual(result["command"], "run-goal")
+            self.assertEqual(result["run_id"], "run-1")
+            self.assertEqual(result["memory_ingest"]["count"], 1)
+            self.assertIsNotNone(result["reflection"])
+
+    def test_run_goal_cli_integration_persists_full_outcome(self):
+        base = Path(self._tmpdir.name) / "cli_base"
+        base.mkdir()
+        (base / "sample.txt").write_text("body", encoding="utf-8")
+        memory_path = Path(self._tmpdir.name) / "cli_memory.json"
+
+        result = run_goal_cli(
+            goal="read_file",
+            path="sample.txt",
+            base_dir=base,
+            store_path=self.store_path,
+            memory_path=memory_path,
+        )
+
+        self.assertEqual(result["authoritative_entry"], AUTHORITATIVE_ENTRY)
+        self.assertTrue(result["completed"])
+        self.assertEqual(result["status"], "completed")
+        self.assertEqual(result["memory_ingest"]["count"], 1)
+        self.assertIsNotNone(result["artifact"]["artifact_id"])
+        self.assertIsNotNone(result["reflection"]["reflection_id"])
+
+        payload = json.loads(self.store_path.read_text(encoding="utf-8"))
+        self.assertEqual(len(payload["plans"]), 1)
+        self.assertEqual(len(payload["artifacts"]), 1)
+
+    def test_run_goal_cli_failure_exposes_failure_details(self):
+        base = Path(self._tmpdir.name) / "cli_base_fail"
+        base.mkdir()
+
+        result = run_goal_cli(
+            goal="read_file",
+            path="missing.txt",
+            base_dir=base,
+            store_path=self.store_path,
+            memory_path=Path(self._tmpdir.name) / "cli_memory_fail.json",
+        )
+
+        self.assertFalse(result["completed"])
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["memory_ingest"]["count"], 0)
+        self.assertIsNone(result["reflection"])
+        self.assertIsNotNone(result["failure_details"])
+
+    def test_inspect_run_cli_returns_run_artifact_memory_reflection(self):
+        base = Path(self._tmpdir.name) / "cli_base_inspect"
+        base.mkdir()
+        (base / "sample.txt").write_text("body", encoding="utf-8")
+        memory_path = Path(self._tmpdir.name) / "cli_memory_inspect.json"
+
+        outcome = run_goal_cli(
+            goal="read_file",
+            path="sample.txt",
+            base_dir=base,
+            store_path=self.store_path,
+            memory_path=memory_path,
+        )
+
+        inspection = inspect_run_cli(
+            run_id=outcome["run_id"],
+            store_path=self.store_path,
+            memory_path=memory_path,
+        )
+
+        self.assertEqual(inspection["command"], "inspect-run")
+        self.assertEqual(inspection["run_id"], outcome["run_id"])
+        self.assertEqual(inspection["status"], "completed")
+        self.assertEqual(inspection["artifact_count"], 1)
+        self.assertEqual(inspection["memory_count"], 1)
+        self.assertEqual(inspection["reflection_count"], 1)
+
+    def test_cli_main_run_goal_json_mode(self):
+        base = Path(self._tmpdir.name) / "cli_base_main"
+        base.mkdir()
+        (base / "sample.txt").write_text("body", encoding="utf-8")
+        memory_path = Path(self._tmpdir.name) / "cli_memory_main.json"
+
+        exit_code = cli_main(
+            [
+                "run-goal",
+                "read_file",
+                "sample.txt",
+                "--base-dir",
+                str(base),
+                "--store-path",
+                str(self.store_path),
+                "--memory-path",
+                str(memory_path),
+                "--json",
+            ],
+        )
+
+        self.assertEqual(exit_code, 0)
 
     def test_runtime_cli_does_not_create_plan_task_or_action_records(self):
         submit_runtime_goal(
