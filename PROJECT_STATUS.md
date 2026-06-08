@@ -67,7 +67,7 @@ All checkpoints in ARCHITECTURE_EXECUTION_ORDER.md through Phase 18 — Producti
 | Phase 15 | `f826b02` | Local embedding adapters + model routing |
 | Phase 16 | `ada7052` | Voice runtime bridge to authoritative path |
 | Phase 17 | `142c406` | Controlled autonomy proposals + execute harness |
-| Phase 18 | Uncommitted 2026-06-08 | Health, backup/restore, diagnostics, recovery |
+| Phase 18 | `03774c6` | Health, backup/restore, diagnostics, recovery |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -75,7 +75,7 @@ All checkpoints in ARCHITECTURE_EXECUTION_ORDER.md through Phase 18 — Producti
 
 ## Current Active Work
 
-None — Phase 18 ready to commit (2026-06-08).
+None — Phase 18 committed (`03774c6`, 2026-06-08). Base system execution order complete.
 
 **Untracked (excluded):**
 
