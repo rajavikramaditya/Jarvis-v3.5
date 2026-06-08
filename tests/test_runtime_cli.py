@@ -227,7 +227,11 @@ class RuntimeCliTests(unittest.TestCase):
         self.assertEqual(result["run_status"], "pending")
 
     def test_run_goal_cli_uses_authoritative_outcome_path(self):
-        with patch("core.services.runtime_cli.run_goal_outcome") as run_outcome:
+        base_dir = Path(self._tmpdir.name) / "base"
+        base_dir.mkdir()
+        runtime_cli = importlib.import_module("core.services.runtime_cli")
+
+        with patch.object(runtime_cli, "run_goal_outcome") as run_outcome:
             run_outcome.return_value = {
                 "authoritative_entry": AUTHORITATIVE_ENTRY,
                 "completed": True,
@@ -250,10 +254,10 @@ class RuntimeCliTests(unittest.TestCase):
                 "verification": {"passed": True},
             }
 
-            result = run_goal_cli(
+            result = runtime_cli.run_goal_cli(
                 goal="read_file",
                 path="sample.txt",
-                base_dir=str(Path(self._tmpdir.name) / "base"),
+                base_dir=str(base_dir),
                 store_path=self.store_path,
                 memory_path=Path(self._tmpdir.name) / "memory.json",
             )

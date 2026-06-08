@@ -30,13 +30,19 @@ class VoiceGoalParserTests(unittest.TestCase):
 
 class FakeAdapterTests(unittest.TestCase):
     def test_fake_stt_uses_metadata_transcript(self):
-        from core.contracts.voice import STTRequest
+        import importlib
+        import sys
 
-        adapter = FakeSpeechToTextAdapter()
+        for module_name in ("core.contracts.voice", "core.services.voice_adapters"):
+            sys.modules.pop(module_name, None)
+
+        voice = importlib.import_module("core.contracts.voice")
+        voice_adapters = importlib.import_module("core.services.voice_adapters")
+        adapter = voice_adapters.FakeSpeechToTextAdapter()
         result = adapter.transcribe(
-            STTRequest(
+            voice.STTRequest(
                 request_id="req-1",
-                voice_input=VoiceInput(
+                voice_input=voice.VoiceInput(
                     input_id="input-1",
                     session_id="session-1",
                     source="buffer",

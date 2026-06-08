@@ -18,8 +18,11 @@ from core.contracts.voice import (
     VoiceRuntimeRequest,
     VoiceRuntimeResponse,
 )
-from core.services.runtime_outcome_harness import AUTHORITATIVE_ENTRY
 from core.services.voice_runtime_service import VoiceRuntimeService
+
+# Must match runtime_outcome_harness.AUTHORITATIVE_ENTRY; kept local to avoid
+# importing the outcome harness (and its runtime dependency chain) in this bridge.
+AUTHORITATIVE_ENTRY = "run_goal_outcome"
 
 _BRIDGE_OPERATIONS = (
     "submit",

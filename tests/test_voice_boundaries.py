@@ -96,6 +96,8 @@ EXPECTED_LOCAL_VOICE_ADAPTERS = {
 }
 
 EXPECTED_VOICE_ADAPTERS = {
+    "FakeSpeechToTextAdapter",
+    "FakeTextToSpeechAdapter",
     "NullSpeechToTextAdapter",
     "NullTextToSpeechAdapter",
     "NullVoiceActivityDetector",

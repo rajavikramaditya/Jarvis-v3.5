@@ -121,6 +121,36 @@ class AuthoritativeOutcomeEntryTests(unittest.TestCase):
             self.assertEqual(prior_corrections[0]["outcome"], "failure")
             self.assertTrue(any(h.startswith("hint:correction:") for h in hints))
 
+    def test_second_run_auto_applies_recall_planning_context(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+            ctx.write()
+
+            first = run_goal_outcome(
+                {"goal": "read_file", "path": "sample.txt"},
+                str(ctx.base),
+                store_path=str(ctx.store_path),
+                memory_path=str(ctx.memory_path),
+            )
+            self.assertTrue(first["completed"])
+
+            second = run_goal_outcome(
+                {"goal": "read_file", "path": "sample.txt"},
+                str(ctx.base),
+                store_path=str(ctx.store_path),
+                memory_path=str(ctx.memory_path),
+            )
+
+            planning = second.get("planning_context") or {}
+            self.assertGreaterEqual(planning.get("recall_count", 0), 1)
+            influence = planning.get("memory_influence") or {}
+            self.assertTrue(influence.get("improved_from_prior_run"))
+
+            assumptions = second["plan"]["assumptions"]
+            self.assertIn(f"recall:prior_run:{first['run']['run_id']}", assumptions)
+            expected_memory_id = f"episodic-run-{first['run']['run_id']}"
+            self.assertIn(f"recall:memory_id:{expected_memory_id}", assumptions)
+
     def test_harness_declares_authoritative_entry(self):
         with tempfile.TemporaryDirectory() as tmp:
             ctx = _Ctx(tmp)

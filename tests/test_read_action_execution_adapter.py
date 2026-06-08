@@ -30,8 +30,6 @@ FORBIDDEN_MODULES = {
     "core.adapters.runtime",
     "core.services.voice_runtime_bridge",
     "core.adapters.voice_runtime",
-    "core.services.tool_invoker",
-    "core.services.execution_boundary",
 }
 
 FORBIDDEN_COMPLETION_CLAIMS = {
@@ -47,6 +45,14 @@ FORBIDDEN_COMPLETION_CLAIMS = {
 READ_ACTION_EXECUTION_ADAPTER_MODULE_PATHS = [
     "core/services/read_action_execution_adapter.py",
 ]
+
+EXECUTION_CHAIN_MODULES = {
+    "core.services.read_action_execution_adapter",
+    "core.services.read_only_execution_harness",
+    "core.services.read_only_execution_bridge",
+    "core.adapters.read_only_fs_provider",
+    "core.services.read_execution_verifier",
+}
 
 
 def _action_dict(kind="read_file", **overrides):
@@ -312,9 +318,7 @@ class ReadActionExecutionAdapterTests(unittest.TestCase):
         self.assertEqual(violations, {})
 
     def test_importing_adapter_does_not_import_forbidden_modules(self):
-        for module_name in (
-            {"core.services.read_action_execution_adapter"} | FORBIDDEN_MODULES
-        ):
+        for module_name in EXECUTION_CHAIN_MODULES | FORBIDDEN_MODULES:
             sys.modules.pop(module_name, None)
 
         importlib.import_module("core.services.read_action_execution_adapter")

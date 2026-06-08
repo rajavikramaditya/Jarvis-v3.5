@@ -8,37 +8,36 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Full Architecture Verification
+**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Legacy Default Path + Regressions)
 
-**Checkpoint Name:** Base System Audit / Full Architecture Verification
+**Checkpoint Name:** Audit Gap Closure — Legacy Default Path Retired + Test Regressions Fixed
 
-**Status:** NOT_STARTED
+**Status:** VERIFIED
 
 **Reason:**
 
-Phase 18 exit criteria verified (2026-06-08). Phases 01–18 of ARCHITECTURE_EXECUTION_ORDER.md are complete. Next work is full base-system audit, not a new feature phase.
+Audit gap-closure bundle verified 2026-06-08: full test discover passes; `main.py` defaults to authoritative `runtime_cli`; default `run_goal_outcome()` auto-wires `RecallPlanningContext`; five prior regressions fixed.
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Phase 18 — Production Hardening
+**Checkpoint ID:** Audit Gap Closure — Legacy Default Path + Regressions
 
 **Verification Evidence:**
 
-- `RuntimeHealthService` — local health checks for runtime store, memory, recovery marker
-- `RuntimeBackupService` — export/import bundle with SHA256 manifest, restore, dry-run validation, delete
-- `RuntimeRecoveryMarker` — crash detection on startup, clean shutdown marker, recovery state
-- `RuntimeDiagnosticsService` — failure diagnostic reports + startup/shutdown recovery reports
-- `runtime_cli` — `health`, `export`, `restore --dry-run`, `diagnose` commands
+- `main.py` — thin launcher; default delegates to `core.services.runtime_cli`; legacy chatbot requires `--legacy`
+- `runtime_outcome_harness.py` — auto-builds recall planning context on default path
+- `voice_runtime_bridge.py` — local `AUTHORITATIVE_ENTRY` constant (no runtime import chain)
+- Tests: `test_main_launcher.py`, recall auto-wire in `test_runtime_outcome_harness.py`, suite isolation fixes
 
 **Tests:**
 
 ```
-python -m unittest tests.test_production_hardening tests.test_runtime_storage_upgrade tests.test_runtime_outcome_harness tests.test_controlled_autonomy_service tests.test_voice_runtime_service tests.test_runtime_cli
+python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Result:** 57 tests, OK (run 2026-06-08)
+**Result:** 1788 tests, OK (1 skipped) — run 2026-06-08
 
 **Date:** 2026-06-08
 
@@ -46,9 +45,9 @@ python -m unittest tests.test_production_hardening tests.test_runtime_storage_up
 
 ## Base System Execution Order
 
-**Status:** COMPLETE (Phases 01–18 verified 2026-06-08)
+**Status:** MOSTLY COMPLETE (Phases 01–18 implemented; audit gaps partially closed 2026-06-08)
 
-All checkpoints in ARCHITECTURE_EXECUTION_ORDER.md through Phase 18 — Production Hardening are verified with focused test evidence.
+Phases 01–18 modules exist with focused test evidence. Full base-system completion criteria not fully met (see Remaining Audit Gaps).
 
 ---
 
@@ -68,6 +67,7 @@ All checkpoints in ARCHITECTURE_EXECUTION_ORDER.md through Phase 18 — Producti
 | Phase 16 | `ada7052` | Voice runtime bridge to authoritative path |
 | Phase 17 | `142c406` | Controlled autonomy proposals + execute harness |
 | Phase 18 | `03774c6` | Health, backup/restore, diagnostics, recovery |
+| Audit gap closure | pending commit | Legacy default retired; recall auto-wire; full suite green |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -75,12 +75,7 @@ All checkpoints in ARCHITECTURE_EXECUTION_ORDER.md through Phase 18 — Producti
 
 ## Current Active Work
 
-None — Phase 18 committed (`03774c6`, 2026-06-08). Base system execution order complete.
-
-**Untracked (excluded):**
-
-- `IMPLEMENTATION_BLUEPRINT.md` (modified)
-- `runtime_goal_artifact_harness.py` + test
+None — audit gap-closure bundle verified pending commit.
 
 ---
 
@@ -89,50 +84,69 @@ None — Phase 18 committed (`03774c6`, 2026-06-08). Base system execution order
 | Area | Status | Evidence |
 |------|--------|----------|
 | **Runtime lifecycle** | COMPLETE | Orchestrator + outcome harness |
-| **Planning** | PARTIAL | Memory + correction + skill candidate influence |
+| **Planning** | PARTIAL | Auto recall context on default path; read-only deterministic planner |
 | **Execution** | PARTIAL | Read-only blueprint path |
 | **Verification** | COMPLETE | Verifier-owned completion |
 | **Artifacts** | COMPLETE | Persisted with provenance |
-| **Memory** | PARTIAL | Episodic + procedural skill candidates |
+| **Memory** | PARTIAL | Episodic + procedural skill candidates; working layer missing |
 | **Retrieval** | COMPLETE | Provenance recall bundle + optional embedding rerank |
 | **Embeddings** | COMPLETE | Deterministic fallback + provider seam + router |
 | **Learning** | COMPLETE | Reflection, lessons, replay, corrections |
 | **Skills** | COMPLETE | Candidate records; no auto-promotion |
-| **Regression evals** | COMPLETE | Golden tasks + replay comparison |
-| **Storage upgrade** | COMPLETE | Schema migration + append-only event log |
-| **Voice** | COMPLETE | STT/TTS adapters + session + runtime bridge |
-| **Autonomy** | COMPLETE | Approval-first proposals; explicit execute only |
-| **Production hardening** | COMPLETE | Health, backup/restore, diagnostics, recovery |
+| **Regression evals** | PARTIAL | Harness exists; not CLI/CI gated |
+| **Storage upgrade** | PARTIAL | JSON + migration; event log not default path; no PostgreSQL |
+| **Voice** | PARTIAL | Authoritative bridge; wake/VAD not in runtime path |
+| **Autonomy** | PARTIAL | Service exists; not wired to CLI/main |
+| **Production hardening** | PARTIAL | Health/backup/diagnostics; metrics/traces absent |
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
-| **Interfaces** | COMPLETE | `runtime_cli` + optional `voice_cli` |
+| **Interfaces** | COMPLETE | `runtime_cli` default via `main.py`; legacy `--legacy` only |
+| **Default app path** | COMPLETE | `main.py` → `runtime_cli` (not legacy orchestrator) |
 
 ---
 
 ## Blockers
 
-1. `main.py` still legacy (intentional; outside Phases 01–18 scope)
+None for audit gap-closure checkpoint.
+
+---
+
+## Remaining Audit Gaps (Post Gap-Closure)
+
+1. Working memory layer not implemented in `MemoryService`
+2. PostgreSQL / pgvector storage seam not implemented
+3. Default store path does not use `RuntimeStorageAdapter` event log
+4. `RuntimeReplayHarness` not exposed via CLI/CI gate
+5. Controlled autonomy not wired to CLI
+6. Metrics/traces not integrated in production hardening path
+7. Legacy chatbot stack remains quarantined behind `--legacy` (not removed)
 
 ---
 
 ## Required Next Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Full Architecture Verification
+**Checkpoint ID:** TBD — user-directed evolution or next audit follow-up
 
-**Reason it is next:** Base execution order complete. Run full architecture verification and audit against blueprints.
+**Reason it is next:** Base system is MOSTLY COMPLETE; remaining gaps are documented above.
 
 ---
 
 ## Last Known Test State
 
 ```
-python -m unittest tests.test_production_hardening tests.test_runtime_storage_upgrade tests.test_runtime_outcome_harness tests.test_controlled_autonomy_service tests.test_voice_runtime_service tests.test_runtime_cli
+python -m unittest discover -s tests -p "test_*.py"
 ```
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 57 |
+| **Pass** | 1788 |
 | **Fail** | 0 |
-| **Unknown** | Full discover — not run (TEST BUDGET RULE) |
+| **Skipped** | 1 |
+
+Focused batch (gap closure):
+
+```
+python -m unittest tests.test_runtime_cli tests.test_voice_runtime_service tests.test_voice_runtime_bridge tests.test_voice_adapters tests.test_recall_planning_loop tests.test_runtime_outcome_harness tests.test_main_launcher
+```
 
 ---
 

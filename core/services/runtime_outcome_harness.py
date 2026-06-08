@@ -21,6 +21,7 @@
 
 from core.services.experience_reuse_service import ExperienceReuseService
 from core.services.memory import MemoryService
+from core.services.recall_planning_context import RecallPlanningContext
 from core.services.runtime import AgentRuntime
 from core.services.runtime_learning_harness import RuntimeLearningHarness
 from core.services.runtime_lifecycle_orchestrator import (
@@ -149,28 +150,31 @@ class RuntimeOutcomeHarness:
         }
 
     def _enrich_planning_context(self, goal_input, planning_context) -> dict | None:
+        recall_context = RecallPlanningContext(
+            self.memory_service,
+            self.runtime,
+        ).build(goal_input)
+
         reuse = self.reuse_service.retrieve(goal_input)
         prior_corrections = reuse.get("prior_corrections") or []
         prior_replay_cases = reuse.get("prior_replay_cases") or []
         prior_skill_candidates = reuse.get("prior_skill_candidates") or []
         reuse_hints = reuse.get("planning_hints") or []
 
-        if (
-            not prior_corrections
-            and not prior_replay_cases
-            and not prior_skill_candidates
-            and planning_context is None
-        ):
-            return None
-        if (
-            not prior_corrections
-            and not prior_replay_cases
-            and not prior_skill_candidates
-            and planning_context is not None
-        ):
-            return planning_context
+        has_recall = isinstance(recall_context.get("recall_count"), int) and (
+            recall_context["recall_count"] > 0
+        )
+        has_reuse = bool(
+            prior_corrections or prior_replay_cases or prior_skill_candidates or reuse_hints,
+        )
 
-        base = dict(planning_context or {})
+        if not has_recall and not has_reuse and planning_context is None:
+            return None
+
+        base = dict(recall_context)
+        if isinstance(planning_context, dict):
+            base = self._merge_planning_context(base, planning_context)
+
         hints = list(base.get("planning_hints") or [])
         for hint in reuse_hints:
             if hint not in hints:
@@ -180,6 +184,19 @@ class RuntimeOutcomeHarness:
         base["prior_replay_cases"] = prior_replay_cases
         base["prior_skill_candidates"] = prior_skill_candidates
         return base
+
+    def _merge_planning_context(self, base: dict, overlay: dict) -> dict:
+        merged = dict(base)
+        for key, value in overlay.items():
+            if key == "planning_hints":
+                hints = list(merged.get("planning_hints") or [])
+                for hint in value or []:
+                    if hint not in hints:
+                        hints.append(hint)
+                merged["planning_hints"] = hints
+                continue
+            merged[key] = value
+        return merged
 
     def _is_terminal(self, run_result: dict) -> bool:
         if run_result.get("completed") is True and run_result.get("verified") is True:
