@@ -8,6 +8,13 @@ from unittest.mock import patch
 
 from core.services.runtime_cli import (
     AUTHORITATIVE_ENTRY,
+    autonomy_approve_cli,
+    autonomy_disable_cli,
+    autonomy_enable_cli,
+    autonomy_execute_approved_cli,
+    autonomy_list_cli,
+    autonomy_propose_cli,
+    autonomy_reject_cli,
     cli_main,
     inspect_run_cli,
     replay_eval_cli,
@@ -33,6 +40,17 @@ LEGACY_MODULES = {
     "plugins.file_plugin",
     "agents.code_agent",
 }
+
+
+def _fresh_runtime_cli_import():
+    for module_name in list(sys.modules):
+        if module_name.startswith("core.services.runtime_cli"):
+            del sys.modules[module_name]
+
+    for module_name in LEGACY_MODULES | {"main"}:
+        sys.modules.pop(module_name, None)
+
+    return importlib.import_module("core.services.runtime_cli")
 
 
 class RuntimeCliTests(unittest.TestCase):
@@ -139,7 +157,7 @@ class RuntimeCliTests(unittest.TestCase):
         temp_dir.mkdir()
         before = set(temp_dir.iterdir())
 
-        self._fresh_runtime_cli_import()
+        _fresh_runtime_cli_import()
 
         after = set(temp_dir.iterdir())
         self.assertEqual(after, before)
@@ -166,7 +184,7 @@ class RuntimeCliTests(unittest.TestCase):
 
     def test_runtime_cli_import_does_not_load_legacy_modules(self):
         before = set(sys.modules)
-        self._fresh_runtime_cli_import()
+        _fresh_runtime_cli_import()
         newly_loaded = set(sys.modules) - before
 
         forbidden = {
@@ -472,15 +490,197 @@ class RuntimeCliTests(unittest.TestCase):
         self.assertEqual(payload["tasks"], [])
         self.assertEqual(payload["actions"], [])
 
-    def _fresh_runtime_cli_import(self):
-        for module_name in list(sys.modules):
-            if module_name.startswith("core.services.runtime_cli"):
-                del sys.modules[module_name]
 
-        for module_name in LEGACY_MODULES | {"main"}:
-            sys.modules.pop(module_name, None)
+class AutonomyCliTests(unittest.TestCase):
+    def setUp(self):
+        self._tmpdir = tempfile.TemporaryDirectory()
+        self.base_dir = Path(self._tmpdir.name) / "base"
+        self.base_dir.mkdir()
+        (self.base_dir / "sample.txt").write_text("hello", encoding="utf-8")
+        self.store_path = Path(self._tmpdir.name) / "store.json"
+        self.memory_path = Path(self._tmpdir.name) / "memory.json"
+        self.autonomy_store_path = Path(self._tmpdir.name) / "autonomy.json"
+        self.autonomy_event_log_path = Path(self._tmpdir.name) / "autonomy.events.jsonl"
+        self.common = {
+            "autonomy_store_path": str(self.autonomy_store_path),
+            "autonomy_event_log_path": str(self.autonomy_event_log_path),
+        }
 
-        return importlib.import_module("core.services.runtime_cli")
+    def tearDown(self):
+        self._tmpdir.cleanup()
+
+    def test_autonomy_disabled_blocks_propose_cli(self):
+        with self.assertRaises(ValueError) as error:
+            autonomy_propose_cli(
+                goal="read_file",
+                path="sample.txt",
+                suggestion="Re-read sample file",
+                **self.common,
+            )
+        self.assertEqual(str(error.exception), "autonomy_disabled")
+
+    def test_autonomy_enable_disable_cli(self):
+        enabled = autonomy_enable_cli(**self.common)
+        self.assertEqual(enabled["command"], "autonomy-enable")
+        self.assertTrue(enabled["enabled"])
+
+        disabled = autonomy_disable_cli(**self.common)
+        self.assertEqual(disabled["command"], "autonomy-disable")
+        self.assertFalse(disabled["enabled"])
+
+    def test_autonomy_propose_approve_list_flow(self):
+        autonomy_enable_cli(**self.common)
+
+        proposed = autonomy_propose_cli(
+            goal="read_file",
+            path="sample.txt",
+            suggestion="Re-read sample file",
+            **self.common,
+        )
+        self.assertEqual(proposed["command"], "autonomy-propose")
+        self.assertEqual(proposed["status"], "proposed")
+        self.assertEqual(proposed["risk_level"], "read")
+        self.assertEqual(proposed["approval_state"], "pending")
+        proposal_id = proposed["proposal_id"]
+
+        approved = autonomy_approve_cli(
+            proposal_id=proposal_id,
+            **self.common,
+        )
+        self.assertEqual(approved["status"], "approved")
+        self.assertEqual(approved["approval_state"], "approved")
+
+        listing = autonomy_list_cli(**self.common)
+        self.assertEqual(listing["count"], 1)
+        self.assertTrue(listing["enabled"])
+        self.assertEqual(listing["proposals"][0]["proposal_id"], proposal_id)
+
+    def test_autonomy_reject_cli(self):
+        autonomy_enable_cli(**self.common)
+        proposed = autonomy_propose_cli(
+            goal="read_file",
+            path="sample.txt",
+            suggestion="Reject me",
+            **self.common,
+        )
+        rejected = autonomy_reject_cli(
+            proposal_id=proposed["proposal_id"],
+            **self.common,
+        )
+        self.assertEqual(rejected["status"], "rejected")
+        self.assertEqual(rejected["approval_state"], "rejected")
+
+    def test_autonomy_propose_rejects_non_read_risk(self):
+        autonomy_enable_cli(**self.common)
+        with self.assertRaises(ValueError) as error:
+            autonomy_propose_cli(
+                goal="read_file",
+                path="sample.txt",
+                suggestion="Dangerous action",
+                risk_level="external",
+                **self.common,
+            )
+        self.assertEqual(str(error.exception), "unsupported_autonomy_risk_level")
+
+    def test_autonomy_execute_approved_requires_approval(self):
+        autonomy_enable_cli(**self.common)
+        proposed = autonomy_propose_cli(
+            goal="read_file",
+            path="sample.txt",
+            suggestion="Re-read sample file",
+            **self.common,
+        )
+
+        with self.assertRaises(ValueError) as error:
+            autonomy_execute_approved_cli(
+                proposal_id=proposed["proposal_id"],
+                base_dir=self.base_dir,
+                store_path=self.store_path,
+                memory_path=self.memory_path,
+                **self.common,
+            )
+        self.assertEqual(str(error.exception), "invalid_proposal_status")
+
+    def test_autonomy_execute_approved_cli_runs_authoritative_path(self):
+        autonomy_enable_cli(**self.common)
+        proposed = autonomy_propose_cli(
+            goal="read_file",
+            path="sample.txt",
+            suggestion="Re-read sample file",
+            **self.common,
+        )
+        autonomy_approve_cli(proposal_id=proposed["proposal_id"], **self.common)
+
+        result = autonomy_execute_approved_cli(
+            proposal_id=proposed["proposal_id"],
+            base_dir=self.base_dir,
+            store_path=self.store_path,
+            memory_path=self.memory_path,
+            **self.common,
+        )
+
+        self.assertEqual(result["command"], "autonomy-execute-approved")
+        self.assertTrue(result["completed"])
+        self.assertTrue(result["verified"])
+        self.assertIsNotNone(result["run_id"])
+        self.assertEqual(result["approval_state"], "approved")
+        self.assertEqual(result["authoritative_entry"], AUTHORITATIVE_ENTRY)
+
+    def test_autonomy_cli_main_exit_codes(self):
+        autonomy_enable_cli(**self.common)
+        proposed = autonomy_propose_cli(
+            goal="read_file",
+            path="sample.txt",
+            suggestion="Re-read sample file",
+            **self.common,
+        )
+        autonomy_approve_cli(proposal_id=proposed["proposal_id"], **self.common)
+
+        exit_code = cli_main(
+            [
+                "autonomy",
+                "execute-approved",
+                proposed["proposal_id"],
+                "--base-dir",
+                str(self.base_dir),
+                "--store-path",
+                str(self.store_path),
+                "--memory-path",
+                str(self.memory_path),
+                "--autonomy-store-path",
+                str(self.autonomy_store_path),
+                "--autonomy-event-log-path",
+                str(self.autonomy_event_log_path),
+            ],
+        )
+        self.assertEqual(exit_code, 0)
+
+        autonomy_enable_cli(**self.common)
+        blocked = autonomy_propose_cli(
+            goal="read_file",
+            path="sample.txt",
+            suggestion="Blocked execute",
+            **self.common,
+        )
+        with self.assertRaises(ValueError) as error:
+            cli_main(
+                [
+                    "autonomy",
+                    "execute-approved",
+                    blocked["proposal_id"],
+                    "--base-dir",
+                    str(self.base_dir),
+                    "--store-path",
+                    str(self.store_path),
+                    "--memory-path",
+                    str(self.memory_path),
+                    "--autonomy-store-path",
+                    str(self.autonomy_store_path),
+                    "--autonomy-event-log-path",
+                    str(self.autonomy_event_log_path),
+                ],
+            )
+        self.assertEqual(str(error.exception), "invalid_proposal_status")
 
 
 if __name__ == "__main__":

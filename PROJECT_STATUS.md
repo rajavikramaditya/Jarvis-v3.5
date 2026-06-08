@@ -8,37 +8,36 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (CI Replay Eval Gate)
+**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Controlled Autonomy CLI)
 
-**Checkpoint Name:** Audit Gap Closure — CI Replay Eval Gate
+**Checkpoint Name:** Audit Gap Closure — Controlled Autonomy CLI
 
 **Status:** VERIFIED
 
 **Reason:**
 
-GitHub Actions CI runs full unittest discover plus `scripts/ci_replay_gate.py` replay regression gate with isolated temp paths (2026-06-08). Full discover passes.
+`runtime_cli autonomy` subcommands expose approval-first controlled autonomy (propose, list, approve, reject, expire, execute-approved, enable, disable) without auto-execution (2026-06-08). Full discover passes.
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Audit Gap Closure — CI Replay Eval Gate
+**Checkpoint ID:** Audit Gap Closure — Controlled Autonomy CLI
 
 **Verification Evidence:**
 
-- `.github/workflows/ci.yml` — unittest discover + replay gate on push/PR
-- `scripts/ci_replay_gate.py` — isolated temp workspace, non-zero exit on failure
-- `tests/test_ci_replay_gate.py` — subprocess integration test for gate script
+- `core/services/runtime_cli.py` — `autonomy` nested subcommands; output includes proposal id, status, risk level, approval state
+- `AutonomyRuntimeHarness.execute_approved_proposal()` — sole execution path via `run_goal_outcome()`
+- `tests/test_runtime_cli.py` — focused autonomy CLI flow tests
 
 **Tests:**
 
 ```
-python -m unittest tests.test_ci_replay_gate
+python -m unittest tests.test_runtime_cli tests.test_controlled_autonomy_service tests.test_runtime_outcome_harness
 python -m unittest discover -s tests -p "test_*.py"
-python scripts/ci_replay_gate.py
 ```
 
-**Result:** 1794 tests, OK (1 skipped); replay gate exit 0 — run 2026-06-08
+**Result:** 1802 tests, OK (1 skipped) — run 2026-06-08
 
 **Date:** 2026-06-08
 
@@ -71,7 +70,8 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (legacy path) | `cb93265` | Legacy default retired; recall auto-wire |
 | Audit gap closure (replay CLI) | `4f3ae6e` | `replay-eval` CLI gate exposed |
 | Audit gap closure (storage adapter) | `ebe0b81` | Default adapter + event log |
-| Audit gap closure (CI replay gate) | pending commit | GitHub Actions + local script |
+| Audit gap closure (CI replay gate) | `fdb53b7` | GitHub Actions + local script |
+| Audit gap closure (controlled autonomy CLI) | pending commit | `runtime_cli autonomy` subcommands |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -79,7 +79,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — CI replay gate verified pending commit.
+None — controlled autonomy CLI verified pending commit.
 
 ---
 
@@ -100,7 +100,7 @@ None — CI replay gate verified pending commit.
 | **Regression evals** | COMPLETE | CLI `replay-eval` + CI gate via `scripts/ci_replay_gate.py` |
 | **Storage upgrade** | PARTIAL | JSON adapter + event log on default path; no PostgreSQL |
 | **Voice** | PARTIAL | Authoritative bridge; wake/VAD not in runtime path |
-| **Autonomy** | PARTIAL | Service exists; not wired to CLI |
+| **Autonomy** | COMPLETE | Approval-first service + `runtime_cli autonomy`; read risk only; explicit execute |
 | **Production hardening** | PARTIAL | Health/backup/diagnostics; metrics/traces absent |
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
 | **Interfaces** | COMPLETE | `runtime_cli` default via `main.py`; legacy `--legacy` only |
@@ -110,7 +110,7 @@ None — CI replay gate verified pending commit.
 
 ## Blockers
 
-None for CI replay gate checkpoint.
+None for controlled autonomy CLI checkpoint.
 
 ---
 
@@ -118,10 +118,9 @@ None for CI replay gate checkpoint.
 
 1. Working memory layer not implemented in `MemoryService`
 2. PostgreSQL / pgvector storage seam not implemented
-3. Controlled autonomy not wired to CLI
-4. Metrics/traces not integrated in production hardening path
-5. Legacy chatbot stack remains quarantined behind `--legacy` (not removed)
-6. Deprecated `run_goal_to_artifact()` still callable (non-authoritative)
+3. Metrics/traces not integrated in production hardening path
+4. Legacy chatbot stack remains quarantined behind `--legacy` (not removed)
+5. Deprecated `run_goal_to_artifact()` still callable (non-authoritative)
 
 ---
 
@@ -142,7 +141,7 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1794 |
+| **Pass** | 1802 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 

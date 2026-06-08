@@ -33,6 +33,10 @@ from core.services.runtime_outcome_harness import (
     run_goal_outcome,
 )
 from core.services.runtime_replay_harness import RuntimeReplayHarness
+from core.services.autonomy_event_log import AutonomyEventLog
+from core.services.autonomy_proposal_store import AutonomyProposalStore
+from core.services.autonomy_runtime_harness import AutonomyRuntimeHarness
+from core.services.controlled_autonomy_service import ControlledAutonomyService
 from core.services.runtime_backup_service import RuntimeBackupService
 from core.services.runtime_diagnostics_service import RuntimeDiagnosticsService
 from core.services.runtime_health_service import RuntimeHealthService
@@ -43,6 +47,8 @@ DEFAULT_STORE_PATH = "data/runtime/lifecycle_store.json"
 DEFAULT_MEMORY_PATH = "data/runtime/memory_store.json"
 DEFAULT_MARKER_PATH = "data/runtime/recovery_marker.json"
 DEFAULT_EVENT_LOG_PATH = "data/runtime/lifecycle_store.events.jsonl"
+DEFAULT_AUTONOMY_STORE_PATH = "data/runtime/autonomy_proposals.json"
+DEFAULT_AUTONOMY_EVENT_LOG_PATH = "data/runtime/autonomy_proposals.events.jsonl"
 
 
 def run_goal_cli(
@@ -344,6 +350,298 @@ def diagnose_cli(
     }
 
 
+def _build_autonomy_service(
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> ControlledAutonomyService:
+    store = AutonomyProposalStore(
+        _require_text(str(autonomy_store_path), "autonomy_store_path"),
+    )
+    event_log = AutonomyEventLog(
+        _require_text(str(autonomy_event_log_path), "autonomy_event_log_path"),
+    )
+    return ControlledAutonomyService(store, event_log)
+
+
+def _build_autonomy_harness(
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> AutonomyRuntimeHarness:
+    return AutonomyRuntimeHarness(
+        store_path=_require_text(str(autonomy_store_path), "autonomy_store_path"),
+        event_log_path=_require_text(
+            str(autonomy_event_log_path),
+            "autonomy_event_log_path",
+        ),
+    )
+
+
+def _summarize_proposal(proposal: dict) -> dict:
+    status = proposal.get("status")
+    if status == ControlledAutonomyService.STATUS_APPROVED:
+        approval_state = "approved"
+    elif status == ControlledAutonomyService.STATUS_PROPOSED:
+        approval_state = "pending"
+    else:
+        approval_state = status
+
+    return {
+        "proposal_id": proposal.get("proposal_id"),
+        "status": status,
+        "risk_level": proposal.get("risk_level"),
+        "approval_state": approval_state,
+        "goal_input": proposal.get("goal_input"),
+        "suggestion_text": proposal.get("suggestion_text"),
+        "decided_by": proposal.get("decided_by"),
+        "decision_rationale": proposal.get("decision_rationale"),
+        "run_id": proposal.get("run_id"),
+        "executed": proposal.get("executed"),
+    }
+
+
+def autonomy_enable_cli(
+    *,
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> dict:
+    service = _build_autonomy_service(autonomy_store_path, autonomy_event_log_path)
+    settings = service.enable()
+    return {
+        "interface": "runtime_cli",
+        "command": "autonomy-enable",
+        "ok": True,
+        "enabled": settings.get("enabled") is True,
+        "settings": settings,
+    }
+
+
+def autonomy_disable_cli(
+    *,
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> dict:
+    service = _build_autonomy_service(autonomy_store_path, autonomy_event_log_path)
+    settings = service.disable()
+    return {
+        "interface": "runtime_cli",
+        "command": "autonomy-disable",
+        "ok": True,
+        "enabled": settings.get("enabled") is True,
+        "settings": settings,
+    }
+
+
+def autonomy_propose_cli(
+    *,
+    goal: str,
+    path: str,
+    suggestion: str,
+    risk_level: str = "read",
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> dict:
+    service = _build_autonomy_service(autonomy_store_path, autonomy_event_log_path)
+    proposal = service.create_proposal(
+        goal_input={"goal": _require_text(goal, "goal"), "path": _normalize_path(path)},
+        suggestion_text=_require_text(suggestion, "suggestion"),
+        risk_level=risk_level,
+    )
+    summary = _summarize_proposal(proposal)
+    return {
+        "interface": "runtime_cli",
+        "command": "autonomy-propose",
+        "ok": True,
+        "proposal": summary,
+        **summary,
+    }
+
+
+def autonomy_list_cli(
+    *,
+    status: str | None = None,
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> dict:
+    service = _build_autonomy_service(autonomy_store_path, autonomy_event_log_path)
+    proposals = service.list_proposals(status=status)
+    summaries = [_summarize_proposal(proposal) for proposal in proposals]
+    settings = service.get_settings()
+    return {
+        "interface": "runtime_cli",
+        "command": "autonomy-list",
+        "ok": True,
+        "enabled": settings.get("enabled") is True,
+        "count": len(summaries),
+        "proposals": summaries,
+    }
+
+
+def autonomy_approve_cli(
+    *,
+    proposal_id: str,
+    decided_by: str = "operator",
+    rationale: str = "",
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> dict:
+    service = _build_autonomy_service(autonomy_store_path, autonomy_event_log_path)
+    proposal = service.approve(
+        _require_text(proposal_id, "proposal_id"),
+        decided_by=decided_by,
+        rationale=rationale,
+    )
+    summary = _summarize_proposal(proposal)
+    return {
+        "interface": "runtime_cli",
+        "command": "autonomy-approve",
+        "ok": True,
+        "proposal": summary,
+        **summary,
+    }
+
+
+def autonomy_reject_cli(
+    *,
+    proposal_id: str,
+    decided_by: str = "operator",
+    rationale: str = "",
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> dict:
+    service = _build_autonomy_service(autonomy_store_path, autonomy_event_log_path)
+    proposal = service.reject(
+        _require_text(proposal_id, "proposal_id"),
+        decided_by=decided_by,
+        rationale=rationale,
+    )
+    summary = _summarize_proposal(proposal)
+    return {
+        "interface": "runtime_cli",
+        "command": "autonomy-reject",
+        "ok": True,
+        "proposal": summary,
+        **summary,
+    }
+
+
+def autonomy_expire_cli(
+    *,
+    proposal_id: str,
+    rationale: str = "expired",
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> dict:
+    service = _build_autonomy_service(autonomy_store_path, autonomy_event_log_path)
+    proposal = service.expire(
+        _require_text(proposal_id, "proposal_id"),
+        rationale=rationale,
+    )
+    summary = _summarize_proposal(proposal)
+    return {
+        "interface": "runtime_cli",
+        "command": "autonomy-expire",
+        "ok": True,
+        "proposal": summary,
+        **summary,
+    }
+
+
+def autonomy_execute_approved_cli(
+    *,
+    proposal_id: str,
+    base_dir: str | Path,
+    store_path: str | Path = DEFAULT_STORE_PATH,
+    memory_path: str | Path = DEFAULT_MEMORY_PATH,
+    autonomy_store_path=DEFAULT_AUTONOMY_STORE_PATH,
+    autonomy_event_log_path=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+) -> dict:
+    harness = _build_autonomy_harness(autonomy_store_path, autonomy_event_log_path)
+    result = harness.execute_approved_proposal(
+        _require_text(proposal_id, "proposal_id"),
+        base_dir=_require_text(str(base_dir), "base_dir"),
+        store_path=_require_text(str(store_path), "store_path"),
+        memory_path=_require_text(str(memory_path), "memory_path"),
+    )
+    proposal = _summarize_proposal(result["proposal"])
+    run = result.get("outcome", {}).get("run") or {}
+    return {
+        "interface": "runtime_cli",
+        "command": "autonomy-execute-approved",
+        "ok": result.get("completed") is True and result.get("verified") is True,
+        "authoritative_entry": result.get("authoritative_entry"),
+        "proposal": proposal,
+        "proposal_id": proposal.get("proposal_id"),
+        "status": proposal.get("status"),
+        "risk_level": proposal.get("risk_level"),
+        "approval_state": proposal.get("approval_state"),
+        "run_id": run.get("run_id"),
+        "completed": result.get("completed"),
+        "verified": result.get("verified"),
+        "lifecycle_stages": list(result.get("lifecycle_stages") or []),
+    }
+
+
+def autonomy_cli(args) -> dict:
+    common = {
+        "autonomy_store_path": args.autonomy_store_path,
+        "autonomy_event_log_path": args.autonomy_event_log_path,
+    }
+    action = args.autonomy_command
+
+    if action == "enable":
+        return autonomy_enable_cli(**common)
+    if action == "disable":
+        return autonomy_disable_cli(**common)
+    if action == "propose":
+        return autonomy_propose_cli(
+            goal=args.goal,
+            path=args.path,
+            suggestion=args.suggestion,
+            risk_level=args.risk_level,
+            **common,
+        )
+    if action == "list":
+        return autonomy_list_cli(status=args.status, **common)
+    if action == "approve":
+        return autonomy_approve_cli(
+            proposal_id=args.proposal_id,
+            decided_by=args.decided_by,
+            rationale=args.rationale,
+            **common,
+        )
+    if action == "reject":
+        return autonomy_reject_cli(
+            proposal_id=args.proposal_id,
+            decided_by=args.decided_by,
+            rationale=args.rationale,
+            **common,
+        )
+    if action == "expire":
+        return autonomy_expire_cli(
+            proposal_id=args.proposal_id,
+            rationale=args.rationale,
+            **common,
+        )
+    if action == "execute-approved":
+        return autonomy_execute_approved_cli(
+            proposal_id=args.proposal_id,
+            base_dir=args.base_dir,
+            store_path=args.store_path,
+            memory_path=args.memory_path,
+            **common,
+        )
+
+    raise ValueError("unsupported_autonomy_command")
+
+
+def _add_autonomy_store_args(parser) -> None:
+    parser.add_argument("--autonomy-store-path", default=DEFAULT_AUTONOMY_STORE_PATH)
+    parser.add_argument(
+        "--autonomy-event-log-path",
+        default=DEFAULT_AUTONOMY_EVENT_LOG_PATH,
+    )
+
+
 def cli_main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="runtime_cli")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -404,6 +702,67 @@ def cli_main(argv=None) -> int:
     )
     replay_parser.add_argument("--json", action="store_true", help="Print JSON result")
 
+    autonomy_parser = subparsers.add_parser(
+        "autonomy",
+        help="Controlled autonomy proposal workflow (approval-first)",
+    )
+    autonomy_sub = autonomy_parser.add_subparsers(
+        dest="autonomy_command",
+        required=True,
+    )
+
+    autonomy_enable = autonomy_sub.add_parser("enable", help="Enable autonomy proposals")
+    _add_autonomy_store_args(autonomy_enable)
+    autonomy_enable.add_argument("--json", action="store_true")
+
+    autonomy_disable = autonomy_sub.add_parser("disable", help="Disable autonomy proposals")
+    _add_autonomy_store_args(autonomy_disable)
+    autonomy_disable.add_argument("--json", action="store_true")
+
+    autonomy_propose = autonomy_sub.add_parser("propose", help="Create autonomy proposal")
+    autonomy_propose.add_argument("goal", help="Goal operation, e.g. read_file")
+    autonomy_propose.add_argument("path", help="Target path for the goal")
+    autonomy_propose.add_argument("--suggestion", required=True, help="Suggestion text")
+    autonomy_propose.add_argument("--risk-level", default="read")
+    _add_autonomy_store_args(autonomy_propose)
+    autonomy_propose.add_argument("--json", action="store_true")
+
+    autonomy_list = autonomy_sub.add_parser("list", help="List autonomy proposals")
+    autonomy_list.add_argument("--status", default=None)
+    _add_autonomy_store_args(autonomy_list)
+    autonomy_list.add_argument("--json", action="store_true")
+
+    autonomy_approve = autonomy_sub.add_parser("approve", help="Approve proposal")
+    autonomy_approve.add_argument("proposal_id")
+    autonomy_approve.add_argument("--decided-by", default="operator")
+    autonomy_approve.add_argument("--rationale", default="")
+    _add_autonomy_store_args(autonomy_approve)
+    autonomy_approve.add_argument("--json", action="store_true")
+
+    autonomy_reject = autonomy_sub.add_parser("reject", help="Reject proposal")
+    autonomy_reject.add_argument("proposal_id")
+    autonomy_reject.add_argument("--decided-by", default="operator")
+    autonomy_reject.add_argument("--rationale", default="")
+    _add_autonomy_store_args(autonomy_reject)
+    autonomy_reject.add_argument("--json", action="store_true")
+
+    autonomy_expire = autonomy_sub.add_parser("expire", help="Expire proposal")
+    autonomy_expire.add_argument("proposal_id")
+    autonomy_expire.add_argument("--rationale", default="expired")
+    _add_autonomy_store_args(autonomy_expire)
+    autonomy_expire.add_argument("--json", action="store_true")
+
+    autonomy_execute = autonomy_sub.add_parser(
+        "execute-approved",
+        help="Execute an approved proposal via authoritative runtime",
+    )
+    autonomy_execute.add_argument("proposal_id")
+    autonomy_execute.add_argument("--base-dir", required=True)
+    autonomy_execute.add_argument("--store-path", default=DEFAULT_STORE_PATH)
+    autonomy_execute.add_argument("--memory-path", default=DEFAULT_MEMORY_PATH)
+    _add_autonomy_store_args(autonomy_execute)
+    autonomy_execute.add_argument("--json", action="store_true")
+
     args = parser.parse_args(argv)
 
     if args.command == "run-goal":
@@ -448,23 +807,32 @@ def cli_main(argv=None) -> int:
             memory_path=args.memory_path,
             report_path=args.report_path,
         )
-    else:
+    elif args.command == "autonomy":
+        result = autonomy_cli(args)
+    elif args.command == "diagnose":
         result = diagnose_cli(
             run_id=args.run_id,
             store_path=args.store_path,
             memory_path=args.memory_path,
             marker_path=args.marker_path,
         )
+    else:
+        raise ValueError("unsupported_command")
 
     if args.json:
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
     else:
         _print_cli_result(result)
 
-    return 0 if _cli_exit_success(result, args.command) else 1
+    return 0 if _cli_exit_success(result, args) else 1
 
 
-def _cli_exit_success(result: dict, command: str) -> bool:
+def _cli_exit_success(result: dict, args) -> bool:
+    command = args.command
+    if command == "autonomy":
+        if args.autonomy_command == "execute-approved":
+            return result.get("completed") is True and result.get("verified") is True
+        return result.get("ok") is not False
     if command == "replay-eval":
         return result.get("status") == "passed"
     if command == "run-goal":
@@ -610,6 +978,28 @@ def _print_cli_result(result: dict) -> None:
             print(f"report_path={result.get('report_path')}")
         if result.get("failures"):
             print(f"failure_cases={len(result.get('failures') or [])}")
+        return
+
+    if command and command.startswith("autonomy-"):
+        proposal = result.get("proposal") or {}
+        print(
+            f"runtime_cli {command}:",
+            f"ok={result.get('ok')}",
+            f"proposal_id={proposal.get('proposal_id') or result.get('proposal_id')}",
+            f"status={proposal.get('status') or result.get('status')}",
+            f"risk_level={proposal.get('risk_level') or result.get('risk_level')}",
+            f"approval_state={proposal.get('approval_state') or result.get('approval_state')}",
+        )
+        if command == "autonomy-list":
+            print(f"count={result.get('count')} enabled={result.get('enabled')}")
+        if command in {"autonomy-enable", "autonomy-disable"}:
+            print(f"enabled={result.get('enabled')}")
+        if command == "autonomy-execute-approved":
+            print(
+                f"run_id={result.get('run_id')}",
+                f"completed={result.get('completed')}",
+                f"verified={result.get('verified')}",
+            )
         return
 
     print(
