@@ -14,13 +14,15 @@ from core.services.legacy_runtime_retirement import LEGACY_MAIN_RETIRED_MESSAGE
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(
-        prog="jarvis",
-        description=(
-            "JARVIS v3.5 — default path uses the authoritative runtime CLI "
-            "(run_goal_outcome)."
-        ),
-    )
+    argv = list(sys.argv[1:] if argv is None else argv)
+
+    if not argv:
+        _print_launcher_hint()
+        from core.services.runtime_cli import cli_main
+
+        return cli_main(["--help"])
+
+    parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument(
         "--legacy",
         action="store_true",
@@ -34,7 +36,28 @@ def main(argv=None) -> int:
 
     from core.services.runtime_cli import cli_main
 
+    if remaining in (["--help"], ["-h"]):
+        _print_launcher_summary()
+        return cli_main(["--help"])
+
     return cli_main(remaining)
+
+
+def _print_launcher_hint() -> None:
+    print(
+        "JARVIS v3.5 — no subcommand given. Showing runtime_cli help.\n"
+        "Example: python main.py run-goal read_file sample.txt --base-dir <dir> --json",
+        file=sys.stderr,
+    )
+
+
+def _print_launcher_summary() -> None:
+    print(
+        "JARVIS v3.5 — launcher for runtime_cli (deterministic read-only runtime, not a chatbot).\n"
+        "Quick start: python main.py run-goal read_file sample.txt --base-dir <dir> --json\n"
+        "See README.md for operator guide.\n",
+        file=sys.stderr,
+    )
 
 
 if __name__ == "__main__":

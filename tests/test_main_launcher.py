@@ -56,6 +56,33 @@ class MainLauncherTests(unittest.TestCase):
         self.assertIn("retired", stderr_capture.getvalue().lower())
         self.assertFalse(hasattr(main, "_build_legacy_system"))
 
+    def test_main_forwards_run_goal_help_to_runtime_cli(self):
+        main = self._fresh_main_import()
+
+        with patch("core.services.runtime_cli.cli_main", return_value=0) as cli_main:
+            exit_code = main.main(["run-goal", "--help"])
+
+        cli_main.assert_called_once_with(["run-goal", "--help"])
+        self.assertEqual(exit_code, 0)
+
+    def test_main_no_args_shows_runtime_cli_help(self):
+        main = self._fresh_main_import()
+
+        with patch("core.services.runtime_cli.cli_main", return_value=0) as cli_main:
+            exit_code = main.main([])
+
+        cli_main.assert_called_once_with(["--help"])
+        self.assertEqual(exit_code, 0)
+
+    def test_main_top_level_help_delegates_to_runtime_cli(self):
+        main = self._fresh_main_import()
+
+        with patch("core.services.runtime_cli.cli_main", return_value=0) as cli_main:
+            exit_code = main.main(["--help"])
+
+        cli_main.assert_called_once_with(["--help"])
+        self.assertEqual(exit_code, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

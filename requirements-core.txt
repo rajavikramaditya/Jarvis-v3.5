@@ -1,0 +1,7 @@
+# JARVIS v3.5 — Authoritative runtime (run_goal_outcome / runtime_cli)
+#
+# The default operator path uses Python 3 standard library only.
+# No pip packages are required to run:
+#   python main.py run-goal read_file sample.txt --base-dir <dir>
+#
+# See README.md for quick start.

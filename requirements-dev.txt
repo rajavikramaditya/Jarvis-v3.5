@@ -1,0 +1,8 @@
+# JARVIS v3.5 — Developer / CI (optional)
+#
+# Full test suite runs with Python 3 stdlib unittest only:
+#   python -m unittest discover -s tests -p "test_*.py"
+#
+# No additional packages required for default CI discover runs.
+
+-r requirements-core.txt

@@ -107,8 +107,9 @@ None — legacy module tree removal verified (`c5fa98b`).
 | **Autonomy** | COMPLETE | Approval-first service + `runtime_cli autonomy`; read risk only; explicit execute |
 | **Production hardening** | COMPLETE | Health/backup/diagnostics + local traces/metrics on authoritative path |
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
-| **Interfaces** | COMPLETE | `runtime_cli` default via `main.py`; legacy chatbot stack removed |
+| **Interfaces** | COMPLETE | `runtime_cli` via `main.py`; README quick start |
 | **Default app path** | COMPLETE | `main.py` → `runtime_cli` → `run_goal_outcome()` |
+| **User run readiness** | OPERATOR READY (documented) | README, help forwarding, requirements split; no LLM chat |
 
 ---
 
@@ -123,6 +124,8 @@ None for legacy module tree removal checkpoint.
 1. PostgreSQL / pgvector storage seam not implemented
 
 **Retired (no longer audit gaps):**
+
+- User onboarding — README + requirements split + help forwarding (`user-readiness` fix bundle)
 
 - Legacy chatbot module tree — removed after scan (`core/orchestrator`, `ai/*`, `modules/*`, `plugins/*`, legacy `core/*` helpers)
 - `main.py --legacy` operator entry — blocked with clear message
@@ -147,7 +150,7 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1818 |
+| **Pass** | 1822 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 

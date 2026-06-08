@@ -1,0 +1,172 @@
+# JARVIS v3.5
+
+Local-first **assistant runtime kernel** — not a chatbot.
+
+Default path: `goal → run → plan → task → action → verification → artifact → memory → reflection`
+
+---
+
+## What JARVIS v3.5 Is
+
+- A **deterministic, read-only runtime** you drive with explicit CLI goals
+- Durable runs, artifacts, memory, recall, learning, replay, backup/restore
+- Safe filesystem tools inside a `--base-dir` sandbox: `read_file`, `list_folder`
+- **No API key required** for the current authoritative operator path
+
+## What It Is Not
+
+- **Not ChatGPT** — no open-ended chat or natural-language reasoning on the default path
+- **Not an LLM product yet** — cloud/local LLM integration is **not active** on `run_goal_outcome`
+- **Not a voice assistant out of the box** — voice uses fake/test adapters unless wired separately
+- **Not broad tool execution** — no shell, file write, or delete on the default safe path
+
+Planning and execution on the default path are **rule-based / read-only**. Embeddings use a deterministic offline fallback unless you add optional provider wiring later.
+
+---
+
+## Requirements
+
+- **Python 3** (3.10+ recommended)
+- **No pip install required** for the default runtime (`requirements-core.txt` is stdlib-only)
+
+Optional (do **not** install for normal CLI use):
+
+| File | Purpose |
+|------|---------|
+| `requirements-core.txt` | Authoritative runtime (stdlib only) |
+| `requirements-dev.txt` | Developer pointer (tests use stdlib `unittest`) |
+| `requirements-legacy.txt` | Old voice/automation packages — **not used** by `main.py` |
+
+### Environment files
+
+| File | Required? |
+|------|-----------|
+| `.env` | **No** — not loaded by authoritative runtime |
+| `ai/.env` | **No** — obsolete if present from old checkout |
+| `config.py` | **No** — legacy; not imported by `core/` on default path |
+| `.env.example` | Reference only — placeholders for future optional integrations |
+
+---
+
+## Quick Start
+
+From the repository root:
+
+```bash
+# 1. Create a sandbox directory with a sample file
+mkdir -p sandbox
+echo hello > sandbox/sample.txt
+
+# 2. Run a read_file goal (JSON output)
+python main.py run-goal read_file sample.txt --base-dir sandbox --json
+
+# 3. Inspect the run (use run_id from step 2)
+python main.py inspect-run <run_id> --json
+```
+
+On Windows PowerShell:
+
+```powershell
+New-Item -ItemType Directory -Force sandbox | Out-Null
+Set-Content sandbox\sample.txt "hello"
+python main.py run-goal read_file sample.txt --base-dir sandbox --json
+python main.py inspect-run <run_id> --json
+```
+
+---
+
+## Supported CLI Commands
+
+Entry points (equivalent):
+
+```bash
+python main.py <subcommand> ...
+python -m core.services.runtime_cli <subcommand> ...
+```
+
+| Subcommand | Purpose |
+|------------|---------|
+| `run-goal` | Full goal-to-outcome lifecycle |
+| `inspect-run` | Read-only run / artifact / memory / reflection inspection |
+| `health` | Runtime health check |
+| `export` / `restore` | Backup and restore JSON stores |
+| `diagnose` | Run diagnostics |
+| `replay-eval` | Regression replay gate |
+| `autonomy` | Approval-first autonomy proposals |
+
+Help:
+
+```bash
+python main.py --help
+python main.py run-goal --help
+python -m core.services.runtime_cli --help
+```
+
+---
+
+## Working Examples
+
+Replace `<dir>` with your sandbox directory (must exist; targets must be inside it).
+
+```bash
+# Read a file
+python main.py run-goal read_file sample.txt --base-dir <dir> --json
+
+# List a folder
+python main.py run-goal list_folder . --base-dir <dir> --json
+
+# Inspect a completed run
+python main.py inspect-run <run_id> --json
+
+# Replay regression eval
+python main.py replay-eval --base-dir <dir> --json
+```
+
+Optional isolated store paths (default: `data/runtime/lifecycle_store.json` and `data/runtime/memory_store.json`):
+
+```bash
+python main.py run-goal read_file sample.txt \
+  --base-dir <dir> \
+  --store-path /tmp/jarvis_store.json \
+  --memory-path /tmp/jarvis_memory.json \
+  --json
+```
+
+---
+
+## Reasoning and LLM Status
+
+| Topic | Current behavior |
+|-------|------------------|
+| LLM / API calls | **None** on default path |
+| API keys | **Not required** |
+| Planning | Deterministic draft planners |
+| Goals | Structured operations (`read_file`, `list_folder`) — not free text |
+| Future LLM | Architecture seams exist; **not enabled** in operator CLI today |
+
+---
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+```
+
+---
+
+## Documentation
+
+| Document | Role |
+|----------|------|
+| `PROJECT_STATUS.md` | Current repository reality |
+| `ARCHITECTURE_EXECUTION_ORDER.md` | Build order |
+| `USER_ACCEPTANCE_TEST_PLAN.md` | Operator acceptance scenarios |
+| `USER_RUN_READINESS_REPORT.md` | Run readiness audit |
+| `AGENTS.md` | Agent execution rules |
+
+---
+
+## Legacy
+
+`python main.py --legacy` is **retired** (exit 1). Use `run-goal` and other `runtime_cli` subcommands instead.
