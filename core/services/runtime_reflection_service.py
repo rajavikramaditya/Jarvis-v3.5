@@ -7,7 +7,7 @@
 # - Generate a ReflectionRecord from RuntimeLifecycleOrchestrator output
 #   (run, verification, artifact) and persist via AgentRuntime public API.
 # - Deterministic success/failure/lesson + evidence references only.
-# - No learning loops, skill promotion, or replay system.
+# - Reflection/lesson records only; learning loop composition is harness-owned.
 # - No modifications to RuntimeStore/AgentRuntime or any frozen module.
 # - Failures are reflected honestly; never masked as success.
 # =========================================================

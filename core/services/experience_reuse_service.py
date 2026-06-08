@@ -14,7 +14,9 @@
 from core.services.artifact_recall_service import ArtifactRecallService
 from core.services.memory import MemoryService
 from core.services.runtime import AgentRuntime
+from core.services.runtime_correction_service import RuntimeCorrectionService
 from core.services.runtime_experience_index import RuntimeExperienceIndex
+from core.services.runtime_replay_case_service import RuntimeReplayCaseService
 
 
 class ExperienceReuseService:
@@ -26,6 +28,8 @@ class ExperienceReuseService:
         memory_service: MemoryService,
         experience_index: RuntimeExperienceIndex | None = None,
         recall_service: ArtifactRecallService | None = None,
+        correction_service: RuntimeCorrectionService | None = None,
+        replay_service: RuntimeReplayCaseService | None = None,
     ):
         if not isinstance(runtime, AgentRuntime):
             raise ValueError("runtime_must_be_agent_runtime")
@@ -49,6 +53,10 @@ class ExperienceReuseService:
             memory_service,
             self.recall_service,
         )
+        self.correction_service = correction_service or RuntimeCorrectionService(
+            memory_service,
+        )
+        self.replay_service = replay_service or RuntimeReplayCaseService(memory_service)
 
     def retrieve(self, goal_input) -> dict:
         recall = self.recall_service.recall(goal_input)
@@ -56,6 +64,12 @@ class ExperienceReuseService:
         prior_artifacts = self._prior_artifacts(index["matched_artifacts"])
         prior_reflections = self._prior_reflections(index["matched_runs"])
         prior_assumptions = self._prior_assumptions(prior_artifacts)
+        prior_corrections = self.correction_service.list_for_goal(goal_input)
+        prior_replay_cases = self.replay_service.list_for_goal(goal_input)
+        planning_hints = self._planning_hints(
+            prior_corrections,
+            prior_replay_cases,
+        )
 
         return {
             "service": self.SERVICE_NAME,
@@ -66,8 +80,23 @@ class ExperienceReuseService:
             "prior_artifacts": prior_artifacts,
             "prior_reflections": prior_reflections,
             "prior_assumptions": prior_assumptions,
+            "prior_corrections": prior_corrections,
+            "prior_replay_cases": prior_replay_cases,
+            "planning_hints": planning_hints,
             "recall_bundle": recall["recall_bundle"],
         }
+
+    def _planning_hints(self, prior_corrections, prior_replay_cases) -> list:
+        hints = []
+        for correction in prior_corrections:
+            lesson = correction.get("lesson")
+            if isinstance(lesson, str) and lesson.strip():
+                hints.append(f"hint:correction:{lesson.strip()}")
+        for replay_case in prior_replay_cases:
+            replay_id = replay_case.get("replay_case_id")
+            if isinstance(replay_id, str) and replay_id.strip():
+                hints.append(f"hint:replay_case:{replay_id.strip()}")
+        return hints
 
     def _prior_artifacts(self, artifact_ids) -> list:
         artifacts = []

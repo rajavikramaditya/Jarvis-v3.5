@@ -68,7 +68,7 @@ class AuthoritativeOutcomeEntryTests(unittest.TestCase):
             self.assertEqual(len(state["runs"]), 1)
             self.assertEqual(len(state["artifacts"]), 1)
 
-    def test_run_goal_outcome_failure_remains_visible_without_learning(self):
+    def test_run_goal_outcome_failure_creates_lesson_replay_and_correction(self):
         with tempfile.TemporaryDirectory() as tmp:
             ctx = _Ctx(tmp)
 
@@ -80,15 +80,46 @@ class AuthoritativeOutcomeEntryTests(unittest.TestCase):
             )
 
             self.assertFalse(out["completed"])
-            self.assertFalse(out["learning_processed"])
-            self.assertEqual(out["learning_reason"], "run_not_completed_or_verified")
+            self.assertTrue(out["learning_processed"])
+            self.assertEqual(out["learning_reason"], "failed_run_lesson")
+            self.assertEqual(out["learning_outcome"], "failure")
             self.assertEqual(out["run"]["status"], "failed")
             self.assertIsNone(out["artifact"])
-            self.assertEqual(out["memory_records"], [])
-            self.assertIsNone(out["reflection"])
-            self.assertNotIn("memory_ingest", out["lifecycle_stages"])
-            self.assertNotIn("reflection", out["lifecycle_stages"])
-            self.assertEqual(ctx.memory_service().list_by_kind("episodic"), [])
+            self.assertEqual(len(out["memory_records"]), 1)
+            self.assertIsNotNone(out["reflection"])
+            self.assertEqual(out["reflection"]["metadata"]["outcome"], "failure")
+            self.assertIsNotNone(out["replay_case"])
+            self.assertIsNotNone(out["correction"])
+            self.assertIn("memory_ingest", out["lifecycle_stages"])
+            self.assertIn("reflection", out["lifecycle_stages"])
+            self.assertEqual(len(ctx.memory_service().list_by_kind("episodic")), 1)
+
+    def test_prior_failure_correction_appears_in_later_run_planning_context(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+
+            failed = run_goal_outcome(
+                {"goal": "read_file", "path": "missing.txt"},
+                str(ctx.base),
+                store_path=str(ctx.store_path),
+                memory_path=str(ctx.memory_path),
+            )
+            self.assertTrue(failed["learning_processed"])
+
+            ctx.write(name="missing.txt")
+            success = run_goal_outcome(
+                {"goal": "read_file", "path": "missing.txt"},
+                str(ctx.base),
+                store_path=str(ctx.store_path),
+                memory_path=str(ctx.memory_path),
+            )
+
+            planning = success.get("planning_context") or {}
+            prior_corrections = planning.get("prior_corrections") or []
+            hints = planning.get("planning_hints") or []
+            self.assertEqual(len(prior_corrections), 1)
+            self.assertEqual(prior_corrections[0]["outcome"], "failure")
+            self.assertTrue(any(h.startswith("hint:correction:") for h in hints))
 
     def test_harness_declares_authoritative_entry(self):
         with tempfile.TemporaryDirectory() as tmp:

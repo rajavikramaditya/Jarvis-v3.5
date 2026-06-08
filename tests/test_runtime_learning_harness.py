@@ -15,7 +15,9 @@ from core.services.runtime_store import RuntimeStore
 from core.services.runtime_lifecycle_orchestrator import run_goal_to_artifact
 from core.services.runtime_learning_harness import RuntimeLearningHarness
 from core.services.runtime_memory_ingest import RuntimeMemoryIngestService
+from core.services.runtime_correction_service import RuntimeCorrectionService
 from core.services.runtime_reflection_service import RuntimeReflectionService
+from core.services.runtime_replay_case_service import RuntimeReplayCaseService
 
 
 class _Ctx:
@@ -206,13 +208,69 @@ class RuntimeLearningHarnessTests(unittest.TestCase):
             self.assertEqual(len(memory.list_by_kind("episodic")), 1)
             self.assertEqual(len(runtime.list_reflections(result["run"]["run_id"])), 1)
 
-    def test_harness_fails_closed_on_incomplete_run(self):
+    def test_process_failure_creates_lesson_replay_and_correction(self):
         with tempfile.TemporaryDirectory() as tmp:
             ctx = _Ctx(tmp)
             failed = ctx.failed_result()
+            runtime = ctx.runtime()
+            memory = ctx.memory_service()
+            harness = RuntimeLearningHarness(runtime, memory)
+
+            out = harness.process(failed)
+
+            self.assertEqual(out["outcome"], "failure")
+            self.assertEqual(len(out["memory_records"]), 1)
+            self.assertEqual(out["reflection"]["metadata"]["outcome"], "failure")
+            self.assertTrue(out["reflection"]["lessons"])
+            self.assertIsNotNone(out["replay_case"]["replay_case_id"])
+            self.assertIsNotNone(out["correction"]["correction_id"])
+            self.assertEqual(out["learning_records"]["correction_id"], out["correction"]["correction_id"])
+
+            self.assertEqual(len(memory.list_by_kind("episodic")), 1)
+            procedural = memory.list_by_kind("procedural")
+            self.assertEqual(len(procedural), 2)
+            self.assertEqual(len(runtime.list_reflections(failed["run"]["run_id"])), 1)
+
+    def test_process_success_includes_replay_and_correction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+            result = ctx.success_result()
+            harness = RuntimeLearningHarness(ctx.runtime(), ctx.memory_service())
+            out = harness.process(result)
+
+            self.assertEqual(out["outcome"], "success")
+            self.assertIsNotNone(out["replay_case"]["replay_case_id"])
+            self.assertIsNotNone(out["correction"]["correction_id"])
+
+    def test_harness_fails_closed_on_non_terminal_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+            failed = ctx.failed_result()
+            failed["run"]["status"] = "running"
             harness = RuntimeLearningHarness(ctx.runtime(), ctx.memory_service())
             with self.assertRaises(ValueError):
+                harness.process(failed)
+            with self.assertRaises(ValueError):
                 harness.run(failed)
+
+    def test_correction_lists_for_goal_and_affects_reuse_hints(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+            failed = ctx.failed_result()
+            memory = ctx.memory_service()
+            harness = RuntimeLearningHarness(ctx.runtime(), memory)
+            harness.process(failed)
+
+            corrections = RuntimeCorrectionService(memory).list_for_goal(
+                {"goal": "read_file", "path": "missing.txt"},
+            )
+            self.assertEqual(len(corrections), 1)
+            self.assertEqual(corrections[0]["outcome"], "failure")
+
+            replay_cases = RuntimeReplayCaseService(memory).list_for_goal(
+                {"goal": "read_file", "path": "missing.txt"},
+            )
+            self.assertEqual(len(replay_cases), 1)
 
     def test_harness_rejects_invalid_dependencies(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -304,8 +304,9 @@ class RuntimeCliTests(unittest.TestCase):
 
         self.assertFalse(result["completed"])
         self.assertEqual(result["status"], "failed")
-        self.assertEqual(result["memory_ingest"]["count"], 0)
-        self.assertIsNone(result["reflection"])
+        self.assertTrue(result["learning_processed"])
+        self.assertEqual(result["memory_ingest"]["count"], 1)
+        self.assertIsNotNone(result["reflection"])
         self.assertIsNotNone(result["failure_details"])
 
     def test_inspect_run_cli_returns_run_artifact_memory_reflection(self):

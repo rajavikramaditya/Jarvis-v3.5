@@ -95,6 +95,29 @@ class ExperienceReuseServiceTests(unittest.TestCase):
             self.assertEqual(reuse["prior_artifacts"], [])
             self.assertEqual(reuse["prior_reflections"], [])
             self.assertEqual(reuse["prior_assumptions"], [])
+            self.assertEqual(reuse["prior_corrections"], [])
+            self.assertEqual(reuse["prior_replay_cases"], [])
+
+    def test_retrieve_includes_corrections_after_failed_outcome(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+            ctx.outcome_harness().run(
+                {"goal": "read_file", "path": "missing.txt"},
+                str(ctx.base),
+            )
+
+            reuse = ExperienceReuseService(ctx.runtime(), ctx.memory_service()).retrieve(
+                {"goal": "read_file", "path": "missing.txt"},
+            )
+
+            self.assertEqual(len(reuse["prior_corrections"]), 1)
+            self.assertEqual(len(reuse["prior_replay_cases"]), 1)
+            self.assertTrue(
+                any(h.startswith("hint:correction:") for h in reuse["planning_hints"]),
+            )
+            self.assertTrue(
+                any(h.startswith("hint:replay_case:") for h in reuse["planning_hints"]),
+            )
 
 
 class ExperienceAwarePlanningContextTests(unittest.TestCase):

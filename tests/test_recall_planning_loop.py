@@ -65,16 +65,21 @@ class RuntimeOutcomeHarnessTests(unittest.TestCase):
                 1,
             )
 
-    def test_failed_run_returns_visibly_without_learning(self):
+    def test_failed_run_returns_visibly_with_failure_learning(self):
         with tempfile.TemporaryDirectory() as tmp:
             ctx = _Ctx(tmp)
             out = ctx.harness().run({"goal": "read_file", "path": "missing.txt"}, str(ctx.base))
 
             self.assertFalse(out["completed"])
             self.assertEqual(out["run"]["status"], "failed")
-            self.assertEqual(out["memory_records"], [])
-            self.assertIsNone(out["reflection"])
-            self.assertEqual(ctx.memory_service().list_by_kind("episodic"), [])
+            self.assertTrue(out["learning_processed"])
+            self.assertEqual(out["learning_reason"], "failed_run_lesson")
+            self.assertEqual(len(out["memory_records"]), 1)
+            self.assertIsNotNone(out["reflection"])
+            self.assertEqual(out["reflection"]["metadata"]["outcome"], "failure")
+            self.assertIsNotNone(out["correction"])
+            self.assertIsNotNone(out["replay_case"])
+            self.assertEqual(len(ctx.memory_service().list_by_kind("episodic")), 1)
 
     def test_harness_rejects_invalid_dependencies(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -229,8 +234,11 @@ class LearningLoopProofTests(unittest.TestCase):
                 planning_context=context,
             )
 
-            # Run B received the context
-            self.assertEqual(run_b["planning_context"], context)
+            # Run B received recall context plus prior learning enrichment
+            returned_context = run_b["planning_context"]
+            for key, value in context.items():
+                self.assertEqual(returned_context.get(key), value)
+            self.assertGreaterEqual(len(returned_context.get("prior_corrections") or []), 1)
 
             # Run B's PERSISTED plan carries recall references (the success criterion)
             assumptions = run_b["plan"]["assumptions"]
