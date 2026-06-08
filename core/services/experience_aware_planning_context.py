@@ -50,6 +50,8 @@ class ExperienceAwarePlanningContext(RecallPlanningContext):
             "prior_assumptions": reuse["prior_assumptions"],
             "reusable_artifacts": self._artifact_summaries(reuse["prior_artifacts"]),
             "planning_hints": hints,
+            "recall_bundle": base.get("recall_bundle"),
+            "memory_influence": base.get("memory_influence"),
         }
 
     def _planning_hints(self, base: dict, reuse: dict) -> list:

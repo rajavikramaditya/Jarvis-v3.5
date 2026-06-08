@@ -227,6 +227,78 @@ class MemoryServiceTests(unittest.TestCase):
             self.assertEqual(restored.verification_id, "verification-1")
             self.assertEqual(restored.source, "reflection")
 
+    def test_search_excludes_superseded_by_default(self):
+        with self._service() as service:
+            active = service.save(
+                self._item(
+                    "episodic",
+                    "run",
+                    "read_file sample.txt",
+                    content="read_file sample.txt",
+                    status="active",
+                ),
+            )
+            service.save(
+                self._item(
+                    "episodic",
+                    "run",
+                    "read_file sample.txt old",
+                    content="read_file sample.txt",
+                    status="superseded",
+                ),
+            )
+
+            result = service.search(
+                self._query("read_file sample.txt", memory_kinds=["episodic"]),
+            )
+
+            self.assertEqual([item.memory_id for item in result.items], [active.memory_id])
+            self.assertEqual(result.total_found, 1)
+
+    def test_search_include_non_active_returns_superseded(self):
+        with self._service() as service:
+            active = service.save(
+                self._item(
+                    "episodic",
+                    "run",
+                    "read_file sample.txt",
+                    content="read_file sample.txt",
+                    status="active",
+                ),
+            )
+            superseded = service.save(
+                self._item(
+                    "episodic",
+                    "run",
+                    "read_file sample.txt old",
+                    content="read_file sample.txt",
+                    status="superseded",
+                ),
+            )
+
+            query = self._query("read_file sample.txt", memory_kinds=["episodic"])
+            query.include_non_active = True
+            result = service.search(query)
+
+            self.assertEqual(
+                {item.memory_id for item in result.items},
+                {active.memory_id, superseded.memory_id},
+            )
+            self.assertEqual(result.total_found, 2)
+
+    def test_list_by_kind_excludes_superseded_by_default(self):
+        with self._service() as service:
+            active = service.save(
+                self._item("episodic", "run", "Active episode", status="active"),
+            )
+            service.save(
+                self._item("episodic", "run", "Superseded episode", status="superseded"),
+            )
+
+            result = service.list_by_kind("episodic")
+
+            self.assertEqual([item.memory_id for item in result], [active.memory_id])
+
     def test_search_preserves_provenance(self):
         with self._service() as service:
             service.save(
@@ -335,6 +407,8 @@ class MemoryServiceTests(unittest.TestCase):
         artifact_id=None,
         verification_id=None,
         source=None,
+        status="active",
+        episode_outcome=None,
     ):
         return MemoryItem(
             memory_kind=memory_kind,
@@ -350,6 +424,8 @@ class MemoryServiceTests(unittest.TestCase):
             artifact_id=artifact_id,
             verification_id=verification_id,
             source=source,
+            status=status,
+            episode_outcome=episode_outcome,
         )
 
     def _query(self, text, memory_kinds=None, scopes=None, limit=10):

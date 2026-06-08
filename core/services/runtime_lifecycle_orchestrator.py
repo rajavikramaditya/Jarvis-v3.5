@@ -190,6 +190,7 @@ class RuntimeLifecycleOrchestrator:
         return {
             "service": self.SERVICE_NAME,
             "planning_context": planning_context,
+            "memory_influence": self._memory_influence_from_context(planning_context),
             "executed": executed,
             "verified": verified,
             "completed": completed,
@@ -235,9 +236,8 @@ class RuntimeLifecycleOrchestrator:
         return title or operation
 
     def _assumptions_from_context(self, planning_context) -> list:
-        # CP177: persist recall references in plan.assumptions (PlanRecord has no
-        # metadata field; this keeps the change confined to the orchestrator and
-        # proves prior experience influenced planning). Deterministic, no LLM.
+        # CP177/Phase 08: persist traceable recall + memory_id influence in
+        # plan.assumptions (PlanRecord has no metadata field). Deterministic.
         if not isinstance(planning_context, dict):
             return []
 
@@ -245,6 +245,30 @@ class RuntimeLifecycleOrchestrator:
         count = planning_context.get("recall_count")
         if isinstance(count, int):
             refs.append(f"recall:count:{count}")
+
+        influence = planning_context.get("memory_influence") or {}
+        if influence.get("improved_from_prior_run") is True:
+            refs.append("recall:improved_from_prior:true")
+
+        for memory_id in influence.get("memory_ids_used") or []:
+            if isinstance(memory_id, str) and memory_id.strip():
+                refs.append(f"recall:memory_id:{memory_id.strip()}")
+
+        for entry in influence.get("influences") or []:
+            if not isinstance(entry, dict):
+                continue
+            memory_id = entry.get("memory_id")
+            memory_kind = entry.get("memory_kind")
+            influence_type = entry.get("influence_type")
+            if not isinstance(memory_id, str) or not memory_id.strip():
+                continue
+            normalized_id = memory_id.strip()
+            if isinstance(memory_kind, str) and memory_kind.strip():
+                refs.append(f"recall:memory_kind:{memory_kind.strip()}:{normalized_id}")
+            if isinstance(influence_type, str) and influence_type.strip():
+                refs.append(
+                    f"recall:influence_type:{influence_type.strip()}:{normalized_id}",
+                )
 
         for run_id in planning_context.get("prior_runs") or []:
             if isinstance(run_id, str) and run_id.strip():
@@ -263,7 +287,25 @@ class RuntimeLifecycleOrchestrator:
             if isinstance(reflection_id, str) and reflection_id.strip():
                 refs.append(f"recall:prior_reflection:{reflection_id.strip()}")
 
-        return refs
+        return self._dedupe_assumption_refs(refs)
+
+    def _memory_influence_from_context(self, planning_context):
+        if not isinstance(planning_context, dict):
+            return None
+        influence = planning_context.get("memory_influence")
+        if isinstance(influence, dict):
+            return influence
+        return None
+
+    def _dedupe_assumption_refs(self, refs: list) -> list:
+        seen = set()
+        ordered = []
+        for ref in refs:
+            if ref in seen:
+                continue
+            seen.add(ref)
+            ordered.append(ref)
+        return ordered
 
     def _build_verification(self, task_id: str, action_id: str, evidence_result: dict):
         verified = evidence_result["verified"] is True

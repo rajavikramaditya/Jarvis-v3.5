@@ -51,6 +51,7 @@ class ExperienceReuseService:
         )
 
     def retrieve(self, goal_input) -> dict:
+        recall = self.recall_service.recall(goal_input)
         index = self.experience_index.lookup(goal_input)
         prior_artifacts = self._prior_artifacts(index["matched_artifacts"])
         prior_reflections = self._prior_reflections(index["matched_runs"])
@@ -65,6 +66,7 @@ class ExperienceReuseService:
             "prior_artifacts": prior_artifacts,
             "prior_reflections": prior_reflections,
             "prior_assumptions": prior_assumptions,
+            "recall_bundle": recall["recall_bundle"],
         }
 
     def _prior_artifacts(self, artifact_ids) -> list:

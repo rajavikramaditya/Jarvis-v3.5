@@ -75,6 +75,7 @@ class RuntimeOutcomeHarness:
             "completed": run_result["completed"],
             "verified": run_result["verified"],
             "planning_context": run_result.get("planning_context"),
+            "memory_influence": run_result.get("memory_influence"),
             "run": run_result["run"],
             "plan": run_result["plan"],
             "task": run_result["task"],

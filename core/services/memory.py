@@ -66,6 +66,7 @@ class MemoryService:
             if self._matches_kind(item, query)
             and self._matches_scope(item, query)
             and self._matches_text(item, query.query_text)
+            and self._matches_active_status(item, query)
         ]
 
         limited = matches[: query.limit]
@@ -75,7 +76,7 @@ class MemoryService:
             total_found=len(matches),
         )
 
-    def list_by_kind(self, memory_kind: str) -> list[MemoryItem]:
+    def list_by_kind(self, memory_kind: str, *, include_non_active: bool = False) -> list[MemoryItem]:
         if not isinstance(memory_kind, str) or not memory_kind.strip():
             raise ValueError("missing_memory_kind")
 
@@ -83,6 +84,10 @@ class MemoryService:
             item
             for item in self._items()
             if item.memory_kind == memory_kind
+            and (
+                include_non_active
+                or getattr(item, "status", "active") == "active"
+            )
         ]
 
     def _items(self):
@@ -107,6 +112,14 @@ class MemoryService:
             ],
         ).lower()
         return needle in haystack
+
+    def _matches_active_status(self, item, query):
+        if self._include_non_active(query):
+            return True
+        return getattr(item, "status", "active") == "active"
+
+    def _include_non_active(self, query):
+        return bool(getattr(query, "include_non_active", False))
 
     def _read_state(self):
         if not self.path.exists():

@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core.contracts.memory import MemoryItem
 from core.services.memory import MemoryService
 from core.services.recall_planning_context import RecallPlanningContext
 from core.services.runtime import AgentRuntime
@@ -111,6 +112,90 @@ class RecallPlanningContextTests(unittest.TestCase):
             reflection_run_ids = {r["run_id"] for r in context["prior_reflections"]}
             self.assertIn(run_a["run"]["run_id"], reflection_run_ids)
 
+    def test_context_includes_planner_safe_recall_bundle(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+            ctx.write()
+            run_a = ctx.harness().run({"goal": "read_file", "path": "sample.txt"}, str(ctx.base))
+
+            context = RecallPlanningContext(ctx.memory_service(), ctx.runtime()).build(
+                {"goal": "read_file", "path": "sample.txt"},
+            )
+
+            bundle = context["recall_bundle"]
+            self.assertGreaterEqual(bundle["total_count"], 1)
+            episodic = bundle["episodic"]
+            self.assertEqual(episodic["count"], 1)
+            item = episodic["items"][0]
+            self.assertIn(run_a["run"]["run_id"], bundle["provenance_summary"]["run_ids"])
+            self.assertEqual(item["provenance"]["artifact_id"], run_a["artifact"]["artifact_id"])
+            self.assertNotIn("content_text", item)
+            self.assertIn("semantic", bundle)
+            self.assertIn("profile", bundle)
+
+    def test_context_includes_structured_memory_influence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+            ctx.write()
+            run_a = ctx.harness().run({"goal": "read_file", "path": "sample.txt"}, str(ctx.base))
+
+            context = RecallPlanningContext(ctx.memory_service(), ctx.runtime()).build(
+                {"goal": "read_file", "path": "sample.txt"},
+            )
+
+            influence = context["memory_influence"]
+            expected_memory_id = f"episodic-run-{run_a['run']['run_id']}"
+            self.assertTrue(influence["improved_from_prior_run"])
+            self.assertIn(expected_memory_id, influence["memory_ids_used"])
+            self.assertEqual(influence["influences"][0]["memory_kind"], "episodic")
+            self.assertEqual(influence["influences"][0]["influence_type"], "prior_episodic")
+
+    def test_memory_influence_ignores_superseded_episodes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+            memory = ctx.memory_service()
+            memory.save(
+                MemoryItem(
+                    memory_id="episodic-run-active",
+                    memory_kind="episodic",
+                    scope="run",
+                    title="read_file sample.txt",
+                    content_text="read_file sample.txt",
+                    summary_text="success",
+                    confidence=1.0,
+                    run_id="run-active",
+                    artifact_id="artifact-active",
+                    source="runtime_lifecycle_orchestrator",
+                    status="active",
+                    episode_outcome="success",
+                ),
+            )
+            memory.save(
+                MemoryItem(
+                    memory_id="episodic-run-superseded",
+                    memory_kind="episodic",
+                    scope="run",
+                    title="read_file sample.txt old",
+                    content_text="read_file sample.txt",
+                    summary_text="success",
+                    confidence=1.0,
+                    run_id="run-superseded",
+                    artifact_id="artifact-superseded",
+                    source="runtime_lifecycle_orchestrator",
+                    status="superseded",
+                    episode_outcome="success",
+                ),
+            )
+
+            context = RecallPlanningContext(memory, ctx.runtime()).build(
+                {"goal": "read_file", "path": "sample.txt"},
+            )
+
+            self.assertEqual(
+                context["memory_influence"]["memory_ids_used"],
+                ["episodic-run-active"],
+            )
+
     def test_context_fails_closed_on_bad_goal(self):
         with tempfile.TemporaryDirectory() as tmp:
             ctx = _Ctx(tmp)
@@ -159,12 +244,29 @@ class LearningLoopProofTests(unittest.TestCase):
             )
             self.assertIn("recall:count:" + str(context["recall_count"]), assumptions)
 
+            expected_memory_id = f"episodic-run-{run_a['run']['run_id']}"
+            self.assertIn(f"recall:memory_id:{expected_memory_id}", assumptions)
+            self.assertIn("recall:improved_from_prior:true", assumptions)
+            self.assertIn(
+                f"recall:memory_kind:episodic:{expected_memory_id}",
+                assumptions,
+            )
+            self.assertIn(
+                f"recall:influence_type:prior_episodic:{expected_memory_id}",
+                assumptions,
+            )
+            self.assertEqual(
+                run_b["memory_influence"]["memory_ids_used"],
+                context["memory_influence"]["memory_ids_used"],
+            )
+
             # Durability: assumptions persisted in the store, not just in memory
             state = json.loads(ctx.store_path.read_text(encoding="utf-8"))
             plan_b = next(
                 p for p in state["plans"] if p["plan_id"] == run_b["plan"]["plan_id"]
             )
             self.assertIn(f"recall:prior_run:{run_a['run']['run_id']}", plan_b["assumptions"])
+            self.assertIn(f"recall:memory_id:{expected_memory_id}", plan_b["assumptions"])
 
     def test_run_without_context_has_no_recall_references(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -177,6 +279,7 @@ class LearningLoopProofTests(unittest.TestCase):
             )
             self.assertEqual(result["plan"]["assumptions"], [])
             self.assertIsNone(result["planning_context"])
+            self.assertIsNone(result["memory_influence"])
 
 
 if __name__ == "__main__":

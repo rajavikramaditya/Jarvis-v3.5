@@ -36,7 +36,7 @@ class RuntimeExperienceIndex:
 
     def lookup(self, goal_input) -> dict:
         recall = self.recall_service.recall(goal_input)
-        entries = self._entries_for_goal(recall["goal_key"])
+        entries = list(recall["episodes"])
 
         return {
             "service": self.SERVICE_NAME,
@@ -45,6 +45,7 @@ class RuntimeExperienceIndex:
             "matched_runs": list(recall["matched_runs"]),
             "matched_artifacts": list(recall["matched_artifacts"]),
             "entries": entries,
+            "recall_bundle": recall["recall_bundle"],
         }
 
     def index_all(self) -> dict:
@@ -89,6 +90,16 @@ class RuntimeExperienceIndex:
             "episode_summary": item.episode_summary,
             "episode_outcome": item.episode_outcome,
             "goal_key": self._normalize_key(item.content_text),
+            "provenance": {
+                "memory_id": item.memory_id,
+                "run_id": item.run_id,
+                "task_id": item.task_id,
+                "action_id": item.action_id,
+                "artifact_id": item.artifact_id,
+                "verification_id": item.verification_id,
+                "source": item.source,
+                "confidence": item.confidence,
+            },
         }
 
     def _normalize_key(self, value) -> str | None:
