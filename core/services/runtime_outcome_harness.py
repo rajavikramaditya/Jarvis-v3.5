@@ -1,16 +1,22 @@
 # =========================================================
 # FILE: core/services/runtime_outcome_harness.py
-# JARVIS v3.5 - RUNTIME OUTCOME HARNESS (CP176)
+# JARVIS v3.5 - AUTHORITATIVE GOAL-TO-OUTCOME ENTRY (Phase 09)
 # =========================================================
 #
 # CONTRACT:
-# - Compose RuntimeLifecycleOrchestrator + RuntimeLearningHarness into ONE flow:
-#     goal -> run -> artifact -> memory ingest -> reflection.
-# - Composition only; no new bridges, review layers, execution chains, or
-#   persistence engines. No frozen-module modifications.
+# - AUTHORITATIVE blueprint runtime path for full goal-to-outcome lifecycle:
+#     goal -> run -> plan -> task -> action -> verification -> artifact
+#     -> memory ingest -> reflection.
+# - Single callable entry: run_goal_outcome() / RuntimeOutcomeHarness.run().
+# - Composition only; no new bridges, review layers, or persistence engines.
 # - Fail closed: learning runs ONLY for completed + verified runs (no fake
 #   success); failed runs return visibly with no memory/reflection.
-# - Optional planning_context threads recall references into planning (CP177).
+# - Optional planning_context threads recall/memory influence into planning.
+#
+# SUPERSEDES (deprecated — do not use for new work):
+# - goal_artifact_harness.py (in-memory, non-persisting)
+# - runtime_goal_artifact_harness.py (partial persistence, no learning)
+# - run_goal_to_artifact() (lifecycle only, no memory/reflection)
 # =========================================================
 
 from core.services.memory import MemoryService
@@ -21,6 +27,20 @@ from core.services.runtime_lifecycle_orchestrator import (
     RuntimeLifecycleOrchestrator,
 )
 from core.services.runtime_store import RuntimeStore
+
+
+AUTHORITATIVE_ENTRY = "run_goal_outcome"
+LIFECYCLE_STAGES = (
+    "goal",
+    "run",
+    "plan",
+    "task",
+    "action",
+    "verification",
+    "artifact",
+    "memory_ingest",
+    "reflection",
+)
 
 
 class RuntimeOutcomeHarness:
@@ -65,15 +85,29 @@ class RuntimeOutcomeHarness:
 
         memory_records = []
         reflection = None
+        learning_processed = False
+        learning_reason = "run_not_completed_or_verified"
+
         if run_result.get("completed") is True and run_result.get("verified") is True:
             learning = self.learning_harness.run(run_result)
             memory_records = learning["memory_records"]
             reflection = learning["reflection"]
+            learning_processed = True
+            learning_reason = "completed_verified"
+
+        lifecycle_stages = self._lifecycle_stages(
+            run_result=run_result,
+            learning_processed=learning_processed,
+        )
 
         return {
             "service": self.SERVICE_NAME,
+            "authoritative_entry": AUTHORITATIVE_ENTRY,
+            "lifecycle_stages": lifecycle_stages,
             "completed": run_result["completed"],
             "verified": run_result["verified"],
+            "learning_processed": learning_processed,
+            "learning_reason": learning_reason,
             "planning_context": run_result.get("planning_context"),
             "memory_influence": run_result.get("memory_influence"),
             "run": run_result["run"],
@@ -86,6 +120,21 @@ class RuntimeOutcomeHarness:
             "reflection": reflection,
         }
 
+    def _lifecycle_stages(self, run_result: dict, learning_processed: bool) -> list:
+        stages = [
+            "goal",
+            "run",
+            "plan",
+            "task",
+            "action",
+            "verification",
+        ]
+        if run_result.get("artifact") is not None:
+            stages.append("artifact")
+        if learning_processed:
+            stages.extend(["memory_ingest", "reflection"])
+        return stages
+
 
 def run_goal_outcome(
     goal_input,
@@ -94,10 +143,10 @@ def run_goal_outcome(
     memory_path="data/runtime/memory_store.json",
     planning_context=None,
 ) -> dict:
-    """Convenience entry: goal -> run -> artifact -> memory -> reflection.
+    """Authoritative entry: goal -> run -> artifact -> memory -> reflection.
 
-    Builds AgentRuntime + MemoryService over the given paths and composes the
-    outcome harness. Existing public APIs only.
+    This is the single blueprint-runtime vertical entry. Builds AgentRuntime +
+    MemoryService over the given paths and composes the outcome harness.
     """
     if store_path is None or not str(store_path).strip():
         raise ValueError("store_path_required")

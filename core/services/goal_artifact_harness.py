@@ -3,6 +3,9 @@
 # JARVIS v3.5 - GOAL TO ARTIFACT VERTICAL SLICE HARNESS
 # =========================================================
 #
+# DEPRECATED (Phase 09): Superseded by runtime_outcome_harness.run_goal_outcome().
+# Retained for historical tests only. Do not use for new blueprint runtime work.
+#
 # CONTRACT:
 # - Compose planning, read-action planning, and evidence harness
 # - Vertical slice: goal -> plan -> task -> action -> execution -> artifact

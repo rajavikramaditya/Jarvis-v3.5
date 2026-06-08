@@ -407,11 +407,13 @@ def run_goal_to_artifact(
     store_path=DEFAULT_STORE_PATH,
     planning_context=None,
 ) -> dict:
-    """Single vertical entry: goal -> persisted, verifier-gated, artifact-owning run.
+    """Lifecycle-only entry (no memory ingest / reflection).
 
-    Composes existing public Runtime APIs only. ``store_path`` is keyword-optional
-    so callers/tests can target an isolated RuntimeStore file. ``planning_context``
-    (optional) carries recall references that are persisted into the plan.
+    DEPRECATED for full goal-to-outcome work (Phase 09). Prefer
+    ``runtime_outcome_harness.run_goal_outcome()`` for the authoritative path.
+
+    Composes existing public Runtime APIs only. ``planning_context`` (optional)
+    carries recall references that are persisted into the plan.
     """
     if store_path is None or not str(store_path).strip():
         raise ValueError("store_path_required")
