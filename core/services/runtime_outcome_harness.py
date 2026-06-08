@@ -152,21 +152,33 @@ class RuntimeOutcomeHarness:
         reuse = self.reuse_service.retrieve(goal_input)
         prior_corrections = reuse.get("prior_corrections") or []
         prior_replay_cases = reuse.get("prior_replay_cases") or []
-        correction_hints = reuse.get("planning_hints") or []
+        prior_skill_candidates = reuse.get("prior_skill_candidates") or []
+        reuse_hints = reuse.get("planning_hints") or []
 
-        if not prior_corrections and not prior_replay_cases and planning_context is None:
+        if (
+            not prior_corrections
+            and not prior_replay_cases
+            and not prior_skill_candidates
+            and planning_context is None
+        ):
             return None
-        if not prior_corrections and not prior_replay_cases and planning_context is not None:
+        if (
+            not prior_corrections
+            and not prior_replay_cases
+            and not prior_skill_candidates
+            and planning_context is not None
+        ):
             return planning_context
 
         base = dict(planning_context or {})
         hints = list(base.get("planning_hints") or [])
-        for hint in correction_hints:
+        for hint in reuse_hints:
             if hint not in hints:
                 hints.append(hint)
         base["planning_hints"] = hints
         base["prior_corrections"] = prior_corrections
         base["prior_replay_cases"] = prior_replay_cases
+        base["prior_skill_candidates"] = prior_skill_candidates
         return base
 
     def _is_terminal(self, run_result: dict) -> bool:

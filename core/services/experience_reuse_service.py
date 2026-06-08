@@ -17,6 +17,7 @@ from core.services.runtime import AgentRuntime
 from core.services.runtime_correction_service import RuntimeCorrectionService
 from core.services.runtime_experience_index import RuntimeExperienceIndex
 from core.services.runtime_replay_case_service import RuntimeReplayCaseService
+from core.services.runtime_skill_candidate_service import RuntimeSkillCandidateService
 
 
 class ExperienceReuseService:
@@ -30,6 +31,7 @@ class ExperienceReuseService:
         recall_service: ArtifactRecallService | None = None,
         correction_service: RuntimeCorrectionService | None = None,
         replay_service: RuntimeReplayCaseService | None = None,
+        skill_candidate_service: RuntimeSkillCandidateService | None = None,
     ):
         if not isinstance(runtime, AgentRuntime):
             raise ValueError("runtime_must_be_agent_runtime")
@@ -57,6 +59,10 @@ class ExperienceReuseService:
             memory_service,
         )
         self.replay_service = replay_service or RuntimeReplayCaseService(memory_service)
+        self.skill_candidate_service = skill_candidate_service or RuntimeSkillCandidateService(
+            memory_service,
+            self.recall_service,
+        )
 
     def retrieve(self, goal_input) -> dict:
         recall = self.recall_service.recall(goal_input)
@@ -66,9 +72,11 @@ class ExperienceReuseService:
         prior_assumptions = self._prior_assumptions(prior_artifacts)
         prior_corrections = self.correction_service.list_for_goal(goal_input)
         prior_replay_cases = self.replay_service.list_for_goal(goal_input)
+        prior_skill_candidates = self.skill_candidate_service.recall_for_goal(goal_input)
         planning_hints = self._planning_hints(
             prior_corrections,
             prior_replay_cases,
+            prior_skill_candidates,
         )
 
         return {
@@ -82,11 +90,17 @@ class ExperienceReuseService:
             "prior_assumptions": prior_assumptions,
             "prior_corrections": prior_corrections,
             "prior_replay_cases": prior_replay_cases,
+            "prior_skill_candidates": prior_skill_candidates,
             "planning_hints": planning_hints,
             "recall_bundle": recall["recall_bundle"],
         }
 
-    def _planning_hints(self, prior_corrections, prior_replay_cases) -> list:
+    def _planning_hints(
+        self,
+        prior_corrections,
+        prior_replay_cases,
+        prior_skill_candidates=None,
+    ) -> list:
         hints = []
         for correction in prior_corrections:
             lesson = correction.get("lesson")
@@ -96,6 +110,10 @@ class ExperienceReuseService:
             replay_id = replay_case.get("replay_case_id")
             if isinstance(replay_id, str) and replay_id.strip():
                 hints.append(f"hint:replay_case:{replay_id.strip()}")
+        for skill in prior_skill_candidates or []:
+            skill_id = skill.get("skill_id")
+            if isinstance(skill_id, str) and skill_id.strip():
+                hints.append(f"hint:skill_candidate:{skill_id.strip()}")
         return hints
 
     def _prior_artifacts(self, artifact_ids) -> list:

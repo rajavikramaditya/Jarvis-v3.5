@@ -97,6 +97,7 @@ class ExperienceReuseServiceTests(unittest.TestCase):
             self.assertEqual(reuse["prior_assumptions"], [])
             self.assertEqual(reuse["prior_corrections"], [])
             self.assertEqual(reuse["prior_replay_cases"], [])
+            self.assertEqual(reuse["prior_skill_candidates"], [])
 
     def test_retrieve_includes_corrections_after_failed_outcome(self):
         with tempfile.TemporaryDirectory() as tmp:
