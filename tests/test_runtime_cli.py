@@ -382,6 +382,44 @@ class RuntimeCliTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 0)
 
+    def test_cli_main_inspect_run_json_stdout_utf8_with_bom_content(self):
+        import io
+
+        base = Path(self._tmpdir.name) / "cli_base_bom_inspect"
+        base.mkdir()
+        (base / "sample.txt").write_text("\ufeffhello bom", encoding="utf-8")
+        memory_path = Path(self._tmpdir.name) / "cli_memory_bom_inspect.json"
+
+        outcome = run_goal_cli(
+            goal="read_file",
+            path="sample.txt",
+            base_dir=base,
+            store_path=self.store_path,
+            memory_path=memory_path,
+        )
+
+        raw = io.BytesIO()
+        cp1252_stdout = io.TextIOWrapper(raw, encoding="cp1252", errors="strict")
+        with patch.object(sys, "stdout", cp1252_stdout):
+            exit_code = cli_main(
+                [
+                    "inspect-run",
+                    outcome["run_id"],
+                    "--store-path",
+                    str(self.store_path),
+                    "--memory-path",
+                    str(memory_path),
+                    "--json",
+                ],
+            )
+
+        self.assertEqual(exit_code, 0)
+        payload = json.loads(raw.getvalue().decode("utf-8"))
+        self.assertEqual(payload["command"], "inspect-run")
+        self.assertEqual(payload["artifact_count"], 1)
+        artifact_text = json.dumps(payload["artifacts"], ensure_ascii=False)
+        self.assertIn("\ufeff", artifact_text)
+
     def test_replay_eval_cli_returns_required_summary_fields(self):
         base = Path(self._tmpdir.name) / "replay_base"
         base.mkdir()

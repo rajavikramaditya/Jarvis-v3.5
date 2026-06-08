@@ -17,6 +17,7 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from uuid import uuid4
 
@@ -820,7 +821,7 @@ def cli_main(argv=None) -> int:
         raise ValueError("unsupported_command")
 
     if args.json:
-        print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
+        _write_json_stdout(result)
     else:
         _print_cli_result(result)
 
@@ -921,6 +922,22 @@ def run_runtime_dev_cli(
     )
     _print_runtime_dev_cli_result(result)
     return result
+
+
+def _serialize_cli_json(payload) -> str:
+    return json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+
+
+def _write_json_stdout(payload) -> None:
+    """Emit CLI JSON as UTF-8 bytes so Windows cp1252 consoles do not crash."""
+    text = _serialize_cli_json(payload)
+    buffer = getattr(sys.stdout, "buffer", None)
+    if buffer is not None:
+        buffer.write(text.encode("utf-8"))
+        buffer.flush()
+        return
+    sys.stdout.write(text)
+    sys.stdout.flush()
 
 
 def _print_cli_result(result: dict) -> None:
