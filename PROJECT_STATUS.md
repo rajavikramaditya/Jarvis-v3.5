@@ -73,7 +73,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (storage adapter) | `ebe0b81` | Default adapter + event log |
 | Audit gap closure (CI replay gate) | `fdb53b7` | GitHub Actions + local script |
 | Audit gap closure (controlled autonomy CLI) | `e192f8f` | `runtime_cli autonomy` subcommands |
-| Audit gap closure (legacy runtime retirement) | pending commit | Block obsolete operator/runtime entrypoints |
+| Audit gap closure (legacy runtime retirement) | `d66d90f` | Block obsolete operator/runtime entrypoints |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -81,7 +81,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — legacy runtime retirement verified pending commit.
+None — legacy runtime retirement verified (`d66d90f`).
 
 ---
 
