@@ -37,6 +37,7 @@ from core.services.runtime_backup_service import RuntimeBackupService
 from core.services.runtime_diagnostics_service import RuntimeDiagnosticsService
 from core.services.runtime_health_service import RuntimeHealthService
 from core.services.runtime_store import RuntimeStore
+from core.storage.runtime_storage_adapter import open_authoritative_runtime_store
 
 DEFAULT_STORE_PATH = "data/runtime/lifecycle_store.json"
 DEFAULT_MEMORY_PATH = "data/runtime/memory_store.json"
@@ -147,7 +148,7 @@ def inspect_run_cli(
     normalized_store = _require_text(str(store_path), "store_path")
     normalized_memory = _require_text(str(memory_path), "memory_path")
 
-    runtime = AgentRuntime(RuntimeStore(normalized_store))
+    runtime = AgentRuntime(open_authoritative_runtime_store(normalized_store))
     memory_service = MemoryService(normalized_memory)
 
     run = runtime.get_run(normalized_run_id)
@@ -273,7 +274,7 @@ def replay_eval_cli(
     if not base_path.is_dir():
         raise ValueError("base_dir_must_be_directory")
 
-    runtime = AgentRuntime(RuntimeStore(normalized_store))
+    runtime = AgentRuntime(open_authoritative_runtime_store(normalized_store))
     memory_service = MemoryService(normalized_memory)
     outcome_harness = RuntimeOutcomeHarness(runtime, memory_service)
     replay_harness = RuntimeReplayHarness(outcome_harness)

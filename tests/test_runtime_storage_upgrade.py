@@ -246,6 +246,31 @@ class RuntimeStorageCompatibilityTests(unittest.TestCase):
             artifact_id = out["artifact"]["artifact_id"]
             self.assertIsNotNone(restarted.get_artifact(artifact_id))
 
+    def test_run_goal_outcome_uses_default_storage_adapter_event_log(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "base"
+            base.mkdir()
+            (base / "sample.txt").write_text("hello", encoding="utf-8")
+            store_path = Path(tmp) / "store.json"
+            memory_path = Path(tmp) / "memory.json"
+            event_path = store_path.with_suffix(".events.jsonl")
+
+            out = run_goal_outcome(
+                {"goal": "read_file", "path": "sample.txt"},
+                str(base),
+                store_path=str(store_path),
+                memory_path=str(memory_path),
+            )
+
+            self.assertTrue(out["completed"])
+            self.assertTrue(event_path.exists())
+            events = RuntimeEventLog(event_path).list_events()
+            self.assertGreaterEqual(len(events), 1)
+            self.assertTrue(
+                any(event.get("event_type") == "storage_initialized" for event in events)
+                or any(event.get("event_type") == "state_persisted" for event in events),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

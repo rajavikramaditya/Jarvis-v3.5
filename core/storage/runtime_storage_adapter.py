@@ -134,3 +134,21 @@ class RuntimeStorageAdapter:
         )
 
         return manifest
+
+
+def default_event_log_path(store_path) -> Path:
+    return Path(store_path).with_suffix(".events.jsonl")
+
+
+def open_authoritative_runtime_store(
+    store_path,
+    *,
+    event_log_path=None,
+) -> RuntimeStore:
+    """Default authoritative storage path: adapter + migrated store + event log."""
+    adapter = RuntimeStorageAdapter(
+        store_path,
+        event_log_path=event_log_path,
+    )
+    adapter.ensure_migrated()
+    return adapter.store

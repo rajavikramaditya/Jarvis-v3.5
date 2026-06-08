@@ -28,7 +28,7 @@ from core.services.runtime_lifecycle_orchestrator import (
     DEFAULT_STORE_PATH,
     RuntimeLifecycleOrchestrator,
 )
-from core.services.runtime_store import RuntimeStore
+from core.storage.runtime_storage_adapter import open_authoritative_runtime_store
 
 
 AUTHORITATIVE_ENTRY = "run_goal_outcome"
@@ -226,6 +226,7 @@ def run_goal_outcome(
     store_path=DEFAULT_STORE_PATH,
     memory_path="data/runtime/memory_store.json",
     planning_context=None,
+    event_log_path=None,
 ) -> dict:
     """Authoritative entry: goal -> run -> artifact -> memory -> reflection.
 
@@ -237,7 +238,9 @@ def run_goal_outcome(
     if memory_path is None or not str(memory_path).strip():
         raise ValueError("memory_path_required")
 
-    runtime = AgentRuntime(RuntimeStore(store_path))
+    runtime = AgentRuntime(
+        open_authoritative_runtime_store(store_path, event_log_path=event_log_path),
+    )
     memory_service = MemoryService(memory_path)
     harness = RuntimeOutcomeHarness(runtime, memory_service)
     return harness.run(goal_input, base_dir, planning_context=planning_context)

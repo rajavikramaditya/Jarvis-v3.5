@@ -8,36 +8,37 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Replay Eval CLI Gate)
+**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Default Storage Adapter + Event Log)
 
-**Checkpoint Name:** Audit Gap Closure — Replay Eval CLI Gate Exposed
+**Checkpoint Name:** Audit Gap Closure — Default Storage Adapter and Event Log
 
 **Status:** VERIFIED
 
 **Reason:**
 
-Replay regression evaluation exposed via `runtime_cli replay-eval` (2026-06-08). Full discover passes with operator-visible pass/fail/regression summary and non-zero exit on failure.
+Authoritative runtime path now uses `RuntimeStorageAdapter` + append-only `RuntimeEventLog` by default via `open_authoritative_runtime_store()` (2026-06-08). Full discover passes.
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Audit Gap Closure — Replay Eval CLI Gate
+**Checkpoint ID:** Audit Gap Closure — Default Storage Adapter + Event Log
 
 **Verification Evidence:**
 
-- `runtime_cli replay-eval` — runs `RuntimeReplayHarness.run_regression_eval()` (golden + stored cases)
-- CLI summary: total, pass_count, fail_count, regression_count, status, report_summary, optional `--report-path`
-- Non-zero exit when `status=failed` (regression/fail cases)
+- `open_authoritative_runtime_store()` in `runtime_storage_adapter.py` — adapter + `ensure_migrated()` + event log
+- `run_goal_outcome()` — uses adapter factory (not bare `RuntimeStore`)
+- `runtime_cli` inspect/replay paths — use same factory for store access
+- Event log default: `{store_path}.events.jsonl` (append-only)
 
 **Tests:**
 
 ```
-python -m unittest tests.test_runtime_cli tests.test_runtime_replay_harness tests.test_runtime_outcome_harness
+python -m unittest tests.test_runtime_storage_upgrade tests.test_runtime_outcome_harness tests.test_production_hardening tests.test_runtime_replay_harness tests.test_runtime_cli
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Result:** 1792 tests, OK (1 skipped) — run 2026-06-08
+**Result:** 1793 tests, OK (1 skipped) — run 2026-06-08
 
 **Date:** 2026-06-08
 
@@ -67,8 +68,9 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Phase 16 | `ada7052` | Voice runtime bridge to authoritative path |
 | Phase 17 | `142c406` | Controlled autonomy proposals + execute harness |
 | Phase 18 | `03774c6` | Health, backup/restore, diagnostics, recovery |
-| Audit gap closure (legacy path) | `cb93265` | Legacy default retired; recall auto-wire; full suite green |
-| Audit gap closure (replay CLI) | pending commit | `replay-eval` CLI gate exposed |
+| Audit gap closure (legacy path) | `cb93265` | Legacy default retired; recall auto-wire |
+| Audit gap closure (replay CLI) | `4f3ae6e` | `replay-eval` CLI gate exposed |
+| Audit gap closure (storage adapter) | pending commit | Default adapter + event log on authoritative path |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -76,7 +78,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — replay eval CLI gate verified pending commit.
+None — storage adapter gap closure verified pending commit.
 
 ---
 
@@ -95,7 +97,7 @@ None — replay eval CLI gate verified pending commit.
 | **Learning** | COMPLETE | Reflection, lessons, replay, corrections |
 | **Skills** | COMPLETE | Candidate records; no auto-promotion |
 | **Regression evals** | PARTIAL | CLI `replay-eval` exposed; CI wiring not in repo |
-| **Storage upgrade** | PARTIAL | JSON + migration; event log not default path; no PostgreSQL |
+| **Storage upgrade** | PARTIAL | JSON adapter + event log on default path; no PostgreSQL |
 | **Voice** | PARTIAL | Authoritative bridge; wake/VAD not in runtime path |
 | **Autonomy** | PARTIAL | Service exists; not wired to CLI |
 | **Production hardening** | PARTIAL | Health/backup/diagnostics; metrics/traces absent |
@@ -107,7 +109,7 @@ None — replay eval CLI gate verified pending commit.
 
 ## Blockers
 
-None for replay eval CLI gate checkpoint.
+None for storage adapter gap-closure checkpoint.
 
 ---
 
@@ -115,11 +117,11 @@ None for replay eval CLI gate checkpoint.
 
 1. Working memory layer not implemented in `MemoryService`
 2. PostgreSQL / pgvector storage seam not implemented
-3. Default store path does not use `RuntimeStorageAdapter` event log
-4. CI pipeline does not invoke `replay-eval` gate (operator CLI only)
-5. Controlled autonomy not wired to CLI
-6. Metrics/traces not integrated in production hardening path
-7. Legacy chatbot stack remains quarantined behind `--legacy` (not removed)
+3. CI pipeline does not invoke `replay-eval` gate (operator CLI only)
+4. Controlled autonomy not wired to CLI
+5. Metrics/traces not integrated in production hardening path
+6. Legacy chatbot stack remains quarantined behind `--legacy` (not removed)
+7. Deprecated `run_goal_to_artifact()` still callable (non-authoritative)
 
 ---
 
@@ -139,14 +141,14 @@ python -m unittest discover -s tests -p "test_*.py"
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1792 |
+| **Pass** | 1793 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-Focused batch (replay CLI gate):
+Focused batch (storage adapter gap closure):
 
 ```
-python -m unittest tests.test_runtime_cli tests.test_runtime_replay_harness tests.test_runtime_outcome_harness
+python -m unittest tests.test_runtime_storage_upgrade tests.test_runtime_outcome_harness tests.test_production_hardening tests.test_runtime_replay_harness tests.test_runtime_cli
 ```
 
 ---
