@@ -30,10 +30,15 @@ from core.services.runtime_outcome_harness import (
     AUTHORITATIVE_ENTRY,
     run_goal_outcome,
 )
+from core.services.runtime_backup_service import RuntimeBackupService
+from core.services.runtime_diagnostics_service import RuntimeDiagnosticsService
+from core.services.runtime_health_service import RuntimeHealthService
 from core.services.runtime_store import RuntimeStore
 
 DEFAULT_STORE_PATH = "data/runtime/lifecycle_store.json"
 DEFAULT_MEMORY_PATH = "data/runtime/memory_store.json"
+DEFAULT_MARKER_PATH = "data/runtime/recovery_marker.json"
+DEFAULT_EVENT_LOG_PATH = "data/runtime/lifecycle_store.events.jsonl"
 
 
 def run_goal_cli(
@@ -181,6 +186,95 @@ def inspect_run_cli(
     }
 
 
+def health_cli(
+    *,
+    store_path: str | Path = DEFAULT_STORE_PATH,
+    memory_path: str | Path = DEFAULT_MEMORY_PATH,
+    marker_path: str | Path = DEFAULT_MARKER_PATH,
+) -> dict:
+    service = RuntimeHealthService()
+    status = service.service_status(
+        store_path=str(store_path),
+        memory_path=str(memory_path),
+        marker_path=str(marker_path),
+    )
+    return {
+        "interface": "runtime_cli",
+        "command": "health",
+        **status,
+    }
+
+
+def export_cli(
+    *,
+    export_dir: str | Path,
+    store_path: str | Path = DEFAULT_STORE_PATH,
+    memory_path: str | Path = DEFAULT_MEMORY_PATH,
+    event_log_path: str | Path | None = DEFAULT_EVENT_LOG_PATH,
+) -> dict:
+    export_dir = _require_text(str(export_dir), "export_dir")
+    service = RuntimeBackupService()
+    manifest = service.export_bundle(
+        export_dir,
+        store_path=str(store_path),
+        memory_path=str(memory_path),
+        event_log_path=str(event_log_path) if event_log_path else None,
+    )
+    return {
+        "interface": "runtime_cli",
+        "command": "export",
+        "export_dir": export_dir,
+        "manifest": manifest,
+    }
+
+
+def restore_cli(
+    *,
+    export_dir: str | Path,
+    store_path: str | Path = DEFAULT_STORE_PATH,
+    memory_path: str | Path = DEFAULT_MEMORY_PATH,
+    event_log_path: str | Path | None = DEFAULT_EVENT_LOG_PATH,
+    dry_run: bool = False,
+) -> dict:
+    export_dir = _require_text(str(export_dir), "export_dir")
+    service = RuntimeBackupService()
+    result = service.restore_bundle(
+        export_dir,
+        store_path=str(store_path),
+        memory_path=str(memory_path),
+        event_log_path=str(event_log_path) if event_log_path else None,
+        dry_run=dry_run,
+    )
+    return {
+        "interface": "runtime_cli",
+        "command": "restore",
+        "export_dir": export_dir,
+        "dry_run": dry_run,
+        **result,
+    }
+
+
+def diagnose_cli(
+    *,
+    run_id: str,
+    store_path: str | Path = DEFAULT_STORE_PATH,
+    memory_path: str | Path = DEFAULT_MEMORY_PATH,
+    marker_path: str | Path = DEFAULT_MARKER_PATH,
+) -> dict:
+    service = RuntimeDiagnosticsService()
+    report = service.diagnose_run(
+        _require_text(run_id, "run_id"),
+        store_path=str(store_path),
+        memory_path=str(memory_path),
+        marker_path=str(marker_path),
+    )
+    return {
+        "interface": "runtime_cli",
+        "command": "diagnose",
+        **report,
+    }
+
+
 def cli_main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="runtime_cli")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -199,6 +293,34 @@ def cli_main(argv=None) -> int:
     inspect_parser.add_argument("--memory-path", default=DEFAULT_MEMORY_PATH)
     inspect_parser.add_argument("--json", action="store_true", help="Print JSON result")
 
+    health_parser = subparsers.add_parser("health", help="Check runtime health")
+    health_parser.add_argument("--store-path", default=DEFAULT_STORE_PATH)
+    health_parser.add_argument("--memory-path", default=DEFAULT_MEMORY_PATH)
+    health_parser.add_argument("--marker-path", default=DEFAULT_MARKER_PATH)
+    health_parser.add_argument("--json", action="store_true", help="Print JSON result")
+
+    export_parser = subparsers.add_parser("export", help="Export runtime backup bundle")
+    export_parser.add_argument("export_dir", help="Directory for backup export")
+    export_parser.add_argument("--store-path", default=DEFAULT_STORE_PATH)
+    export_parser.add_argument("--memory-path", default=DEFAULT_MEMORY_PATH)
+    export_parser.add_argument("--event-log-path", default=DEFAULT_EVENT_LOG_PATH)
+    export_parser.add_argument("--json", action="store_true", help="Print JSON result")
+
+    restore_parser = subparsers.add_parser("restore", help="Restore runtime backup bundle")
+    restore_parser.add_argument("export_dir", help="Directory containing backup export")
+    restore_parser.add_argument("--store-path", default=DEFAULT_STORE_PATH)
+    restore_parser.add_argument("--memory-path", default=DEFAULT_MEMORY_PATH)
+    restore_parser.add_argument("--event-log-path", default=DEFAULT_EVENT_LOG_PATH)
+    restore_parser.add_argument("--dry-run", action="store_true", help="Validate only")
+    restore_parser.add_argument("--json", action="store_true", help="Print JSON result")
+
+    diagnose_parser = subparsers.add_parser("diagnose", help="Diagnose persisted run")
+    diagnose_parser.add_argument("run_id", help="Run identifier")
+    diagnose_parser.add_argument("--store-path", default=DEFAULT_STORE_PATH)
+    diagnose_parser.add_argument("--memory-path", default=DEFAULT_MEMORY_PATH)
+    diagnose_parser.add_argument("--marker-path", default=DEFAULT_MARKER_PATH)
+    diagnose_parser.add_argument("--json", action="store_true", help="Print JSON result")
+
     args = parser.parse_args(argv)
 
     if args.command == "run-goal":
@@ -209,11 +331,39 @@ def cli_main(argv=None) -> int:
             store_path=args.store_path,
             memory_path=args.memory_path,
         )
-    else:
+    elif args.command == "inspect-run":
         result = inspect_run_cli(
             run_id=args.run_id,
             store_path=args.store_path,
             memory_path=args.memory_path,
+        )
+    elif args.command == "health":
+        result = health_cli(
+            store_path=args.store_path,
+            memory_path=args.memory_path,
+            marker_path=args.marker_path,
+        )
+    elif args.command == "export":
+        result = export_cli(
+            export_dir=args.export_dir,
+            store_path=args.store_path,
+            memory_path=args.memory_path,
+            event_log_path=args.event_log_path,
+        )
+    elif args.command == "restore":
+        result = restore_cli(
+            export_dir=args.export_dir,
+            store_path=args.store_path,
+            memory_path=args.memory_path,
+            event_log_path=args.event_log_path,
+            dry_run=args.dry_run,
+        )
+    else:
+        result = diagnose_cli(
+            run_id=args.run_id,
+            store_path=args.store_path,
+            memory_path=args.memory_path,
+            marker_path=args.marker_path,
         )
 
     if args.json:
@@ -221,7 +371,13 @@ def cli_main(argv=None) -> int:
     else:
         _print_cli_result(result)
 
-    return 0 if result.get("status") != "failed" or args.command == "inspect-run" else 1
+    return 0 if result.get("status") != "failed" or args.command in {
+        "inspect-run",
+        "health",
+        "export",
+        "restore",
+        "diagnose",
+    } else 1
 
 
 def submit_runtime_goal(
@@ -313,6 +469,32 @@ def _print_cli_result(result: dict) -> None:
         )
         if result.get("failure_details"):
             print("failure_details:", result["failure_details"])
+        return
+
+    if command == "health":
+        health = result.get("health") or {}
+        print(
+            "runtime_cli health:",
+            f"status={health.get('status')}",
+            f"checks={len(health.get('checks') or [])}",
+        )
+        return
+
+    if command in {"export", "restore"}:
+        print(
+            f"runtime_cli {command}:",
+            f"valid={result.get('valid', True)}",
+            f"restored={result.get('restored', False)}",
+            f"dry_run={result.get('dry_run', False)}",
+        )
+        return
+
+    if command == "diagnose":
+        print(
+            "runtime_cli diagnose:",
+            f"run_id={result.get('run_id')}",
+            f"findings={len(result.get('findings') or [])}",
+        )
         return
 
     print(
