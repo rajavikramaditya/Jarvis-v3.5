@@ -58,7 +58,7 @@ python -m unittest tests.test_controlled_autonomy_service tests.test_runtime_out
 | Phase 14 | `9128afc` | Storage upgrade path + event log seam |
 | Phase 15 | `f826b02` | Local embedding adapters + model routing |
 | Phase 16 | `ada7052` | Voice runtime bridge to authoritative path |
-| Phase 17 | Uncommitted 2026-06-08 | Controlled autonomy proposals + execute harness |
+| Phase 17 | `142c406` | Controlled autonomy proposals + execute harness |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -66,7 +66,7 @@ python -m unittest tests.test_controlled_autonomy_service tests.test_runtime_out
 
 ## Current Active Work
 
-None — Phase 17 ready to commit (2026-06-08).
+None — Phase 17 committed (`142c406`, 2026-06-08).
 
 **Untracked (excluded):**
 
