@@ -71,7 +71,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (replay CLI) | `4f3ae6e` | `replay-eval` CLI gate exposed |
 | Audit gap closure (storage adapter) | `ebe0b81` | Default adapter + event log |
 | Audit gap closure (CI replay gate) | `fdb53b7` | GitHub Actions + local script |
-| Audit gap closure (controlled autonomy CLI) | pending commit | `runtime_cli autonomy` subcommands |
+| Audit gap closure (controlled autonomy CLI) | `e192f8f` | `runtime_cli autonomy` subcommands |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -79,7 +79,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — controlled autonomy CLI verified pending commit.
+None — controlled autonomy CLI verified (`e192f8f`).
 
 ---
 
