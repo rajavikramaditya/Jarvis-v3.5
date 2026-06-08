@@ -56,7 +56,7 @@ python -m unittest tests.test_local_embedding_stack tests.test_artifact_recall_s
 | Phase 12 | `3891c5f` | Skill candidate procedural memory |
 | Phase 13 | `0bf4514` | Replay harness + regression evals |
 | Phase 14 | `9128afc` | Storage upgrade path + event log seam |
-| Phase 15 | Uncommitted 2026-06-08 | Local embedding adapters + model routing |
+| Phase 15 | `f826b02` | Local embedding adapters + model routing |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -64,7 +64,7 @@ python -m unittest tests.test_local_embedding_stack tests.test_artifact_recall_s
 
 ## Current Active Work
 
-None — Phase 15 ready to commit (2026-06-08).
+None — Phase 15 committed (`f826b02`, 2026-06-08).
 
 **Untracked (excluded):**
 
