@@ -55,14 +55,14 @@ python -m unittest tests.test_runtime_storage_upgrade tests.test_runtime_store t
 | Phase 11 | `8dbc3a5` | Learning loop: lessons, replay, corrections |
 | Phase 12 | `3891c5f` | Skill candidate procedural memory |
 | Phase 13 | `0bf4514` | Replay harness + regression evals |
-| Phase 14 | Uncommitted 2026-06-08 | Storage upgrade path + event log seam |
+| Phase 14 | `9128afc` | Storage upgrade path + event log seam |
 | CP157–181 | Prior commits | Delivery batches |
 
 ---
 
 ## Current Active Work
 
-None — Phase 14 ready to commit (2026-06-08).
+None — Phase 14 committed (`9128afc`, 2026-06-08).
 
 **Untracked (excluded):**
 
