@@ -10,6 +10,7 @@ from core.services.runtime_cli import (
     AUTHORITATIVE_ENTRY,
     cli_main,
     inspect_run_cli,
+    replay_eval_cli,
     run_goal_cli,
     run_runtime_dev_cli,
     submit_runtime_goal,
@@ -362,6 +363,99 @@ class RuntimeCliTests(unittest.TestCase):
         )
 
         self.assertEqual(exit_code, 0)
+
+    def test_replay_eval_cli_returns_required_summary_fields(self):
+        base = Path(self._tmpdir.name) / "replay_base"
+        base.mkdir()
+        store_path = Path(self._tmpdir.name) / "replay_store.json"
+        memory_path = Path(self._tmpdir.name) / "replay_memory.json"
+
+        result = replay_eval_cli(
+            base_dir=base,
+            store_path=store_path,
+            memory_path=memory_path,
+        )
+
+        self.assertEqual(result["command"], "replay-eval")
+        self.assertEqual(result["status"], "passed")
+        self.assertTrue(result["passed"])
+        self.assertGreaterEqual(result["total"], 2)
+        self.assertEqual(result["pass_count"], result["total"])
+        self.assertEqual(result["fail_count"], 0)
+        self.assertEqual(result["regression_count"], 0)
+        self.assertIn("report_summary", result)
+        self.assertEqual(result["report_summary"]["failure_count"], 0)
+
+    def test_replay_eval_cli_writes_report_path(self):
+        base = Path(self._tmpdir.name) / "replay_base_report"
+        base.mkdir()
+        store_path = Path(self._tmpdir.name) / "replay_store_report.json"
+        memory_path = Path(self._tmpdir.name) / "replay_memory_report.json"
+        report_path = Path(self._tmpdir.name) / "reports" / "regression.json"
+
+        result = replay_eval_cli(
+            base_dir=base,
+            store_path=store_path,
+            memory_path=memory_path,
+            report_path=report_path,
+        )
+
+        self.assertEqual(result["report_path"], str(report_path))
+        self.assertTrue(report_path.exists())
+        payload = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(payload["suite"], "regression_eval")
+        self.assertIn("summary", payload)
+
+    def test_replay_eval_cli_main_exit_code_passes_on_success(self):
+        base = Path(self._tmpdir.name) / "replay_base_main_pass"
+        base.mkdir()
+        store_path = Path(self._tmpdir.name) / "replay_store_main_pass.json"
+        memory_path = Path(self._tmpdir.name) / "replay_memory_main_pass.json"
+
+        exit_code = cli_main(
+            [
+                "replay-eval",
+                "--base-dir",
+                str(base),
+                "--store-path",
+                str(store_path),
+                "--memory-path",
+                str(memory_path),
+            ],
+        )
+
+        self.assertEqual(exit_code, 0)
+
+    def test_replay_eval_cli_main_exit_code_fails_on_regression(self):
+        base = Path(self._tmpdir.name) / "replay_base_main_fail"
+        base.mkdir()
+        (base / "sample.txt").write_text("body", encoding="utf-8")
+        store_path = Path(self._tmpdir.name) / "replay_store_main_fail.json"
+        memory_path = Path(self._tmpdir.name) / "replay_memory_main_fail.json"
+
+        seed = run_goal_cli(
+            goal="read_file",
+            path="sample.txt",
+            base_dir=base,
+            store_path=store_path,
+            memory_path=memory_path,
+        )
+        self.assertTrue(seed["completed"])
+        (base / "sample.txt").unlink()
+
+        exit_code = cli_main(
+            [
+                "replay-eval",
+                "--base-dir",
+                str(base),
+                "--store-path",
+                str(store_path),
+                "--memory-path",
+                str(memory_path),
+            ],
+        )
+
+        self.assertEqual(exit_code, 1)
 
     def test_runtime_cli_does_not_create_plan_task_or_action_records(self):
         submit_runtime_goal(

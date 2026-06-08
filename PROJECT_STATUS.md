@@ -8,36 +8,36 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Legacy Default Path + Regressions)
+**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Replay Eval CLI Gate)
 
-**Checkpoint Name:** Audit Gap Closure — Legacy Default Path Retired + Test Regressions Fixed
+**Checkpoint Name:** Audit Gap Closure — Replay Eval CLI Gate Exposed
 
 **Status:** VERIFIED
 
 **Reason:**
 
-Audit gap-closure bundle verified 2026-06-08: full test discover passes; `main.py` defaults to authoritative `runtime_cli`; default `run_goal_outcome()` auto-wires `RecallPlanningContext`; five prior regressions fixed.
+Replay regression evaluation exposed via `runtime_cli replay-eval` (2026-06-08). Full discover passes with operator-visible pass/fail/regression summary and non-zero exit on failure.
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Audit Gap Closure — Legacy Default Path + Regressions
+**Checkpoint ID:** Audit Gap Closure — Replay Eval CLI Gate
 
 **Verification Evidence:**
 
-- `main.py` — thin launcher; default delegates to `core.services.runtime_cli`; legacy chatbot requires `--legacy`
-- `runtime_outcome_harness.py` — auto-builds recall planning context on default path
-- `voice_runtime_bridge.py` — local `AUTHORITATIVE_ENTRY` constant (no runtime import chain)
-- Tests: `test_main_launcher.py`, recall auto-wire in `test_runtime_outcome_harness.py`, suite isolation fixes
+- `runtime_cli replay-eval` — runs `RuntimeReplayHarness.run_regression_eval()` (golden + stored cases)
+- CLI summary: total, pass_count, fail_count, regression_count, status, report_summary, optional `--report-path`
+- Non-zero exit when `status=failed` (regression/fail cases)
 
 **Tests:**
 
 ```
+python -m unittest tests.test_runtime_cli tests.test_runtime_replay_harness tests.test_runtime_outcome_harness
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Result:** 1788 tests, OK (1 skipped) — run 2026-06-08
+**Result:** 1792 tests, OK (1 skipped) — run 2026-06-08
 
 **Date:** 2026-06-08
 
@@ -67,7 +67,8 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Phase 16 | `ada7052` | Voice runtime bridge to authoritative path |
 | Phase 17 | `142c406` | Controlled autonomy proposals + execute harness |
 | Phase 18 | `03774c6` | Health, backup/restore, diagnostics, recovery |
-| Audit gap closure | pending commit | Legacy default retired; recall auto-wire; full suite green |
+| Audit gap closure (legacy path) | `cb93265` | Legacy default retired; recall auto-wire; full suite green |
+| Audit gap closure (replay CLI) | pending commit | `replay-eval` CLI gate exposed |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -75,7 +76,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — audit gap-closure bundle verified pending commit.
+None — replay eval CLI gate verified pending commit.
 
 ---
 
@@ -93,10 +94,10 @@ None — audit gap-closure bundle verified pending commit.
 | **Embeddings** | COMPLETE | Deterministic fallback + provider seam + router |
 | **Learning** | COMPLETE | Reflection, lessons, replay, corrections |
 | **Skills** | COMPLETE | Candidate records; no auto-promotion |
-| **Regression evals** | PARTIAL | Harness exists; not CLI/CI gated |
+| **Regression evals** | PARTIAL | CLI `replay-eval` exposed; CI wiring not in repo |
 | **Storage upgrade** | PARTIAL | JSON + migration; event log not default path; no PostgreSQL |
 | **Voice** | PARTIAL | Authoritative bridge; wake/VAD not in runtime path |
-| **Autonomy** | PARTIAL | Service exists; not wired to CLI/main |
+| **Autonomy** | PARTIAL | Service exists; not wired to CLI |
 | **Production hardening** | PARTIAL | Health/backup/diagnostics; metrics/traces absent |
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
 | **Interfaces** | COMPLETE | `runtime_cli` default via `main.py`; legacy `--legacy` only |
@@ -106,7 +107,7 @@ None — audit gap-closure bundle verified pending commit.
 
 ## Blockers
 
-None for audit gap-closure checkpoint.
+None for replay eval CLI gate checkpoint.
 
 ---
 
@@ -115,7 +116,7 @@ None for audit gap-closure checkpoint.
 1. Working memory layer not implemented in `MemoryService`
 2. PostgreSQL / pgvector storage seam not implemented
 3. Default store path does not use `RuntimeStorageAdapter` event log
-4. `RuntimeReplayHarness` not exposed via CLI/CI gate
+4. CI pipeline does not invoke `replay-eval` gate (operator CLI only)
 5. Controlled autonomy not wired to CLI
 6. Metrics/traces not integrated in production hardening path
 7. Legacy chatbot stack remains quarantined behind `--legacy` (not removed)
@@ -138,14 +139,14 @@ python -m unittest discover -s tests -p "test_*.py"
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1788 |
+| **Pass** | 1792 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-Focused batch (gap closure):
+Focused batch (replay CLI gate):
 
 ```
-python -m unittest tests.test_runtime_cli tests.test_voice_runtime_service tests.test_voice_runtime_bridge tests.test_voice_adapters tests.test_recall_planning_loop tests.test_runtime_outcome_harness tests.test_main_launcher
+python -m unittest tests.test_runtime_cli tests.test_runtime_replay_harness tests.test_runtime_outcome_harness
 ```
 
 ---

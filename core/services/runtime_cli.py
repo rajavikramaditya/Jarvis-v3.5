@@ -7,6 +7,7 @@
 # - Phase 10 operator interface over authoritative runtime_outcome_harness.
 # - run-goal: full goal-to-outcome via run_goal_outcome().
 # - inspect-run: read-only inspection of run, artifact, memory, reflection.
+# - replay-eval: regression evaluation via RuntimeReplayHarness (optional gate).
 # - Legacy submit_runtime_goal() retained for dev run-submission only.
 # - Callable functions; no import-time execution or printing (except CLI helpers).
 # - Fail closed on invalid input/config.
@@ -28,8 +29,10 @@ from core.services.runtime_link import (
 )
 from core.services.runtime_outcome_harness import (
     AUTHORITATIVE_ENTRY,
+    RuntimeOutcomeHarness,
     run_goal_outcome,
 )
+from core.services.runtime_replay_harness import RuntimeReplayHarness
 from core.services.runtime_backup_service import RuntimeBackupService
 from core.services.runtime_diagnostics_service import RuntimeDiagnosticsService
 from core.services.runtime_health_service import RuntimeHealthService
@@ -254,6 +257,71 @@ def restore_cli(
     }
 
 
+def replay_eval_cli(
+    *,
+    base_dir: str | Path,
+    store_path: str | Path = DEFAULT_STORE_PATH,
+    memory_path: str | Path = DEFAULT_MEMORY_PATH,
+    report_path: str | Path | None = None,
+) -> dict:
+    """Run golden + stored replay regression evaluation."""
+    normalized_base = _require_text(str(base_dir), "base_dir")
+    normalized_store = _require_text(str(store_path), "store_path")
+    normalized_memory = _require_text(str(memory_path), "memory_path")
+
+    base_path = Path(normalized_base)
+    if not base_path.is_dir():
+        raise ValueError("base_dir_must_be_directory")
+
+    runtime = AgentRuntime(RuntimeStore(normalized_store))
+    memory_service = MemoryService(normalized_memory)
+    outcome_harness = RuntimeOutcomeHarness(runtime, memory_service)
+    replay_harness = RuntimeReplayHarness(outcome_harness)
+    report = replay_harness.run_regression_eval(normalized_base)
+
+    summary = report.get("summary") or {}
+    passed = report.get("passed") is True
+    result = {
+        "interface": "runtime_cli",
+        "command": "replay-eval",
+        "status": "passed" if passed else "failed",
+        "passed": passed,
+        "total": summary.get("total", 0),
+        "pass_count": summary.get("pass", 0),
+        "fail_count": summary.get("fail", 0),
+        "regression_count": summary.get("regression", 0),
+        "measurable_changes": summary.get("measurable_changes", 0),
+        "suite": report.get("suite"),
+        "suites": report.get("suites"),
+        "failures": [
+            {
+                "case_id": case.get("case_id"),
+                "case_kind": case.get("case_kind"),
+                "comparison_status": (case.get("comparison") or {}).get("status"),
+            }
+            for case in report.get("failures") or []
+        ],
+        "report_summary": {
+            "service": report.get("service"),
+            "suite": report.get("suite"),
+            "summary": summary,
+            "failure_count": len(report.get("failures") or []),
+        },
+    }
+
+    if report_path is not None:
+        normalized_report = _require_text(str(report_path), "report_path")
+        report_file = Path(normalized_report)
+        report_file.parent.mkdir(parents=True, exist_ok=True)
+        report_file.write_text(
+            json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True),
+            encoding="utf-8",
+        )
+        result["report_path"] = str(report_file)
+
+    return result
+
+
 def diagnose_cli(
     *,
     run_id: str,
@@ -321,6 +389,20 @@ def cli_main(argv=None) -> int:
     diagnose_parser.add_argument("--marker-path", default=DEFAULT_MARKER_PATH)
     diagnose_parser.add_argument("--json", action="store_true", help="Print JSON result")
 
+    replay_parser = subparsers.add_parser(
+        "replay-eval",
+        help="Run golden + stored replay regression evaluation",
+    )
+    replay_parser.add_argument("--base-dir", required=True, help="Filesystem base directory")
+    replay_parser.add_argument("--store-path", default=DEFAULT_STORE_PATH)
+    replay_parser.add_argument("--memory-path", default=DEFAULT_MEMORY_PATH)
+    replay_parser.add_argument(
+        "--report-path",
+        default=None,
+        help="Optional path to write full JSON regression report",
+    )
+    replay_parser.add_argument("--json", action="store_true", help="Print JSON result")
+
     args = parser.parse_args(argv)
 
     if args.command == "run-goal":
@@ -358,6 +440,13 @@ def cli_main(argv=None) -> int:
             event_log_path=args.event_log_path,
             dry_run=args.dry_run,
         )
+    elif args.command == "replay-eval":
+        result = replay_eval_cli(
+            base_dir=args.base_dir,
+            store_path=args.store_path,
+            memory_path=args.memory_path,
+            report_path=args.report_path,
+        )
     else:
         result = diagnose_cli(
             run_id=args.run_id,
@@ -371,13 +460,23 @@ def cli_main(argv=None) -> int:
     else:
         _print_cli_result(result)
 
-    return 0 if result.get("status") != "failed" or args.command in {
+    return 0 if _cli_exit_success(result, args.command) else 1
+
+
+def _cli_exit_success(result: dict, command: str) -> bool:
+    if command == "replay-eval":
+        return result.get("status") == "passed"
+    if command == "run-goal":
+        return result.get("status") != "failed"
+    if command in {
         "inspect-run",
         "health",
         "export",
         "restore",
         "diagnose",
-    } else 1
+    }:
+        return True
+    return result.get("status") != "failed"
 
 
 def submit_runtime_goal(
@@ -495,6 +594,21 @@ def _print_cli_result(result: dict) -> None:
             f"run_id={result.get('run_id')}",
             f"findings={len(result.get('findings') or [])}",
         )
+        return
+
+    if command == "replay-eval":
+        print(
+            "runtime_cli replay-eval:",
+            f"status={result.get('status')}",
+            f"total={result.get('total')}",
+            f"passed={result.get('pass_count')}",
+            f"failed={result.get('fail_count')}",
+            f"regressions={result.get('regression_count')}",
+        )
+        if result.get("report_path"):
+            print(f"report_path={result.get('report_path')}")
+        if result.get("failures"):
+            print(f"failure_cases={len(result.get('failures') or [])}")
         return
 
     print(
