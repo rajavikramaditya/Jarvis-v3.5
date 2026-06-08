@@ -75,7 +75,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (CI replay gate) | `fdb53b7` | GitHub Actions + local script |
 | Audit gap closure (controlled autonomy CLI) | `e192f8f` | `runtime_cli autonomy` subcommands |
 | Audit gap closure (legacy runtime retirement) | `d66d90f` | Block obsolete operator/runtime entrypoints |
-| Audit gap closure (metrics/traces) | pending commit | Local observability on authoritative path |
+| Audit gap closure (metrics/traces) | `2fd5d42` | Local observability on authoritative path |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -83,7 +83,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — metrics/traces integration verified pending commit.
+None — metrics/traces integration verified (`2fd5d42`).
 
 ---
 
