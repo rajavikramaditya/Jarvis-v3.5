@@ -406,15 +406,27 @@ def run_goal_to_artifact(
     base_dir,
     store_path=DEFAULT_STORE_PATH,
     planning_context=None,
+    *,
+    allow_deprecated: bool = False,
 ) -> dict:
     """Lifecycle-only entry (no memory ingest / reflection).
 
-    DEPRECATED for full goal-to-outcome work (Phase 09). Prefer
+    RETIRED for operator use (Phase 09). Prefer
     ``runtime_outcome_harness.run_goal_outcome()`` for the authoritative path.
 
     Composes existing public Runtime APIs only. ``planning_context`` (optional)
     carries recall references that are persisted into the plan.
+
+    Historical tests may pass ``allow_deprecated=True`` or set
+    ``JARVIS_ALLOW_DEPRECATED_RUNTIME=1``.
     """
+    from core.services.legacy_runtime_retirement import block_deprecated_runtime
+
+    block_deprecated_runtime(
+        "run_goal_to_artifact()",
+        allow_deprecated=allow_deprecated,
+    )
+
     if store_path is None or not str(store_path).strip():
         raise ValueError("store_path_required")
 

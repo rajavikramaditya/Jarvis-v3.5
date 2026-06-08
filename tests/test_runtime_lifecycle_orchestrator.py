@@ -14,6 +14,18 @@ from core.services.runtime_lifecycle_orchestrator import (
     RuntimeLifecycleOrchestrator,
     run_goal_to_artifact,
 )
+from tests._deprecated_runtime_test_support import (
+    enable_deprecated_runtime_for_tests,
+    restore_deprecated_runtime_for_tests,
+)
+
+
+def setUpModule():
+    enable_deprecated_runtime_for_tests()
+
+
+def tearDownModule():
+    restore_deprecated_runtime_for_tests()
 
 
 class RuntimeLifecycleOrchestratorTests(unittest.TestCase):

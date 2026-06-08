@@ -7,6 +7,10 @@ from pathlib import Path
 
 from core.services.goal_artifact_harness import GoalArtifactHarness
 from core.services.read_action_planner import ReadActionPlanner
+from tests._deprecated_runtime_test_support import (
+    enable_deprecated_runtime_for_tests,
+    restore_deprecated_runtime_for_tests,
+)
 from tests.test_voice_boundaries import (
     ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
     VoiceBoundaryAstScanner,
@@ -55,6 +59,14 @@ MANUAL_OVERRIDE_MARKERS = (
     "_resolve_read_operation",
     "_to_executable_read_action",
 )
+
+
+def setUpModule():
+    enable_deprecated_runtime_for_tests()
+
+
+def tearDownModule():
+    restore_deprecated_runtime_for_tests()
 
 
 def _goal_input(goal, path="sample.txt"):

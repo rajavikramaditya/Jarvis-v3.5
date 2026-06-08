@@ -18,6 +18,18 @@ from core.services.runtime_memory_ingest import RuntimeMemoryIngestService
 from core.services.runtime_correction_service import RuntimeCorrectionService
 from core.services.runtime_reflection_service import RuntimeReflectionService
 from core.services.runtime_replay_case_service import RuntimeReplayCaseService
+from tests._deprecated_runtime_test_support import (
+    enable_deprecated_runtime_for_tests,
+    restore_deprecated_runtime_for_tests,
+)
+
+
+def setUpModule():
+    enable_deprecated_runtime_for_tests()
+
+
+def tearDownModule():
+    restore_deprecated_runtime_for_tests()
 
 
 class _Ctx:

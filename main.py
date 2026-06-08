@@ -10,6 +10,8 @@
 import argparse
 import sys
 
+from core.services.legacy_runtime_retirement import LEGACY_MAIN_RETIRED_MESSAGE
+
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(
@@ -22,13 +24,13 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--legacy",
         action="store_true",
-        help="Run quarantined legacy chatbot stack (deprecated).",
+        help="Retired. The legacy chatbot stack is no longer available.",
     )
     args, remaining = parser.parse_known_args(argv)
 
     if args.legacy:
-        _run_legacy_app(remaining)
-        return 0
+        print(LEGACY_MAIN_RETIRED_MESSAGE, file=sys.stderr)
+        return 1
 
     from core.services.runtime_cli import cli_main
 
@@ -36,6 +38,7 @@ def main(argv=None) -> int:
 
 
 def _run_legacy_app(_argv) -> None:
+    """Retained for reference only; operator entry is blocked in main()."""
     jarvis = _build_legacy_system()
     jarvis.run()
 

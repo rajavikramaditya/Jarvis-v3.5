@@ -45,14 +45,17 @@ class MainLauncherTests(unittest.TestCase):
         )
         self.assertEqual(result, 0)
 
-    def test_legacy_flag_does_not_import_runtime_cli_at_launch(self):
+    def test_legacy_flag_is_retired(self):
         main = self._fresh_main_import()
 
-        with patch.object(main, "_build_legacy_system") as build_legacy:
-            build_legacy.return_value.run = lambda: None
-            main.main(["--legacy"])
+        stderr_capture = __import__("io").StringIO()
+        with patch("sys.stderr", stderr_capture):
+            with patch.object(main, "_build_legacy_system") as build_legacy:
+                exit_code = main.main(["--legacy"])
 
-        build_legacy.assert_called_once()
+        build_legacy.assert_not_called()
+        self.assertEqual(exit_code, 1)
+        self.assertIn("retired", stderr_capture.getvalue().lower())
 
 
 if __name__ == "__main__":

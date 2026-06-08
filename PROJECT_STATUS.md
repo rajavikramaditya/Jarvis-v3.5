@@ -8,36 +8,37 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Controlled Autonomy CLI)
+**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Retire Legacy Runtime Paths)
 
-**Checkpoint Name:** Audit Gap Closure — Controlled Autonomy CLI
+**Checkpoint Name:** Audit Gap Closure — Retire Legacy Runtime Paths
 
 **Status:** VERIFIED
 
 **Reason:**
 
-`runtime_cli autonomy` subcommands expose approval-first controlled autonomy (propose, list, approve, reject, expire, execute-approved, enable, disable) without auto-execution (2026-06-08). Full discover passes.
+Obsolete runtime entrypoints blocked for operator use: `main.py --legacy` returns exit 1; `run_goal_to_artifact()`, `GoalArtifactHarness.run()`, and `RuntimeGoalArtifactHarness.run()` raise `LegacyRuntimeRetiredError` unless test override. Authoritative path unchanged (`run_goal_outcome()`). Full discover passes (2026-06-08).
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Audit Gap Closure — Controlled Autonomy CLI
+**Checkpoint ID:** Audit Gap Closure — Retire Legacy Runtime Paths
 
 **Verification Evidence:**
 
-- `core/services/runtime_cli.py` — `autonomy` nested subcommands; output includes proposal id, status, risk level, approval state
-- `AutonomyRuntimeHarness.execute_approved_proposal()` — sole execution path via `run_goal_outcome()`
-- `tests/test_runtime_cli.py` — focused autonomy CLI flow tests
+- `core/services/legacy_runtime_retirement.py` — centralized retirement gate
+- `main.py` — `--legacy` blocked with operator message
+- `run_goal_to_artifact()` / goal artifact harnesses — blocked by default
+- `tests/test_legacy_runtime_retirement.py` — block/allow contract tests
 
 **Tests:**
 
 ```
-python -m unittest tests.test_runtime_cli tests.test_controlled_autonomy_service tests.test_runtime_outcome_harness
+python -m unittest tests.test_legacy_runtime_retirement tests.test_main_launcher
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Result:** 1802 tests, OK (1 skipped) — run 2026-06-08
+**Result:** 1808 tests, OK (1 skipped) — run 2026-06-08
 
 **Date:** 2026-06-08
 
@@ -72,6 +73,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (storage adapter) | `ebe0b81` | Default adapter + event log |
 | Audit gap closure (CI replay gate) | `fdb53b7` | GitHub Actions + local script |
 | Audit gap closure (controlled autonomy CLI) | `e192f8f` | `runtime_cli autonomy` subcommands |
+| Audit gap closure (legacy runtime retirement) | pending commit | Block obsolete operator/runtime entrypoints |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -79,7 +81,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — controlled autonomy CLI verified (`e192f8f`).
+None — legacy runtime retirement verified pending commit.
 
 ---
 
@@ -103,14 +105,14 @@ None — controlled autonomy CLI verified (`e192f8f`).
 | **Autonomy** | COMPLETE | Approval-first service + `runtime_cli autonomy`; read risk only; explicit execute |
 | **Production hardening** | PARTIAL | Health/backup/diagnostics; metrics/traces absent |
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
-| **Interfaces** | COMPLETE | `runtime_cli` default via `main.py`; legacy `--legacy` only |
-| **Default app path** | COMPLETE | `main.py` → `runtime_cli` (not legacy orchestrator) |
+| **Interfaces** | COMPLETE | `runtime_cli` default via `main.py`; `--legacy` retired (exit 1) |
+| **Default app path** | COMPLETE | `main.py` → `runtime_cli` → `run_goal_outcome()` |
 
 ---
 
 ## Blockers
 
-None for controlled autonomy CLI checkpoint.
+None for legacy runtime retirement checkpoint.
 
 ---
 
@@ -119,8 +121,12 @@ None for controlled autonomy CLI checkpoint.
 1. Working memory layer not implemented in `MemoryService`
 2. PostgreSQL / pgvector storage seam not implemented
 3. Metrics/traces not integrated in production hardening path
-4. Legacy chatbot stack remains quarantined behind `--legacy` (not removed)
-5. Deprecated `run_goal_to_artifact()` still callable (non-authoritative)
+4. Legacy chatbot module tree still present in repository (operator entry retired; code not deleted — required for boundary tests and incremental removal)
+
+**Retired (no longer audit gaps):**
+
+- `main.py --legacy` operator entry — blocked with clear message
+- `run_goal_to_artifact()` / goal artifact harness paths — blocked unless `JARVIS_ALLOW_DEPRECATED_RUNTIME=1` or `allow_deprecated=True` (historical tests only)
 
 ---
 
@@ -141,7 +147,7 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1802 |
+| **Pass** | 1808 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 

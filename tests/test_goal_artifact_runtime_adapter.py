@@ -7,6 +7,10 @@ from pathlib import Path
 
 from core.contracts.runtime import GoalRequest, RunRecord
 from core.services.goal_artifact_runtime_adapter import GoalArtifactRuntimeAdapter
+from tests._deprecated_runtime_test_support import (
+    enable_deprecated_runtime_for_tests,
+    restore_deprecated_runtime_for_tests,
+)
 from tests.test_voice_boundaries import (
     ORCHESTRATOR_FORBIDDEN_VIOLATIONS,
     VoiceBoundaryAstScanner,
@@ -37,6 +41,14 @@ FORBIDDEN_MODULES = {
 GOAL_ARTIFACT_RUNTIME_ADAPTER_MODULE_PATHS = [
     "core/services/goal_artifact_runtime_adapter.py",
 ]
+
+
+def setUpModule():
+    enable_deprecated_runtime_for_tests()
+
+
+def tearDownModule():
+    restore_deprecated_runtime_for_tests()
 
 
 def _goal_request(objective="read_file", path="sample.txt", **overrides):

@@ -16,6 +16,18 @@ from core.services.runtime_lifecycle_orchestrator import run_goal_to_artifact
 from core.services.runtime_outcome_harness import RuntimeOutcomeHarness
 from core.services.runtime_skill_candidate_service import RuntimeSkillCandidateService
 from core.services.runtime_store import RuntimeStore
+from tests._deprecated_runtime_test_support import (
+    enable_deprecated_runtime_for_tests,
+    restore_deprecated_runtime_for_tests,
+)
+
+
+def setUpModule():
+    enable_deprecated_runtime_for_tests()
+
+
+def tearDownModule():
+    restore_deprecated_runtime_for_tests()
 
 
 class _Ctx:

@@ -80,7 +80,14 @@ class GoalArtifactHarness:
         self.read_action_planner = read_action_planner or ReadActionPlanner()
         self.evidence_harness = evidence_harness or ActionEvidenceHarness()
 
-    def run(self, goal_input, base_dir) -> dict:
+    def run(self, goal_input, base_dir, *, allow_deprecated: bool = False) -> dict:
+        from core.services.legacy_runtime_retirement import block_deprecated_runtime
+
+        block_deprecated_runtime(
+            "GoalArtifactHarness.run()",
+            allow_deprecated=allow_deprecated,
+        )
+
         if base_dir is None or not str(base_dir).strip():
             raise ValueError("base_dir_required")
 
