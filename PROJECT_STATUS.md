@@ -8,37 +8,37 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** Phase 17 — Controlled Autonomy
+**Checkpoint ID:** Phase 18 — Production Hardening
 
-**Checkpoint Name:** Controlled Autonomy (ARCHITECTURE_EXECUTION_ORDER.md §Phase 17)
+**Checkpoint Name:** Production Hardening (ARCHITECTURE_EXECUTION_ORDER.md §Phase 18)
 
 **Status:** NOT_STARTED
 
 **Reason:**
 
-Phase 16 exit criteria verified (2026-06-08). Per sequential execution order, Phase 17 is next.
+Phase 17 exit criteria verified (2026-06-08). Per sequential execution order, Phase 18 is next.
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Phase 16 — Voice Runtime
+**Checkpoint ID:** Phase 17 — Controlled Autonomy
 
 **Verification Evidence:**
 
-- `VoiceRuntimeService` — STT -> goal parse -> `run_goal_outcome()` -> TTS summary
-- `FakeSpeechToTextAdapter` / `FakeTextToSpeechAdapter` — deterministic test adapters (no mic/cloud)
-- `VoiceRuntimeBridge` — wired mode delegates to authoritative runtime; unwired remains fail-closed
-- `VoiceSessionService` — session/turn state tracked through voice processing
-- Approval visibility exposed in voice runtime responses (`approvals.visible`)
+- `ControlledAutonomyService` — approval-first proposals (proposed/approved/rejected/expired)
+- `AutonomyProposalStore` — durable proposal records + global enable/disable
+- `AutonomyEventLog` — append-only proposal/decision audit log
+- `AutonomyRuntimeHarness` — explicit execute of approved proposals via `run_goal_outcome()`
+- Read-only risk level enforced; no automatic execution on approve
 
 **Tests:**
 
 ```
-python -m unittest tests.test_voice_runtime_service tests.test_voice_runtime_bridge tests.test_voice_adapters tests.test_runtime_outcome_harness tests.test_runtime_cli
+python -m unittest tests.test_controlled_autonomy_service tests.test_runtime_outcome_harness tests.test_voice_runtime_service
 ```
 
-**Result:** 79 tests, OK (run 2026-06-08)
+**Result:** 24 tests, OK (run 2026-06-08)
 
 **Date:** 2026-06-08
 
@@ -58,6 +58,7 @@ python -m unittest tests.test_voice_runtime_service tests.test_voice_runtime_bri
 | Phase 14 | `9128afc` | Storage upgrade path + event log seam |
 | Phase 15 | `f826b02` | Local embedding adapters + model routing |
 | Phase 16 | `ada7052` | Voice runtime bridge to authoritative path |
+| Phase 17 | Uncommitted 2026-06-08 | Controlled autonomy proposals + execute harness |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -65,7 +66,7 @@ python -m unittest tests.test_voice_runtime_service tests.test_voice_runtime_bri
 
 ## Current Active Work
 
-None — Phase 16 committed (`ada7052`, 2026-06-08).
+None — Phase 17 ready to commit (2026-06-08).
 
 **Untracked (excluded):**
 
@@ -91,6 +92,7 @@ None — Phase 16 committed (`ada7052`, 2026-06-08).
 | **Regression evals** | COMPLETE | Golden tasks + replay comparison |
 | **Storage upgrade** | COMPLETE | Schema migration + append-only event log |
 | **Voice** | COMPLETE | STT/TTS adapters + session + runtime bridge |
+| **Autonomy** | COMPLETE | Approval-first proposals; explicit execute only |
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
 | **Interfaces** | COMPLETE | `runtime_cli` + optional `voice_cli` |
 
@@ -104,21 +106,21 @@ None — Phase 16 committed (`ada7052`, 2026-06-08).
 
 ## Required Next Checkpoint
 
-**Checkpoint ID:** Phase 17 — Controlled Autonomy
+**Checkpoint ID:** Phase 18 — Production Hardening
 
-**Reason it is next:** Phase 16 COMPLETE. Add approval-first proactive suggestions when ready.
+**Reason it is next:** Phase 17 COMPLETE. Add structured logging, backup/restore, and recovery paths.
 
 ---
 
 ## Last Known Test State
 
 ```
-python -m unittest tests.test_voice_runtime_service tests.test_voice_runtime_bridge tests.test_voice_adapters tests.test_runtime_outcome_harness tests.test_runtime_cli
+python -m unittest tests.test_controlled_autonomy_service tests.test_runtime_outcome_harness tests.test_voice_runtime_service
 ```
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 79 |
+| **Pass** | 24 |
 | **Fail** | 0 |
 | **Unknown** | Full discover — not run (TEST BUDGET RULE) |
 
