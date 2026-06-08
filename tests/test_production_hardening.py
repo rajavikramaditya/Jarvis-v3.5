@@ -54,7 +54,7 @@ class ProductionHardeningTests(unittest.TestCase):
                 marker_path=paths["marker_path"],
             )
             self.assertEqual(health["status"], "healthy")
-            self.assertEqual(len(health["checks"]), 3)
+            self.assertEqual(len(health["checks"]), 4)
 
     def test_backup_export_and_restore_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -128,6 +128,8 @@ class ProductionHardeningTests(unittest.TestCase):
             codes = [finding["code"] for finding in report["findings"]]
             self.assertIn("run_failed", codes)
             self.assertIn("verification_failed", codes)
+            self.assertIn("observability", failed)
+            self.assertEqual(report["observability"], failed["observability"])
 
     def test_runtime_recovers_after_crash_marker(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -160,6 +162,8 @@ class ProductionHardeningTests(unittest.TestCase):
             )
             self.assertEqual(report["run_status"], "completed")
             self.assertGreaterEqual(report["reflection_count"], 1)
+            self.assertIn("observability", report)
+            self.assertIn("run_completed", report["observability"]["event_counts"])
 
     def test_restored_store_survives_restart(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -17,6 +17,7 @@ from core.services.runtime_recovery_marker import (
 )
 from core.storage.runtime_store_migrations import migrate_state
 from core.storage.runtime_store_schema import COLLECTION_KEYS, record_counts
+from core.services.runtime_observability_service import RuntimeObservabilityService
 
 
 class RuntimeHealthService:
@@ -37,6 +38,7 @@ class RuntimeHealthService:
         checks.append(self._check_memory_store(memory_path))
         if marker_path:
             checks.append(self._check_recovery_marker(marker_path))
+        checks.append(self._check_observability(store_path))
 
         if any(check["status"] == self.STATUS_UNHEALTHY for check in checks):
             overall = self.STATUS_UNHEALTHY
@@ -168,6 +170,36 @@ class RuntimeHealthService:
             if child_id not in artifact_ids:
                 issues.append(f"missing_artifact:{child_id}")
         return issues
+
+    def _check_observability(self, store_path: str) -> dict:
+        trace_path, metrics_path = RuntimeObservabilityService.paths_for_store(store_path)
+        observability = RuntimeObservabilityService(
+            trace_path=trace_path,
+            metrics_path=metrics_path,
+        )
+        report = observability.health_check()
+        status = report.get("status", self.STATUS_DEGRADED)
+        if status == "healthy":
+            mapped = self.STATUS_HEALTHY
+        elif status == "unhealthy":
+            mapped = self.STATUS_UNHEALTHY
+        else:
+            mapped = self.STATUS_DEGRADED
+
+        return self._check_result(
+            "runtime_observability",
+            mapped,
+            details={
+                "trace_path": trace_path,
+                "metrics_path": metrics_path,
+                "trace_count": report.get("trace_count", 0),
+                "metric_count": report.get("metric_count", 0),
+                "event_counts": report.get("event_counts", {}),
+                "metric_totals": report.get("metric_totals", {}),
+                "trace_file": report.get("trace_file"),
+                "metrics_file": report.get("metrics_file"),
+            },
+        )
 
     def _check_result(self, name, status, *, details) -> dict:
         return {

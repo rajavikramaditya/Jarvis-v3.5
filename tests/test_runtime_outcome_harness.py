@@ -58,6 +58,9 @@ class AuthoritativeOutcomeEntryTests(unittest.TestCase):
             self.assertEqual(len(out["memory_records"]), 1)
             self.assertIsNotNone(out["reflection"])
 
+            self.assertIn("observability", out)
+            self.assertGreater(out["observability"]["trace_count"], 0)
+
             self.assertEqual(len(ctx.memory_service().list_by_kind("episodic")), 1)
             self.assertEqual(
                 len(ctx.runtime().list_reflections(out["run"]["run_id"])),

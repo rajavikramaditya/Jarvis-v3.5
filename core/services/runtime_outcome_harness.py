@@ -28,6 +28,7 @@ from core.services.runtime_lifecycle_orchestrator import (
     DEFAULT_STORE_PATH,
     RuntimeLifecycleOrchestrator,
 )
+from core.services.runtime_observability_service import RuntimeObservabilityService
 from core.storage.runtime_storage_adapter import open_authoritative_runtime_store
 
 
@@ -55,6 +56,7 @@ class RuntimeOutcomeHarness:
         orchestrator: RuntimeLifecycleOrchestrator | None = None,
         learning_harness: RuntimeLearningHarness | None = None,
         reuse_service: ExperienceReuseService | None = None,
+        observability_service: RuntimeObservabilityService | None = None,
     ):
         if not isinstance(runtime, AgentRuntime):
             raise ValueError("runtime_must_be_agent_runtime")
@@ -75,6 +77,13 @@ class RuntimeOutcomeHarness:
             ExperienceReuseService,
         ):
             raise ValueError("reuse_service_must_be_experience_reuse_service")
+        if observability_service is not None and not isinstance(
+            observability_service,
+            RuntimeObservabilityService,
+        ):
+            raise ValueError(
+                "observability_service_must_be_runtime_observability_service",
+            )
 
         self.runtime = runtime
         self.memory_service = memory_service
@@ -87,6 +96,7 @@ class RuntimeOutcomeHarness:
             runtime,
             memory_service,
         )
+        self.observability_service = observability_service
 
     def run(self, goal_input, base_dir, planning_context=None) -> dict:
         enriched_context = self._enrich_planning_context(goal_input, planning_context)
@@ -125,7 +135,7 @@ class RuntimeOutcomeHarness:
             learning_processed=learning_processed,
         )
 
-        return {
+        result = {
             "service": self.SERVICE_NAME,
             "authoritative_entry": AUTHORITATIVE_ENTRY,
             "lifecycle_stages": lifecycle_stages,
@@ -148,6 +158,11 @@ class RuntimeOutcomeHarness:
             "correction": correction,
             "learning_records": learning_records,
         }
+
+        if self.observability_service is not None:
+            result["observability"] = self.observability_service.record_outcome(result)
+
+        return result
 
     def _enrich_planning_context(self, goal_input, planning_context) -> dict | None:
         recall_context = RecallPlanningContext(
@@ -227,6 +242,8 @@ def run_goal_outcome(
     memory_path="data/runtime/memory_store.json",
     planning_context=None,
     event_log_path=None,
+    trace_path=None,
+    metrics_path=None,
 ) -> dict:
     """Authoritative entry: goal -> run -> artifact -> memory -> reflection.
 
@@ -242,5 +259,16 @@ def run_goal_outcome(
         open_authoritative_runtime_store(store_path, event_log_path=event_log_path),
     )
     memory_service = MemoryService(memory_path)
-    harness = RuntimeOutcomeHarness(runtime, memory_service)
+    resolved_trace_path, resolved_metrics_path = RuntimeObservabilityService.paths_for_store(
+        str(store_path),
+    )
+    observability = RuntimeObservabilityService(
+        trace_path=str(trace_path or resolved_trace_path),
+        metrics_path=str(metrics_path or resolved_metrics_path),
+    )
+    harness = RuntimeOutcomeHarness(
+        runtime,
+        memory_service,
+        observability_service=observability,
+    )
     return harness.run(goal_input, base_dir, planning_context=planning_context)

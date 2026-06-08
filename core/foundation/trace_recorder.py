@@ -26,9 +26,10 @@ class TraceRecorder:
         event_type,
         severity="info",
         metadata=None,
+        run_id="foundation",
     ) -> dict:
         trace = TraceRecord(
-            run_id="foundation",
+            run_id=run_id,
             component=component,
             event_type=event_type,
             severity=severity,

@@ -8,37 +8,38 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Retire Legacy Runtime Paths)
+**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Metrics and Trace Integration)
 
-**Checkpoint Name:** Audit Gap Closure — Retire Legacy Runtime Paths
+**Checkpoint Name:** Audit Gap Closure — Metrics and Trace Integration
 
 **Status:** VERIFIED
 
 **Reason:**
 
-Obsolete runtime entrypoints blocked for operator use: `main.py --legacy` returns exit 1; `run_goal_to_artifact()`, `GoalArtifactHarness.run()`, and `RuntimeGoalArtifactHarness.run()` raise `LegacyRuntimeRetiredError` unless test override. Authoritative path unchanged (`run_goal_outcome()`). Full discover passes (2026-06-08).
+Local structured traces and metrics integrated into `run_goal_outcome()` via `RuntimeObservabilityService`; health and diagnostics expose observability summaries. No external dependencies. Full discover passes (2026-06-08).
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Audit Gap Closure — Retire Legacy Runtime Paths
+**Checkpoint ID:** Audit Gap Closure — Metrics and Trace Integration
 
 **Verification Evidence:**
 
-- `core/services/legacy_runtime_retirement.py` — centralized retirement gate
-- `main.py` — `--legacy` blocked with operator message
-- `run_goal_to_artifact()` / goal artifact harnesses — blocked by default
-- `tests/test_legacy_runtime_retirement.py` — block/allow contract tests
+- `core/services/runtime_observability_service.py` — JSONL trace/metric recording for authoritative runtime
+- `core/services/runtime_outcome_harness.py` — records run/artifact/memory/reflection events
+- `core/services/runtime_health_service.py` — `runtime_observability` health check
+- `core/services/runtime_diagnostics_service.py` — observability summary on diagnose
+- `tests/test_runtime_observability.py` — focused observability contract tests
 
 **Tests:**
 
 ```
-python -m unittest tests.test_legacy_runtime_retirement tests.test_main_launcher
+python -m unittest tests.test_runtime_outcome_harness tests.test_production_hardening tests.test_runtime_observability
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Result:** 1808 tests, OK (1 skipped) — run 2026-06-08
+**Result:** 1813 tests, OK (1 skipped) — run 2026-06-08
 
 **Date:** 2026-06-08
 
@@ -74,6 +75,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (CI replay gate) | `fdb53b7` | GitHub Actions + local script |
 | Audit gap closure (controlled autonomy CLI) | `e192f8f` | `runtime_cli autonomy` subcommands |
 | Audit gap closure (legacy runtime retirement) | `d66d90f` | Block obsolete operator/runtime entrypoints |
+| Audit gap closure (metrics/traces) | pending commit | Local observability on authoritative path |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -81,7 +83,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — legacy runtime retirement verified (`d66d90f`).
+None — metrics/traces integration verified pending commit.
 
 ---
 
@@ -103,7 +105,7 @@ None — legacy runtime retirement verified (`d66d90f`).
 | **Storage upgrade** | PARTIAL | JSON adapter + event log on default path; no PostgreSQL |
 | **Voice** | PARTIAL | Authoritative bridge; wake/VAD not in runtime path |
 | **Autonomy** | COMPLETE | Approval-first service + `runtime_cli autonomy`; read risk only; explicit execute |
-| **Production hardening** | PARTIAL | Health/backup/diagnostics; metrics/traces absent |
+| **Production hardening** | COMPLETE | Health/backup/diagnostics + local traces/metrics on authoritative path |
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
 | **Interfaces** | COMPLETE | `runtime_cli` default via `main.py`; `--legacy` retired (exit 1) |
 | **Default app path** | COMPLETE | `main.py` → `runtime_cli` → `run_goal_outcome()` |
@@ -112,7 +114,7 @@ None — legacy runtime retirement verified (`d66d90f`).
 
 ## Blockers
 
-None for legacy runtime retirement checkpoint.
+None for metrics/traces integration checkpoint.
 
 ---
 
@@ -120,8 +122,7 @@ None for legacy runtime retirement checkpoint.
 
 1. Working memory layer not implemented in `MemoryService`
 2. PostgreSQL / pgvector storage seam not implemented
-3. Metrics/traces not integrated in production hardening path
-4. Legacy chatbot module tree still present in repository (operator entry retired; code not deleted — required for boundary tests and incremental removal)
+3. Legacy chatbot module tree still present in repository (operator entry retired; code not deleted — required for boundary tests and incremental removal)
 
 **Retired (no longer audit gaps):**
 
@@ -147,7 +148,7 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1808 |
+| **Pass** | 1813 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 

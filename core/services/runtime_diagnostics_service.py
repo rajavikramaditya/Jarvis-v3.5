@@ -11,6 +11,7 @@
 from core.services.memory import MemoryService
 from core.services.runtime import AgentRuntime
 from core.services.runtime_health_service import RuntimeHealthService
+from core.services.runtime_observability_service import RuntimeObservabilityService
 from core.services.runtime_recovery_marker import RuntimeRecoveryMarker
 from core.services.runtime_store import RuntimeStore
 
@@ -87,6 +88,7 @@ class RuntimeDiagnosticsService:
             "findings": findings,
             "lifecycle_stages": list(outcome.get("lifecycle_stages") or []),
             "learning_processed": outcome.get("learning_processed"),
+            "observability": outcome.get("observability"),
         }
 
     def diagnose_run(
@@ -135,6 +137,12 @@ class RuntimeDiagnosticsService:
             marker_path=marker_path,
         )
 
+        trace_path, metrics_path = RuntimeObservabilityService.paths_for_store(store_path)
+        observability = RuntimeObservabilityService(
+            trace_path=trace_path,
+            metrics_path=metrics_path,
+        ).summarize(run_id=run_id)
+
         return {
             "service": self.SERVICE_NAME,
             "run_id": run_id,
@@ -145,6 +153,7 @@ class RuntimeDiagnosticsService:
             "reflection_count": len(reflections),
             "findings": findings,
             "health": health,
+            "observability": observability,
         }
 
     def startup_recovery_report(
