@@ -50,12 +50,11 @@ class MainLauncherTests(unittest.TestCase):
 
         stderr_capture = __import__("io").StringIO()
         with patch("sys.stderr", stderr_capture):
-            with patch.object(main, "_build_legacy_system") as build_legacy:
-                exit_code = main.main(["--legacy"])
+            exit_code = main.main(["--legacy"])
 
-        build_legacy.assert_not_called()
         self.assertEqual(exit_code, 1)
         self.assertIn("retired", stderr_capture.getvalue().lower())
+        self.assertFalse(hasattr(main, "_build_legacy_system"))
 
 
 if __name__ == "__main__":

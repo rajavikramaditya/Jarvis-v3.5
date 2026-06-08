@@ -8,37 +8,36 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Working Memory Layer)
+**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Legacy Module Tree Removal)
 
-**Checkpoint Name:** Audit Gap Closure — Working Memory Layer
+**Checkpoint Name:** Audit Gap Closure — Legacy Module Tree Removal
 
 **Status:** VERIFIED
 
 **Reason:**
 
-`MemoryService` now supports bounded working memory (`save_working`, `update_working`, `recall_working`, `clear_working`, `expire_working`) with run/session scoping and provenance. `RecallPlanningContext` and `RuntimeOutcomeHarness` integrate working memory without merging into episodic storage. Full discover passes (2026-06-08).
+Import/reference scan showed legacy chatbot modules had zero production callers after operator retirement. Removed 40+ legacy chatbot files; retained foundation `core/adapters/legacy.py` (tool adapter boundary, not chatbot runtime). Full discover passes (2026-06-08).
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Audit Gap Closure — Working Memory Layer
+**Checkpoint ID:** Audit Gap Closure — Legacy Module Tree Removal
 
 **Verification Evidence:**
 
-- `core/services/memory.py` — working memory save/recall/clear/expire APIs
-- `core/services/recall_planning_context.py` — bounded `working` recall bundle
-- `core/services/runtime_outcome_harness.py` — session/run working lifecycle hooks
-- `tests/test_working_memory.py` — focused working memory contract tests
+- Import scan: no production imports of `core.orchestrator`, `ai.reasoning_engine`, `modules.memory_system`, etc.
+- `main.py` slim launcher only (dead `_build_legacy_system` removed)
+- `tests/support/read_only_file_tool.py` replaces deleted `plugins/file_plugin` for adapter tests
+- `python -m unittest discover -s tests -p "test_*.py"` → 1818 OK
 
 **Tests:**
 
 ```
-python -m unittest tests.test_memory_service tests.test_memory_query_service tests.test_recall_planning_loop tests.test_runtime_outcome_harness tests.test_working_memory
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Result:** 1824 tests, OK (1 skipped) — run 2026-06-08
+**Result:** 1818 tests, OK (1 skipped) — run 2026-06-08
 
 **Date:** 2026-06-08
 
@@ -76,6 +75,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (legacy runtime retirement) | `d66d90f` | Block obsolete operator/runtime entrypoints |
 | Audit gap closure (metrics/traces) | `2fd5d42` | Local observability on authoritative path |
 | Audit gap closure (working memory) | `5b10871` | Bounded working memory in MemoryService |
+| Audit gap closure (legacy module tree) | `242d021` | Removed legacy chatbot modules after import scan |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -83,7 +83,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — working memory layer verified (`5b10871`).
+None — legacy module tree removal verified (`242d021`).
 
 ---
 
@@ -107,26 +107,26 @@ None — working memory layer verified (`5b10871`).
 | **Autonomy** | COMPLETE | Approval-first service + `runtime_cli autonomy`; read risk only; explicit execute |
 | **Production hardening** | COMPLETE | Health/backup/diagnostics + local traces/metrics on authoritative path |
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
-| **Interfaces** | COMPLETE | `runtime_cli` default via `main.py`; `--legacy` retired (exit 1) |
+| **Interfaces** | COMPLETE | `runtime_cli` default via `main.py`; legacy chatbot stack removed |
 | **Default app path** | COMPLETE | `main.py` → `runtime_cli` → `run_goal_outcome()` |
 
 ---
 
 ## Blockers
 
-None for working memory layer checkpoint.
+None for legacy module tree removal checkpoint.
 
 ---
 
 ## Remaining Audit Gaps (Post Gap-Closure)
 
 1. PostgreSQL / pgvector storage seam not implemented
-2. Legacy chatbot module tree still present in repository (operator entry retired; code not deleted — required for boundary tests and incremental removal)
 
 **Retired (no longer audit gaps):**
 
+- Legacy chatbot module tree — removed after scan (`core/orchestrator`, `ai/*`, `modules/*`, `plugins/*`, legacy `core/*` helpers)
 - `main.py --legacy` operator entry — blocked with clear message
-- `run_goal_to_artifact()` / goal artifact harness paths — blocked unless `JARVIS_ALLOW_DEPRECATED_RUNTIME=1` or `allow_deprecated=True` (historical tests only)
+- `run_goal_to_artifact()` / goal artifact harness paths — blocked unless test override
 
 ---
 
@@ -147,7 +147,7 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1824 |
+| **Pass** | 1818 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 

@@ -7,17 +7,6 @@ from pathlib import Path
 
 PROTECTED_MODULES = {
     "main",
-    "ai.reasoning_engine",
-    "ai.ai_understanding",
-    "core.orchestrator",
-    "core.cognitive_selector",
-    "core.executor",
-    "core.verifier",
-    "core.diagnostics",
-    "core.semantic_memory",
-    "modules.memory_system",
-    "plugins.file_plugin",
-    "agents.code_agent",
 }
 
 EXPECTED_ADAPTERS = {

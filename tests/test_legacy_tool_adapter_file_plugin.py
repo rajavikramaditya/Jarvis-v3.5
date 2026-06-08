@@ -5,7 +5,7 @@ from pathlib import Path
 from core.adapters.legacy import LegacyToolAdapter
 from core.foundation.packet_store import PacketStore
 from core.foundation.trace_recorder import TraceRecorder
-from plugins.file_plugin import FilePlugin
+from tests.support.read_only_file_tool import ReadOnlyFileTool
 
 
 class LegacyToolAdapterFilePluginTests(unittest.TestCase):
@@ -145,7 +145,7 @@ class _AdapterWorkspace:
         workspace = root / "workspace"
         packet_path = root / "packets" / "packet_log.jsonl"
         trace_path = root / "traces" / "trace_log.jsonl"
-        plugin = FilePlugin(workspace_root=str(workspace))
+        plugin = ReadOnlyFileTool(workspace_root=str(workspace))
         packet_store = PacketStore(packet_path)
         trace_recorder = TraceRecorder(trace_path)
         adapter = LegacyToolAdapter(
