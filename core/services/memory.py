@@ -22,6 +22,14 @@ from core.contracts.memory import (
 from core.services.memory_audit import MemoryAuditLog
 
 
+WORKING_MEMORY_KIND = "working"
+WORKING_SCOPES = {"run", "session"}
+MAX_WORKING_ITEMS_PER_BUCKET = 32
+MAX_WORKING_CONTENT_LENGTH = 512
+MAX_WORKING_SUMMARY_LENGTH = 256
+DEFAULT_WORKING_TTL_SECONDS = 86400
+
+
 class MemoryService:
     def __init__(self, path, audit_log: MemoryAuditLog | None = None):
         if audit_log is not None and not isinstance(audit_log, MemoryAuditLog):
@@ -89,6 +97,173 @@ class MemoryService:
                 or getattr(item, "status", "active") == "active"
             )
         ]
+
+    def save_working(self, item: MemoryItem) -> MemoryItem:
+        if not isinstance(item, MemoryItem):
+            raise ValueError("item_must_be_memory_item")
+
+        self._validate_working_item(item)
+        prepared = self._prepare_working_item(item)
+        self._enforce_working_bounds(prepared)
+        return self.save(prepared)
+
+    def update_working(
+        self,
+        memory_id: str,
+        *,
+        title: str | None = None,
+        content_text: str | None = None,
+        summary_text: str | None = None,
+        confidence: float | None = None,
+    ) -> MemoryItem:
+        if not isinstance(memory_id, str) or not memory_id.strip():
+            raise ValueError("missing_memory_id")
+
+        existing = self.get(memory_id.strip())
+        if existing is None or existing.memory_kind != WORKING_MEMORY_KIND:
+            raise ValueError("working_memory_not_found")
+
+        updated = MemoryItem(
+            memory_id=existing.memory_id,
+            memory_kind=existing.memory_kind,
+            scope=existing.scope,
+            title=title if title is not None else existing.title,
+            content_text=(
+                content_text if content_text is not None else existing.content_text
+            ),
+            summary_text=(
+                summary_text if summary_text is not None else existing.summary_text
+            ),
+            confidence=confidence if confidence is not None else existing.confidence,
+            created_at=existing.created_at,
+            updated_at=datetime.now(timezone.utc).isoformat(),
+            packet_id=existing.packet_id,
+            run_id=existing.run_id,
+            task_id=existing.task_id,
+            action_id=existing.action_id,
+            artifact_id=existing.artifact_id,
+            verification_id=existing.verification_id,
+            source=existing.source,
+            status=existing.status,
+        )
+        return self.save_working(updated)
+
+    def recall_working(
+        self,
+        *,
+        query_text: str = "",
+        run_id: str | None = None,
+        scope: str | None = None,
+        limit: int = 5,
+    ) -> MemoryBundle:
+        if not isinstance(limit, int) or limit <= 0:
+            raise ValueError("invalid_limit")
+
+        needle = query_text.strip().lower()
+        matches = []
+        for item in self.list_by_kind(WORKING_MEMORY_KIND):
+            if scope is not None and item.scope != scope:
+                continue
+            if run_id is not None and item.run_id != run_id:
+                continue
+            if needle and needle not in self._working_search_text(item):
+                continue
+            matches.append(item)
+
+        matches.sort(key=self._working_sort_key, reverse=True)
+        limited = matches[:limit]
+        query = MemoryQuery(
+            query_text=query_text or "working",
+            memory_kinds=[WORKING_MEMORY_KIND],
+            scopes=[scope] if scope else [],
+            limit=limit,
+        )
+        return MemoryBundle(
+            query=query,
+            items=limited,
+            total_found=len(matches),
+        )
+
+    def clear_working(
+        self,
+        *,
+        run_id: str | None = None,
+        scope: str | None = None,
+    ) -> dict:
+        cleared = []
+        for item in self.list_by_kind(WORKING_MEMORY_KIND, include_non_active=False):
+            if scope is not None and item.scope != scope:
+                continue
+            if run_id is not None and item.run_id != run_id:
+                continue
+            archived = MemoryItem(
+                memory_id=item.memory_id,
+                memory_kind=item.memory_kind,
+                scope=item.scope,
+                title=item.title,
+                content_text=item.content_text,
+                summary_text=item.summary_text,
+                confidence=item.confidence,
+                created_at=item.created_at,
+                updated_at=datetime.now(timezone.utc).isoformat(),
+                packet_id=item.packet_id,
+                run_id=item.run_id,
+                task_id=item.task_id,
+                action_id=item.action_id,
+                artifact_id=item.artifact_id,
+                verification_id=item.verification_id,
+                source=item.source,
+                status="archived",
+            )
+            self.save(archived)
+            cleared.append(item.memory_id)
+
+        return {
+            "cleared_count": len(cleared),
+            "memory_ids": cleared,
+        }
+
+    def expire_working(
+        self,
+        *,
+        max_age_seconds: int = DEFAULT_WORKING_TTL_SECONDS,
+    ) -> dict:
+        if not isinstance(max_age_seconds, int) or max_age_seconds <= 0:
+            raise ValueError("invalid_max_age_seconds")
+
+        now = datetime.now(timezone.utc)
+        expired = []
+        for item in self.list_by_kind(WORKING_MEMORY_KIND, include_non_active=False):
+            updated_at = self._parse_timestamp(item.updated_at)
+            age_seconds = (now - updated_at).total_seconds()
+            if age_seconds <= max_age_seconds:
+                continue
+            archived = MemoryItem(
+                memory_id=item.memory_id,
+                memory_kind=item.memory_kind,
+                scope=item.scope,
+                title=item.title,
+                content_text=item.content_text,
+                summary_text=item.summary_text,
+                confidence=item.confidence,
+                created_at=item.created_at,
+                updated_at=datetime.now(timezone.utc).isoformat(),
+                packet_id=item.packet_id,
+                run_id=item.run_id,
+                task_id=item.task_id,
+                action_id=item.action_id,
+                artifact_id=item.artifact_id,
+                verification_id=item.verification_id,
+                source=item.source,
+                status="archived",
+            )
+            self.save(archived)
+            expired.append(item.memory_id)
+
+        return {
+            "expired_count": len(expired),
+            "memory_ids": expired,
+        }
 
     def _items(self):
         return [
@@ -183,3 +358,76 @@ class MemoryService:
             for field_name in fields
             if getattr(item, field_name) is not None
         }
+
+    def _validate_working_item(self, item: MemoryItem) -> None:
+        if item.memory_kind != WORKING_MEMORY_KIND:
+            raise ValueError("working_memory_kind_required")
+        if item.scope not in WORKING_SCOPES:
+            raise ValueError("invalid_working_scope")
+        if item.scope == "run" and not item.run_id:
+            raise ValueError("working_run_scope_requires_run_id")
+        if len(item.content_text) > MAX_WORKING_CONTENT_LENGTH:
+            raise ValueError("working_content_too_long")
+        if len(item.summary_text) > MAX_WORKING_SUMMARY_LENGTH:
+            raise ValueError("working_summary_too_long")
+
+    def _prepare_working_item(self, item: MemoryItem) -> MemoryItem:
+        payload = item.to_dict()
+        payload["updated_at"] = datetime.now(timezone.utc).isoformat()
+        payload["status"] = payload.get("status") or "active"
+        return MemoryItem.from_dict(payload)
+
+    def _enforce_working_bounds(self, item: MemoryItem) -> None:
+        bucket_items = [
+            candidate
+            for candidate in self.list_by_kind(WORKING_MEMORY_KIND, include_non_active=False)
+            if self._working_bucket_key(candidate) == self._working_bucket_key(item)
+            and candidate.memory_id != item.memory_id
+        ]
+        if len(bucket_items) < MAX_WORKING_ITEMS_PER_BUCKET:
+            return
+
+        bucket_items.sort(key=self._working_sort_key)
+        overflow = len(bucket_items) - MAX_WORKING_ITEMS_PER_BUCKET + 1
+        for candidate in bucket_items[:overflow]:
+            archived = MemoryItem(
+                memory_id=candidate.memory_id,
+                memory_kind=candidate.memory_kind,
+                scope=candidate.scope,
+                title=candidate.title,
+                content_text=candidate.content_text,
+                summary_text=candidate.summary_text,
+                confidence=candidate.confidence,
+                created_at=candidate.created_at,
+                updated_at=datetime.now(timezone.utc).isoformat(),
+                packet_id=candidate.packet_id,
+                run_id=candidate.run_id,
+                task_id=candidate.task_id,
+                action_id=candidate.action_id,
+                artifact_id=candidate.artifact_id,
+                verification_id=candidate.verification_id,
+                source=candidate.source,
+                status="archived",
+            )
+            self.save(archived)
+
+    def _working_bucket_key(self, item: MemoryItem) -> tuple[str, str]:
+        if item.scope == "run":
+            return ("run", item.run_id or "")
+        return ("session", "__session__")
+
+    def _working_sort_key(self, item: MemoryItem) -> str:
+        return item.updated_at or item.created_at or ""
+
+    def _working_search_text(self, item: MemoryItem) -> str:
+        return " ".join(
+            [item.title, item.content_text, item.summary_text],
+        ).lower()
+
+    def _parse_timestamp(self, value: str) -> datetime:
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError("invalid_timestamp")
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed

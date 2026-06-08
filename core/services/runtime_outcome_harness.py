@@ -19,6 +19,7 @@
 # - run_goal_to_artifact() (lifecycle only, no memory/reflection)
 # =========================================================
 
+from core.contracts.memory import MemoryItem
 from core.services.experience_reuse_service import ExperienceReuseService
 from core.services.memory import MemoryService
 from core.services.recall_planning_context import RecallPlanningContext
@@ -99,12 +100,14 @@ class RuntimeOutcomeHarness:
         self.observability_service = observability_service
 
     def run(self, goal_input, base_dir, planning_context=None) -> dict:
+        self.memory_service.expire_working()
         enriched_context = self._enrich_planning_context(goal_input, planning_context)
         run_result = self.orchestrator.run(
             goal_input,
             base_dir,
             planning_context=enriched_context,
         )
+        self._persist_working_memory(goal_input, run_result)
 
         memory_records = []
         reflection = None
@@ -129,6 +132,7 @@ class RuntimeOutcomeHarness:
                 if learning_outcome == "success"
                 else "failed_run_lesson"
             )
+            self._finalize_working_memory(run_result)
 
         lifecycle_stages = self._lifecycle_stages(
             run_result=run_result,
@@ -233,6 +237,64 @@ class RuntimeOutcomeHarness:
         if learning_processed:
             stages.extend(["memory_ingest", "reflection"])
         return stages
+
+    def _persist_working_memory(self, goal_input, run_result: dict) -> None:
+        run = run_result.get("run") or {}
+        run_id = run.get("run_id")
+        if not isinstance(run_id, str) or not run_id.strip():
+            return
+
+        goal = str((goal_input or {}).get("goal") or run.get("objective") or "").strip()
+        path = str((goal_input or {}).get("path") or "").strip()
+        summary = " ".join(part for part in (goal, path) if part).strip()
+        if not summary:
+            summary = str(run.get("objective") or "working context").strip()
+        summary = summary[:256]
+        content = summary[:512]
+
+        task = run_result.get("task") or {}
+        action = run_result.get("action") or {}
+        artifact = run_result.get("artifact") or {}
+
+        self.memory_service.save_working(
+            MemoryItem(
+                memory_id=f"working-run-{run_id}",
+                memory_kind="working",
+                scope="run",
+                title=f"Run focus: {summary[:80]}",
+                content_text=content,
+                summary_text=summary,
+                confidence=0.9,
+                run_id=run_id,
+                task_id=task.get("task_id"),
+                action_id=action.get("action_id"),
+                artifact_id=artifact.get("artifact_id"),
+                source="runtime_outcome_harness",
+            ),
+        )
+
+    def _finalize_working_memory(self, run_result: dict) -> None:
+        run = run_result.get("run") or {}
+        run_id = run.get("run_id")
+        objective = str(run.get("objective") or "").strip()
+        if not isinstance(run_id, str) or not run_id.strip():
+            return
+
+        summary = objective[:256] or "session focus"
+        self.memory_service.save_working(
+            MemoryItem(
+                memory_id="working-session-current-focus",
+                memory_kind="working",
+                scope="session",
+                title="Current session focus",
+                content_text=summary[:512],
+                summary_text=summary,
+                confidence=0.85,
+                run_id=run_id,
+                source="runtime_outcome_harness",
+            ),
+        )
+        self.memory_service.clear_working(run_id=run_id, scope="run")
 
 
 def run_goal_outcome(

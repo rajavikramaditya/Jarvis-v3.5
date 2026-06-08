@@ -13,7 +13,7 @@
 # - No frozen-module modifications.
 # =========================================================
 
-from core.contracts.memory import MemoryQuery
+from core.contracts.memory import MemoryBundle, MemoryQuery
 from core.services.artifact_recall_service import ArtifactRecallService
 from core.services.embedding_recall_service import EmbeddingRecallService
 from core.services.memory import MemoryService
@@ -24,6 +24,7 @@ class RecallPlanningContext:
     SERVICE_NAME = "recall_planning_context"
     MAX_SEMANTIC_ITEMS = 3
     MAX_PROFILE_ITEMS = 3
+    MAX_WORKING_ITEMS = 3
     MAX_REFLECTION_ITEMS = 5
 
     def __init__(
@@ -82,11 +83,13 @@ class RecallPlanningContext:
             memory_kind="profile",
             limit=self.MAX_PROFILE_ITEMS,
         )
+        working_bundle = self._working_bundle(goal_key, goal_input)
 
         recall_bundle = self._planner_recall_bundle(
             episodic=recall["recall_bundle"],
             semantic=semantic_bundle,
             profile=profile_bundle,
+            working=working_bundle,
         )
         memory_influence = self._build_memory_influence(recall_bundle)
 
@@ -104,7 +107,7 @@ class RecallPlanningContext:
 
     def _build_memory_influence(self, recall_bundle: dict) -> dict:
         influences = []
-        for section_name in ("episodic", "semantic", "profile"):
+        for section_name in ("episodic", "semantic", "profile", "working"):
             section = recall_bundle.get(section_name) or {}
             memory_kind = section.get("memory_kind") or section_name
             for item in section.get("items") or []:
@@ -136,13 +139,19 @@ class RecallPlanningContext:
             "improved_from_prior_run": recall_bundle.get("total_count", 0) > 0,
         }
 
-    def _planner_recall_bundle(self, episodic: dict, semantic: dict, profile: dict) -> dict:
+    def _planner_recall_bundle(
+        self,
+        episodic: dict,
+        semantic: dict,
+        profile: dict,
+        working: dict,
+    ) -> dict:
         memory_ids = []
         run_ids = []
         artifact_ids = []
         sources = []
 
-        for section in (episodic, semantic, profile):
+        for section in (episodic, semantic, profile, working):
             summary = section.get("provenance_summary") or {}
             memory_ids.extend(summary.get("memory_ids") or [])
             run_ids.extend(summary.get("run_ids") or [])
@@ -154,16 +163,106 @@ class RecallPlanningContext:
             "episodic": episodic,
             "semantic": semantic,
             "profile": profile,
+            "working": working,
             "total_count": (
                 episodic.get("count", 0)
                 + semantic.get("count", 0)
                 + profile.get("count", 0)
+                + working.get("count", 0)
             ),
             "provenance_summary": {
                 "memory_ids": self._dedupe(memory_ids),
                 "run_ids": self._dedupe(run_ids),
                 "artifact_ids": self._dedupe(artifact_ids),
                 "sources": self._dedupe(sources),
+            },
+        }
+
+    def _working_bundle(self, goal_key: str, goal_input) -> dict:
+        run_id = None
+        if isinstance(goal_input, dict):
+            candidate = goal_input.get("run_id")
+            if isinstance(candidate, str) and candidate.strip():
+                run_id = candidate.strip()
+
+        session_bundle = self.memory_service.recall_working(
+            query_text=goal_key,
+            scope="session",
+            limit=self.MAX_WORKING_ITEMS,
+        )
+        run_bundle = (
+            self.memory_service.recall_working(
+                query_text=goal_key,
+                run_id=run_id,
+                scope="run",
+                limit=self.MAX_WORKING_ITEMS,
+            )
+            if run_id
+            else MemoryBundle(
+                query=MemoryQuery(
+                    query_text=goal_key,
+                    memory_kinds=["working"],
+                    scopes=["run"],
+                    limit=self.MAX_WORKING_ITEMS,
+                ),
+                items=[],
+                total_found=0,
+            )
+        )
+
+        combined = []
+        seen = set()
+        for item in list(session_bundle.items) + list(run_bundle.items):
+            if item.memory_id in seen:
+                continue
+            seen.add(item.memory_id)
+            combined.append(item)
+            if len(combined) >= self.MAX_WORKING_ITEMS:
+                break
+
+        items = []
+        for rank, item in enumerate(combined, start=1):
+            provenance = {
+                "memory_id": item.memory_id,
+                "run_id": item.run_id,
+                "task_id": item.task_id,
+                "action_id": item.action_id,
+                "artifact_id": item.artifact_id,
+                "verification_id": item.verification_id,
+                "source": item.source,
+                "confidence": item.confidence,
+            }
+            items.append(
+                {
+                    "memory_kind": "working",
+                    "memory_id": item.memory_id,
+                    "summary": item.summary_text or item.title,
+                    "provenance": provenance,
+                    "rank": rank,
+                },
+            )
+
+        memory_ids = [item["memory_id"] for item in items]
+        return {
+            "goal_key": goal_key,
+            "memory_kind": "working",
+            "count": len(items),
+            "items": items,
+            "provenance_summary": {
+                "memory_ids": memory_ids,
+                "run_ids": self._dedupe(
+                    [p["run_id"] for p in (i["provenance"] for i in items) if p.get("run_id")],
+                ),
+                "artifact_ids": self._dedupe(
+                    [
+                        p["artifact_id"]
+                        for p in (i["provenance"] for i in items)
+                        if p.get("artifact_id")
+                    ],
+                ),
+                "sources": self._dedupe(
+                    [p["source"] for p in (i["provenance"] for i in items) if p.get("source")],
+                ),
             },
         }
 

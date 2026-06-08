@@ -8,38 +8,37 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Metrics and Trace Integration)
+**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Working Memory Layer)
 
-**Checkpoint Name:** Audit Gap Closure — Metrics and Trace Integration
+**Checkpoint Name:** Audit Gap Closure — Working Memory Layer
 
 **Status:** VERIFIED
 
 **Reason:**
 
-Local structured traces and metrics integrated into `run_goal_outcome()` via `RuntimeObservabilityService`; health and diagnostics expose observability summaries. No external dependencies. Full discover passes (2026-06-08).
+`MemoryService` now supports bounded working memory (`save_working`, `update_working`, `recall_working`, `clear_working`, `expire_working`) with run/session scoping and provenance. `RecallPlanningContext` and `RuntimeOutcomeHarness` integrate working memory without merging into episodic storage. Full discover passes (2026-06-08).
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Audit Gap Closure — Metrics and Trace Integration
+**Checkpoint ID:** Audit Gap Closure — Working Memory Layer
 
 **Verification Evidence:**
 
-- `core/services/runtime_observability_service.py` — JSONL trace/metric recording for authoritative runtime
-- `core/services/runtime_outcome_harness.py` — records run/artifact/memory/reflection events
-- `core/services/runtime_health_service.py` — `runtime_observability` health check
-- `core/services/runtime_diagnostics_service.py` — observability summary on diagnose
-- `tests/test_runtime_observability.py` — focused observability contract tests
+- `core/services/memory.py` — working memory save/recall/clear/expire APIs
+- `core/services/recall_planning_context.py` — bounded `working` recall bundle
+- `core/services/runtime_outcome_harness.py` — session/run working lifecycle hooks
+- `tests/test_working_memory.py` — focused working memory contract tests
 
 **Tests:**
 
 ```
-python -m unittest tests.test_runtime_outcome_harness tests.test_production_hardening tests.test_runtime_observability
+python -m unittest tests.test_memory_service tests.test_memory_query_service tests.test_recall_planning_loop tests.test_runtime_outcome_harness tests.test_working_memory
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Result:** 1813 tests, OK (1 skipped) — run 2026-06-08
+**Result:** 1824 tests, OK (1 skipped) — run 2026-06-08
 
 **Date:** 2026-06-08
 
@@ -76,6 +75,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (controlled autonomy CLI) | `e192f8f` | `runtime_cli autonomy` subcommands |
 | Audit gap closure (legacy runtime retirement) | `d66d90f` | Block obsolete operator/runtime entrypoints |
 | Audit gap closure (metrics/traces) | `2fd5d42` | Local observability on authoritative path |
+| Audit gap closure (working memory) | pending commit | Bounded working memory in MemoryService |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
@@ -83,7 +83,7 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 
 ## Current Active Work
 
-None — metrics/traces integration verified (`2fd5d42`).
+None — working memory layer verified pending commit.
 
 ---
 
@@ -96,7 +96,7 @@ None — metrics/traces integration verified (`2fd5d42`).
 | **Execution** | PARTIAL | Read-only blueprint path |
 | **Verification** | COMPLETE | Verifier-owned completion |
 | **Artifacts** | COMPLETE | Persisted with provenance |
-| **Memory** | PARTIAL | Episodic + procedural skill candidates; working layer missing |
+| **Memory** | COMPLETE | Episodic + procedural + bounded working memory (run/session scoped) |
 | **Retrieval** | COMPLETE | Provenance recall bundle + optional embedding rerank |
 | **Embeddings** | COMPLETE | Deterministic fallback + provider seam + router |
 | **Learning** | COMPLETE | Reflection, lessons, replay, corrections |
@@ -114,15 +114,14 @@ None — metrics/traces integration verified (`2fd5d42`).
 
 ## Blockers
 
-None for metrics/traces integration checkpoint.
+None for working memory layer checkpoint.
 
 ---
 
 ## Remaining Audit Gaps (Post Gap-Closure)
 
-1. Working memory layer not implemented in `MemoryService`
-2. PostgreSQL / pgvector storage seam not implemented
-3. Legacy chatbot module tree still present in repository (operator entry retired; code not deleted — required for boundary tests and incremental removal)
+1. PostgreSQL / pgvector storage seam not implemented
+2. Legacy chatbot module tree still present in repository (operator entry retired; code not deleted — required for boundary tests and incremental removal)
 
 **Retired (no longer audit gaps):**
 
@@ -148,7 +147,7 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1813 |
+| **Pass** | 1824 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 

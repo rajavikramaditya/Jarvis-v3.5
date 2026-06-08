@@ -112,6 +112,25 @@ class RecallPlanningContextTests(unittest.TestCase):
             self.assertEqual(context["recall_count"], 0)
             self.assertEqual(context["prior_runs"], [])
             self.assertEqual(context["prior_reflections"], [])
+            self.assertEqual(context["recall_bundle"]["working"]["count"], 0)
+
+    def test_context_includes_working_memory_after_prior_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx = _Ctx(tmp)
+            ctx.write()
+            ctx.harness().run({"goal": "read_file", "path": "sample.txt"}, str(ctx.base))
+
+            context = RecallPlanningContext(ctx.memory_service(), ctx.runtime()).build(
+                {"goal": "read_file", "path": "sample.txt"},
+            )
+
+            working = context["recall_bundle"]["working"]
+            self.assertGreaterEqual(working["count"], 1)
+            self.assertEqual(working["items"][0]["memory_kind"], "working")
+            self.assertIn(
+                "working-session-current-focus",
+                context["recall_bundle"]["provenance_summary"]["memory_ids"],
+            )
 
     def test_context_includes_prior_run_artifact_reflection(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -149,6 +168,7 @@ class RecallPlanningContextTests(unittest.TestCase):
             self.assertNotIn("content_text", item)
             self.assertIn("semantic", bundle)
             self.assertIn("profile", bundle)
+            self.assertIn("working", bundle)
 
     def test_context_includes_structured_memory_influence(self):
         with tempfile.TemporaryDirectory() as tmp:

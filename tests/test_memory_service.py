@@ -192,6 +192,53 @@ class MemoryServiceTests(unittest.TestCase):
 
             self.assertFalse(audit_path.exists())
 
+    def test_save_working_rejects_run_scope_without_run_id(self):
+        with self._service() as service:
+            item = MemoryItem(
+                memory_kind="working",
+                scope="run",
+                title="Missing run id",
+                content_text="focus",
+                summary_text="focus",
+                confidence=0.8,
+            )
+            with self.assertRaises(ValueError) as error:
+                service.save_working(item)
+            self.assertEqual(str(error.exception), "working_run_scope_requires_run_id")
+
+    def test_recall_working_does_not_return_episodic_items(self):
+        with self._service() as service:
+            service.save(
+                MemoryItem(
+                    memory_id="episodic-run-1",
+                    memory_kind="episodic",
+                    scope="run",
+                    title="read_file sample.txt",
+                    content_text="read_file sample.txt",
+                    summary_text="success",
+                    confidence=1.0,
+                    run_id="run-1",
+                    source="runtime_lifecycle_orchestrator",
+                ),
+            )
+            service.save_working(
+                MemoryItem(
+                    memory_id="working-session-1",
+                    memory_kind="working",
+                    scope="session",
+                    title="Session focus",
+                    content_text="read_file sample.txt",
+                    summary_text="read_file sample.txt",
+                    confidence=0.8,
+                    source="test",
+                ),
+            )
+
+            bundle = service.recall_working(query_text="read_file")
+
+            self.assertEqual(len(bundle.items), 1)
+            self.assertEqual(bundle.items[0].memory_kind, "working")
+
     def test_saved_item_persists_with_audit_enabled(self):
         with self._service(audit=True) as service:
             item = service.save(self._item("semantic", "project", "Engine design notes"))
