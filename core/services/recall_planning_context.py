@@ -8,13 +8,14 @@
 #     episodic + optional semantic/profile supplements with provenance.
 # - Reuses ArtifactRecallService + AgentRuntime.list_reflections only.
 # - Summaries only; no raw transcript/content_text flooding.
-# - Deterministic; no LLM, embeddings, vector search, or pgvector.
+# - Deterministic; optional embedding rerank via EmbeddingRecallService seam.
 # - Read-only; fail closed (recall input validation delegated to recall service).
 # - No frozen-module modifications.
 # =========================================================
 
 from core.contracts.memory import MemoryQuery
 from core.services.artifact_recall_service import ArtifactRecallService
+from core.services.embedding_recall_service import EmbeddingRecallService
 from core.services.memory import MemoryService
 from core.services.runtime import AgentRuntime
 
@@ -30,6 +31,7 @@ class RecallPlanningContext:
         memory_service: MemoryService,
         runtime: AgentRuntime,
         recall_service: ArtifactRecallService | None = None,
+        embedding_recall_service: EmbeddingRecallService | None = None,
     ):
         if not isinstance(memory_service, MemoryService):
             raise ValueError("memory_service_must_be_memory_service")
@@ -40,13 +42,30 @@ class RecallPlanningContext:
             ArtifactRecallService,
         ):
             raise ValueError("recall_service_must_be_artifact_recall_service")
+        if embedding_recall_service is not None and not isinstance(
+            embedding_recall_service,
+            EmbeddingRecallService,
+        ):
+            raise ValueError(
+                "embedding_recall_service_must_be_embedding_recall_service",
+            )
 
         self.memory_service = memory_service
         self.runtime = runtime
         self.recall_service = recall_service or ArtifactRecallService(memory_service)
+        self.embedding_recall_service = embedding_recall_service or EmbeddingRecallService(
+            memory_service,
+            lexical_service=self.recall_service,
+        )
 
-    def build(self, goal_input) -> dict:
-        recall = self.recall_service.recall(goal_input)
+    def build(self, goal_input, *, embedding_enabled: bool = False) -> dict:
+        if embedding_enabled:
+            recall = self.embedding_recall_service.recall(
+                goal_input,
+                embedding_enabled=True,
+            )
+        else:
+            recall = self.recall_service.recall(goal_input)
         goal_key = recall["goal_key"]
 
         prior_runs = list(recall["matched_runs"])
@@ -80,6 +99,7 @@ class RecallPlanningContext:
             "recall_count": recall["count"],
             "recall_bundle": recall_bundle,
             "memory_influence": memory_influence,
+            "recall_route": recall.get("recall_route"),
         }
 
     def _build_memory_influence(self, recall_bundle: dict) -> dict:

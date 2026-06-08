@@ -8,37 +8,37 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** Phase 15 — Local Model and Embedding Stack
+**Checkpoint ID:** Phase 16 — Voice Runtime
 
-**Checkpoint Name:** Local Model and Embedding Stack (ARCHITECTURE_EXECUTION_ORDER.md §Phase 15)
+**Checkpoint Name:** Voice Runtime (ARCHITECTURE_EXECUTION_ORDER.md §Phase 16)
 
 **Status:** NOT_STARTED
 
 **Reason:**
 
-Phase 14 exit criteria verified (2026-06-08). Per sequential execution order, Phase 15 is next.
+Phase 15 exit criteria verified (2026-06-08). Per sequential execution order, Phase 16 is next.
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Phase 14 — Storage Upgrade Path
+**Checkpoint ID:** Phase 15 — Local Model and Embedding Stack
 
 **Verification Evidence:**
 
-- `RuntimeStore` — schema-versioned JSON state with automatic v1→v2 migration on read
-- `RuntimeEventLog` — append-only JSONL audit/export path for storage mutations
-- `RuntimeStorageAdapter` — migration seam + upgrade bundle export (no PostgreSQL required)
-- Artifact links and lifecycle records preserved across migration and restart
-- Existing `RuntimeStore` API unchanged when `event_log` omitted
+- `DeterministicFallbackEmbeddingAdapter` — hash-based local embeddings (no external binaries)
+- `LocalEmbeddingAdapter` — provider seam with automatic fallback
+- `ModelRouter` — lexical / embedding / fallback route selection
+- `EmbeddingRecallService` — optional embedding rerank over lexical recall
+- `RecallPlanningContext.build(..., embedding_enabled=True)` — embedding route without breaking default lexical path
 
 **Tests:**
 
 ```
-python -m unittest tests.test_runtime_storage_upgrade tests.test_runtime_store tests.test_runtime_lifecycle_orchestrator tests.test_runtime_outcome_harness tests.test_artifact_service
+python -m unittest tests.test_local_embedding_stack tests.test_artifact_recall_service tests.test_recall_planning_loop tests.test_runtime_outcome_harness
 ```
 
-**Result:** 65 tests, OK (run 2026-06-08)
+**Result:** 28 tests, OK (run 2026-06-08)
 
 **Date:** 2026-06-08
 
@@ -56,17 +56,18 @@ python -m unittest tests.test_runtime_storage_upgrade tests.test_runtime_store t
 | Phase 12 | `3891c5f` | Skill candidate procedural memory |
 | Phase 13 | `0bf4514` | Replay harness + regression evals |
 | Phase 14 | `9128afc` | Storage upgrade path + event log seam |
+| Phase 15 | Uncommitted 2026-06-08 | Local embedding adapters + model routing |
+| Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | CP157–181 | Prior commits | Delivery batches |
 
 ---
 
 ## Current Active Work
 
-None — Phase 14 committed (`9128afc`, 2026-06-08).
+None — Phase 15 ready to commit (2026-06-08).
 
 **Untracked (excluded):**
 
-- `ARCHITECTURE_EXECUTION_ORDER.md`
 - `IMPLEMENTATION_BLUEPRINT.md` (modified)
 - `runtime_goal_artifact_harness.py` + test
 
@@ -82,7 +83,8 @@ None — Phase 14 committed (`9128afc`, 2026-06-08).
 | **Verification** | COMPLETE | Verifier-owned completion |
 | **Artifacts** | COMPLETE | Persisted with provenance |
 | **Memory** | PARTIAL | Episodic + procedural skill candidates |
-| **Retrieval** | COMPLETE | Provenance recall bundle |
+| **Retrieval** | COMPLETE | Provenance recall bundle + optional embedding rerank |
+| **Embeddings** | COMPLETE | Deterministic fallback + provider seam + router |
 | **Learning** | COMPLETE | Reflection, lessons, replay, corrections |
 | **Skills** | COMPLETE | Candidate records; no auto-promotion |
 | **Regression evals** | COMPLETE | Golden tasks + replay comparison |
@@ -95,27 +97,26 @@ None — Phase 14 committed (`9128afc`, 2026-06-08).
 ## Blockers
 
 1. `main.py` still legacy (intentional; not current phase scope)
-2. `ARCHITECTURE_EXECUTION_ORDER.md` untracked
 
 ---
 
 ## Required Next Checkpoint
 
-**Checkpoint ID:** Phase 15 — Local Model and Embedding Stack
+**Checkpoint ID:** Phase 16 — Voice Runtime
 
-**Reason it is next:** Phase 14 COMPLETE. Add local embedding/reranker adapters when recall quality needs upgrade.
+**Reason it is next:** Phase 15 COMPLETE. Voice must submit goals into the same runtime lifecycle.
 
 ---
 
 ## Last Known Test State
 
 ```
-python -m unittest tests.test_runtime_storage_upgrade tests.test_runtime_store tests.test_runtime_lifecycle_orchestrator tests.test_runtime_outcome_harness tests.test_artifact_service
+python -m unittest tests.test_local_embedding_stack tests.test_artifact_recall_service tests.test_recall_planning_loop tests.test_runtime_outcome_harness
 ```
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 65 |
+| **Pass** | 28 |
 | **Fail** | 0 |
 | **Unknown** | Full discover — not run (TEST BUDGET RULE) |
 
