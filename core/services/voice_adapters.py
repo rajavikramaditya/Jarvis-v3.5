@@ -188,3 +188,92 @@ class NullVoiceActivityDetector:
             "adapter": self.ADAPTER_NAME,
             "input_id": input_id,
         }
+
+
+class FakeSpeechToTextAdapter:
+    ADAPTER_NAME = "FakeSpeechToTextAdapter"
+
+    def transcribe(self, request: STTRequest) -> STTResult:
+        if not isinstance(request, STTRequest):
+            raise ValueError("request_must_be_stt_request")
+
+        if request.voice_input.duration_ms == 0:
+            return STTResult(
+                result_id=self._result_id(request.request_id),
+                request_id=request.request_id,
+                status="empty",
+                duration_ms=0,
+                metadata=self._metadata(request.request_id),
+            )
+
+        metadata = dict(request.voice_input.metadata or {})
+        text = metadata.get("transcript")
+        if not isinstance(text, str) or not text.strip():
+            goal = metadata.get("goal", "read_file")
+            path = metadata.get("path", request.voice_input.input_id)
+            text = f"{goal} {path}".strip()
+
+        transcript = VoiceTranscript(
+            transcript_id=self._transcript_id(request.request_id),
+            input_id=request.voice_input.input_id,
+            text=text.strip(),
+            language=request.language_hint or request.voice_input.locale or "und",
+            confidence=1.0,
+            is_final=True,
+        )
+        return STTResult(
+            result_id=self._result_id(request.request_id),
+            request_id=request.request_id,
+            status="completed",
+            transcript=transcript,
+            duration_ms=request.voice_input.duration_ms,
+            metadata=self._metadata(request.request_id),
+        )
+
+    def _result_id(self, request_id: str) -> str:
+        return f"fake-stt-result-{request_id}"
+
+    def _transcript_id(self, request_id: str) -> str:
+        return f"fake-stt-transcript-{request_id}"
+
+    def _metadata(self, request_id: str) -> dict:
+        return {
+            "adapter": self.ADAPTER_NAME,
+            "request_id": request_id,
+        }
+
+
+class FakeTextToSpeechAdapter:
+    ADAPTER_NAME = "FakeTextToSpeechAdapter"
+
+    def synthesize(self, request: TTSRequest) -> TTSResult:
+        if not isinstance(request, TTSRequest):
+            raise ValueError("request_must_be_tts_request")
+
+        response = VoiceResponse(
+            response_id=self._response_id(request.request_id),
+            text=request.text,
+            mime_type=request.mime_type,
+            duration_ms=len(request.text) * 10,
+            voice_id=request.voice_id or "fake-voice",
+        )
+        return TTSResult(
+            result_id=self._result_id(request.request_id),
+            request_id=request.request_id,
+            status="completed",
+            response=response,
+            duration_ms=response.duration_ms,
+            metadata=self._metadata(request.request_id),
+        )
+
+    def _response_id(self, request_id: str) -> str:
+        return f"fake-tts-response-{request_id}"
+
+    def _result_id(self, request_id: str) -> str:
+        return f"fake-tts-result-{request_id}"
+
+    def _metadata(self, request_id: str) -> dict:
+        return {
+            "adapter": self.ADAPTER_NAME,
+            "request_id": request_id,
+        }
