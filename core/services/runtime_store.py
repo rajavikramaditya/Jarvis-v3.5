@@ -23,6 +23,9 @@ from core.contracts.runtime import (
     TaskRecord,
     VerificationResult,
 )
+from core.storage.runtime_event_log import RuntimeEventLog
+from core.storage.runtime_store_migrations import migrate_state
+from core.storage.runtime_store_schema import empty_state, record_counts
 
 
 RUN_TRANSITIONS = {
@@ -54,8 +57,11 @@ ACTION_TRANSITIONS = {
 
 
 class RuntimeStore:
-    def __init__(self, path):
+    def __init__(self, path, event_log: RuntimeEventLog | None = None):
+        if event_log is not None and not isinstance(event_log, RuntimeEventLog):
+            raise ValueError("event_log_must_be_runtime_event_log")
         self.path = Path(path)
+        self.event_log = event_log
 
     def create_run(self, goal: GoalRequest) -> RunRecord:
         if not isinstance(goal, GoalRequest):
@@ -316,33 +322,33 @@ class RuntimeStore:
         if not isinstance(payload, dict):
             raise ValueError("runtime_store_state_must_be_dict")
 
-        state = self._empty_state()
-        for key in state:
-            records = payload.get(key, [])
-            if not isinstance(records, list):
-                raise ValueError(f"{key}_must_be_list")
-            state[key] = [dict(record) for record in records]
+        state, migrated = migrate_state(payload)
+        if migrated:
+            self._write_state(state, event_type="schema_migrated")
 
         return state
 
-    def _write_state(self, state):
+    def _write_state(self, state, *, event_type="state_persisted"):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("w", encoding="utf-8") as handle:
             json.dump(state, handle, ensure_ascii=False, indent=2, sort_keys=True)
             handle.write("\n")
+        self._append_event(state, event_type=event_type)
 
     def _empty_state(self):
-        return {
-            "runs": [],
-            "plans": [],
-            "tasks": [],
-            "actions": [],
-            "verifications": [],
-            "artifacts": [],
-            "artifact_links": [],
-            "artifact_manifests": [],
-            "reflections": [],
-        }
+        return empty_state()
+
+    def _append_event(self, state, *, event_type):
+        if self.event_log is None:
+            return
+        self.event_log.append(
+            {
+                "event_type": event_type,
+                "schema_version": state.get("schema_version"),
+                "storage_backend": state.get("storage_backend"),
+                "record_counts": record_counts(state),
+            },
+        )
 
     def _transition_record(
         self,

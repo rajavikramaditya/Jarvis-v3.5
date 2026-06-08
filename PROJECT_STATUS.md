@@ -8,37 +8,37 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** Phase 14 — Storage Upgrade Path
+**Checkpoint ID:** Phase 15 — Local Model and Embedding Stack
 
-**Checkpoint Name:** Storage Upgrade Path (ARCHITECTURE_EXECUTION_ORDER.md §Phase 14)
+**Checkpoint Name:** Local Model and Embedding Stack (ARCHITECTURE_EXECUTION_ORDER.md §Phase 15)
 
 **Status:** NOT_STARTED
 
 **Reason:**
 
-Phase 13 exit criteria verified (2026-06-08). Per sequential execution order, Phase 14 is next.
+Phase 14 exit criteria verified (2026-06-08). Per sequential execution order, Phase 15 is next.
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Phase 13 — Replay and Regression Evals
+**Checkpoint ID:** Phase 14 — Storage Upgrade Path
 
 **Verification Evidence:**
 
-- `RuntimeReplayHarness` — replays golden tasks and stored replay cases via `RuntimeOutcomeHarness`
-- `runtime_golden_tasks.py` — protected golden task set with explicit expected baselines
-- `RuntimeReplayCaseService.list_all()` / `get()` — load stored replay cases with `goal_input`
-- `compare_result()` — deterministic pass / fail / regression detection with structured deltas
-- `run_regression_eval()` — combined golden + stored replay report with failure list
+- `RuntimeStore` — schema-versioned JSON state with automatic v1→v2 migration on read
+- `RuntimeEventLog` — append-only JSONL audit/export path for storage mutations
+- `RuntimeStorageAdapter` — migration seam + upgrade bundle export (no PostgreSQL required)
+- Artifact links and lifecycle records preserved across migration and restart
+- Existing `RuntimeStore` API unchanged when `event_log` omitted
 
 **Tests:**
 
 ```
-python -m unittest tests.test_runtime_replay_harness tests.test_runtime_learning_harness tests.test_runtime_outcome_harness tests.test_runtime_skill_candidate_service tests.test_runtime_experience_harness
+python -m unittest tests.test_runtime_storage_upgrade tests.test_runtime_store tests.test_runtime_lifecycle_orchestrator tests.test_runtime_outcome_harness tests.test_artifact_service
 ```
 
-**Result:** 46 tests, OK (run 2026-06-08)
+**Result:** 65 tests, OK (run 2026-06-08)
 
 **Date:** 2026-06-08
 
@@ -55,13 +55,14 @@ python -m unittest tests.test_runtime_replay_harness tests.test_runtime_learning
 | Phase 11 | `8dbc3a5` | Learning loop: lessons, replay, corrections |
 | Phase 12 | `3891c5f` | Skill candidate procedural memory |
 | Phase 13 | `0bf4514` | Replay harness + regression evals |
+| Phase 14 | Uncommitted 2026-06-08 | Storage upgrade path + event log seam |
 | CP157–181 | Prior commits | Delivery batches |
 
 ---
 
 ## Current Active Work
 
-None — Phase 13 committed (`0bf4514`, 2026-06-08).
+None — Phase 14 ready to commit (2026-06-08).
 
 **Untracked (excluded):**
 
@@ -85,6 +86,7 @@ None — Phase 13 committed (`0bf4514`, 2026-06-08).
 | **Learning** | COMPLETE | Reflection, lessons, replay, corrections |
 | **Skills** | COMPLETE | Candidate records; no auto-promotion |
 | **Regression evals** | COMPLETE | Golden tasks + replay comparison |
+| **Storage upgrade** | COMPLETE | Schema migration + append-only event log |
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
 | **Interfaces** | COMPLETE | `runtime_cli` run-goal + inspect-run |
 
@@ -99,21 +101,21 @@ None — Phase 13 committed (`0bf4514`, 2026-06-08).
 
 ## Required Next Checkpoint
 
-**Checkpoint ID:** Phase 14 — Storage Upgrade Path
+**Checkpoint ID:** Phase 15 — Local Model and Embedding Stack
 
-**Reason it is next:** Phase 13 COMPLETE. Move to durable PostgreSQL storage when runtime behavior is stable enough.
+**Reason it is next:** Phase 14 COMPLETE. Add local embedding/reranker adapters when recall quality needs upgrade.
 
 ---
 
 ## Last Known Test State
 
 ```
-python -m unittest tests.test_runtime_replay_harness tests.test_runtime_learning_harness tests.test_runtime_outcome_harness tests.test_runtime_skill_candidate_service tests.test_runtime_experience_harness
+python -m unittest tests.test_runtime_storage_upgrade tests.test_runtime_store tests.test_runtime_lifecycle_orchestrator tests.test_runtime_outcome_harness tests.test_artifact_service
 ```
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 46 |
+| **Pass** | 65 |
 | **Fail** | 0 |
 | **Unknown** | Full discover — not run (TEST BUDGET RULE) |
 
