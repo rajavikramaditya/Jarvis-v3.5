@@ -70,16 +70,46 @@ class RuntimeReplayCaseService:
                 continue
             if item.content_text != goal_key:
                 continue
-            cases.append(
-                {
-                    "replay_case_id": item.memory_id,
-                    "run_id": item.run_id,
-                    "goal_key": item.content_text,
-                    "outcome": item.episode_outcome or "unknown",
-                    "memory_id": item.memory_id,
-                },
-            )
+            cases.append(self._case_from_item(item))
         return cases
+
+    def list_all(self) -> list:
+        cases = []
+        for item in self.memory_service.list_by_kind("procedural"):
+            if item.source != self.MEMORY_SOURCE:
+                continue
+            cases.append(self._case_from_item(item))
+        return cases
+
+    def get(self, replay_case_id: str) -> dict | None:
+        replay_case_id = self._text(replay_case_id)
+        if not replay_case_id:
+            raise ValueError("replay_case_id_required")
+        item = self.memory_service.get(replay_case_id)
+        if item is None or item.source != self.MEMORY_SOURCE:
+            return None
+        return self._case_from_item(item)
+
+    def _case_from_item(self, item: MemoryItem) -> dict:
+        goal_key = item.content_text
+        return {
+            "replay_case_id": item.memory_id,
+            "run_id": item.run_id,
+            "goal_key": goal_key,
+            "goal_input": self._goal_input_from_key(goal_key),
+            "outcome": item.episode_outcome or "unknown",
+            "memory_id": item.memory_id,
+            "verification_id": item.verification_id,
+            "artifact_id": item.artifact_id,
+        }
+
+    def _goal_input_from_key(self, goal_key: str) -> dict:
+        if not isinstance(goal_key, str) or not goal_key.strip():
+            raise ValueError("goal_key_required")
+        parts = goal_key.split(None, 1)
+        goal = parts[0]
+        path = parts[1] if len(parts) == 2 else ""
+        return {"goal": goal, "path": path}
 
     def _validate(self, orchestrator_result) -> dict:
         if not isinstance(orchestrator_result, dict):
