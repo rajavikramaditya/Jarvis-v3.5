@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 4 complete).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 5 complete).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -42,11 +42,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 5 — Artifact Browser
+**Checkpoint ID:** v5 Phase 6 — Owner Preference Manager Foundation
 
 **Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
 
-**Status:** **ACTIVE — Phase 4 complete; Phase 5 not started**
+**Status:** **ACTIVE — Phase 5 complete; Phase 6 not started**
 
 **Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
 
@@ -55,6 +55,37 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 5 — Artifact Browser
+
+**Verification Evidence:**
+
+- Added `core/services/v5/artifact_browser_view.py` — read-only artifact browser/inspection view over persisted runtime store artifacts and verification state
+- Updated `core/services/v5/__init__.py`
+- Added `tests/test_v5_artifact_browser_view.py` — 18 focused read-only artifact inspection tests
+- No artifact create/edit/delete, UI, runtime mutation, memory writes, tool execution, or external calls added
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+
+**Result:** 2207 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28 — v5 Phase 5 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py --help
+python -m unittest tests.test_v5_artifact_browser_view -v
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 5 COMPLETE**
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 4 — Memory Browser / Inspection View
 
@@ -723,8 +754,8 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Phase 4 complete** — read-only memory browser / inspection view |
-| **Next checkpoint** | **v5 Phase 5 — Artifact Browser** |
+| **v5 implementation** | **Phase 5 complete** — read-only artifact browser / inspection view |
+| **Next checkpoint** | **v5 Phase 6 — Owner Preference Manager Foundation** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -751,7 +782,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 active** — Phase 4 memory browser/inspection view complete. **No memory mutation yet.** Next work: v5 Phase 5 — Artifact Browser.
+**v5 Stage 2 active** — Phase 5 artifact browser/inspection view complete. **No artifact mutation yet.** Next work: v5 Phase 6 — Owner Preference Manager Foundation.
 
 ---
 
@@ -806,7 +837,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 5:** Artifact Browser (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 4 read-only memory browser complete; artifact browser not started.
+**v5 Stage 2 — Phase 6:** Owner Preference Manager Foundation (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 5 read-only artifact browser complete; preference manager not started.
 
 ---
 
@@ -819,11 +850,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2189 |
+| **Pass** | 2207 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5 Phase 4 run)
+**Last full run date:** 2026-06-09 (v5 Phase 5 run)
 
 ---
 
