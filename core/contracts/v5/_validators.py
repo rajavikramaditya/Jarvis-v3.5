@@ -82,6 +82,31 @@ V5_PREFERENCE_RISK_LEVELS = {
     "high",
 }
 
+V5_TASK_CONTROL_ACTIONS = {
+    "pause",
+    "resume",
+    "cancel",
+}
+
+V5_TASK_CONTROL_ELIGIBILITY = {
+    "eligible",
+    "not_allowed",
+    "not_found",
+    "unsupported",
+}
+
+V5_TASK_CONTROL_OUTCOMES = {
+    "eligible",
+    "not_allowed",
+    "approval_required",
+    "approved",
+    "executed",
+    "unsupported",
+    "not_executed",
+    "not_found",
+    "failed",
+}
+
 
 def new_id():
     return str(uuid4())

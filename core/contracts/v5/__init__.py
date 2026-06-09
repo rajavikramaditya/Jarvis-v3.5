@@ -17,6 +17,11 @@ from core.contracts.v5.tasks import (
     PendingDecisionItem,
     PendingDecisionSummary,
 )
+from core.contracts.v5.task_controls import (
+    TaskLifecycleInspection,
+    TaskLifecycleProposal,
+    TaskLifecycleResult,
+)
 from core.contracts.v5._validators import (
     V5_APPROVAL_STATES,
     V5_DECISION_TYPES,
@@ -50,6 +55,9 @@ __all__ = [
     "RunHistorySummary",
     "RunStatusSummary",
     "SystemStatusSummary",
+    "TaskLifecycleInspection",
+    "TaskLifecycleProposal",
+    "TaskLifecycleResult",
     "V5_APPROVAL_STATES",
     "V5_DECISION_TYPES",
     "V5_MEMORY_KINDS",

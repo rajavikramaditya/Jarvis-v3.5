@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 7 complete).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 8 complete).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -42,11 +42,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 8 — Pause/Resume/Cancel Task Model
+**Checkpoint ID:** v5 Phase 9 — V5 User-Facing CLI Surface
 
 **Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
 
-**Status:** **ACTIVE — Phase 7 complete; Phase 8 not started**
+**Status:** **ACTIVE — Phase 8 complete; Phase 9 not started**
 
 **Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
 
@@ -55,6 +55,38 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 8 — Pause/Resume/Cancel Task Model
+
+**Verification Evidence:**
+
+- Added `core/contracts/v5/task_controls.py` — task lifecycle inspection/proposal/result contracts
+- Added `core/services/v5/task_lifecycle_controls.py` — bounded pause/resume/cancel control model via certified runtime
+- Updated `core/contracts/v5/_validators.py`, `core/contracts/v5/__init__.py`, `core/services/v5/__init__.py`
+- Added `tests/test_v5_task_lifecycle_controls.py` — 21 focused lifecycle control tests
+- Cancel requires approval; unsupported controls report honestly; no memory writes or uncontrolled mutation
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+
+**Result:** 2266 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28 — v5 Phase 8 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py --help
+python -m unittest tests.test_v5_task_lifecycle_controls -v
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 8 COMPLETE**
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 7 — Current Task and Pending Decision View
 
@@ -817,8 +849,8 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Phase 7 complete** — current task and pending decision view |
-| **Next checkpoint** | **v5 Phase 8 — Pause/Resume/Cancel Task Model** |
+| **v5 implementation** | **Phase 8 complete** — pause/resume/cancel task lifecycle control model |
+| **Next checkpoint** | **v5 Phase 9 — V5 User-Facing CLI Surface** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -845,7 +877,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 active** — Phase 7 current task/pending decision view complete. **No task execution/runtime mutation.** Next work: v5 Phase 8 — Pause/Resume/Cancel Task Model.
+**v5 Stage 2 active** — Phase 8 pause/resume/cancel lifecycle controls complete. **No uncontrolled runtime mutation.** Next work: v5 Phase 9 — V5 User-Facing CLI Surface.
 
 ---
 
@@ -900,7 +932,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 8:** Pause/Resume/Cancel Task Model (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 7 task/decision view complete; lifecycle controls not started.
+**v5 Stage 2 — Phase 9:** V5 User-Facing CLI Surface (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 8 lifecycle controls complete; v5 CLI surface not started.
 
 ---
 
@@ -913,11 +945,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2245 |
+| **Pass** | 2266 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5 Phase 7 run)
+**Last full run date:** 2026-06-09 (v5 Phase 8 run)
 
 ---
 
