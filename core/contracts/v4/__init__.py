@@ -50,6 +50,7 @@ from core.contracts.v4.research import (
     V4_RESEARCH_STATUSES,
 )
 from core.contracts.v4.coding import CodingWorkflowResult, V4_CODING_STATUSES
+from core.contracts.v4.learning import V4LearningIntegrationResult, V4_LEARNING_STATUSES, V4_LEARNING_TYPES
 
 __all__ = [
     "ClarificationDecision",
@@ -78,6 +79,7 @@ __all__ = [
     "ToolSelectionResult",
     "ToolUseDecision",
     "UsageMetadata",
+    "V4LearningIntegrationResult",
     "VerificationStrategy",
     "V4RuntimeBridgePayload",
     "V4RuntimeBridgeResult",
@@ -85,6 +87,8 @@ __all__ = [
     "V4_CLARIFICATION_STATUSES",
     "V4_CODING_STATUSES",
     "V4_GOAL_TYPES",
+    "V4_LEARNING_STATUSES",
+    "V4_LEARNING_TYPES",
     "V4_PROVIDER_ERROR_CODES",
     "V4_PROVIDER_INVOKE_STATUSES",
     "V4_PROVIDER_KINDS",

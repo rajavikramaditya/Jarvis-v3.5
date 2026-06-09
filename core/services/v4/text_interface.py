@@ -13,7 +13,9 @@ from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.contracts.v4.tool_selection import ToolSelectionResult
 from core.contracts.v4.research import ResearchWorkflowResult
 from core.contracts.v4.coding import CodingWorkflowResult
+from core.contracts.v4.learning import V4LearningIntegrationResult
 from core.services.v4.coding_workflow import format_coding_summary
+from core.services.v4.learning_integration_service import format_learning_summary
 from core.services.v4.research_workflow import format_research_summary
 from core.services.v4.tool_selection_service import format_tool_decision_summary
 
@@ -30,6 +32,7 @@ def render_user_response(
     tool_result: ToolSelectionResult | None = None,
     research_result: ResearchWorkflowResult | None = None,
     coding_result: CodingWorkflowResult | None = None,
+    learning_result: V4LearningIntegrationResult | None = None,
     debug: bool = False,
 ) -> str:
     if _provider_unavailable_without_fallback(result):
@@ -41,6 +44,7 @@ def render_user_response(
             tool_result=tool_result,
             research_result=research_result,
             coding_result=coding_result,
+            learning_result=learning_result,
         )
 
     if result.status == "blocked":
@@ -58,6 +62,8 @@ def render_user_response(
         body = body + "\n" + format_research_summary(research_result)
     if coding_result is not None:
         body = body + "\n" + format_coding_summary(coding_result)
+    if learning_result is not None:
+        body = body + "\n" + format_learning_summary(learning_result)
     return body
 
 
@@ -79,6 +85,7 @@ def render_json_response(
     tool_result: ToolSelectionResult | None = None,
     research_result: ResearchWorkflowResult | None = None,
     coding_result: CodingWorkflowResult | None = None,
+    learning_result: V4LearningIntegrationResult | None = None,
 ) -> str:
     import json
 
@@ -122,6 +129,15 @@ def render_json_response(
             "approved_change_applied": coding_result.approved_change_applied,
             "verification_status": coding_result.verification_status,
             "files_changed": coding_result.files_changed,
+        }
+    if learning_result is not None:
+        payload["learning"] = {
+            "status": learning_result.status,
+            "learning_type": learning_result.learning_type,
+            "should_learn": learning_result.should_learn,
+            "stored": learning_result.stored,
+            "approval_required": learning_result.approval_required,
+            "storage_reference": learning_result.storage_reference,
         }
     return json.dumps(payload, indent=2, sort_keys=True)
 
@@ -214,6 +230,7 @@ def _render_debug_response(
     tool_result: ToolSelectionResult | None = None,
     research_result: ResearchWorkflowResult | None = None,
     coding_result: CodingWorkflowResult | None = None,
+    learning_result: V4LearningIntegrationResult | None = None,
 ) -> str:
     lines = [
         render_user_response(
@@ -221,6 +238,7 @@ def _render_debug_response(
             tool_result=tool_result,
             research_result=research_result,
             coding_result=coding_result,
+            learning_result=learning_result,
             debug=False,
         ),
         "",

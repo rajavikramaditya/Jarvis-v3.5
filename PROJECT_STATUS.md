@@ -35,6 +35,42 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 13 — Learning and Correction Integration
+
+**Verification Evidence:**
+
+- Added `core/contracts/v4/learning.py` — `V4LearningIntegrationResult` contract
+- Added `core/services/v4/learning_correction_classifier.py` — correction classification
+- Added `core/services/v4/learning_value_evaluator.py` — learning value / safety evaluation
+- Added `core/services/v4/v35_learning_adapter.py` — bounded adapter to v3.5 `MemoryService`
+- Added `core/services/v4/learning_integration_service.py` — learning/correction integration service
+- Integrated learning summary into `text_cli.py` / `text_interface.py` (`--learn-approve`)
+- Added `scripts/v4_learning_demo.py`
+- Added `tests/test_v4_learning_integration.py` (28 tests)
+- Added `docs/v4/LEARNING_INTEGRATION.md`
+- Correction records, failure lessons, replay/skill candidates; inspectable approval-bounded learning
+- No Phase 14 eval suite yet
+- `python -m unittest discover -s tests -p "test_*.py"` → 2097 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+
+**Result:** 2097 tests OK (1 skipped); replay gate pass — v4 Phase 13 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python -m unittest tests.test_v4_learning_integration -v
+python scripts/v4_learning_demo.py "Correction: next checkpoint is Phase 13, not Phase 12."
+python main.py v4 "Correction: next checkpoint is Phase 13, not Phase 12."
+```
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 12 — Coding Workflow
 
 **Verification Evidence:**
@@ -468,8 +504,8 @@ Master docs guide future versions. Current v4 implementation still follows `docs
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 12 complete** — safe coding workflow; inspect-only + approval boundary; verification/test evidence reporting |
-| **Next checkpoint** | **Phase 13 — Learning and Correction Integration** |
+| **v4 implementation** | **Phase 13 complete** — learning/correction integration; inspectable approval-bounded learning |
+| **Next checkpoint** | **Phase 14 — v4 Eval Suite and User-Readiness Tests** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -477,7 +513,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 12 verified. Next: Phase 13 (not started).
+**None** — v4 Phase 13 verified. Next: Phase 14 (not started).
 
 ---
 
@@ -530,7 +566,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 13 — Learning and Correction Integration (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 14 — v4 Eval Suite and User-Readiness Tests (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -543,11 +579,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2069 |
+| **Pass** | 2097 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 12 coding workflow tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 13 learning integration tests)
 
 ---
 
@@ -561,4 +597,4 @@ python scripts/ci_replay_gate.py
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
 | `docs/master/` | Long-term master blueprint and roadmap (above v4) |
-| `docs/v4/` | v4 planning + Phase 1–12 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
+| `docs/v4/` | v4 planning + Phase 1–13 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |

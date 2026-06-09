@@ -60,6 +60,11 @@ def v4_cli_main(argv=None) -> int:
         action="store_true",
         help="Explicit approval for minimal coding edits in the coding workflow (Phase 12).",
     )
+    parser.add_argument(
+        "--learn-approve",
+        action="store_true",
+        help="Approve storing v4 learning outputs through the v3.5 memory foundation (Phase 13).",
+    )
 
     args = parser.parse_args(argv)
 
@@ -86,6 +91,14 @@ def v4_cli_main(argv=None) -> int:
             approve=args.approve,
             base_dir=args.base_dir,
         )
+        learning_result = _run_learning(
+            args.goal.strip(),
+            result,
+            research_result=research_result,
+            coding_result=coding_result,
+            approve=args.learn_approve,
+            memory_path=args.memory_path,
+        )
     except ValueError as error:
         print(f"v4 command error: {error}", file=sys.stderr)
         print("No action was executed.", file=sys.stderr)
@@ -98,6 +111,7 @@ def v4_cli_main(argv=None) -> int:
                 tool_result=tool_result,
                 research_result=research_result,
                 coding_result=coding_result,
+                learning_result=learning_result,
             )
         )
     else:
@@ -107,6 +121,7 @@ def v4_cli_main(argv=None) -> int:
                 tool_result=tool_result,
                 research_result=research_result,
                 coding_result=coding_result,
+                learning_result=learning_result,
                 debug=args.debug,
             )
         )
@@ -120,13 +135,17 @@ def v4_cli_main(argv=None) -> int:
         from core.services.v4.coding_workflow import coding_exit_code
 
         code = max(code, coding_exit_code(coding_result))
+    if learning_result is not None:
+        from core.services.v4.learning_integration_service import learning_exit_code
+
+        code = max(code, learning_exit_code(learning_result))
     return code
 
 
 def v4_command_help_line() -> str:
     return (
         f"  {V4_COMMAND} \"<natural goal>\"   Natural-language v4 intake/plan/bridge "
-        "(optional: --execute --base-dir <dir> --approve --json --debug)"
+        "(optional: --execute --base-dir <dir> --approve --learn-approve --json --debug)"
     )
 
 
@@ -150,4 +169,28 @@ def _run_coding(raw_goal: str, bridge_result, *, approve: bool, base_dir: str | 
         bridge_result=bridge_result,
         approve=approve,
         base_dir=base_dir,
+    )
+
+
+def _run_learning(
+    raw_goal: str,
+    bridge_result,
+    *,
+    research_result,
+    coding_result,
+    approve: bool,
+    memory_path: str | None,
+):
+    from pathlib import Path
+
+    from core.services.v4.learning_integration_service import LearningIntegrationService
+
+    repo_root = Path(__file__).resolve().parents[3]
+    return LearningIntegrationService(memory_path=memory_path).run(
+        raw_goal,
+        approve=approve,
+        bridge_result=bridge_result,
+        research_result=research_result,
+        coding_result=coding_result,
+        repo_root=repo_root,
     )
