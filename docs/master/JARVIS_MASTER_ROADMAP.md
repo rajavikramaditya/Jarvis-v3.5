@@ -773,15 +773,11 @@ AGENTS.md
 
 ## 11. Current Next Action
 
-Current implementation must continue with active v4 work.
+JARVIS v4.0 is **certified** (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`).
 
-Current next checkpoint:
+Post-v4 planning follows `docs/master/JARVIS_MASTER_ROADMAP.md`. No new active implementation checkpoint until the owner explicitly selects the next stage.
 
-```text
-Phase 12 — Coding Workflow
-```
-
-Do not start Stage 2 or v5 until v4 is certified.
+Do not start Stage 2+ certified features until a stage execution order is chosen and approved.
 
 ---
 

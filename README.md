@@ -84,7 +84,7 @@ python -m core.services.runtime_cli <subcommand> ...
 
 | Subcommand | Purpose |
 |------------|---------|
-| `v4` | Natural-language v4 intake, planning, and bridge (Phase 9) |
+| `v4` | Natural-language v4 assistant — planning, research, coding, learning (`python main.py v4 "..."`) |
 | `run-goal` | Full goal-to-outcome lifecycle |
 | `inspect-run` | Read-only run / artifact / memory / reflection inspection |
 | `health` | Runtime health check |
@@ -104,7 +104,31 @@ python -m core.services.runtime_cli --help
 
 ---
 
-## Working Examples
+## JARVIS v4 Quick Start
+
+Natural-language assistant layer (certified v4.0) above the frozen v3.5 kernel:
+
+```bash
+python main.py v4 "Jarvis, mere project ka next best step batao."
+python main.py v4 "Research karke batao best model provider strategy kya hogi."
+python main.py v4 "Code me issue dhundo aur fix proposal do."
+```
+
+Safety flags:
+
+```bash
+python main.py v4 "<goal>" --execute --base-dir <dir>   # continue to v3.5 runtime when approved
+python main.py v4 "<coding goal>" --approve             # bounded coding edit approval
+python main.py v4 "<correction>" --learn-approve        # store approved learning candidate
+```
+
+Risky actions (e.g. delete files) require clarification and approval — JARVIS does not auto-execute destructive operations.
+
+Optional reasoning provider: `docs/v4/PROVIDER_SETUP.md` (not required for tests or default offline use).
+
+Certification: `docs/v4/certification/V4_SYSTEM_CERTIFICATION.md` · Release notes: `docs/v4/certification/RELEASE_NOTES_v4.0.md`
+
+---
 
 Replace `<dir>` with your sandbox directory (must exist; targets must be inside it).
 
@@ -152,6 +176,7 @@ python main.py run-goal read_file sample.txt \
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
 python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
 ```
 
 ---
@@ -178,7 +203,9 @@ Current v4 implementation follows `docs/v4/V4_EXECUTION_ORDER.md`.
 | `docs/audits/` | Hygiene, readiness, and audit reports |
 | `docs/v4/V4_VISION.md` | v4.0 vision (planning; extends frozen v3.5 kernel) |
 | `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` | v4.0 architecture (planning only) |
-| `docs/v4/V4_EXECUTION_ORDER.md` | v4.0 implementation order |
+| `docs/v4/V4_EXECUTION_ORDER.md` | v4.0 implementation order (Phases 1–15 complete) |
+| `docs/v4/certification/V4_SYSTEM_CERTIFICATION.md` | v4.0 system certification |
+| `docs/v4/certification/RELEASE_NOTES_v4.0.md` | v4.0 release notes |
 | `docs/v4/PROVIDER_SETUP.md` | v4 optional reasoning provider configuration |
 | `docs/v4/GOAL_INTAKE.md` | v4 natural language goal intake (developer demo) |
 | `docs/v4/INTENT_CLARIFICATION.md` | v4 intent interpretation and clarification (developer demo) |

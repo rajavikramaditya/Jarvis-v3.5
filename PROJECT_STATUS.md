@@ -23,6 +23,21 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ---
 
+## v4 Certification
+
+**Status:** **COMPLETE — v4.0 CERTIFIED**
+
+**Certification date:** 2026-06-09
+
+**Certification documents:**
+
+- `docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`
+- `docs/v4/certification/RELEASE_NOTES_v4.0.md`
+
+**Policy:** v4.0 intelligent assistant layer is certified above the frozen v3.5 kernel. Post-v4 evolution follows `docs/master/JARVIS_MASTER_ROADMAP.md`; no new active checkpoint until owner selection.
+
+---
+
 ## Current Checkpoint
 
 **Checkpoint ID:** BASE SYSTEM AUDIT — Repository Organization Cleanup
@@ -34,6 +49,43 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v4 Phase 15 — v4 Stabilization and Certification
+
+**Verification Evidence:**
+
+- Added `docs/v4/certification/V4_SYSTEM_CERTIFICATION.md` — v4.0 certification report (17 evidence sections)
+- Added `docs/v4/certification/RELEASE_NOTES_v4.0.md` — v4.0 release notes
+- Updated `README.md` — v4 quickstart, safety flags, certification links
+- Updated `docs/master/JARVIS_MASTER_ROADMAP.md` — post-v4 next action
+- Fixed test drift: `test_repository_evidence_wins_over_conflicting_memory_claim` aligns with Phase 15 in `PROJECT_STATUS.md`
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+- v4 CLI smoke scenarios pass
+
+**Result:** 2125 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28 — Phase 15 certification run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py --help
+python main.py v4 "Jarvis, mere project ka next best step batao."
+python main.py v4 "Delete old files from the repo."
+python main.py v4 "Research karke batao best model provider strategy kya hogi."
+python main.py v4 "Code me issue dhundo aur fix proposal do."
+python main.py v4 "Correction: next checkpoint is Phase 15, not Phase 14."
+```
+
+**Date:** 2026-06-09
+
+**Status:** **JARVIS v4.0 CERTIFIED**
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v4 Phase 14 — v4 Eval Suite and User-Readiness Tests
 
@@ -539,8 +591,10 @@ Master docs guide future versions. Current v4 implementation still follows `docs
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 14 complete** — v4 eval suite + user-readiness scenarios |
-| **Next checkpoint** | **Phase 15 — v4 Stabilization and Certification** |
+| **v4 implementation** | **Phase 15 complete — JARVIS v4.0 CERTIFIED** |
+| **v4 certification** | `docs/v4/certification/V4_SYSTEM_CERTIFICATION.md` |
+| **v4 release notes** | `docs/v4/certification/RELEASE_NOTES_v4.0.md` |
+| **Next checkpoint** | **None active** — post-v4 planning from master roadmap |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -548,7 +602,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 14 verified. Next: Phase 15 (not started).
+**None** — JARVIS v4.0 certified. Post-v4 stage selection pending owner choice (`docs/master/JARVIS_MASTER_ROADMAP.md`).
 
 ---
 
@@ -601,7 +655,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 15 — v4 Stabilization and Certification (`docs/v4/V4_EXECUTION_ORDER.md`).
+**None for v4** — v4.0 certified. Post-v4 direction: `docs/master/JARVIS_MASTER_ROADMAP.md` (no active implementation checkpoint until explicitly chosen by owner).
 
 ---
 
@@ -618,7 +672,7 @@ python scripts/ci_replay_gate.py
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 14 eval suite tests)
+**Last full run date:** 2026-06-09 (v4 Phase 15 certification run)
 
 ---
 
@@ -632,4 +686,4 @@ python scripts/ci_replay_gate.py
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
 | `docs/master/` | Long-term master blueprint and roadmap (above v4) |
-| `docs/v4/` | v4 planning + Phase 1–14 evals/services (`core/contracts/v4/`, `core/services/v4/`, `scripts/v4_eval_suite.py`) |
+| `docs/v4/` | v4 planning + Phases 1–15 services/evals/certification (`core/contracts/v4/`, `core/services/v4/`, `scripts/v4_eval_suite.py`, `docs/v4/certification/`) |
