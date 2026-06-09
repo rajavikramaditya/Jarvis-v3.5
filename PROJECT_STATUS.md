@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 9 complete).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 10 complete).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -42,11 +42,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 10 — V5 Eval and Daily-Use Readiness
+**Checkpoint ID:** v5 Phase 11 — V5 Stabilization and Certification
 
 **Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
 
-**Status:** **ACTIVE — Phase 9 complete; Phase 10 not started**
+**Status:** **ACTIVE — Phase 10 complete; Phase 11 not started**
 
 **Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
 
@@ -55,6 +55,40 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 10 — V5 Eval and Daily-Use Readiness
+
+**Verification Evidence:**
+
+- Added `scripts/v5_eval_suite.py` — deterministic local daily-use eval runner (non-zero on failure)
+- Added `tests/v5_eval_helpers.py`, `tests/test_v5_daily_use_readiness.py`, `tests/test_v5_eval_suite.py` — 10 UAT scenarios, 15 eval areas, runner checks
+- Added `docs/v5/V5_EVAL_SUITE.md` — scenario coverage and scope boundaries
+- Fixed `core/services/v5/cli_render.py` — run history lines use contract `summary` field (populated dashboard render)
+- Daily-use scenarios pass; view commands remain read-only; lifecycle cancel stays proposal-safe; JSON output valid; v3.5/v4 CLI compatibility preserved
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+
+**Result:** 2324 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28; v5 eval suite 29/29 — v5 Phase 10 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python -m unittest tests.test_v5_eval_suite -v
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 10 COMPLETE**
+
+**Note:** Daily-use eval readiness proven. v5 not certified; final visual dashboard UX still pending owner discussion.
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 9 — V5 User-Facing CLI Surface
 
@@ -885,8 +919,8 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Phase 9 complete** — user-facing daily assistant CLI surface |
-| **Next checkpoint** | **v5 Phase 10 — V5 Eval and Daily-Use Readiness** |
+| **v5 implementation** | **Phase 10 complete** — daily-use eval suite and readiness scenarios |
+| **Next checkpoint** | **v5 Phase 11 — V5 Stabilization and Certification** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -913,7 +947,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 active** — Phase 9 user-facing CLI surface complete. **Practical CLI dashboard available; final visual dashboard UX pending owner discussion.** Next work: v5 Phase 10 — V5 Eval and Daily-Use Readiness.
+**v5 Stage 2 active** — Phase 10 daily-use eval suite complete. **CLI readiness scenarios pass; v5 not certified.** Final visual dashboard UX still pending owner discussion. Next work: v5 Phase 11 — V5 Stabilization and Certification.
 
 ---
 
@@ -968,7 +1002,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 10:** V5 Eval and Daily-Use Readiness (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 9 CLI surface complete; final visual dashboard UX still pending owner discussion.
+**v5 Stage 2 — Phase 11:** V5 Stabilization and Certification (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 10 daily-use evals complete; v5 not certified; final visual dashboard UX still pending owner discussion.
 
 ---
 
@@ -981,11 +1015,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2287 |
+| **Pass** | 2324 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5 Phase 9 run)
+**Last full run date:** 2026-06-09 (v5 Phase 10 run)
 
 ---
 

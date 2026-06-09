@@ -202,7 +202,7 @@ def _format_run_items(summary: RunHistorySummary | None, limit: int) -> list[str
     lines = []
     for item in summary.items[: max(limit, 0)]:
         lines.append(
-            f"- {item.run_id} [{item.status}] {item.title} "
+            f"- {item.run_id} [{item.status}] {item.summary} "
             f"(verified={str(item.verified).lower()})"
         )
     return lines
