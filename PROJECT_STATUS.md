@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 1 complete).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 2 complete).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -42,11 +42,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 2 — Run History and Status Index
+**Checkpoint ID:** v5 Phase 3 — Approval Queue View
 
 **Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
 
-**Status:** **ACTIVE — Phase 1 complete; Phase 2 not started**
+**Status:** **ACTIVE — Phase 2 complete; Phase 3 not started**
 
 **Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
 
@@ -55,6 +55,37 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 2 — Run History and Status Index
+
+**Verification Evidence:**
+
+- Added `core/services/v5/run_history_index.py` — read-only run history/status index over persisted runtime store
+- Added `core/services/v5/__init__.py`
+- Added `tests/test_v5_run_history_index.py` — 15 focused read-only index tests
+- No UI, CLI, runtime mutation, memory writes, or tool execution added
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+
+**Result:** 2153 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28 — v5 Phase 2 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py --help
+python -m unittest tests.test_v5_run_history_index -v
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 2 COMPLETE**
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 1 — V5 Contracts and Dashboard Data Model
 
@@ -630,8 +661,8 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Phase 1 complete** — read-only contracts only |
-| **Next checkpoint** | **v5 Phase 2 — Run History and Status Index** |
+| **v5 implementation** | **Phase 2 complete** — read-only run history/status index |
+| **Next checkpoint** | **v5 Phase 3 — Approval Queue View** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -658,7 +689,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 active** — Phase 1 contracts complete. **No UI/runtime services yet.** Next work: v5 Phase 2 — Run History and Status Index.
+**v5 Stage 2 active** — Phase 2 run history/status index complete. **No UI/runtime mutation yet.** Next work: v5 Phase 3 — Approval Queue View.
 
 ---
 
@@ -713,7 +744,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 2:** Run History and Status Index (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 1 contracts complete; read-only run history service not started.
+**v5 Stage 2 — Phase 3:** Approval Queue View (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 2 read-only run history index complete; approval queue view not started.
 
 ---
 
@@ -726,11 +757,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2138 |
+| **Pass** | 2153 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5 Phase 1 run)
+**Last full run date:** 2026-06-09 (v5 Phase 2 run)
 
 ---
 
@@ -745,4 +776,4 @@ python scripts/ci_replay_gate.py
 | `docs/audits/` | Hygiene and readiness audit reports |
 | `docs/master/` | Long-term master blueprint and roadmap (above v4) |
 | `docs/v4/` | v4 planning + Phases 1–15 services/evals/certification (`core/contracts/v4/`, `core/services/v4/`, `scripts/v4_eval_suite.py`, `docs/v4/certification/`) |
-| `docs/v5/` | v5 Stage 2 execution order + Phase 1 contracts (`core/contracts/v5/`, `tests/test_v5_contracts.py`) |
+| `docs/v5/` | v5 Stage 2 execution order + Phase 1 contracts + Phase 2 run history index (`core/services/v5/`) |
