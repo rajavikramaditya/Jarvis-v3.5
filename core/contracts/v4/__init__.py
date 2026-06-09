@@ -38,6 +38,11 @@ from core.contracts.v4.reasoning import (
     V4_TOOL_APPROVAL_REQUIREMENTS,
     V4_VERIFICATION_STATUSES,
 )
+from core.contracts.v4.runtime_bridge import (
+    V4RuntimeBridgePayload,
+    V4RuntimeBridgeResult,
+    V4_BRIDGE_STATUSES,
+)
 
 __all__ = [
     "ClarificationDecision",
@@ -63,6 +68,8 @@ __all__ = [
     "ToolUseDecision",
     "UsageMetadata",
     "VerificationStrategy",
+    "V4RuntimeBridgePayload",
+    "V4RuntimeBridgeResult",
     "V4_CLARIFICATION_STATUSES",
     "V4_GOAL_TYPES",
     "V4_PROVIDER_ERROR_CODES",
