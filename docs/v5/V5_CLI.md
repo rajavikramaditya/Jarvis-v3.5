@@ -8,6 +8,8 @@ This is **not** the final visual dashboard. The owner-facing dashboard UX will b
 
 Inspect run history, approvals, memory, artifacts, preferences, tasks, and system status without reading raw JSON stores manually.
 
+**Owner entry:** `python main.py` (no arguments) shows a friendly home screen and a small dashboard preview. Use `python main.py v5 dashboard` for the full daily assistant view.
+
 ## Commands
 
 ```bash

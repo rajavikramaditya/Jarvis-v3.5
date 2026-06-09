@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 owner manual acceptance pending).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 owner entry hotfix; manual acceptance pending).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -55,7 +55,9 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Post-certification audit (2026-06-09):** **PASS_WITH_NOTES** at commit `de18452` — all gates pass; minor README docs-table gaps only.
 
-**Owner manual acceptance:** **PENDING** — run `docs/v5/certification/V5_OWNER_ACCEPTANCE_TEST.md` before tag decision. Agent smoke on 2026-06-09: all listed v5 CLI commands OK with empty/default stores.
+**Owner manual acceptance:** **PENDING** — run `docs/v5/certification/V5_OWNER_ACCEPTANCE_TEST.md` before tag decision.
+
+**Post-cert user-facing entry hotfix (2026-06-09):** `python main.py` with no arguments now shows friendly JARVIS home + v5 dashboard preview instead of raw v3.5 runtime help only. Launcher routing for `run-goal`, `v4`, and `v5` unchanged.
 
 **Tag `v5.0.0`:** **Not created, not pushed.** Create at `de18452` only after owner marks manual acceptance; push only if explicitly requested.
 

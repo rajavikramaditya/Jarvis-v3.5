@@ -51,22 +51,28 @@ Optional (do **not** install for normal CLI use):
 From the repository root:
 
 ```bash
-# 1. Create a sandbox directory with a sample file
-mkdir -p sandbox
-echo hello > sandbox/sample.txt
+# 0. Friendly owner home + dashboard preview (no subcommand)
+python main.py
 
-# 2. Run a read_file goal (JSON output)
-python main.py run-goal read_file sample.txt --base-dir sandbox --json
-
-# 3. Inspect the run (use run_id from step 2)
-python main.py inspect-run <run_id> --json
-```
+# 1. Daily assistant dashboard
+python main.py v5 dashboard
 
 On Windows PowerShell:
 
 ```powershell
+python main.py
+python main.py v5 dashboard
 New-Item -ItemType Directory -Force sandbox | Out-Null
 Set-Content sandbox\sample.txt "hello"
+python main.py run-goal read_file sample.txt --base-dir sandbox --json
+python main.py inspect-run <run_id> --json
+```
+
+### v3.5 runtime quick start
+
+```bash
+mkdir -p sandbox
+echo hello > sandbox/sample.txt
 python main.py run-goal read_file sample.txt --base-dir sandbox --json
 python main.py inspect-run <run_id> --json
 ```

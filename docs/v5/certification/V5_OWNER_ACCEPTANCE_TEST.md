@@ -42,6 +42,28 @@ Default store paths (when not overridden):
 
 ## Command checklist
 
+### 0. Owner home (no arguments)
+
+**Command:**
+
+```bash
+python main.py
+```
+
+**Expected:**
+
+- Friendly JARVIS home screen (v5/v4/v3.5 status summary)
+- Quick-start commands including `python main.py v5 dashboard`
+- Small dashboard preview below (safe with empty/missing stores)
+- **Not** raw `usage: runtime_cli` as the primary experience
+- No traceback, no internal object dumps
+
+| Pass | Fail | Notes |
+|------|------|-------|
+| [ ]  | [ ]  |       |
+
+---
+
 ### 1. Launcher help
 
 **Command:**

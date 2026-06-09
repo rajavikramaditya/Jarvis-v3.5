@@ -1,11 +1,13 @@
 # =========================================================
 # FILE: tests/test_main_launcher.py
-# JARVIS v3.5 - MAIN LAUNCHER BOUNDARY (audit gap closure)
+# JARVIS - MAIN LAUNCHER BOUNDARY (audit gap closure + v5 owner home)
 # =========================================================
 
 import importlib
+import io
 import sys
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
 from unittest.mock import patch
 
 
@@ -65,14 +67,62 @@ class MainLauncherTests(unittest.TestCase):
         cli_main.assert_called_once_with(["run-goal", "--help"])
         self.assertEqual(exit_code, 0)
 
-    def test_main_no_args_shows_runtime_cli_help(self):
+    def test_main_no_args_shows_owner_home(self):
         main = self._fresh_main_import()
 
-        with patch("core.services.runtime_cli.cli_main", return_value=0) as cli_main:
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with patch("core.services.runtime_cli.cli_main") as cli_main:
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                exit_code = main.main([])
+
+        cli_main.assert_not_called()
+        self.assertEqual(exit_code, 0)
+        output = stdout.getvalue() + stderr.getvalue()
+        self.assertIn("python main.py v5 dashboard", output)
+        self.assertIn("JARVIS v5 Dashboard", output)
+        self.assertNotIn("usage: runtime_cli", output)
+        self.assertNotIn("Traceback", output)
+        self.assertNotIn("DashboardSummary(", output)
+
+    def test_main_no_args_includes_v5_command_guidance(self):
+        main = self._fresh_main_import()
+
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            main.main([])
+
+        output = stdout.getvalue()
+        for command in (
+            "python main.py v5 dashboard",
+            "python main.py v5 tasks",
+            "python main.py v5 approvals",
+            "python main.py v5 memory",
+            "python main.py v5 status",
+        ):
+            self.assertIn(command, output)
+
+    def test_main_no_args_mentions_v4_and_v35_paths(self):
+        main = self._fresh_main_import()
+
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            main.main([])
+
+        output = stdout.getvalue()
+        self.assertIn("python main.py v4", output)
+        self.assertIn("python main.py run-goal", output)
+        self.assertIn("python main.py --help", output)
+
+    def test_main_no_args_survives_missing_stores(self):
+        main = self._fresh_main_import()
+
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
             exit_code = main.main([])
 
-        cli_main.assert_called_once_with(["--help"])
         self.assertEqual(exit_code, 0)
+        self.assertIn("Runs:", stdout.getvalue())
 
     def test_main_top_level_help_delegates_to_runtime_cli(self):
         main = self._fresh_main_import()
@@ -90,6 +140,15 @@ class MainLauncherTests(unittest.TestCase):
             exit_code = main.main(["v4", "Jarvis, plan batao."])
 
         v4_main.assert_called_once_with(["Jarvis, plan batao."])
+        self.assertEqual(exit_code, 0)
+
+    def test_main_routes_v5_before_runtime_cli(self):
+        main = self._fresh_main_import()
+
+        with patch("core.services.v5.cli_surface.v5_cli_main", return_value=0) as v5_main:
+            exit_code = main.main(["v5", "dashboard"])
+
+        v5_main.assert_called_once_with(["dashboard"])
         self.assertEqual(exit_code, 0)
 
 
