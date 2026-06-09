@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5.0 post-certification audit PASS_WITH_NOTES).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 owner manual acceptance pending).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -51,8 +51,13 @@ Sources: git history, committed files, test modules, service inspection, certifi
 - `docs/v5/certification/V5_SYSTEM_CERTIFICATION.md`
 - `docs/v5/certification/RELEASE_NOTES_v5.0.md`
 - `docs/v5/certification/V5_POST_CERTIFICATION_AUDIT.md`
+- `docs/v5/certification/V5_OWNER_ACCEPTANCE_TEST.md`
 
-**Post-certification audit (2026-06-09):** **PASS_WITH_NOTES** at commit `de18452` — all gates pass; minor README docs-table gaps only; no `v5.0.0` tag yet. **Tag `v5.0.0` approved for owner decision** (create locally when ready; push only if explicitly requested).
+**Post-certification audit (2026-06-09):** **PASS_WITH_NOTES** at commit `de18452` — all gates pass; minor README docs-table gaps only.
+
+**Owner manual acceptance:** **PENDING** — run `docs/v5/certification/V5_OWNER_ACCEPTANCE_TEST.md` before tag decision. Agent smoke on 2026-06-09: all listed v5 CLI commands OK with empty/default stores.
+
+**Tag `v5.0.0`:** **Not created, not pushed.** Create at `de18452` only after owner marks manual acceptance; push only if explicitly requested.
 
 **Policy:** v5.0 Practical Daily Assistant Layer is certified above frozen v3.5 + v4.0. Final visual dashboard UX pending owner discussion. Stage 3 (Voice and Owner Identity) must not start until owner explicitly selects next stage.
 
@@ -64,7 +69,7 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Checkpoint Name:** Post–Stage 2 stabilization complete
 
-**Status:** **v5.0 CERTIFIED — no active implementation checkpoint**
+**Status:** **v5.0 CERTIFIED — owner manual acceptance pending; no active implementation checkpoint**
 
 **Owner selection:** Next stage from `docs/master/JARVIS_MASTER_ROADMAP.md` (Stage 3+ not started automatically)
 
