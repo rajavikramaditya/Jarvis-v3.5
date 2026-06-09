@@ -101,9 +101,20 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 
 ---
 
+## v4 Planning
+
+| Item | Status |
+|------|--------|
+| **v3.5** | Frozen and certified (`docs/certification/SYSTEM_CERTIFICATION.md`) |
+| **v4** | Vision document added — `docs/v4/V4_VISION.md` |
+| **Next required document** | `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
+| **v4 implementation** | **Not started** — vision only; no code, execution order, or runtime changes |
+
+---
+
 ## Current Active Work
 
-**None — v3.5.0 frozen.**
+**v4 planning** — vision document added. No v4 implementation started.
 
 ---
 
@@ -156,7 +167,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-Next work: **v4 evolution** (user-directed; not started).
+**v4 (planning only):** Create `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` before any v4 implementation.
 
 ---
 
@@ -186,3 +197,4 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
+| `docs/v4/` | v4 planning documents (vision; no implementation yet) |

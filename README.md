@@ -164,6 +164,7 @@ python scripts/ci_replay_gate.py
 | `docs/certification/SYSTEM_CERTIFICATION.md` | v3.5.0 base kernel certification |
 | `docs/certification/RELEASE_NOTES_v3.5.0.md` | v3.5.0 release notes |
 | `docs/audits/` | Hygiene, readiness, and audit reports |
+| `docs/v4/V4_VISION.md` | v4.0 vision (planning; extends frozen v3.5 kernel) |
 | `AGENTS.md` | Agent execution rules |
 
 ---
