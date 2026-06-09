@@ -85,6 +85,7 @@ python -m core.services.runtime_cli <subcommand> ...
 | Subcommand | Purpose |
 |------------|---------|
 | `v4` | Natural-language v4 assistant — planning, research, coding, learning (`python main.py v4 "..."`) |
+| `v5` | Daily assistant CLI dashboard — runs, approvals, memory, artifacts, tasks, status (`python main.py v5 dashboard`) |
 | `run-goal` | Full goal-to-outcome lifecycle |
 | `inspect-run` | Read-only run / artifact / memory / reflection inspection |
 | `health` | Runtime health check |
@@ -127,6 +128,35 @@ Risky actions (e.g. delete files) require clarification and approval — JARVIS 
 Optional reasoning provider: `docs/v4/PROVIDER_SETUP.md` (not required for tests or default offline use).
 
 Certification: `docs/v4/certification/V4_SYSTEM_CERTIFICATION.md` · Release notes: `docs/v4/certification/RELEASE_NOTES_v4.0.md`
+
+---
+
+## JARVIS v5 Quick Start
+
+Practical daily assistant CLI (certified v5.0) above v3.5 + v4:
+
+```bash
+python main.py v5 dashboard
+python main.py v5 history
+python main.py v5 approvals
+python main.py v5 memory
+python main.py v5 tasks
+python main.py v5 status
+python main.py v5 dashboard --json
+```
+
+Task lifecycle is **proposal-first** (no mutation without `--execute`):
+
+```bash
+python main.py v5 task cancel <task_id> --reason "..."
+python main.py v5 task cancel <task_id> --reason "..." --execute --approval-id <id>
+```
+
+View commands are read-only. Default stores live under `data/runtime/` (override with `--store-path`, `--memory-path`, etc.).
+
+**Note:** Final visual dashboard UX is not decided yet; this CLI proves data and workflows first.
+
+Certification: `docs/v5/certification/V5_SYSTEM_CERTIFICATION.md` · Release notes: `docs/v5/certification/RELEASE_NOTES_v5.0.md` · Eval: `python scripts/v5_eval_suite.py`
 
 ---
 

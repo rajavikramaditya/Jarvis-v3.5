@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 10 complete).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5.0 certified).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -36,25 +36,73 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Remote release tag:** `v4.0.0` pushed to `origin` (annotated; points to `5df384a`)
 
-**Policy:** v4.0 intelligent assistant layer is certified above the frozen v3.5 kernel. v4 behavior remains frozen; Stage 2 evolution follows `docs/v5/V5_EXECUTION_ORDER.md`.
+**Policy:** v4.0 intelligent assistant layer is certified above the frozen v3.5 kernel. v4 behavior remains frozen; Stage 2 v5 layer is certified at v5.0. Stage 3+ follows `docs/master/JARVIS_MASTER_ROADMAP.md` only after owner selection.
+
+---
+
+## v5 Certification
+
+**Status:** **COMPLETE — v5.0 CERTIFIED**
+
+**Certification date:** 2026-06-09
+
+**Certification documents:**
+
+- `docs/v5/certification/V5_SYSTEM_CERTIFICATION.md`
+- `docs/v5/certification/RELEASE_NOTES_v5.0.md`
+
+**Policy:** v5.0 Practical Daily Assistant Layer is certified above frozen v3.5 + v4.0. Final visual dashboard UX pending owner discussion. Stage 3 (Voice and Owner Identity) must not start until owner explicitly selects next stage.
 
 ---
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 11 — V5 Stabilization and Certification
+**Checkpoint ID:** None active — awaiting owner stage selection
 
-**Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
+**Checkpoint Name:** Post–Stage 2 stabilization complete
 
-**Status:** **ACTIVE — Phase 10 complete; Phase 11 not started**
+**Status:** **v5.0 CERTIFIED — no active implementation checkpoint**
 
-**Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
+**Owner selection:** Next stage from `docs/master/JARVIS_MASTER_ROADMAP.md` (Stage 3+ not started automatically)
 
-**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`
+**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, master roadmap/blueprint
 
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 11 — V5 Stabilization and Certification
+
+**Verification Evidence:**
+
+- Added `docs/v5/certification/V5_SYSTEM_CERTIFICATION.md` — full Stage 2 certification report with gate results
+- Added `docs/v5/certification/RELEASE_NOTES_v5.0.md` — v5.0 release notes and limitations
+- Updated `README.md` — v5 daily assistant quick start and safety notes
+- v5 eval suite 29/29; full unit suite 2324 OK (1 skipped); replay gate 4/4; v4 eval 28/28; v5 CLI smoke pass
+- View commands read-only; lifecycle cancel approval-gated; v3.5/v4 CLI compatibility preserved
+
+**Result:** 2324 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28; v5 eval suite 29/29 — v5 Phase 11 certification run 2026-06-09
+
+**Tests:**
+
+```
+python scripts/v5_eval_suite.py
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py v5 dashboard
+python main.py v5 task cancel fake-task --reason "certification smoke"
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 11 COMPLETE — JARVIS v5.0 CERTIFIED**
+
+**Note:** Stage 2 complete. Final visual dashboard UX still pending owner discussion. Optional tag `v5.0.0` documented; not pushed unless owner requests.
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 10 — V5 Eval and Daily-Use Readiness
 
@@ -904,7 +952,7 @@ Long-term north-star documents (above v4):
 - `docs/master/JARVIS_MASTER_BLUEPRINT.md` — full long-term JARVIS direction
 - `docs/master/JARVIS_MASTER_ROADMAP.md` — dependency-aware stage roadmap
 
-Master docs guide future versions. v4 is certified and frozen. Active Stage 2 work follows `docs/v5/V5_EXECUTION_ORDER.md` and must not skip checkpoints.
+Master docs guide future versions. v4 and v5 Stage 2 are certified and frozen at their release lines. No Stage 3+ work starts without explicit owner stage selection.
 
 ---
 
@@ -919,8 +967,10 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Phase 10 complete** — daily-use eval suite and readiness scenarios |
-| **Next checkpoint** | **v5 Phase 11 — V5 Stabilization and Certification** |
+| **v5 implementation** | **v5.0 CERTIFIED** — Practical Daily Assistant Layer (Stage 2 complete) |
+| **v5 certification** | `docs/v5/certification/V5_SYSTEM_CERTIFICATION.md` |
+| **v5 release notes** | `docs/v5/certification/RELEASE_NOTES_v5.0.md` |
+| **Next checkpoint** | **None active** — owner selects next stage from master roadmap |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -947,7 +997,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 active** — Phase 10 daily-use eval suite complete. **CLI readiness scenarios pass; v5 not certified.** Final visual dashboard UX still pending owner discussion. Next work: v5 Phase 11 — V5 Stabilization and Certification.
+**v5 Stage 2 certified** — JARVIS v5.0 Practical Daily Assistant Layer complete. Daily-use eval suite and CLI dashboard verified. **Final visual dashboard UX pending owner discussion.** No active implementation checkpoint until owner selects next stage (e.g. Stage 3 Voice/Identity per master roadmap).
 
 ---
 
@@ -1002,7 +1052,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 11:** V5 Stabilization and Certification (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 10 daily-use evals complete; v5 not certified; final visual dashboard UX still pending owner discussion.
+**None for v5** — v5.0 certified; Stage 2 complete. Next direction: owner selection from `docs/master/JARVIS_MASTER_ROADMAP.md` (Stage 3 not started automatically).
 
 ---
 
@@ -1019,7 +1069,7 @@ python scripts/ci_replay_gate.py
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5 Phase 10 run)
+**Last full run date:** 2026-06-09 (v5.0 certification run)
 
 ---
 
@@ -1034,4 +1084,4 @@ python scripts/ci_replay_gate.py
 | `docs/audits/` | Hygiene and readiness audit reports |
 | `docs/master/` | Long-term master blueprint and roadmap (above v4) |
 | `docs/v4/` | v4 planning + Phases 1–15 services/evals/certification (`core/contracts/v4/`, `core/services/v4/`, `scripts/v4_eval_suite.py`, `docs/v4/certification/`) |
-| `docs/v5/` | v5 Stage 2 execution order + Phase 1–4 services (`core/services/v5/`, `core/contracts/v5/`) |
+| `docs/v5/` | v5 Stage 2 execution order, CLI/eval docs, services, certification (`docs/v5/certification/`) |
