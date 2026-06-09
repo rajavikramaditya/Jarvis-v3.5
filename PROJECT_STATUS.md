@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 3 complete).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 4 complete).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -42,11 +42,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 4 — Memory Browser / Inspection View
+**Checkpoint ID:** v5 Phase 5 — Artifact Browser
 
 **Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
 
-**Status:** **ACTIVE — Phase 3 complete; Phase 4 not started**
+**Status:** **ACTIVE — Phase 4 complete; Phase 5 not started**
 
 **Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
 
@@ -55,6 +55,37 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 4 — Memory Browser / Inspection View
+
+**Verification Evidence:**
+
+- Added `core/services/v5/memory_browser_view.py` — read-only memory browser/inspection view over v3.5 memory store and v4 learning evidence
+- Updated `core/services/v5/__init__.py`
+- Added `tests/test_v5_memory_browser_view.py` — 18 focused read-only memory inspection tests
+- No memory writes/edits/deletes, UI, runtime mutation, or external calls added
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+
+**Result:** 2189 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28 — v5 Phase 4 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py --help
+python -m unittest tests.test_v5_memory_browser_view -v
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 4 COMPLETE**
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 3 — Approval Queue View
 
@@ -692,8 +723,8 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Phase 3 complete** — read-only approval queue view |
-| **Next checkpoint** | **v5 Phase 4 — Memory Browser / Inspection View** |
+| **v5 implementation** | **Phase 4 complete** — read-only memory browser / inspection view |
+| **Next checkpoint** | **v5 Phase 5 — Artifact Browser** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -720,7 +751,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 active** — Phase 3 approval queue view complete. **No approval execution or runtime mutation yet.** Next work: v5 Phase 4 — Memory Browser / Inspection View.
+**v5 Stage 2 active** — Phase 4 memory browser/inspection view complete. **No memory mutation yet.** Next work: v5 Phase 5 — Artifact Browser.
 
 ---
 
@@ -775,7 +806,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 4:** Memory Browser / Inspection View (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 3 read-only approval queue view complete; memory browser not started.
+**v5 Stage 2 — Phase 5:** Artifact Browser (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 4 read-only memory browser complete; artifact browser not started.
 
 ---
 
@@ -788,11 +819,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2171 |
+| **Pass** | 2189 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5 Phase 3 run)
+**Last full run date:** 2026-06-09 (v5 Phase 4 run)
 
 ---
 
@@ -807,4 +838,4 @@ python scripts/ci_replay_gate.py
 | `docs/audits/` | Hygiene and readiness audit reports |
 | `docs/master/` | Long-term master blueprint and roadmap (above v4) |
 | `docs/v4/` | v4 planning + Phases 1–15 services/evals/certification (`core/contracts/v4/`, `core/services/v4/`, `scripts/v4_eval_suite.py`, `docs/v4/certification/`) |
-| `docs/v5/` | v5 Stage 2 execution order + Phase 1 contracts + Phase 2 run history index + Phase 3 approval queue view (`core/services/v5/`) |
+| `docs/v5/` | v5 Stage 2 execution order + Phase 1–4 services (`core/services/v5/`, `core/contracts/v5/`) |

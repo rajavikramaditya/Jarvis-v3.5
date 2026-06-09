@@ -129,11 +129,11 @@ class V4LearningIntegrationTests(unittest.TestCase):
 
     def test_repository_evidence_wins_over_conflicting_memory_claim(self):
         result = self.service.run(
-            "Correction: next checkpoint is Phase 13, not Phase 4.",
+            "Correction: next checkpoint is Phase 13, not Phase 5.",
             approve=False,
             repo_root=_repo_root(),
         )
-        self.assertIn("Phase 4", result.inspectable_summary)
+        self.assertIn("Phase 5", result.inspectable_summary)
 
     def test_user_correction_influences_future_candidate(self):
         result = self.service.run(
