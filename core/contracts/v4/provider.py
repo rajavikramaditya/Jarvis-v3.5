@@ -20,6 +20,7 @@ V4_PROVIDER_KINDS = {
     "deterministic",
     "local",
     "cloud",
+    "openai_compatible",
 }
 
 V4_PROVIDER_INVOKE_STATUSES = {
@@ -31,9 +32,11 @@ V4_PROVIDER_INVOKE_STATUSES = {
 
 V4_PROVIDER_ERROR_CODES = {
     "provider_unavailable",
+    "configuration_missing",
     "invalid_request",
     "timeout",
     "parse_failure",
+    "http_error",
     "simulated_failure",
     "unsupported_output_contract",
 }
@@ -471,6 +474,7 @@ class ProviderFallbackResult:
     result_id: str = field(default_factory=_new_id)
     created_at: str = field(default_factory=_now)
     fallback_profile_id: str | None = None
+    fallback_response: "ProviderResponse | None" = None
 
     def __post_init__(self):
         self.result_id = _require_text(self.result_id, "result_id")
@@ -482,6 +486,11 @@ class ProviderFallbackResult:
             self.fallback_profile_id,
             "fallback_profile_id",
         )
+        if self.fallback_response is not None and not isinstance(
+            self.fallback_response,
+            ProviderResponse,
+        ):
+            raise ValueError("invalid_fallback_response")
         if not isinstance(self.error, ProviderError):
             raise ValueError("invalid_provider_error")
 
@@ -494,11 +503,15 @@ class ProviderFallbackResult:
             "fallback_profile_id": self.fallback_profile_id,
             "safe_message": self.safe_message,
             "error": self.error.to_dict(),
+            "fallback_response": None
+            if self.fallback_response is None
+            else self.fallback_response.to_dict(),
         }
 
     @classmethod
     def from_dict(cls, payload):
         _require_payload(payload)
+        fallback_response_payload = payload.get("fallback_response")
         return cls(
             result_id=payload.get("result_id", _new_id()),
             created_at=payload.get("created_at", _now()),
@@ -507,6 +520,9 @@ class ProviderFallbackResult:
             fallback_profile_id=payload.get("fallback_profile_id"),
             safe_message=payload.get("safe_message"),
             error=ProviderError.from_dict(payload.get("error", {})),
+            fallback_response=None
+            if fallback_response_payload is None
+            else ProviderResponse.from_dict(fallback_response_payload),
         )
 
 

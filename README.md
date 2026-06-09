@@ -136,8 +136,9 @@ python main.py run-goal read_file sample.txt \
 
 | Topic | Current behavior |
 |-------|------------------|
-| LLM / API calls | **None** on default path |
-| API keys | **Not required** |
+| LLM / API calls | **None** on default v3.5 path |
+| API keys | **Not required** for v3.5 operator CLI |
+| v4 reasoning provider | Optional OpenAI-compatible HTTP seam — see `docs/v4/PROVIDER_SETUP.md` |
 | Planning | Deterministic draft planners |
 | Goals | Structured operations (`read_file`, `list_folder`) — not free text |
 | Future LLM | Architecture seams exist; **not enabled** in operator CLI today |
@@ -167,6 +168,7 @@ python scripts/ci_replay_gate.py
 | `docs/v4/V4_VISION.md` | v4.0 vision (planning; extends frozen v3.5 kernel) |
 | `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` | v4.0 architecture (planning only) |
 | `docs/v4/V4_EXECUTION_ORDER.md` | v4.0 implementation order |
+| `docs/v4/PROVIDER_SETUP.md` | v4 optional reasoning provider configuration |
 | `AGENTS.md` | Agent execution rules |
 
 ---

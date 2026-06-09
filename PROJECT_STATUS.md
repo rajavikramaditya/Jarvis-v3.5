@@ -35,6 +35,37 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 3 — Real Provider Configuration and Safe Fallback
+
+**Verification Evidence:**
+
+- Added `core/contracts/v4/provider_config.py` — provider config + availability check contracts
+- Extended `core/contracts/v4/provider.py` — `configuration_missing`, `http_error`, optional `fallback_response`
+- Added `core/services/v4/provider_config.py` — env loading + availability check
+- Added `core/services/v4/openai_compatible_provider.py` — generic OpenAI-compatible HTTP adapter (stdlib only)
+- Added `core/services/v4/reasoning_provider_runtime.py` — factory, unavailable provider, safe fallback wrapper
+- Added `tests/test_v4_provider_config.py` (13 tests)
+- Added `docs/v4/PROVIDER_SETUP.md`; README + `.env.example` updated
+- No v3.5 runtime changes; no user-facing v4 intelligence yet
+- `python -m unittest discover -s tests -p "test_*.py"` → 1862 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python -m unittest tests.test_v4_provider_config -v
+```
+
+**Result:** 1862 tests OK (1 skipped); replay gate pass — v4 Phase 3 run 2026-06-09
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 2 — Reasoning Provider Abstraction
 
 **Verification Evidence:**
@@ -163,8 +194,8 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 2 complete** — reasoning provider abstraction + deterministic fake provider; no real provider/API integration |
-| **Next checkpoint** | **Phase 3 — Real Provider Configuration and Safe Fallback** |
+| **v4 implementation** | **Phase 3 complete** — real provider config path + safe fallback; no user-facing intelligence yet |
+| **Next checkpoint** | **Phase 4 — Natural Language Goal Intake** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -172,7 +203,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 2 verified. Next: Phase 3 (not started).
+**None** — v4 Phase 3 verified. Next: Phase 4 (not started).
 
 ---
 
@@ -225,7 +256,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 3 — Real Provider Configuration and Safe Fallback (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 4 — Natural Language Goal Intake (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -238,11 +269,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1849 |
+| **Pass** | 1862 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 2 provider abstraction tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 3 provider config tests)
 
 ---
 

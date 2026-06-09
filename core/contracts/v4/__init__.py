@@ -12,6 +12,11 @@ from core.contracts.v4.provider import (
     V4_PROVIDER_INVOKE_STATUSES,
     V4_PROVIDER_KINDS,
 )
+from core.contracts.v4.provider_config import (
+    ProviderAvailabilityCheck,
+    ProviderConfig,
+    V4_REASONING_FALLBACK_MODES,
+)
 from core.contracts.v4.reasoning import (
     ClarificationDecision,
     FinalResponsePlan,
@@ -43,7 +48,9 @@ __all__ = [
     "ModelProfile",
     "PlanDraft",
     "PlanTaskItem",
+    "ProviderAvailabilityCheck",
     "ProviderCapability",
+    "ProviderConfig",
     "ProviderError",
     "ProviderFailureResult",
     "ProviderFallbackResult",
@@ -62,6 +69,7 @@ __all__ = [
     "V4_PROVIDER_INVOKE_STATUSES",
     "V4_PROVIDER_KINDS",
     "V4_PROVIDER_STATUSES",
+    "V4_REASONING_FALLBACK_MODES",
     "V4_REASONING_REQUEST_TYPES",
     "V4_RISK_LEVELS",
     "V4_TOOL_APPROVAL_REQUIREMENTS",
