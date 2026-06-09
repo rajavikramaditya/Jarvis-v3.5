@@ -35,6 +35,38 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 7 — Planning Intelligence
+
+**Verification Evidence:**
+
+- Added `core/services/v4/planning_builder.py` — goal-type plan builders + blocked-plan handling
+- Added `core/services/v4/planning_validator.py` — plan quality validation (success criteria + verification required)
+- Added `core/services/v4/planning_service.py` — planning orchestrator from Phase 4/5/6 outputs
+- Added `scripts/v4_planning_demo.py` — developer demo harness
+- Added `tests/test_v4_planning.py` (23 tests)
+- Added `docs/v4/PLANNING.md`
+- Structured plans include success criteria, risk/approval needs, and verification approach
+- No tool execution, memory writes, or v3.5 runtime bridge yet
+- `python -m unittest discover -s tests -p "test_*.py"` → 1945 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python -m unittest tests.test_v4_planning -v
+python scripts/v4_planning_demo.py "Jarvis, mere project ka next best step batao."
+```
+
+**Result:** 1945 tests OK (1 skipped); replay gate pass — v4 Phase 7 run 2026-06-09
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 6 — Memory-Aware Reasoning
 
 **Verification Evidence:**
@@ -51,15 +83,6 @@ Sources: git history, committed files, test modules, service inspection, certifi
 - No planning, tool execution, memory writes, or v3.5 runtime bridge
 - `python -m unittest discover -s tests -p "test_*.py"` → 1922 OK (1 skipped)
 - `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
-
-**Tests:**
-
-```
-python -m unittest discover -s tests -p "test_*.py"
-python scripts/ci_replay_gate.py
-python -m unittest tests.test_v4_memory_reasoning -v
-python scripts/v4_memory_reasoning_demo.py "Humne v3.5 ko freeze kyun kiya tha?"
-```
 
 **Result:** 1922 tests OK (1 skipped); replay gate pass — v4 Phase 6 run 2026-06-09
 
@@ -291,8 +314,8 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 6 complete** — memory-aware reasoning + targeted recall-query decisions + conflict handling; no planning/tool/runtime bridge yet |
-| **Next checkpoint** | **Phase 7 — Planning Intelligence** |
+| **v4 implementation** | **Phase 7 complete** — structured planning intelligence from intake/intent/memory outputs; no tool execution/runtime bridge yet |
+| **Next checkpoint** | **Phase 8 — v3.5 Runtime Bridge for Natural Goals** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -300,7 +323,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 6 verified. Next: Phase 7 (not started).
+**None** — v4 Phase 7 verified. Next: Phase 8 (not started).
 
 ---
 
@@ -353,7 +376,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 7 — Planning Intelligence (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 8 — v3.5 Runtime Bridge for Natural Goals (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -366,11 +389,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1922 |
+| **Pass** | 1945 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 6 memory reasoning tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 7 planning intelligence tests)
 
 ---
 
@@ -383,4 +406,4 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
-| `docs/v4/` | v4 planning + Phase 1–6 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
+| `docs/v4/` | v4 planning + Phase 1–7 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
