@@ -83,6 +83,15 @@ class MainLauncherTests(unittest.TestCase):
         cli_main.assert_called_once_with(["--help"])
         self.assertEqual(exit_code, 0)
 
+    def test_main_routes_v4_before_runtime_cli(self):
+        main = self._fresh_main_import()
+
+        with patch("core.services.v4.text_cli.v4_cli_main", return_value=0) as v4_main:
+            exit_code = main.main(["v4", "Jarvis, plan batao."])
+
+        v4_main.assert_called_once_with(["Jarvis, plan batao."])
+        self.assertEqual(exit_code, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

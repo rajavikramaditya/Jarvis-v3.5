@@ -84,6 +84,7 @@ python -m core.services.runtime_cli <subcommand> ...
 
 | Subcommand | Purpose |
 |------------|---------|
+| `v4` | Natural-language v4 intake, planning, and bridge (Phase 9) |
 | `run-goal` | Full goal-to-outcome lifecycle |
 | `inspect-run` | Read-only run / artifact / memory / reflection inspection |
 | `health` | Runtime health check |
@@ -97,6 +98,7 @@ Help:
 ```bash
 python main.py --help
 python main.py run-goal --help
+python main.py v4 "Jarvis, mere project ka next best step batao."
 python -m core.services.runtime_cli --help
 ```
 
@@ -172,6 +174,7 @@ python scripts/ci_replay_gate.py
 | `docs/v4/GOAL_INTAKE.md` | v4 natural language goal intake (developer demo) |
 | `docs/v4/INTENT_CLARIFICATION.md` | v4 intent interpretation and clarification (developer demo) |
 | `docs/v4/MEMORY_REASONING.md` | v4 memory-aware reasoning (developer demo) |
+| `docs/v4/TEXT_INTERFACE.md` | v4 natural-language CLI (`python main.py v4 ...`) |
 | `AGENTS.md` | Agent execution rules |
 
 ---

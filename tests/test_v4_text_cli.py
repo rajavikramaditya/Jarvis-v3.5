@@ -1,0 +1,207 @@
+import ast
+import io
+import importlib
+import sys
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from unittest.mock import patch
+
+from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
+from core.services.v4.text_cli import v4_cli_main
+from core.services.v4.text_interface import (
+    exit_code_for_result,
+    render_user_response,
+)
+
+
+class V4TextInterfaceTests(unittest.TestCase):
+    def test_main_help_still_works(self):
+        main = self._fresh_main()
+        stderr = io.StringIO()
+        with patch("core.services.runtime_cli.cli_main", return_value=0) as cli_main:
+            with redirect_stderr(stderr):
+                code = main.main(["--help"])
+        self.assertEqual(code, 0)
+        cli_main.assert_called_once_with(["--help"])
+        self.assertIn("v4 natural goal", stderr.getvalue())
+
+    def test_v4_command_appears_in_help_hint(self):
+        main = self._fresh_main()
+        stderr = io.StringIO()
+        with patch("core.services.runtime_cli.cli_main", return_value=0):
+            with redirect_stderr(stderr):
+                main.main(["--help"])
+        self.assertIn("python main.py v4", stderr.getvalue())
+
+    def test_v4_project_planning_command(self):
+        out = self._run_v4("Jarvis, mere project ka next best step batao.")
+        self.assertIn("Understood goal:", out)
+        self.assertIn("Goal type: project_planning", out)
+        self.assertIn("Plan:", out)
+        self.assertIn("Verification needed:", out)
+        self.assertIn("Bridge status: ready", out)
+
+    def test_v4_delete_request_shows_clarification(self):
+        out = self._run_v4("Delete old files from the repo.")
+        self.assertIn("Clarification needed.", out)
+        self.assertIn("Question:", out)
+        self.assertIn("Approval required: yes", out)
+        self.assertIn("Runtime called: no", out)
+
+    def test_blocked_plan_does_not_call_runtime(self):
+        out = self._run_v4("Delete old files from the repo.")
+        self.assertIn("Runtime called: no", out)
+        self.assertIn("Clarification needed.", out)
+
+    def test_provider_unavailable_response_is_safe(self):
+        result = V4RuntimeBridgeResult(
+            status="rejected",
+            raw_user_goal="test goal",
+            goal_intake_summary={"interpreted_goal": "test", "goal_type": "uncertain"},
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary=None,
+            v35_payload=None,
+            approval_required=False,
+            verification_required=True,
+            runtime_called=False,
+            failure_reason="provider_unavailable",
+            evidence_debug_summary={
+                "provider_status": "unavailable",
+                "used_fallback": False,
+            },
+        )
+        text = render_user_response(result)
+        self.assertIn("provider unavailable", text.lower())
+        self.assertIn("No action was executed", text)
+        self.assertEqual(exit_code_for_result(result), 1)
+
+    def test_runtime_bridge_failure_response_is_safe(self):
+        result = V4RuntimeBridgeResult(
+            status="failed",
+            raw_user_goal="Jarvis, mere project ka next best step batao.",
+            goal_intake_summary={
+                "interpreted_goal": "next step",
+                "goal_type": "project_planning",
+            },
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary={"goal_summary": "plan", "task_count": 1, "evidence_required": []},
+            v35_payload=None,
+            approval_required=False,
+            verification_required=True,
+            runtime_called=True,
+            failure_reason="unsupported_read_goal",
+            runtime_result={"completed": False, "verified": False},
+        )
+        text = render_user_response(result)
+        self.assertIn("Bridge/runtime error", text)
+        self.assertIn("What was not done", text)
+        self.assertNotIn("Traceback", text)
+        self.assertEqual(exit_code_for_result(result), 1)
+
+    def test_internal_packets_hidden_in_normal_output(self):
+        out = self._run_v4("Jarvis, mere project ka next best step batao.")
+        self.assertNotIn("plan_id", out)
+        self.assertNotIn("v4_bridge", out)
+        self.assertNotIn("intake_id", out)
+
+    def test_json_output_mode(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(["Jarvis, mere project ka next best step batao.", "--json"])
+        self.assertEqual(code, 0)
+        self.assertIn('"goal_type": "project_planning"', stdout.getvalue())
+
+    def test_debug_output_mode(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(
+                ["Jarvis, mere project ka next best step batao.", "--debug"],
+            )
+        self.assertEqual(code, 0)
+        self.assertIn("Debug:", stdout.getvalue())
+        self.assertIn("provider_status:", stdout.getvalue())
+
+    def test_existing_v35_command_not_broken(self):
+        main = self._fresh_main()
+        with patch("core.services.runtime_cli.cli_main", return_value=0) as cli_main:
+            code = main.main(["run-goal", "read_file", "sample.txt", "--base-dir", "."])
+        cli_main.assert_called_once_with(
+            ["run-goal", "read_file", "sample.txt", "--base-dir", "."],
+        )
+        self.assertEqual(code, 0)
+
+    def test_hindi_natural_goal_output(self):
+        out = self._run_v4("Jarvis, mere project ka next best step batao.")
+        self.assertIn("Goal type: project_planning", out)
+
+    def test_hinglish_natural_goal_output(self):
+        out = self._run_v4("Project ka next best step batao.")
+        self.assertIn("Understood goal:", out)
+
+    def test_english_natural_goal_output(self):
+        out = self._run_v4("What is the next safe checkpoint for JARVIS v4?")
+        self.assertIn("Understood goal:", out)
+
+    def test_approval_visible_for_coding_goal(self):
+        out = self._run_v4("Code me issue dhundo aur fix proposal do.")
+        self.assertIn("Approval required: yes", out)
+
+    def test_verification_requirement_visible(self):
+        out = self._run_v4("Research karke batao best model provider strategy kya hogi.")
+        self.assertIn("Verification needed:", out)
+
+    def test_no_direct_tool_execution(self):
+        module_path = self._v4_service_path()
+        forbidden = ("ToolExecutor", "ReadAction", "subprocess", "ActionEvidenceHarness")
+        for name in ("text_cli.py", "text_interface.py"):
+            source = (module_path / name).read_text(encoding="utf-8")
+            for token in forbidden:
+                self.assertNotIn(token, source, msg=f"{token} in {name}")
+
+    def test_no_memory_writes(self):
+        module_path = self._v4_service_path()
+        for name in ("text_cli.py", "text_interface.py"):
+            source = (module_path / name).read_text(encoding="utf-8").lower()
+            self.assertNotIn("store_memory", source)
+            self.assertNotIn(".write(", source)
+
+    def test_no_competing_runtime_path(self):
+        module_path = self._v4_service_path()
+        forbidden_roots = {"runtime_lifecycle_orchestrator", "runtime_cli"}
+        for path in module_path.glob("text*.py"):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            imports = set()
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and node.module:
+                    imports.add(node.module.split(".")[-1].lower())
+            for root in forbidden_roots:
+                self.assertNotIn(root, imports, msg=f"{root} imported by {path.name}")
+
+    def test_main_routes_v4_command(self):
+        main = self._fresh_main()
+        with patch("core.services.v4.text_cli.v4_cli_main", return_value=0) as v4_main:
+            code = main.main(["v4", "Jarvis, mere project ka next best step batao."])
+        v4_main.assert_called_once_with(["Jarvis, mere project ka next best step batao."])
+        self.assertEqual(code, 0)
+
+    def _run_v4(self, goal: str) -> str:
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main([goal])
+        self.assertEqual(code, 0)
+        return stdout.getvalue()
+
+    def _fresh_main(self):
+        for module_name in list(sys.modules):
+            if module_name in {"main"}:
+                sys.modules.pop(module_name, None)
+        return importlib.import_module("main")
+
+    def _v4_service_path(self):
+        return __import__("pathlib").Path(__file__).resolve().parents[1] / "core" / "services" / "v4"
+
+
+if __name__ == "__main__":
+    unittest.main()

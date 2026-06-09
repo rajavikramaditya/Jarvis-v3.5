@@ -1,0 +1,94 @@
+# =========================================================
+# FILE: core/services/v4/text_cli.py
+# JARVIS v4 - TEXT CLI COMMAND (Phase 9)
+# =========================================================
+#
+# CONTRACT:
+# - User-facing natural language entry via `python main.py v4 "<goal>"`
+# - Uses Phase 8 runtime bridge only; no competing runtime path
+# =========================================================
+
+import argparse
+import sys
+
+from core.services.v4.runtime_bridge import V4RuntimeBridgeService
+from core.services.v4.text_interface import exit_code_for_result, render_json_response, render_user_response
+
+V4_COMMAND = "v4"
+
+
+def v4_cli_main(argv=None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    parser = argparse.ArgumentParser(
+        prog=V4_COMMAND,
+        description="Natural-language v4 goal intake, planning, and runtime bridge.",
+    )
+    parser.add_argument(
+        "goal",
+        nargs="?",
+        help='Natural language goal, e.g. "Jarvis, mere project ka next best step batao."',
+    )
+    parser.add_argument(
+        "--execute",
+        action="store_true",
+        help="Submit eligible read-only plans through the v3.5 run_goal_outcome path.",
+    )
+    parser.add_argument(
+        "--base-dir",
+        default=None,
+        help="Base directory for runtime execution when --execute is set.",
+    )
+    parser.add_argument(
+        "--store-path",
+        default=None,
+        help="Optional runtime store path for --execute.",
+    )
+    parser.add_argument(
+        "--memory-path",
+        default=None,
+        help="Optional memory store path for --execute.",
+    )
+    parser.add_argument("--json", action="store_true", help="Print structured JSON summary.")
+    parser.add_argument("--debug", action="store_true", help="Include debug details in output.")
+
+    args = parser.parse_args(argv)
+
+    if not args.goal or not str(args.goal).strip():
+        parser.print_help()
+        return 2
+
+    bridge = V4RuntimeBridgeService(
+        outcome_runner=_load_outcome_runner() if args.execute else None,
+    )
+    try:
+        result = bridge.bridge(
+            args.goal.strip(),
+            base_dir=args.base_dir,
+            store_path=args.store_path,
+            memory_path=args.memory_path,
+            execute_runtime=args.execute,
+        )
+    except ValueError as error:
+        print(f"v4 command error: {error}", file=sys.stderr)
+        print("No action was executed.", file=sys.stderr)
+        return 1
+
+    if args.json:
+        print(render_json_response(result))
+    else:
+        print(render_user_response(result, debug=args.debug))
+
+    return exit_code_for_result(result)
+
+
+def v4_command_help_line() -> str:
+    return (
+        f"  {V4_COMMAND} \"<natural goal>\"   Natural-language v4 intake/plan/bridge "
+        "(optional: --execute --base-dir <dir> --json --debug)"
+    )
+
+
+def _load_outcome_runner():
+    from core.services.runtime_outcome_harness import run_goal_outcome
+
+    return run_goal_outcome

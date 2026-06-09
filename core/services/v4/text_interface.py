@@ -1,0 +1,193 @@
+# =========================================================
+# FILE: core/services/v4/text_interface.py
+# JARVIS v4 - USER-FACING TEXT INTERFACE (Phase 9)
+# =========================================================
+#
+# CONTRACT:
+# - Render bridge results as readable user-facing text
+# - Hide internal packets in normal mode
+# - No tool execution, memory writes, or runtime bypass
+# =========================================================
+
+from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
+
+PROVIDER_UNAVAILABLE_MESSAGE = (
+    "v4 intelligence provider unavailable.\n"
+    "No action was executed.\n"
+    "Configure provider or use deterministic demo/fallback mode."
+)
+
+
+def render_user_response(
+    result: V4RuntimeBridgeResult,
+    *,
+    debug: bool = False,
+) -> str:
+    if _provider_unavailable_without_fallback(result):
+        return PROVIDER_UNAVAILABLE_MESSAGE
+
+    if debug:
+        return _render_debug_response(result)
+
+    if result.status == "blocked":
+        return _render_blocked_response(result)
+    if result.status == "rejected":
+        return _render_rejected_response(result)
+    if result.status == "failed":
+        return _render_failed_response(result)
+    return _render_ready_or_submitted_response(result)
+
+
+def exit_code_for_result(result: V4RuntimeBridgeResult) -> int:
+    if _provider_unavailable_without_fallback(result):
+        return 1
+    if result.status in {"failed", "rejected"}:
+        return 1
+    if result.status == "submitted":
+        runtime = result.runtime_result or {}
+        if runtime.get("completed") is not True or runtime.get("verified") is not True:
+            return 1
+    return 0
+
+
+def render_json_response(result: V4RuntimeBridgeResult) -> str:
+    import json
+
+    payload = {
+        "status": result.status,
+        "raw_user_goal": result.raw_user_goal,
+        "understood_goal": result.goal_intake_summary.get("interpreted_goal"),
+        "goal_type": result.goal_intake_summary.get("goal_type"),
+        "approval_required": result.approval_required,
+        "verification_required": result.verification_required,
+        "runtime_called": result.runtime_called,
+        "required_clarification": result.required_clarification,
+        "safe_default": result.safe_default,
+        "failure_reason": result.failure_reason,
+        "plan_summary": result.plan_summary,
+        "next_action": _next_action(result),
+    }
+    return json.dumps(payload, indent=2, sort_keys=True)
+
+
+def _provider_unavailable_without_fallback(result: V4RuntimeBridgeResult) -> bool:
+    debug = result.evidence_debug_summary or {}
+    provider_status = debug.get("provider_status")
+    used_fallback = debug.get("used_fallback")
+    if provider_status == "unavailable" and used_fallback is False:
+        return True
+    if result.status == "rejected" and result.failure_reason == "provider_unavailable":
+        return True
+    return False
+
+
+def _render_blocked_response(result: V4RuntimeBridgeResult) -> str:
+    lines = [
+        "Clarification needed.",
+        f"Reason: {_human_reason(result)}",
+    ]
+    if result.required_clarification:
+        lines.append(f"Question: {result.required_clarification}")
+    lines.append(f"Approval required: {_yes_no(result.approval_required)}")
+    lines.append(f"Runtime called: no")
+    if result.safe_default:
+        lines.append(f"Safe default: {result.safe_default}")
+    lines.append(f"Next action: {_next_action(result)}")
+    return "\n".join(lines)
+
+
+def _render_rejected_response(result: V4RuntimeBridgeResult) -> str:
+    lines = [
+        "v4 could not prepare a safe plan.",
+        f"Reason: {result.failure_reason or 'invalid_plan'}",
+        "No action was executed.",
+        f"Next action: {_next_action(result)}",
+    ]
+    return "\n".join(lines)
+
+
+def _render_failed_response(result: V4RuntimeBridgeResult) -> str:
+    lines = [
+        "Bridge/runtime error.",
+        f"Error: {result.failure_reason or 'runtime_failure'}",
+        "What was not done: the goal was not completed or verified.",
+        f"Runtime called: {_yes_no(result.runtime_called)}",
+        f"Next action: {_next_action(result)}",
+    ]
+    return "\n".join(lines)
+
+
+def _render_ready_or_submitted_response(result: V4RuntimeBridgeResult) -> str:
+    intake = result.goal_intake_summary
+    plan = result.plan_summary or {}
+    lines = [
+        f"Understood goal: {intake.get('interpreted_goal') or intake.get('raw_input')}",
+        f"Goal type: {intake.get('goal_type', 'unknown')}",
+    ]
+    if plan:
+        task_count = plan.get("task_count", 0)
+        lines.append(
+            f"Plan: {plan.get('goal_summary')} ({task_count} task{'s' if task_count != 1 else ''})"
+        )
+    if result.verification_required:
+        evidence = plan.get("evidence_required") or []
+        if evidence:
+            lines.append(f"Verification needed: {' + '.join(evidence)}")
+        else:
+            lines.append("Verification needed: yes")
+    lines.append(f"Approval required: {_yes_no(result.approval_required)}")
+    lines.append(f"Bridge status: {result.status}")
+    lines.append(f"Runtime called: {_yes_no(result.runtime_called)}")
+    if result.status == "submitted":
+        runtime = result.runtime_result or {}
+        lines.append(f"Runtime completed: {_yes_no(runtime.get('completed') is True)}")
+        lines.append(f"Runtime verified: {_yes_no(runtime.get('verified') is True)}")
+        if runtime.get("completed") is True and runtime.get("verified") is True:
+            lines.append("Result: runtime executed and verified through v3.5 path.")
+        else:
+            lines.append("Result: runtime ran but the goal is not verified complete.")
+    else:
+        lines.append("Result: plan prepared only; execution not claimed.")
+    lines.append(f"Next action: {_next_action(result)}")
+    return "\n".join(lines)
+
+
+def _render_debug_response(result: V4RuntimeBridgeResult) -> str:
+    lines = [render_user_response(result, debug=False), "", "Debug:"]
+    lines.append(f"planning_status: {result.evidence_debug_summary.get('planning_status')}")
+    lines.append(f"provider_status: {result.evidence_debug_summary.get('provider_status')}")
+    lines.append(f"used_fallback: {result.evidence_debug_summary.get('used_fallback')}")
+    if result.v35_payload is not None:
+        lines.append(f"runtime_eligible: {result.v35_payload.runtime_eligible}")
+        lines.append(f"authoritative_entry: {result.v35_payload.authoritative_entry}")
+    return "\n".join(lines)
+
+
+def _human_reason(result: V4RuntimeBridgeResult) -> str:
+    if result.failure_reason == "destructive_file_operation":
+        return "deleting files is risky and target files are unknown."
+    if result.intent_decision_summary.get("why_needed"):
+        return str(result.intent_decision_summary["why_needed"])
+    return result.failure_reason or "clarification_required"
+
+
+def _next_action(result: V4RuntimeBridgeResult) -> str:
+    if _provider_unavailable_without_fallback(result):
+        return "Configure provider per docs/v4/PROVIDER_SETUP.md or rely on deterministic fallback."
+    if result.status == "blocked":
+        return "Answer the clarification question, then rerun the v4 command."
+    if result.status == "rejected":
+        return "Rephrase the goal or inspect with --debug."
+    if result.status == "failed":
+        return "Review the error, fix inputs/paths, and retry if appropriate."
+    if result.approval_required:
+        return "Review the plan and provide explicit approval before any write/runtime action."
+    if result.status == "ready" and result.v35_payload and result.v35_payload.runtime_eligible:
+        return "Review the plan, then rerun with --execute --base-dir <dir> if approved."
+    if result.status == "submitted" and (result.runtime_result or {}).get("verified") is True:
+        return "Inspect runtime evidence or continue with the next approved step."
+    return "Review the plan and continue through the approved v3.5 path when ready."
+
+
+def _yes_no(value: bool) -> str:
+    return "yes" if value else "no"

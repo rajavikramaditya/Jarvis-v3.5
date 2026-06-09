@@ -35,6 +35,39 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 9 — User-Facing v4 Text Interface
+
+**Verification Evidence:**
+
+- Added `core/services/v4/text_interface.py` — user-readable response renderer
+- Added `core/services/v4/text_cli.py` — `python main.py v4 "<goal>"` command handler
+- Updated `main.py` — routes `v4` subcommand; help hints for natural-language entry
+- Added `tests/test_v4_text_cli.py` (21 tests)
+- Updated `tests/test_main_launcher.py` — v4 routing coverage
+- Added `docs/v4/TEXT_INTERFACE.md`; README quickstart updated
+- Clarification/plan/error responses are user-readable; internal packets hidden in normal mode
+- No Phase 10 tool selection; no research/coding workflow yet
+- `python -m unittest discover -s tests -p "test_*.py"` → 1989 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+
+**Result:** 1989 tests OK (1 skipped); replay gate pass — v4 Phase 9 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python -m unittest tests.test_v4_text_cli tests.test_main_launcher -v
+python main.py v4 "Jarvis, mere project ka next best step batao."
+python main.py v4 "Delete old files from the repo."
+```
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 8 — v3.5 Runtime Bridge for Natural Goals
 
 **Verification Evidence:**
@@ -50,15 +83,6 @@ Sources: git history, committed files, test modules, service inspection, certifi
 - No full user-facing chat UI yet
 - `python -m unittest discover -s tests -p "test_*.py"` → 1968 OK (1 skipped)
 - `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
-
-**Tests:**
-
-```
-python -m unittest discover -s tests -p "test_*.py"
-python scripts/ci_replay_gate.py
-python -m unittest tests.test_v4_runtime_bridge -v
-python scripts/v4_runtime_bridge_demo.py "Jarvis, mere project ka next best step batao."
-```
 
 **Result:** 1968 tests OK (1 skipped); replay gate pass — v4 Phase 8 run 2026-06-09
 
@@ -338,8 +362,8 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 8 complete** — v4-to-v3.5 runtime bridge for natural goals; blocked/invalid plans do not reach runtime |
-| **Next checkpoint** | **Phase 9 — User-Facing v4 Text Interface** |
+| **v4 implementation** | **Phase 9 complete** — user-facing v4 text CLI via `python main.py v4`; no tool selection/workflow yet |
+| **Next checkpoint** | **Phase 10 — Tool Selection and Risk Intelligence** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -347,7 +371,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 8 verified. Next: Phase 9 (not started).
+**None** — v4 Phase 9 verified. Next: Phase 10 (not started).
 
 ---
 
@@ -400,7 +424,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 9 — User-Facing v4 Text Interface (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 10 — Tool Selection and Risk Intelligence (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -413,11 +437,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1968 |
+| **Pass** | 1989 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 8 runtime bridge tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 9 text interface tests)
 
 ---
 
@@ -430,4 +454,4 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
-| `docs/v4/` | v4 planning + Phase 1–8 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
+| `docs/v4/` | v4 planning + Phase 1–9 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
