@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 5 complete).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 6 complete).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -42,11 +42,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 6 — Owner Preference Manager Foundation
+**Checkpoint ID:** v5 Phase 7 — Current Task and Pending Decision View
 
 **Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
 
-**Status:** **ACTIVE — Phase 5 complete; Phase 6 not started**
+**Status:** **ACTIVE — Phase 6 complete; Phase 7 not started**
 
 **Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
 
@@ -55,6 +55,38 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 6 — Owner Preference Manager Foundation
+
+**Verification Evidence:**
+
+- Added `core/services/v5/preference_manager.py` — bounded owner preference inspection/proposal service with approval-gated persistence
+- Extended `core/contracts/v5/preferences.py` with inspection/proposal/apply contracts
+- Updated `core/contracts/v5/_validators.py`, `core/contracts/v5/__init__.py`, `core/services/v5/__init__.py`
+- Added `tests/test_v5_preference_manager.py` — 18 focused preference manager tests
+- No UI, voice, uncontrolled persistence, runtime mutation, tool execution, or external calls added
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+
+**Result:** 2225 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28 — v5 Phase 6 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py --help
+python -m unittest tests.test_v5_preference_manager -v
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 6 COMPLETE**
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 5 — Artifact Browser
 
@@ -754,8 +786,8 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Phase 5 complete** — read-only artifact browser / inspection view |
-| **Next checkpoint** | **v5 Phase 6 — Owner Preference Manager Foundation** |
+| **v5 implementation** | **Phase 6 complete** — owner preference manager foundation |
+| **Next checkpoint** | **v5 Phase 7 — Current Task and Pending Decision View** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -782,7 +814,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 active** — Phase 5 artifact browser/inspection view complete. **No artifact mutation yet.** Next work: v5 Phase 6 — Owner Preference Manager Foundation.
+**v5 Stage 2 active** — Phase 6 owner preference manager foundation complete. **No uncontrolled persistence.** Next work: v5 Phase 7 — Current Task and Pending Decision View.
 
 ---
 
@@ -837,7 +869,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 6:** Owner Preference Manager Foundation (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 5 read-only artifact browser complete; preference manager not started.
+**v5 Stage 2 — Phase 7:** Current Task and Pending Decision View (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 6 owner preference manager foundation complete; task/decision view not started.
 
 ---
 
@@ -850,11 +882,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2207 |
+| **Pass** | 2225 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5 Phase 5 run)
+**Last full run date:** 2026-06-09 (v5 Phase 6 run)
 
 ---
 

@@ -64,6 +64,24 @@ V5_PREFERENCE_KEYS = {
     "notification_level",
 }
 
+V5_PREFERENCE_UPDATE_STATUSES = {
+    "pending_approval",
+    "rejected",
+    "applied",
+}
+
+V5_PREFERENCE_SENSITIVITY_LEVELS = {
+    "low",
+    "medium",
+    "high",
+}
+
+V5_PREFERENCE_RISK_LEVELS = {
+    "low",
+    "medium",
+    "high",
+}
+
 
 def new_id():
     return str(uuid4())

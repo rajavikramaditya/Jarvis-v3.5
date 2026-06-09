@@ -3,7 +3,13 @@ from core.contracts.v5.artifacts import ArtifactSummary, ArtifactSummaryPage
 from core.contracts.v5.dashboard import DashboardSummary
 from core.contracts.v5.history import RunHistoryItem, RunHistorySummary, RunStatusSummary
 from core.contracts.v5.memory_view import MemoryInspectionItem, MemoryInspectionSummary
-from core.contracts.v5.preferences import OwnerPreferenceSummary
+from core.contracts.v5.preferences import (
+    OwnerPreferenceApplyResult,
+    OwnerPreferenceItem,
+    OwnerPreferencePage,
+    OwnerPreferenceSummary,
+    OwnerPreferenceUpdateProposal,
+)
 from core.contracts.v5.status import DailyAssistantOverview, SystemStatusSummary
 from core.contracts.v5.tasks import (
     CurrentTaskItem,
@@ -33,7 +39,11 @@ __all__ = [
     "DashboardSummary",
     "MemoryInspectionItem",
     "MemoryInspectionSummary",
+    "OwnerPreferenceApplyResult",
+    "OwnerPreferenceItem",
+    "OwnerPreferencePage",
     "OwnerPreferenceSummary",
+    "OwnerPreferenceUpdateProposal",
     "PendingDecisionItem",
     "PendingDecisionSummary",
     "RunHistoryItem",
