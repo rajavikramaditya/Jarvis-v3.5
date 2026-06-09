@@ -169,6 +169,7 @@ python scripts/ci_replay_gate.py
 | `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` | v4.0 architecture (planning only) |
 | `docs/v4/V4_EXECUTION_ORDER.md` | v4.0 implementation order |
 | `docs/v4/PROVIDER_SETUP.md` | v4 optional reasoning provider configuration |
+| `docs/v4/GOAL_INTAKE.md` | v4 natural language goal intake (developer demo) |
 | `AGENTS.md` | Agent execution rules |
 
 ---
