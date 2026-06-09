@@ -1,3 +1,5 @@
+# Archived dev utility (not part of v3.5 operator workflow).
+# Scans Python files and writes markdown summaries under .jarvis_context/ (gitignored).
 from __future__ import annotations
 import ast
 import hashlib
@@ -5,7 +7,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CTX = ROOT / ".jarvis_context"
 IGNORE_DIRS = {
     ".git",

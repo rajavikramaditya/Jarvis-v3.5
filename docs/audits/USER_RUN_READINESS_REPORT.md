@@ -4,7 +4,7 @@ JARVIS v3.5 — User Run Readiness Audit
 
 **Date:** 2026-06-08 (refreshed post-hygiene cleanup)  
 **Scope:** Audit + hygiene verification (no feature work)  
-**Sources:** repository inspection, live CLI commands, import scan, `PROJECT_STATUS.md`, `README.md`, `REPOSITORY_HYGIENE_AUDIT.md`
+**Sources:** repository inspection, live CLI commands, import scan, `PROJECT_STATUS.md`, `README.md`, `docs/audits/REPOSITORY_HYGIENE_AUDIT.md`
 
 ---
 
@@ -98,7 +98,7 @@ python main.py run-goal read_file sample.txt --base-dir <sandbox_dir> --json
 | Regression | `replay-eval` + `scripts/ci_replay_gate.py` |
 | Autonomy | `autonomy` subcommands (approval-first) |
 
-See `README.md` and `USER_ACCEPTANCE_TEST_PLAN.md` for operator scenarios.
+See `README.md` and `docs/certification/USER_ACCEPTANCE_TEST_PLAN.md` for operator scenarios.
 
 ---
 
@@ -132,11 +132,11 @@ Not **A (USER READY)** as a consumer chat product (no LLM, no conversational UI)
 
 ## Hygiene Cleanup (2026-06-08)
 
-Per `REPOSITORY_HYGIENE_AUDIT.md`:
+Per `docs/audits/REPOSITORY_HYGIENE_AUDIT.md`:
 
 - Removed dead tracked files (`service/`, root `config.py`, `modelfile`, stale `projects/` fixtures, `tools/*`, `data/semantic_tests.json`)
 - Removed stale local artifacts (legacy dir bytecode, `desktop.ini`, orphaned `.env`)
-- Tracked `AGENTS.md`, `USER_ACCEPTANCE_TEST_PLAN.md`; moved `UAT_ROUND1_REPORT.md` to `docs/certification/`
+- Tracked `AGENTS.md`; organized docs under `docs/architecture/`, `docs/certification/`, `docs/audits/`
 - Added `uat_round1/` to `.gitignore`
 
 ---
@@ -158,7 +158,7 @@ python scripts/ci_replay_gate.py
 | Document | Role |
 |----------|------|
 | `README.md` | Operator quick start |
-| `USER_ACCEPTANCE_TEST_PLAN.md` | Acceptance scenarios |
+| `docs/certification/USER_ACCEPTANCE_TEST_PLAN.md` | Acceptance scenarios |
 | `docs/certification/UAT_ROUND1_REPORT.md` | UAT Round 1 execution record |
-| `UAT_ROUND1_FIX_REPORT.md` | UAT fix record (CR-03 UTF-8) |
-| `REPOSITORY_HYGIENE_AUDIT.md` | Pre-freeze hygiene audit |
+| `docs/certification/UAT_ROUND1_FIX_REPORT.md` | UAT fix record (CR-03 UTF-8) |
+| `docs/audits/REPOSITORY_HYGIENE_AUDIT.md` | Pre-freeze hygiene audit |

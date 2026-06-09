@@ -159,10 +159,9 @@ python scripts/ci_replay_gate.py
 |----------|------|
 | `PROJECT_STATUS.md` | Current repository reality |
 | `ARCHITECTURE_EXECUTION_ORDER.md` | Build order |
-| `USER_ACCEPTANCE_TEST_PLAN.md` | Operator acceptance scenarios |
-| `USER_RUN_READINESS_REPORT.md` | Run readiness audit |
-| `docs/certification/UAT_ROUND1_REPORT.md` | UAT Round 1 execution record |
-| `REPOSITORY_HYGIENE_AUDIT.md` | Pre-freeze repository hygiene audit |
+| `docs/architecture/` | Architecture and implementation blueprints |
+| `docs/certification/` | UAT plan, reports, and fix records |
+| `docs/audits/` | Hygiene, readiness, and audit reports |
 | `AGENTS.md` | Agent execution rules |
 
 ---

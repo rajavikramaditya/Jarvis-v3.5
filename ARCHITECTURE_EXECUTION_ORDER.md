@@ -8,8 +8,8 @@ Its job is to remove confusion about what to do next.
 
 This file does not replace:
 
-* ARCHITECTURE_BLUEPRINT.md
-* IMPLEMENTATION_BLUEPRINT.md
+* `docs/architecture/ARCHITECTURE_BLUEPRINT.md`
+* `docs/architecture/IMPLEMENTATION_BLUEPRINT.md`
 * PROJECT_STATUS.md
 
 This file only answers:
@@ -22,8 +22,8 @@ This file only answers:
 
 This execution order is derived from:
 
-1. ARCHITECTURE_BLUEPRINT.md
-2. IMPLEMENTATION_BLUEPRINT.md
+1. `docs/architecture/ARCHITECTURE_BLUEPRINT.md`
+2. `docs/architecture/IMPLEMENTATION_BLUEPRINT.md`
 
 No evolution roadmap is included in this version.
 
@@ -52,8 +52,8 @@ Do not build:
 
 Every AI assistant must read files in this order:
 
-1. ARCHITECTURE_BLUEPRINT.md
-2. IMPLEMENTATION_BLUEPRINT.md
+1. `docs/architecture/ARCHITECTURE_BLUEPRINT.md`
+2. `docs/architecture/IMPLEMENTATION_BLUEPRINT.md`
 3. PROJECT_STATUS.md
 4. ARCHITECTURE_EXECUTION_ORDER.md
 
@@ -72,9 +72,13 @@ Then it must:
 
 ## ARCHITECTURE_BLUEPRINT.md
 
+Location: `docs/architecture/ARCHITECTURE_BLUEPRINT.md`
+
 Defines what JARVIS is.
 
 ## IMPLEMENTATION_BLUEPRINT.md
+
+Location: `docs/architecture/IMPLEMENTATION_BLUEPRINT.md`
 
 Defines how JARVIS should be built.
 

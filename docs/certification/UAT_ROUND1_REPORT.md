@@ -4,7 +4,7 @@ JARVIS v3.5 — User Acceptance Test Execution Round 1
 
 **Date:** 2026-06-08  
 **Executor:** Automated operator run (Cursor agent)  
-**Plan:** `USER_ACCEPTANCE_TEST_PLAN.md`  
+**Plan:** `docs/certification/USER_ACCEPTANCE_TEST_PLAN.md`  
 **Environment:** Windows 10, Python 3.12, repository root `c:\jarvis v3.5`  
 **Entry:** `python main.py` → `runtime_cli`  
 **Data root:** `uat_round1/` (isolated stores per phase)
@@ -323,7 +323,7 @@ python main.py inspect-run does-not-exist --store-path uat_round1\phase_fl\lifec
 | File | Role |
 |------|------|
 | `UAT_ROUND1_REPORT.md` | This report |
-| `USER_ACCEPTANCE_TEST_PLAN.md` | Scenario definitions |
+| `docs/certification/USER_ACCEPTANCE_TEST_PLAN.md` | Scenario definitions |
 | `uat_round1/` | Ephemeral test artifacts (local; not committed) |
 
 **No code changes. No commits.**

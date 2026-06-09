@@ -19,8 +19,8 @@ Always read:
 
 Read only when required:
 
-* ARCHITECTURE_BLUEPRINT.md
-* IMPLEMENTATION_BLUEPRINT.md
+* `docs/architecture/ARCHITECTURE_BLUEPRINT.md`
+* `docs/architecture/IMPLEMENTATION_BLUEPRINT.md`
 
 Do not reload large documents unnecessarily.
 

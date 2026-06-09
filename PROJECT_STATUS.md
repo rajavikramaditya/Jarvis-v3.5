@@ -8,29 +8,29 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Pre-Freeze Hygiene Cleanup
+**Checkpoint ID:** BASE SYSTEM AUDIT — Repository Organization Cleanup
 
-**Checkpoint Name:** Repository Hygiene Cleanup Before v3.5 Freeze
+**Checkpoint Name:** Repository Organization Before v3.5 Freeze
 
 **Status:** VERIFIED
 
 **Reason:**
 
-Executed cleanup per `REPOSITORY_HYGIENE_AUDIT.md`: removed dead tracked files and stale local artifacts; synced documentation; tracked certification/agent docs; added `uat_round1/` to `.gitignore`. Full discover and replay gate pass after cleanup (2026-06-08).
+Organized repository layout per freeze prep: root limited to operator/dev essentials; historical docs moved under `docs/architecture/`, `docs/certification/`, and `docs/audits/`; `jarvis_context_watcher.py` archived under `scripts/archive/`. Full discover and replay gate pass after reorganization (2026-06-08).
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Repository Hygiene Cleanup Before v3.5 Freeze
+**Checkpoint ID:** Repository Organization Before v3.5 Freeze
 
 **Verification Evidence:**
 
-- Removed: `service/`, root `config.py`, `modelfile`, `projects/system_test_*`, `tools/*`, `data/semantic_tests.json`
-- Removed stale local artifacts: legacy dir bytecode (`ai/`, `modules/`, `plugins/`, `agents/`), `__pycache__`, `desktop.ini`, orphaned `.env`
-- Tracked: `AGENTS.md`, `USER_ACCEPTANCE_TEST_PLAN.md`, `REPOSITORY_HYGIENE_AUDIT.md`
-- Moved: `UAT_ROUND1_REPORT.md` → `docs/certification/UAT_ROUND1_REPORT.md`
-- Retained: `core/adapters/legacy.py`, `legacy_runtime_retirement.py`
+- Moved architecture blueprints → `docs/architecture/`
+- Moved audit/readiness reports → `docs/audits/`
+- Moved UAT plan and fix report → `docs/certification/` (with existing UAT Round 1 report)
+- Archived `scripts/jarvis_context_watcher.py` → `scripts/archive/` (dev-only; not operator/CI path)
+- Updated `README.md`, `AGENTS.md`, `ARCHITECTURE_EXECUTION_ORDER.md` paths
 - `python -m unittest discover -s tests -p "test_*.py"` → 1822 OK (1 skipped)
 - `python scripts/ci_replay_gate.py` → pass
 
@@ -51,7 +51,7 @@ python scripts/ci_replay_gate.py
 
 **Status:** MOSTLY COMPLETE (Phases 01–18 implemented; PostgreSQL seam optional/future)
 
-Phases 01–18 modules exist with focused test evidence. Repository hygiene cleanup verified; v3.5 freeze candidate pending user tag decision.
+Phases 01–18 modules exist with focused test evidence. Repository organization cleanup verified; v3.5 freeze candidate.
 
 ---
 
@@ -81,14 +81,15 @@ Phases 01–18 modules exist with focused test evidence. Repository hygiene clea
 | Audit gap closure (working memory) | `5b10871` | Bounded working memory in MemoryService |
 | Audit gap closure (legacy module tree) | `c5fa98b` | Removed legacy chatbot modules after import scan |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
-| Pre-freeze hygiene cleanup | (this commit) | Dead files removed; docs synced; tests pass |
+| Pre-freeze hygiene cleanup | `05731e7` | Dead files removed; docs synced; tests pass |
+| Repository organization cleanup | (this commit) | Docs under `docs/`; watcher archived |
 | CP157–181 | Prior commits | Delivery batches |
 
 ---
 
 ## Current Active Work
 
-None — hygiene cleanup verified.
+None — repository organization cleanup verified.
 
 ---
 
@@ -115,13 +116,14 @@ None — hygiene cleanup verified.
 | **Interfaces** | COMPLETE | `runtime_cli` via `main.py`; README quick start |
 | **Default app path** | COMPLETE | `main.py` → `runtime_cli` → `run_goal_outcome()` |
 | **User run readiness** | OPERATOR READY (documented) | README, help forwarding, requirements split; no LLM chat |
-| **Repository hygiene** | VERIFIED | Pre-freeze cleanup complete; see `REPOSITORY_HYGIENE_AUDIT.md` |
+| **Repository hygiene** | VERIFIED | Pre-freeze cleanup complete |
+| **Repository organization** | VERIFIED | Root focused; docs under `docs/` |
 
 ---
 
 ## Blockers
 
-None for hygiene cleanup checkpoint.
+None for repository organization checkpoint.
 
 ---
 
@@ -134,8 +136,9 @@ None for hygiene cleanup checkpoint.
 - User onboarding — README + requirements split + help forwarding
 - Legacy chatbot module tree — removed after scan
 - `main.py --legacy` operator entry — blocked with clear message
-- Dead tracked legacy files — removed in hygiene cleanup (`service/`, root `config.py`, etc.)
+- Dead tracked legacy files — removed in hygiene cleanup
 - Stale local artifacts — removed in hygiene cleanup
+- Root documentation clutter — organized under `docs/`
 
 ---
 
@@ -143,7 +146,7 @@ None for hygiene cleanup checkpoint.
 
 **Checkpoint ID:** TBD — user-directed v3.5 tag/freeze or evolution work
 
-**Reason it is next:** Base system MOSTLY COMPLETE; hygiene cleanup verified; PostgreSQL remains optional future work.
+**Reason it is next:** Base system MOSTLY COMPLETE; organization cleanup verified; PostgreSQL remains optional future work.
 
 ---
 
@@ -167,6 +170,7 @@ python scripts/ci_replay_gate.py
 | File | Role |
 |------|------|
 | `PROJECT_STATUS.md` | Current repository reality (this file) |
-| `ARCHITECTURE_EXECUTION_ORDER.md` | Required build order |
-| `REPOSITORY_HYGIENE_AUDIT.md` | Pre-freeze hygiene audit record |
-| `docs/certification/UAT_ROUND1_REPORT.md` | UAT Round 1 execution record |
+| `ARCHITECTURE_EXECUTION_ORDER.md` | Required build order (root) |
+| `docs/architecture/` | Architecture and implementation blueprints |
+| `docs/certification/` | UAT plan and execution records |
+| `docs/audits/` | Hygiene, readiness, and audit reports |
