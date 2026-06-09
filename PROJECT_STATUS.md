@@ -35,6 +35,41 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 14 — v4 Eval Suite and User-Readiness Tests
+
+**Verification Evidence:**
+
+- Added `tests/v4_eval_helpers.py` — shared v4 CLI/pipeline eval helpers
+- Added `tests/test_v4_user_readiness.py` — 10 UAT scenarios + readiness checklist (16 tests)
+- Added `tests/test_v4_eval_suite.py` — 12 behavior eval areas
+- Added `scripts/v4_eval_suite.py` — local eval runner (non-zero on failure)
+- Added `docs/v4/V4_EVAL_SUITE.md`
+- User-readiness scenarios cover planning, research, coding, memory, risk, clarification, provider safety, verification, learning
+- v3.5 regression tests and replay gate still pass
+- No Phase 15 certification yet
+- `python -m unittest discover -s tests -p "test_*.py"` → 2125 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+- `python scripts/v4_eval_suite.py` → 28/28 pass
+
+**Result:** 2125 tests OK (1 skipped); replay gate pass; v4 eval suite 28/28 — Phase 14 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python -m unittest tests.test_v4_user_readiness tests.test_v4_eval_suite -v
+python main.py v4 "Jarvis, mere project ka next best step batao."
+python main.py v4 "Correction: next checkpoint is Phase 14, not Phase 13."
+```
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 13 — Learning and Correction Integration
 
 **Verification Evidence:**
@@ -504,8 +539,8 @@ Master docs guide future versions. Current v4 implementation still follows `docs
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 13 complete** — learning/correction integration; inspectable approval-bounded learning |
-| **Next checkpoint** | **Phase 14 — v4 Eval Suite and User-Readiness Tests** |
+| **v4 implementation** | **Phase 14 complete** — v4 eval suite + user-readiness scenarios |
+| **Next checkpoint** | **Phase 15 — v4 Stabilization and Certification** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -513,7 +548,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 13 verified. Next: Phase 14 (not started).
+**None** — v4 Phase 14 verified. Next: Phase 15 (not started).
 
 ---
 
@@ -566,7 +601,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 14 — v4 Eval Suite and User-Readiness Tests (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 15 — v4 Stabilization and Certification (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -579,11 +614,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2097 |
+| **Pass** | 2125 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 13 learning integration tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 14 eval suite tests)
 
 ---
 
@@ -597,4 +632,4 @@ python scripts/ci_replay_gate.py
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
 | `docs/master/` | Long-term master blueprint and roadmap (above v4) |
-| `docs/v4/` | v4 planning + Phase 1–13 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
+| `docs/v4/` | v4 planning + Phase 1–14 evals/services (`core/contracts/v4/`, `core/services/v4/`, `scripts/v4_eval_suite.py`) |
