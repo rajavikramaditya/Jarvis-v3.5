@@ -39,12 +39,18 @@ def main(argv=None) -> int:
 
         return v4_cli_main(remaining[1:])
 
+    if remaining and remaining[0] == "v5":
+        from core.services.v5.cli_surface import v5_cli_main
+
+        return v5_cli_main(remaining[1:])
+
     from core.services.runtime_cli import cli_main
 
     if remaining in (["--help"], ["-h"]):
         _print_launcher_summary()
         code = cli_main(["--help"])
         _print_v4_cli_hint()
+        _print_v5_cli_hint()
         return code
 
     return cli_main(remaining)
@@ -54,7 +60,8 @@ def _print_launcher_hint() -> None:
     print(
         "JARVIS v3.5 — no subcommand given. Showing runtime_cli help.\n"
         "Example: python main.py run-goal read_file sample.txt --base-dir <dir> --json\n"
-        "Natural language: python main.py v4 \"Jarvis, mere project ka next best step batao.\"",
+        "Natural language: python main.py v4 \"Jarvis, mere project ka next best step batao.\"\n"
+        "Daily assistant: python main.py v5 dashboard",
         file=sys.stderr,
     )
 
@@ -74,6 +81,13 @@ def _print_v4_cli_hint() -> None:
 
     print("\nv4 natural-language goals:", file=sys.stderr)
     print(v4_command_help_line(), file=sys.stderr)
+
+
+def _print_v5_cli_hint() -> None:
+    from core.services.v5.cli_surface import v5_command_help_line
+
+    print("\nv5 daily assistant views:", file=sys.stderr)
+    print(v5_command_help_line(), file=sys.stderr)
 
 
 if __name__ == "__main__":

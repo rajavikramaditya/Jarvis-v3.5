@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 8 complete).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 9 complete).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -42,11 +42,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 9 — V5 User-Facing CLI Surface
+**Checkpoint ID:** v5 Phase 10 — V5 Eval and Daily-Use Readiness
 
 **Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
 
-**Status:** **ACTIVE — Phase 8 complete; Phase 9 not started**
+**Status:** **ACTIVE — Phase 9 complete; Phase 10 not started**
 
 **Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
 
@@ -55,6 +55,42 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 9 — V5 User-Facing CLI Surface
+
+**Verification Evidence:**
+
+- Added `core/services/v5/cli_paths.py`, `cli_render.py`, `cli_surface.py` — practical daily assistant CLI over existing v5 services
+- Updated `main.py` — routes `v5` subcommand without changing v3.5/v4 launcher behavior
+- Added `docs/v5/V5_CLI.md` — short CLI usage, read-only defaults, lifecycle safety boundaries
+- Added `tests/test_v5_cli_surface.py` — 21 focused CLI surface tests
+- View commands are read-only; task lifecycle is proposal-first with explicit `--execute`; cancel requires approval; no internal object dumps; missing stores fail safely
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+
+**Result:** 2287 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28 — v5 Phase 9 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py --help
+python main.py v5 --help
+python main.py v5 dashboard
+python -m unittest tests.test_v5_cli_surface -v
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 9 COMPLETE**
+
+**Note:** Practical CLI dashboard available. Final visual dashboard UX still pending owner discussion.
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 8 — Pause/Resume/Cancel Task Model
 
@@ -849,8 +885,8 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Phase 8 complete** — pause/resume/cancel task lifecycle control model |
-| **Next checkpoint** | **v5 Phase 9 — V5 User-Facing CLI Surface** |
+| **v5 implementation** | **Phase 9 complete** — user-facing daily assistant CLI surface |
+| **Next checkpoint** | **v5 Phase 10 — V5 Eval and Daily-Use Readiness** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -877,7 +913,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 active** — Phase 8 pause/resume/cancel lifecycle controls complete. **No uncontrolled runtime mutation.** Next work: v5 Phase 9 — V5 User-Facing CLI Surface.
+**v5 Stage 2 active** — Phase 9 user-facing CLI surface complete. **Practical CLI dashboard available; final visual dashboard UX pending owner discussion.** Next work: v5 Phase 10 — V5 Eval and Daily-Use Readiness.
 
 ---
 
@@ -932,7 +968,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 9:** V5 User-Facing CLI Surface (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 8 lifecycle controls complete; v5 CLI surface not started.
+**v5 Stage 2 — Phase 10:** V5 Eval and Daily-Use Readiness (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 9 CLI surface complete; final visual dashboard UX still pending owner discussion.
 
 ---
 
@@ -945,11 +981,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2266 |
+| **Pass** | 2287 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5 Phase 8 run)
+**Last full run date:** 2026-06-09 (v5 Phase 9 run)
 
 ---
 
