@@ -395,6 +395,19 @@ def _extract_documented_next_checkpoint(content: str) -> str | None:
             match = re.search(r"Phase\s*(\d+)", line)
             if match:
                 return match.group(1)
+
+    in_last_verified = False
+    for line in content.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("## Last Verified Checkpoint"):
+            in_last_verified = True
+            continue
+        if in_last_verified:
+            if stripped.startswith("## ") and "Last Verified Checkpoint" not in stripped:
+                break
+            match = re.search(r"Phase\s*(\d+)", line)
+            if match:
+                return match.group(1)
     return None
 
 

@@ -218,7 +218,7 @@ python -m unittest discover -s tests -p "test_*.py"
 | Failed | 0 |
 | Exit code | 0 |
 
-**Note:** One test updated for Phase 15 checkpoint alignment (`test_repository_evidence_wins_over_conflicting_memory_claim` — expects `Phase 15` from current `PROJECT_STATUS.md`).
+**Note:** `test_repository_evidence_wins_over_conflicting_memory_claim` expects `Phase 15` from `PROJECT_STATUS.md` last-verified evidence when the user claims a conflicting phase. After certification, `Next checkpoint` is `None active`; learning integration falls back to the **Last Verified Checkpoint** section for repository evidence.
 
 **Skipped:** `tests/test_read_only_fs_provider.py` — conditional symlink environment guard.
 

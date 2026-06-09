@@ -58,6 +58,7 @@ Sources: git history, committed files, test modules, service inspection, certifi
 - Added `docs/v4/certification/RELEASE_NOTES_v4.0.md` — v4.0 release notes
 - Updated `README.md` — v4 quickstart, safety flags, certification links
 - Updated `docs/master/JARVIS_MASTER_ROADMAP.md` — post-v4 next action
+- Fixed learning repo-evidence fallback when `Next checkpoint` is `None active` post-certification (`learning_integration_service.py`)
 - Fixed test drift: `test_repository_evidence_wins_over_conflicting_memory_claim` aligns with Phase 15 in `PROJECT_STATUS.md`
 - v3.5 regression tests and replay gate pass
 - v4 eval suite passes
