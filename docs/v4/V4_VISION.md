@@ -348,17 +348,16 @@ v4 must first make JARVIS genuinely useful and reliable.
 
 This vision does not define implementation.
 
-Before coding, create:
+Before coding, ensure these planning documents exist:
 
 1. `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md`
 2. `docs/v4/V4_EXECUTION_ORDER.md`
-3. `docs/v4/V4_PROJECT_RULES.md`
 
-The architecture document will define how v4 works.
+Governance for v4 work is defined by `AGENTS.md`, `PROJECT_STATUS.md`, and `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules document).
 
-The execution order document will define what to build first.
+The architecture document defines how v4 works.
 
-The project rules document will prevent drift and protect the frozen v3.5 kernel.
+The execution order document defines what to build first.
 
 ---
 

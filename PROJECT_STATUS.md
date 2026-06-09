@@ -35,6 +35,34 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 2 — Reasoning Provider Abstraction
+
+**Verification Evidence:**
+
+- Added `core/contracts/v4/provider.py` — provider request/response, model profile, capability, error, usage, timeout/fallback invoke results
+- Added `core/ports/v4/reasoning_provider.py` — `ReasoningProvider` protocol
+- Added `core/services/v4/reasoning_provider.py` — `ReasoningProviderBase`, `FakeReasoningProvider`, `invoke_reasoning_provider()`
+- Added `tests/test_v4_reasoning_provider.py` (11 tests)
+- No real provider integration, API calls, API keys, or v3.5 runtime changes
+- `python -m unittest discover -s tests -p "test_*.py"` → 1849 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python -m unittest tests.test_v4_reasoning_provider -v
+```
+
+**Result:** 1849 tests OK (1 skipped); replay gate pass — v4 Phase 2 run 2026-06-09
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 1 — Contracts and Structured Decision Schemas
 
 **Verification Evidence:**
@@ -135,8 +163,8 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 1 complete** — contracts only; no provider integration |
-| **Next checkpoint** | **Phase 2 — Reasoning Provider Abstraction** |
+| **v4 implementation** | **Phase 2 complete** — reasoning provider abstraction + deterministic fake provider; no real provider/API integration |
+| **Next checkpoint** | **Phase 3 — Real Provider Configuration and Safe Fallback** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -144,7 +172,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 1 verified. Next: Phase 2 (not started).
+**None** — v4 Phase 2 verified. Next: Phase 3 (not started).
 
 ---
 
@@ -197,7 +225,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 2 — Reasoning Provider Abstraction (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 3 — Real Provider Configuration and Safe Fallback (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -210,11 +238,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1838 |
+| **Pass** | 1849 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 1 contract tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 2 provider abstraction tests)
 
 ---
 
@@ -227,4 +255,4 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
-| `docs/v4/` | v4 planning + Phase 1 contracts (`core/contracts/v4/`) |
+| `docs/v4/` | v4 planning + Phase 1–2 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
