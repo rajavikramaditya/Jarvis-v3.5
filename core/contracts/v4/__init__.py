@@ -44,6 +44,11 @@ from core.contracts.v4.runtime_bridge import (
     V4_BRIDGE_STATUSES,
 )
 from core.contracts.v4.tool_selection import ToolSelectionResult, V4_TOOL_SELECTION_STATUSES
+from core.contracts.v4.research import (
+    ResearchEvidenceItem,
+    ResearchWorkflowResult,
+    V4_RESEARCH_STATUSES,
+)
 
 __all__ = [
     "ClarificationDecision",
@@ -66,6 +71,8 @@ __all__ = [
     "ProviderTimeoutResult",
     "ReasoningRequest",
     "ReasoningResponse",
+    "ResearchEvidenceItem",
+    "ResearchWorkflowResult",
     "ToolSelectionResult",
     "ToolUseDecision",
     "UsageMetadata",
@@ -81,6 +88,7 @@ __all__ = [
     "V4_PROVIDER_STATUSES",
     "V4_REASONING_FALLBACK_MODES",
     "V4_REASONING_REQUEST_TYPES",
+    "V4_RESEARCH_STATUSES",
     "V4_RISK_LEVELS",
     "V4_TOOL_APPROVAL_REQUIREMENTS",
     "V4_TOOL_SELECTION_STATUSES",

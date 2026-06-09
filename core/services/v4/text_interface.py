@@ -11,6 +11,8 @@
 
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.contracts.v4.tool_selection import ToolSelectionResult
+from core.contracts.v4.research import ResearchWorkflowResult
+from core.services.v4.research_workflow import format_research_summary
 from core.services.v4.tool_selection_service import format_tool_decision_summary
 
 PROVIDER_UNAVAILABLE_MESSAGE = (
@@ -24,13 +26,14 @@ def render_user_response(
     result: V4RuntimeBridgeResult,
     *,
     tool_result: ToolSelectionResult | None = None,
+    research_result: ResearchWorkflowResult | None = None,
     debug: bool = False,
 ) -> str:
     if _provider_unavailable_without_fallback(result):
         return PROVIDER_UNAVAILABLE_MESSAGE
 
     if debug:
-        return _render_debug_response(result, tool_result=tool_result)
+        return _render_debug_response(result, tool_result=tool_result, research_result=research_result)
 
     if result.status == "blocked":
         body = _render_blocked_response(result)
@@ -43,6 +46,8 @@ def render_user_response(
 
     if tool_result is not None:
         body = body + "\n" + format_tool_decision_summary(tool_result)
+    if research_result is not None:
+        body = body + "\n" + format_research_summary(research_result)
     return body
 
 
@@ -62,6 +67,7 @@ def render_json_response(
     result: V4RuntimeBridgeResult,
     *,
     tool_result: ToolSelectionResult | None = None,
+    research_result: ResearchWorkflowResult | None = None,
 ) -> str:
     import json
 
@@ -86,6 +92,16 @@ def render_json_response(
             "risk_level": tool_result.risk_level,
             "approval_required": tool_result.approval_required,
             "verification_hint": tool_result.verification_hint,
+        }
+    if research_result is not None:
+        payload["research"] = {
+            "status": research_result.status,
+            "research_scope": research_result.research_scope,
+            "subquestions": research_result.subquestions,
+            "evidence_count": len(research_result.evidence_items),
+            "conflict_detected": research_result.conflict_detected,
+            "uncertainty": research_result.uncertainty,
+            "recommendation": research_result.recommendation,
         }
     return json.dumps(payload, indent=2, sort_keys=True)
 
@@ -176,8 +192,18 @@ def _render_debug_response(
     result: V4RuntimeBridgeResult,
     *,
     tool_result: ToolSelectionResult | None = None,
+    research_result: ResearchWorkflowResult | None = None,
 ) -> str:
-    lines = [render_user_response(result, tool_result=tool_result, debug=False), "", "Debug:"]
+    lines = [
+        render_user_response(
+            result,
+            tool_result=tool_result,
+            research_result=research_result,
+            debug=False,
+        ),
+        "",
+        "Debug:",
+    ]
     lines.append(f"planning_status: {result.evidence_debug_summary.get('planning_status')}")
     lines.append(f"provider_status: {result.evidence_debug_summary.get('provider_status')}")
     lines.append(f"used_fallback: {result.evidence_debug_summary.get('used_fallback')}")

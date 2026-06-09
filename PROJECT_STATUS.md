@@ -35,6 +35,40 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 11 — Research Workflow
+
+**Verification Evidence:**
+
+- Added `core/contracts/v4/research.py` — `ResearchEvidenceItem`, `ResearchWorkflowResult` contracts
+- Added `core/services/v4/research_evidence_source.py` — static/conflicting/empty/configured evidence sources
+- Added `core/services/v4/research_workflow.py` — grounded research workflow (scope → subquestions → retrieve → compare → synthesize)
+- Integrated research summary into `text_cli.py` / `text_interface.py`
+- Added `tests/test_v4_research_workflow.py` (29 tests)
+- Added `docs/v4/RESEARCH_WORKFLOW.md`
+- Evidence/citation preservation; insufficient/conflicting evidence handling; no unrestricted live web by default
+- No Phase 12 coding workflow yet
+- `python -m unittest discover -s tests -p "test_*.py"` → 2041 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+
+**Result:** 2041 tests OK (1 skipped); replay gate pass — v4 Phase 11 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python -m unittest tests.test_v4_research_workflow tests.test_v4_text_cli -v
+python main.py v4 "Research karke batao best model provider strategy kya hogi."
+python main.py v4 "Aaj ka best cheapest AI provider kaun sa hai?"
+python main.py v4 "Python list kya hoti hai?"
+```
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 10 — Tool Selection and Risk Intelligence
 
 **Verification Evidence:**
@@ -385,8 +419,8 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 10 complete** — tool selection + risk/approval intelligence; tools selected but not executed |
-| **Next checkpoint** | **Phase 11 — Research Workflow** |
+| **v4 implementation** | **Phase 11 complete** — grounded research workflow; evidence/citation discipline; insufficient/conflicting evidence handling |
+| **Next checkpoint** | **Phase 12 — Coding Workflow** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -394,7 +428,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 10 verified. Next: Phase 11 (not started).
+**None** — v4 Phase 11 verified. Next: Phase 12 (not started).
 
 ---
 
@@ -447,7 +481,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 11 — Research Workflow (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 12 — Coding Workflow (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -460,11 +494,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2012 |
+| **Pass** | 2041 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 10 tool selection tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 11 research workflow tests)
 
 ---
 
@@ -477,4 +511,4 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
-| `docs/v4/` | v4 planning + Phase 1–10 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
+| `docs/v4/` | v4 planning + Phase 1–11 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |

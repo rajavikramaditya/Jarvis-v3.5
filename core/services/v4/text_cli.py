@@ -74,17 +74,30 @@ def v4_cli_main(argv=None) -> int:
             execute_runtime=args.execute,
         )
         tool_result = ToolSelectionService().decide(result)
+        research_result = _run_research(args.goal.strip(), result)
     except ValueError as error:
         print(f"v4 command error: {error}", file=sys.stderr)
         print("No action was executed.", file=sys.stderr)
         return 1
 
     if args.json:
-        print(render_json_response(result, tool_result=tool_result))
+        print(render_json_response(result, tool_result=tool_result, research_result=research_result))
     else:
-        print(render_user_response(result, tool_result=tool_result, debug=args.debug))
+        print(
+            render_user_response(
+                result,
+                tool_result=tool_result,
+                research_result=research_result,
+                debug=args.debug,
+            )
+        )
 
-    return exit_code_for_result(result)
+    code = exit_code_for_result(result)
+    if research_result is not None:
+        from core.services.v4.research_workflow import research_exit_code
+
+        code = max(code, research_exit_code(research_result))
+    return code
 
 
 def v4_command_help_line() -> str:
@@ -98,3 +111,9 @@ def _load_outcome_runner():
     from core.services.runtime_outcome_harness import run_goal_outcome
 
     return run_goal_outcome
+
+
+def _run_research(raw_goal: str, bridge_result):
+    from core.services.v4.research_workflow import ResearchWorkflowService
+
+    return ResearchWorkflowService().run(raw_goal, bridge_result=bridge_result)
