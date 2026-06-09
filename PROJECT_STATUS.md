@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09.
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 execution order added).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -34,17 +34,23 @@ Sources: git history, committed files, test modules, service inspection, certifi
 - `docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`
 - `docs/v4/certification/RELEASE_NOTES_v4.0.md`
 
-**Policy:** v4.0 intelligent assistant layer is certified above the frozen v3.5 kernel. Post-v4 evolution follows `docs/master/JARVIS_MASTER_ROADMAP.md`; no new active checkpoint until owner selection.
+**Remote release tag:** `v4.0.0` pushed to `origin` (annotated; points to `5df384a`)
+
+**Policy:** v4.0 intelligent assistant layer is certified above the frozen v3.5 kernel. v4 behavior remains frozen; Stage 2 evolution follows `docs/v5/V5_EXECUTION_ORDER.md`.
 
 ---
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Repository Organization Cleanup
+**Checkpoint ID:** v5 Phase 1 — V5 Contracts and Dashboard Data Model
 
-**Checkpoint Name:** Repository Organization Before v3.5 Freeze
+**Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer (planning checkpoint)
 
-**Status:** VERIFIED (superseded by freeze certification)
+**Status:** **ACTIVE — execution order defined; no v5 implementation started**
+
+**Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
+
+**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`
 
 ---
 
@@ -578,7 +584,25 @@ Long-term north-star documents (above v4):
 - `docs/master/JARVIS_MASTER_BLUEPRINT.md` — full long-term JARVIS direction
 - `docs/master/JARVIS_MASTER_ROADMAP.md` — dependency-aware stage roadmap
 
-Master docs guide future versions. Current v4 implementation still follows `docs/v4/V4_EXECUTION_ORDER.md` and must not skip active checkpoints.
+Master docs guide future versions. v4 is certified and frozen. Active Stage 2 work follows `docs/v5/V5_EXECUTION_ORDER.md` and must not skip checkpoints.
+
+---
+
+## v5 Planning — Stage 2 Practical Daily Assistant Layer
+
+| Item | Status |
+|------|--------|
+| **Owner stage selection** | **Stage 2 — Practical Daily Assistant Layer** |
+| **Master blueprint** | Reference only — `docs/master/JARVIS_MASTER_BLUEPRINT.md` |
+| **Master roadmap** | Reference only — `docs/master/JARVIS_MASTER_ROADMAP.md` |
+| **v3.5** | Frozen and certified |
+| **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
+| **v4.0.0 tag** | Pushed to `origin` |
+| **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
+| **v5 implementation** | **Not started** — Phase 1 is next when explicitly begun |
+| **Next checkpoint** | **v5 Phase 1 — V5 Contracts and Dashboard Data Model** |
+
+Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
 ---
 
@@ -595,7 +619,7 @@ Master docs guide future versions. Current v4 implementation still follows `docs
 | **v4 implementation** | **Phase 15 complete — JARVIS v4.0 CERTIFIED** |
 | **v4 certification** | `docs/v4/certification/V4_SYSTEM_CERTIFICATION.md` |
 | **v4 release notes** | `docs/v4/certification/RELEASE_NOTES_v4.0.md` |
-| **Next checkpoint** | **None active** — post-v4 planning from master roadmap |
+| **Next checkpoint** | **None active for v4** — v4 line frozen at v4.0.0 |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -603,7 +627,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — JARVIS v4.0 certified. Post-v4 stage selection pending owner choice (`docs/master/JARVIS_MASTER_ROADMAP.md`).
+**v5 Stage 2 planning checkpoint active** — owner selected Stage 2 — Practical Daily Assistant Layer. `docs/v5/V5_EXECUTION_ORDER.md` added. **No v5 code implementation started yet.** Next work: v5 Phase 1 when explicitly begun.
 
 ---
 
@@ -656,7 +680,9 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**None for v4** — v4.0 certified. Post-v4 direction: `docs/master/JARVIS_MASTER_ROADMAP.md` (no active implementation checkpoint until explicitly chosen by owner).
+**None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
+
+**v5 Stage 2 — Phase 1:** V5 Contracts and Dashboard Data Model (`docs/v5/V5_EXECUTION_ORDER.md`). Planning complete; implementation not started.
 
 ---
 
@@ -688,3 +714,4 @@ python scripts/ci_replay_gate.py
 | `docs/audits/` | Hygiene and readiness audit reports |
 | `docs/master/` | Long-term master blueprint and roadmap (above v4) |
 | `docs/v4/` | v4 planning + Phases 1–15 services/evals/certification (`core/contracts/v4/`, `core/services/v4/`, `scripts/v4_eval_suite.py`, `docs/v4/certification/`) |
+| `docs/v5/` | v5 Stage 2 execution order (`docs/v5/V5_EXECUTION_ORDER.md`); implementation not started |
