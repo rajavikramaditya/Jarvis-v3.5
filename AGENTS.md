@@ -95,6 +95,17 @@ Never claim completion without evidence.
 
 ---
 
+## v4 Guardrails
+
+* JARVIS v3.5.0 is **frozen and certified** — do not change v3.5 runtime behavior without a new major version.
+* v4 **extends** v3.5; it must not replace or rebuild the certified kernel.
+* v4 work must follow `docs/v4/V4_EXECUTION_ORDER.md` — one checkpoint at a time.
+* No v4 checkpoint is complete without evidence, tests, and an updated `PROJECT_STATUS.md`.
+
+When working on v4, also read `docs/v4/V4_VISION.md` and `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` when required.
+
+---
+
 ## Final Rule
 
 PROJECT_STATUS.md defines current reality.

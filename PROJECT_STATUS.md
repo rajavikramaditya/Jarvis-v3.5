@@ -106,15 +106,19 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 | Item | Status |
 |------|--------|
 | **v3.5** | Frozen and certified (`docs/certification/SYSTEM_CERTIFICATION.md`) |
-| **v4** | Vision document added — `docs/v4/V4_VISION.md` |
-| **Next required document** | `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
-| **v4 implementation** | **Not started** — vision only; no code, execution order, or runtime changes |
+| **v4 vision** | Added — `docs/v4/V4_VISION.md` |
+| **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
+| **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
+| **v4 implementation** | **Not started** |
+| **Next checkpoint** | **Phase 1 — v4 Contracts and Structured Decision Schemas** |
+
+Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
 ---
 
 ## Current Active Work
 
-**v4 planning** — vision document added. No v4 implementation started.
+**v4 planning complete** — architecture and execution order added. No v4 implementation started.
 
 ---
 
@@ -167,7 +171,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4 (planning only):** Create `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` before any v4 implementation.
+**v4:** Phase 1 — v4 Contracts and Structured Decision Schemas (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -197,4 +201,4 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
-| `docs/v4/` | v4 planning documents (vision; no implementation yet) |
+| `docs/v4/` | v4 planning documents (vision, architecture, execution order) |

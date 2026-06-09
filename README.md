@@ -165,6 +165,8 @@ python scripts/ci_replay_gate.py
 | `docs/certification/RELEASE_NOTES_v3.5.0.md` | v3.5.0 release notes |
 | `docs/audits/` | Hygiene, readiness, and audit reports |
 | `docs/v4/V4_VISION.md` | v4.0 vision (planning; extends frozen v3.5 kernel) |
+| `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` | v4.0 architecture (planning only) |
+| `docs/v4/V4_EXECUTION_ORDER.md` | v4.0 implementation order |
 | `AGENTS.md` | Agent execution rules |
 
 ---
