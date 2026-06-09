@@ -2,82 +2,80 @@
 
 ## Purpose
 
-Build JARVIS as a local-first modular assistant kernel, not a chatbot.
-
-Lifecycle:
-
-goal → run → plan → task → action → verification → artifact → reflection
+This file defines how coding agents must work inside this repository.
 
 ---
 
-## Read Order
+## Source of Truth
 
-Always read:
+Always read first:
 
-1. PROJECT_STATUS.md
-2. ARCHITECTURE_EXECUTION_ORDER.md
+1. `PROJECT_STATUS.md`
+2. `AGENTS.md`
 
-Read only when required:
+Then read the active execution-order document named in `PROJECT_STATUS.md`.
 
-* `docs/architecture/ARCHITECTURE_BLUEPRINT.md`
-* `docs/architecture/IMPLEMENTATION_BLUEPRINT.md`
+For current v4 work:
 
-Do not reload large documents unnecessarily.
+* `docs/v4/V4_EXECUTION_ORDER.md`
+
+Read architecture docs only when the active checkpoint needs them.
 
 ---
 
-## Execution Rules
+## Work Rules
 
-* Determine the active checkpoint from PROJECT_STATUS.md.
-* Verify checkpoint order from ARCHITECTURE_EXECUTION_ORDER.md.
-* Work only on the active checkpoint.
+* Determine the active checkpoint from `PROJECT_STATUS.md`.
+* Verify it against the active execution-order document.
+* Work only on that checkpoint.
 * Do not skip checkpoints.
 * Do not reorder checkpoints.
-* Do not expand project scope.
-* If repository reality conflicts with documentation, report the conflict.
+* Do not expand scope.
+* If docs and repository evidence conflict, report the conflict.
+
+---
+
+## v3.5 Freeze Rule
+
+JARVIS v3.5.0 is frozen and certified.
+
+Do not change certified v3.5 runtime behavior unless explicitly instructed.
+
+v4 must extend v3.5, not replace it.
 
 ---
 
 ## Implementation Rules
 
-* Preserve architecture boundaries.
 * Prefer small focused changes.
+* Preserve architecture boundaries.
 * No broad rewrites.
 * No fake success.
-* No hardcoded chatbot behavior.
-* No regex-heavy quick fixes.
-* Report uncertainty instead of guessing.
+* No hardcoded chatbot shortcuts.
+* No provider/API work before the execution order allows it.
 
 ---
 
 ## Testing Rules
 
-Default:
+Run focused tests for changed areas.
 
-* Run focused tests for changed files.
-* Run directly affected tests.
-
-Run full suite only for:
+Run the full suite for:
 
 * contract changes
-* major integration checkpoints
+* integration changes
 * phase completion
 * explicit user request
 
-If full suite is skipped, report why.
+If tests are skipped, explain why.
 
 ---
 
-## PROJECT_STATUS Rule
+## Status Rule
 
-Update PROJECT_STATUS.md only after verified checkpoint progress.
+Update `PROJECT_STATUS.md` only after verified progress.
 
-Do not update status for:
-
-* discussions
-* audits
-* plans
-* unverified work
+Do not update status for plans, discussions, or unverified work.
 
 ---
 
@@ -89,27 +87,7 @@ Report:
 * Summary
 * Tests Run
 * Failures
+* Commit
 * Next Recommended Action
 
 Never claim completion without evidence.
-
----
-
-## v4 Guardrails
-
-* JARVIS v3.5.0 is **frozen and certified** — do not change v3.5 runtime behavior without a new major version.
-* v4 **extends** v3.5; it must not replace or rebuild the certified kernel.
-* v4 work must follow `docs/v4/V4_EXECUTION_ORDER.md` — one checkpoint at a time.
-* No v4 checkpoint is complete without evidence, tests, and an updated `PROJECT_STATUS.md`.
-
-When working on v4, also read `docs/v4/V4_VISION.md` and `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` when required.
-
----
-
-## Final Rule
-
-PROJECT_STATUS.md defines current reality.
-
-ARCHITECTURE_EXECUTION_ORDER.md defines what comes next.
-
-Do not replace evidence with assumptions.
