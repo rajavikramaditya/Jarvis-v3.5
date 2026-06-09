@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5.0 certified).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5.0 post-certification audit PASS_WITH_NOTES).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -50,6 +50,9 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 - `docs/v5/certification/V5_SYSTEM_CERTIFICATION.md`
 - `docs/v5/certification/RELEASE_NOTES_v5.0.md`
+- `docs/v5/certification/V5_POST_CERTIFICATION_AUDIT.md`
+
+**Post-certification audit (2026-06-09):** **PASS_WITH_NOTES** at commit `de18452` — all gates pass; minor README docs-table gaps only; no `v5.0.0` tag yet. **Tag `v5.0.0` approved for owner decision** (create locally when ready; push only if explicitly requested).
 
 **Policy:** v5.0 Practical Daily Assistant Layer is certified above frozen v3.5 + v4.0. Final visual dashboard UX pending owner discussion. Stage 3 (Voice and Owner Identity) must not start until owner explicitly selects next stage.
 
