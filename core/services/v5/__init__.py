@@ -3,6 +3,7 @@ from core.services.v5.artifact_browser_view import ArtifactBrowserViewService
 from core.services.v5.memory_browser_view import MemoryBrowserViewService
 from core.services.v5.preference_manager import OwnerPreferenceManagerService
 from core.services.v5.run_history_index import RunHistoryIndexService
+from core.services.v5.task_decision_view import TaskDecisionViewService
 
 __all__ = [
     "ApprovalQueueViewService",
@@ -10,4 +11,5 @@ __all__ = [
     "MemoryBrowserViewService",
     "OwnerPreferenceManagerService",
     "RunHistoryIndexService",
+    "TaskDecisionViewService",
 ]

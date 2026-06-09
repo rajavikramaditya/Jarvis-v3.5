@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 6 complete).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 7 complete).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -42,11 +42,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 7 — Current Task and Pending Decision View
+**Checkpoint ID:** v5 Phase 8 — Pause/Resume/Cancel Task Model
 
 **Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
 
-**Status:** **ACTIVE — Phase 6 complete; Phase 7 not started**
+**Status:** **ACTIVE — Phase 7 complete; Phase 8 not started**
 
 **Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
 
@@ -55,6 +55,37 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 7 — Current Task and Pending Decision View
+
+**Verification Evidence:**
+
+- Added `core/services/v5/task_decision_view.py` — read-only current task and pending decision view over runtime store, autonomy proposals, and approval records
+- Updated `core/services/v5/__init__.py`
+- Added `tests/test_v5_task_decision_view.py` — 20 focused read-only task/decision view tests
+- No task execution, decision approval/denial, UI, runtime mutation, memory writes, tool execution, or external calls added
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+
+**Result:** 2245 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28 — v5 Phase 7 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py --help
+python -m unittest tests.test_v5_task_decision_view -v
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 7 COMPLETE**
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 6 — Owner Preference Manager Foundation
 
@@ -786,8 +817,8 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Phase 6 complete** — owner preference manager foundation |
-| **Next checkpoint** | **v5 Phase 7 — Current Task and Pending Decision View** |
+| **v5 implementation** | **Phase 7 complete** — current task and pending decision view |
+| **Next checkpoint** | **v5 Phase 8 — Pause/Resume/Cancel Task Model** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -814,7 +845,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 active** — Phase 6 owner preference manager foundation complete. **No uncontrolled persistence.** Next work: v5 Phase 7 — Current Task and Pending Decision View.
+**v5 Stage 2 active** — Phase 7 current task/pending decision view complete. **No task execution/runtime mutation.** Next work: v5 Phase 8 — Pause/Resume/Cancel Task Model.
 
 ---
 
@@ -869,7 +900,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 7:** Current Task and Pending Decision View (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 6 owner preference manager foundation complete; task/decision view not started.
+**v5 Stage 2 — Phase 8:** Pause/Resume/Cancel Task Model (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 7 task/decision view complete; lifecycle controls not started.
 
 ---
 
@@ -882,11 +913,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2225 |
+| **Pass** | 2245 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5 Phase 6 run)
+**Last full run date:** 2026-06-09 (v5 Phase 7 run)
 
 ---
 
