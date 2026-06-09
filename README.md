@@ -160,7 +160,9 @@ python scripts/ci_replay_gate.py
 | `PROJECT_STATUS.md` | Current repository reality |
 | `ARCHITECTURE_EXECUTION_ORDER.md` | Build order |
 | `docs/architecture/` | Architecture and implementation blueprints |
-| `docs/certification/` | UAT plan, reports, and fix records |
+| `docs/certification/` | UAT plan, certification, and release notes |
+| `docs/certification/SYSTEM_CERTIFICATION.md` | v3.5.0 base kernel certification |
+| `docs/certification/RELEASE_NOTES_v3.5.0.md` | v3.5.0 release notes |
 | `docs/audits/` | Hygiene, readiness, and audit reports |
 | `AGENTS.md` | Agent execution rules |
 

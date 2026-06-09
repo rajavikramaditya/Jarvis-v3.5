@@ -1,8 +1,25 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-08.
+Evidence-based repository audit. Last updated: 2026-06-09.
 
-Sources: git history, committed files, test modules, service inspection. No assumptions beyond observable evidence.
+Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
+
+---
+
+## Repository Freeze
+
+**Status:** **COMPLETE — v3.5.0 CERTIFIED**
+
+**Certification date:** 2026-06-09
+
+**Certification commit:** `release: certify jarvis v3.5.0 base kernel`
+
+**Certification documents:**
+
+- `docs/certification/SYSTEM_CERTIFICATION.md`
+- `docs/certification/RELEASE_NOTES_v3.5.0.md`
+
+**Policy:** v3.5 is **frozen**. No new features, architecture changes, or runtime behavior changes on this line. Future evolution belongs to **v4**.
 
 ---
 
@@ -12,27 +29,23 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 **Checkpoint Name:** Repository Organization Before v3.5 Freeze
 
-**Status:** VERIFIED
-
-**Reason:**
-
-Organized repository layout per freeze prep: root limited to operator/dev essentials; historical docs moved under `docs/architecture/`, `docs/certification/`, and `docs/audits/`; `jarvis_context_watcher.py` archived under `scripts/archive/`. Full discover and replay gate pass after reorganization (2026-06-08).
+**Status:** VERIFIED (superseded by freeze certification)
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Repository Organization Before v3.5 Freeze
+**Checkpoint ID:** v3.5.0 Base Kernel Certification
 
 **Verification Evidence:**
 
-- Moved architecture blueprints → `docs/architecture/`
-- Moved audit/readiness reports → `docs/audits/`
-- Moved UAT plan and fix report → `docs/certification/` (with existing UAT Round 1 report)
-- Archived `scripts/jarvis_context_watcher.py` → `scripts/archive/` (dev-only; not operator/CI path)
-- Updated `README.md`, `AGENTS.md`, `ARCHITECTURE_EXECUTION_ORDER.md` paths
+- `docs/certification/SYSTEM_CERTIFICATION.md` — BASE KERNEL COMPLETE, OPERATOR READY
+- `docs/certification/RELEASE_NOTES_v3.5.0.md` — release record
+- Removed dead utility: `scripts/archive/jarvis_context_watcher.py`, `scripts/archive/README.md`
 - `python -m unittest discover -s tests -p "test_*.py"` → 1822 OK (1 skipped)
-- `python scripts/ci_replay_gate.py` → pass
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+- `python main.py --help` → exit 0
+- README quick-start verified against live CLI
 
 **Tests:**
 
@@ -41,17 +54,17 @@ python -m unittest discover -s tests -p "test_*.py"
 python scripts/ci_replay_gate.py
 ```
 
-**Result:** 1822 tests OK (1 skipped); replay gate pass — run 2026-06-08
+**Result:** 1822 tests OK (1 skipped); replay gate pass — certification run 2026-06-09
 
-**Date:** 2026-06-08
+**Date:** 2026-06-09
 
 ---
 
 ## Base System Execution Order
 
-**Status:** MOSTLY COMPLETE (Phases 01–18 implemented; PostgreSQL seam optional/future)
+**Status:** **COMPLETE for v3.5.0 scope** (Phases 01–18 implemented; PostgreSQL and real voice hardware documented deferrals)
 
-Phases 01–18 modules exist with focused test evidence. Repository organization cleanup verified; v3.5 freeze candidate.
+Phases 01–18 modules exist with focused test evidence. Repository freeze certified.
 
 ---
 
@@ -82,14 +95,15 @@ Phases 01–18 modules exist with focused test evidence. Repository organization
 | Audit gap closure (legacy module tree) | `c5fa98b` | Removed legacy chatbot modules after import scan |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
 | Pre-freeze hygiene cleanup | `05731e7` | Dead files removed; docs synced; tests pass |
-| Repository organization cleanup | (this commit) | Docs under `docs/`; watcher archived |
+| Repository organization cleanup | `80135ed` | Docs under `docs/` |
+| **v3.5.0 certification** | `release: certify jarvis v3.5.0 base kernel` | Freeze certified; release notes |
 | CP157–181 | Prior commits | Delivery batches |
 
 ---
 
 ## Current Active Work
 
-None — repository organization cleanup verified.
+**None — v3.5.0 frozen.**
 
 ---
 
@@ -115,38 +129,34 @@ None — repository organization cleanup verified.
 | **Unified entry** | COMPLETE | `run_goal_outcome()` |
 | **Interfaces** | COMPLETE | `runtime_cli` via `main.py`; README quick start |
 | **Default app path** | COMPLETE | `main.py` → `runtime_cli` → `run_goal_outcome()` |
-| **User run readiness** | OPERATOR READY (documented) | README, help forwarding, requirements split; no LLM chat |
+| **User run readiness** | OPERATOR READY | README, help forwarding, requirements split |
 | **Repository hygiene** | VERIFIED | Pre-freeze cleanup complete |
 | **Repository organization** | VERIFIED | Root focused; docs under `docs/` |
+| **v3.5 freeze** | **CERTIFIED** | `docs/certification/SYSTEM_CERTIFICATION.md` |
 
 ---
 
 ## Blockers
 
-None for repository organization checkpoint.
+None.
 
 ---
 
-## Remaining Audit Gaps (Post Gap-Closure)
+## Deferred to v4 Evolution
 
-1. PostgreSQL / pgvector storage seam not implemented (optional future Phase 14)
-
-**Retired (no longer audit gaps):**
-
-- User onboarding — README + requirements split + help forwarding
-- Legacy chatbot module tree — removed after scan
-- `main.py --legacy` operator entry — blocked with clear message
-- Dead tracked legacy files — removed in hygiene cleanup
-- Stale local artifacts — removed in hygiene cleanup
-- Root documentation clutter — organized under `docs/`
+1. PostgreSQL / pgvector storage seam
+2. Real voice hardware pipeline (wake/VAD/STT/TTS)
+3. LLM reasoning on operator path
+4. HTTP API, WebSocket, chat UI
+5. Broad tool execution beyond read-only sandbox
 
 ---
 
 ## Required Next Checkpoint
 
-**Checkpoint ID:** TBD — user-directed v3.5 tag/freeze or evolution work
+**None for v3.5** — repository frozen.
 
-**Reason it is next:** Base system MOSTLY COMPLETE; organization cleanup verified; PostgreSQL remains optional future work.
+Next work: **v4 evolution** (user-directed; not started).
 
 ---
 
@@ -163,6 +173,8 @@ python scripts/ci_replay_gate.py
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
+**Certification run date:** 2026-06-09
+
 ---
 
 ## Document Control
@@ -172,5 +184,5 @@ python scripts/ci_replay_gate.py
 | `PROJECT_STATUS.md` | Current repository reality (this file) |
 | `ARCHITECTURE_EXECUTION_ORDER.md` | Required build order (root) |
 | `docs/architecture/` | Architecture and implementation blueprints |
-| `docs/certification/` | UAT plan and execution records |
-| `docs/audits/` | Hygiene, readiness, and audit reports |
+| `docs/certification/` | UAT, certification, release notes |
+| `docs/audits/` | Hygiene and readiness audit reports |
