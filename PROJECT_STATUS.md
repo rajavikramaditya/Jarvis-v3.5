@@ -447,10 +447,23 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 
 ---
 
+## Master Direction
+
+Long-term north-star documents (above v4):
+
+- `docs/master/JARVIS_MASTER_BLUEPRINT.md` — full long-term JARVIS direction
+- `docs/master/JARVIS_MASTER_ROADMAP.md` — dependency-aware stage roadmap
+
+Master docs guide future versions. Current v4 implementation still follows `docs/v4/V4_EXECUTION_ORDER.md` and must not skip active checkpoints.
+
+---
+
 ## v4 Planning
 
 | Item | Status |
 |------|--------|
+| **master blueprint** | Added — `docs/master/JARVIS_MASTER_BLUEPRINT.md` |
+| **master roadmap** | Added — `docs/master/JARVIS_MASTER_ROADMAP.md` |
 | **v3.5** | Frozen and certified (`docs/certification/SYSTEM_CERTIFICATION.md`) |
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
@@ -547,4 +560,5 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
+| `docs/master/` | Long-term master blueprint and roadmap (above v4) |
 | `docs/v4/` | v4 planning + Phase 1–12 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
