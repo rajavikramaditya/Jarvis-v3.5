@@ -8,36 +8,40 @@ Sources: git history, committed files, test modules, service inspection. No assu
 
 ## Current Checkpoint
 
-**Checkpoint ID:** BASE SYSTEM AUDIT — Gap Closure (Legacy Module Tree Removal)
+**Checkpoint ID:** BASE SYSTEM AUDIT — Pre-Freeze Hygiene Cleanup
 
-**Checkpoint Name:** Audit Gap Closure — Legacy Module Tree Removal
+**Checkpoint Name:** Repository Hygiene Cleanup Before v3.5 Freeze
 
 **Status:** VERIFIED
 
 **Reason:**
 
-Import/reference scan showed legacy chatbot modules had zero production callers after operator retirement. Removed 40+ legacy chatbot files; retained foundation `core/adapters/legacy.py` (tool adapter boundary, not chatbot runtime). Full discover passes (2026-06-08).
+Executed cleanup per `REPOSITORY_HYGIENE_AUDIT.md`: removed dead tracked files and stale local artifacts; synced documentation; tracked certification/agent docs; added `uat_round1/` to `.gitignore`. Full discover and replay gate pass after cleanup (2026-06-08).
 
 ---
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Audit Gap Closure — Legacy Module Tree Removal
+**Checkpoint ID:** Repository Hygiene Cleanup Before v3.5 Freeze
 
 **Verification Evidence:**
 
-- Import scan: no production imports of `core.orchestrator`, `ai.reasoning_engine`, `modules.memory_system`, etc.
-- `main.py` slim launcher only (dead `_build_legacy_system` removed)
-- `tests/support/read_only_file_tool.py` replaces deleted `plugins/file_plugin` for adapter tests
-- `python -m unittest discover -s tests -p "test_*.py"` → 1818 OK
+- Removed: `service/`, root `config.py`, `modelfile`, `projects/system_test_*`, `tools/*`, `data/semantic_tests.json`
+- Removed stale local artifacts: legacy dir bytecode (`ai/`, `modules/`, `plugins/`, `agents/`), `__pycache__`, `desktop.ini`, orphaned `.env`
+- Tracked: `AGENTS.md`, `USER_ACCEPTANCE_TEST_PLAN.md`, `REPOSITORY_HYGIENE_AUDIT.md`
+- Moved: `UAT_ROUND1_REPORT.md` → `docs/certification/UAT_ROUND1_REPORT.md`
+- Retained: `core/adapters/legacy.py`, `legacy_runtime_retirement.py`
+- `python -m unittest discover -s tests -p "test_*.py"` → 1822 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass
 
 **Tests:**
 
 ```
 python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
 ```
 
-**Result:** 1818 tests, OK (1 skipped) — run 2026-06-08
+**Result:** 1822 tests OK (1 skipped); replay gate pass — run 2026-06-08
 
 **Date:** 2026-06-08
 
@@ -45,9 +49,9 @@ python -m unittest discover -s tests -p "test_*.py"
 
 ## Base System Execution Order
 
-**Status:** MOSTLY COMPLETE (Phases 01–18 implemented; audit gaps partially closed 2026-06-08)
+**Status:** MOSTLY COMPLETE (Phases 01–18 implemented; PostgreSQL seam optional/future)
 
-Phases 01–18 modules exist with focused test evidence. Full base-system completion criteria not fully met (see Remaining Audit Gaps).
+Phases 01–18 modules exist with focused test evidence. Repository hygiene cleanup verified; v3.5 freeze candidate pending user tag decision.
 
 ---
 
@@ -77,13 +81,14 @@ Phases 01–18 modules exist with focused test evidence. Full base-system comple
 | Audit gap closure (working memory) | `5b10871` | Bounded working memory in MemoryService |
 | Audit gap closure (legacy module tree) | `c5fa98b` | Removed legacy chatbot modules after import scan |
 | Execution order doc | `a58eda4` | ARCHITECTURE_EXECUTION_ORDER.md |
+| Pre-freeze hygiene cleanup | (this commit) | Dead files removed; docs synced; tests pass |
 | CP157–181 | Prior commits | Delivery batches |
 
 ---
 
 ## Current Active Work
 
-None — legacy module tree removal verified (`c5fa98b`).
+None — hygiene cleanup verified.
 
 ---
 
@@ -110,34 +115,35 @@ None — legacy module tree removal verified (`c5fa98b`).
 | **Interfaces** | COMPLETE | `runtime_cli` via `main.py`; README quick start |
 | **Default app path** | COMPLETE | `main.py` → `runtime_cli` → `run_goal_outcome()` |
 | **User run readiness** | OPERATOR READY (documented) | README, help forwarding, requirements split; no LLM chat |
+| **Repository hygiene** | VERIFIED | Pre-freeze cleanup complete; see `REPOSITORY_HYGIENE_AUDIT.md` |
 
 ---
 
 ## Blockers
 
-None for legacy module tree removal checkpoint.
+None for hygiene cleanup checkpoint.
 
 ---
 
 ## Remaining Audit Gaps (Post Gap-Closure)
 
-1. PostgreSQL / pgvector storage seam not implemented
+1. PostgreSQL / pgvector storage seam not implemented (optional future Phase 14)
 
 **Retired (no longer audit gaps):**
 
-- User onboarding — README + requirements split + help forwarding (`user-readiness` fix bundle)
-
-- Legacy chatbot module tree — removed after scan (`core/orchestrator`, `ai/*`, `modules/*`, `plugins/*`, legacy `core/*` helpers)
+- User onboarding — README + requirements split + help forwarding
+- Legacy chatbot module tree — removed after scan
 - `main.py --legacy` operator entry — blocked with clear message
-- `run_goal_to_artifact()` / goal artifact harness paths — blocked unless test override
+- Dead tracked legacy files — removed in hygiene cleanup (`service/`, root `config.py`, etc.)
+- Stale local artifacts — removed in hygiene cleanup
 
 ---
 
 ## Required Next Checkpoint
 
-**Checkpoint ID:** TBD — user-directed evolution or next audit follow-up
+**Checkpoint ID:** TBD — user-directed v3.5 tag/freeze or evolution work
 
-**Reason it is next:** Base system is MOSTLY COMPLETE; remaining gaps are documented above.
+**Reason it is next:** Base system MOSTLY COMPLETE; hygiene cleanup verified; PostgreSQL remains optional future work.
 
 ---
 
@@ -162,3 +168,5 @@ python scripts/ci_replay_gate.py
 |------|------|
 | `PROJECT_STATUS.md` | Current repository reality (this file) |
 | `ARCHITECTURE_EXECUTION_ORDER.md` | Required build order |
+| `REPOSITORY_HYGIENE_AUDIT.md` | Pre-freeze hygiene audit record |
+| `docs/certification/UAT_ROUND1_REPORT.md` | UAT Round 1 execution record |

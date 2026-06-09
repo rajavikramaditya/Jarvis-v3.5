@@ -19,3 +19,8 @@ data/memory/*.db-*
 *.log
 desktop.ini
 .DS_Store
+uat_round1/
+ai/
+modules/
+plugins/
+agents/

@@ -1,3 +1,34 @@
+# DOCUMENT SCOPE
+
+This document is a target-state implementation blueprint.
+
+Purpose:
+
+* Define implementation order.
+* Define module contracts.
+* Define architecture-aligned development phases.
+* Define testing requirements.
+* Define long-term roadmap.
+
+This document MUST NOT contain:
+
+* Current repository state
+* Current checkpoint number
+* Progress tracking
+* Completion percentages
+* Temporary implementation status
+* Active sprint information
+* Current blockers
+* Development journal entries
+
+Current project progress belongs in:
+
+* PROJECT_STATUS.md
+
+If repository state conflicts with this document, treat this document as the target implementation roadmap and consult PROJECT_STATUS.md for actual progress.
+
+The blueprint describes where the system is intended to go, not where the repository currently is.
+
 # Implementation Blueprint for a Solo-Developer JARVIS-like Personal AI Assistant
 
 ## Executive summary

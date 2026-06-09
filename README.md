@@ -41,9 +41,7 @@ Optional (do **not** install for normal CLI use):
 
 | File | Required? |
 |------|-----------|
-| `.env` | **No** — not loaded by authoritative runtime |
-| `ai/.env` | **No** — obsolete if present from old checkout |
-| `config.py` | **No** — legacy; not imported by `core/` on default path |
+| `.env` | **No** — not loaded by authoritative runtime (gitignored) |
 | `.env.example` | Reference only — placeholders for future optional integrations |
 
 ---
@@ -163,6 +161,8 @@ python scripts/ci_replay_gate.py
 | `ARCHITECTURE_EXECUTION_ORDER.md` | Build order |
 | `USER_ACCEPTANCE_TEST_PLAN.md` | Operator acceptance scenarios |
 | `USER_RUN_READINESS_REPORT.md` | Run readiness audit |
+| `docs/certification/UAT_ROUND1_REPORT.md` | UAT Round 1 execution record |
+| `REPOSITORY_HYGIENE_AUDIT.md` | Pre-freeze repository hygiene audit |
 | `AGENTS.md` | Agent execution rules |
 
 ---
