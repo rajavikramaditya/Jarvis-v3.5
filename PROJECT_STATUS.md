@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 execution order added).
+Evidence-based repository audit. Last updated: 2026-06-09 (v5 Phase 1 complete).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -42,11 +42,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Phase 1 — V5 Contracts and Dashboard Data Model
+**Checkpoint ID:** v5 Phase 2 — Run History and Status Index
 
-**Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer (planning checkpoint)
+**Checkpoint Name:** Stage 2 — Practical Daily Assistant Layer
 
-**Status:** **ACTIVE — execution order defined; no v5 implementation started**
+**Status:** **ACTIVE — Phase 1 complete; Phase 2 not started**
 
 **Owner selection:** Stage 2 — Practical Daily Assistant Layer (`docs/master/JARVIS_MASTER_ROADMAP.md`)
 
@@ -55,6 +55,37 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Phase 1 — V5 Contracts and Dashboard Data Model
+
+**Verification Evidence:**
+
+- Added `core/contracts/v5/` — read-only dashboard/daily-assistant view contracts (dashboard, history, approvals, memory, artifacts, preferences, tasks, status)
+- Added `tests/test_v5_contracts.py` — 13 focused contract tests
+- Aligned `test_repository_evidence_wins_over_conflicting_memory_claim` with active v5 Phase 1 checkpoint in `PROJECT_STATUS.md`
+- No v5 services, CLI, UI, or runtime behavior changes
+- v3.5 regression tests and replay gate pass
+- v4 eval suite passes
+
+**Result:** 2138 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28 — v5 Phase 1 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python main.py --help
+python -m unittest tests.test_v5_contracts -v
+```
+
+**Date:** 2026-06-09
+
+**Status:** **v5 Phase 1 COMPLETE**
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v4 Phase 15 — v4 Stabilization and Certification
 
@@ -599,8 +630,8 @@ Master docs guide future versions. v4 is certified and frozen. Active Stage 2 wo
 | **v4.0** | Frozen and certified (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`) |
 | **v4.0.0 tag** | Pushed to `origin` |
 | **v5 execution order** | Added — `docs/v5/V5_EXECUTION_ORDER.md` |
-| **v5 implementation** | **Not started** — Phase 1 is next when explicitly begun |
-| **Next checkpoint** | **v5 Phase 1 — V5 Contracts and Dashboard Data Model** |
+| **v5 implementation** | **Phase 1 complete** — read-only contracts only |
+| **Next checkpoint** | **v5 Phase 2 — Run History and Status Index** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v5/V5_EXECUTION_ORDER.md`.
 
@@ -627,7 +658,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 planning checkpoint active** — owner selected Stage 2 — Practical Daily Assistant Layer. `docs/v5/V5_EXECUTION_ORDER.md` added. **No v5 code implementation started yet.** Next work: v5 Phase 1 when explicitly begun.
+**v5 Stage 2 active** — Phase 1 contracts complete. **No UI/runtime services yet.** Next work: v5 Phase 2 — Run History and Status Index.
 
 ---
 
@@ -682,7 +713,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**v5 Stage 2 — Phase 1:** V5 Contracts and Dashboard Data Model (`docs/v5/V5_EXECUTION_ORDER.md`). Planning complete; implementation not started.
+**v5 Stage 2 — Phase 2:** Run History and Status Index (`docs/v5/V5_EXECUTION_ORDER.md`). Phase 1 contracts complete; read-only run history service not started.
 
 ---
 
@@ -695,11 +726,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2125 |
+| **Pass** | 2138 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v4 Phase 15 certification run)
+**Last full run date:** 2026-06-09 (v5 Phase 1 run)
 
 ---
 
@@ -714,4 +745,4 @@ python scripts/ci_replay_gate.py
 | `docs/audits/` | Hygiene and readiness audit reports |
 | `docs/master/` | Long-term master blueprint and roadmap (above v4) |
 | `docs/v4/` | v4 planning + Phases 1–15 services/evals/certification (`core/contracts/v4/`, `core/services/v4/`, `scripts/v4_eval_suite.py`, `docs/v4/certification/`) |
-| `docs/v5/` | v5 Stage 2 execution order (`docs/v5/V5_EXECUTION_ORDER.md`); implementation not started |
+| `docs/v5/` | v5 Stage 2 execution order + Phase 1 contracts (`core/contracts/v5/`, `tests/test_v5_contracts.py`) |
