@@ -175,6 +175,7 @@ python scripts/ci_replay_gate.py
 | `docs/v4/INTENT_CLARIFICATION.md` | v4 intent interpretation and clarification (developer demo) |
 | `docs/v4/MEMORY_REASONING.md` | v4 memory-aware reasoning (developer demo) |
 | `docs/v4/TEXT_INTERFACE.md` | v4 natural-language CLI (`python main.py v4 ...`) |
+| `docs/v4/TOOL_SELECTION.md` | v4 tool selection and risk intelligence (Phase 10) |
 | `AGENTS.md` | Agent execution rules |
 
 ---

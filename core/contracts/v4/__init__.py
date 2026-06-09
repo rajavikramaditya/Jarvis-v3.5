@@ -43,6 +43,7 @@ from core.contracts.v4.runtime_bridge import (
     V4RuntimeBridgeResult,
     V4_BRIDGE_STATUSES,
 )
+from core.contracts.v4.tool_selection import ToolSelectionResult, V4_TOOL_SELECTION_STATUSES
 
 __all__ = [
     "ClarificationDecision",
@@ -65,11 +66,13 @@ __all__ = [
     "ProviderTimeoutResult",
     "ReasoningRequest",
     "ReasoningResponse",
+    "ToolSelectionResult",
     "ToolUseDecision",
     "UsageMetadata",
     "VerificationStrategy",
     "V4RuntimeBridgePayload",
     "V4RuntimeBridgeResult",
+    "V4_BRIDGE_STATUSES",
     "V4_CLARIFICATION_STATUSES",
     "V4_GOAL_TYPES",
     "V4_PROVIDER_ERROR_CODES",
@@ -80,5 +83,6 @@ __all__ = [
     "V4_REASONING_REQUEST_TYPES",
     "V4_RISK_LEVELS",
     "V4_TOOL_APPROVAL_REQUIREMENTS",
+    "V4_TOOL_SELECTION_STATUSES",
     "V4_VERIFICATION_STATUSES",
 ]

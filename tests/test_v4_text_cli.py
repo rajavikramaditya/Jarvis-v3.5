@@ -40,6 +40,7 @@ class V4TextInterfaceTests(unittest.TestCase):
         self.assertIn("Plan:", out)
         self.assertIn("Verification needed:", out)
         self.assertIn("Bridge status: ready", out)
+        self.assertIn("Tool decision:", out)
 
     def test_v4_delete_request_shows_clarification(self):
         out = self._run_v4("Delete old files from the repo.")

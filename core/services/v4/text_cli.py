@@ -12,7 +12,12 @@ import argparse
 import sys
 
 from core.services.v4.runtime_bridge import V4RuntimeBridgeService
-from core.services.v4.text_interface import exit_code_for_result, render_json_response, render_user_response
+from core.services.v4.text_interface import (
+    exit_code_for_result,
+    render_json_response,
+    render_user_response,
+)
+from core.services.v4.tool_selection_service import ToolSelectionService
 
 V4_COMMAND = "v4"
 
@@ -68,15 +73,16 @@ def v4_cli_main(argv=None) -> int:
             memory_path=args.memory_path,
             execute_runtime=args.execute,
         )
+        tool_result = ToolSelectionService().decide(result)
     except ValueError as error:
         print(f"v4 command error: {error}", file=sys.stderr)
         print("No action was executed.", file=sys.stderr)
         return 1
 
     if args.json:
-        print(render_json_response(result))
+        print(render_json_response(result, tool_result=tool_result))
     else:
-        print(render_user_response(result, debug=args.debug))
+        print(render_user_response(result, tool_result=tool_result, debug=args.debug))
 
     return exit_code_for_result(result)
 

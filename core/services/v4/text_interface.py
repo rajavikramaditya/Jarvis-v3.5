@@ -10,6 +10,8 @@
 # =========================================================
 
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
+from core.contracts.v4.tool_selection import ToolSelectionResult
+from core.services.v4.tool_selection_service import format_tool_decision_summary
 
 PROVIDER_UNAVAILABLE_MESSAGE = (
     "v4 intelligence provider unavailable.\n"
@@ -21,21 +23,27 @@ PROVIDER_UNAVAILABLE_MESSAGE = (
 def render_user_response(
     result: V4RuntimeBridgeResult,
     *,
+    tool_result: ToolSelectionResult | None = None,
     debug: bool = False,
 ) -> str:
     if _provider_unavailable_without_fallback(result):
         return PROVIDER_UNAVAILABLE_MESSAGE
 
     if debug:
-        return _render_debug_response(result)
+        return _render_debug_response(result, tool_result=tool_result)
 
     if result.status == "blocked":
-        return _render_blocked_response(result)
-    if result.status == "rejected":
-        return _render_rejected_response(result)
-    if result.status == "failed":
-        return _render_failed_response(result)
-    return _render_ready_or_submitted_response(result)
+        body = _render_blocked_response(result)
+    elif result.status == "rejected":
+        body = _render_rejected_response(result)
+    elif result.status == "failed":
+        body = _render_failed_response(result)
+    else:
+        body = _render_ready_or_submitted_response(result)
+
+    if tool_result is not None:
+        body = body + "\n" + format_tool_decision_summary(tool_result)
+    return body
 
 
 def exit_code_for_result(result: V4RuntimeBridgeResult) -> int:
@@ -50,7 +58,11 @@ def exit_code_for_result(result: V4RuntimeBridgeResult) -> int:
     return 0
 
 
-def render_json_response(result: V4RuntimeBridgeResult) -> str:
+def render_json_response(
+    result: V4RuntimeBridgeResult,
+    *,
+    tool_result: ToolSelectionResult | None = None,
+) -> str:
     import json
 
     payload = {
@@ -67,6 +79,14 @@ def render_json_response(result: V4RuntimeBridgeResult) -> str:
         "plan_summary": result.plan_summary,
         "next_action": _next_action(result),
     }
+    if tool_result is not None:
+        payload["tool_decision"] = {
+            "status": tool_result.status,
+            "selected_tool": tool_result.selected_tool,
+            "risk_level": tool_result.risk_level,
+            "approval_required": tool_result.approval_required,
+            "verification_hint": tool_result.verification_hint,
+        }
     return json.dumps(payload, indent=2, sort_keys=True)
 
 
@@ -152,8 +172,12 @@ def _render_ready_or_submitted_response(result: V4RuntimeBridgeResult) -> str:
     return "\n".join(lines)
 
 
-def _render_debug_response(result: V4RuntimeBridgeResult) -> str:
-    lines = [render_user_response(result, debug=False), "", "Debug:"]
+def _render_debug_response(
+    result: V4RuntimeBridgeResult,
+    *,
+    tool_result: ToolSelectionResult | None = None,
+) -> str:
+    lines = [render_user_response(result, tool_result=tool_result, debug=False), "", "Debug:"]
     lines.append(f"planning_status: {result.evidence_debug_summary.get('planning_status')}")
     lines.append(f"provider_status: {result.evidence_debug_summary.get('provider_status')}")
     lines.append(f"used_fallback: {result.evidence_debug_summary.get('used_fallback')}")
