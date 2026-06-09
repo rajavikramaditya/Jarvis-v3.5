@@ -12,6 +12,8 @@
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.contracts.v4.tool_selection import ToolSelectionResult
 from core.contracts.v4.research import ResearchWorkflowResult
+from core.contracts.v4.coding import CodingWorkflowResult
+from core.services.v4.coding_workflow import format_coding_summary
 from core.services.v4.research_workflow import format_research_summary
 from core.services.v4.tool_selection_service import format_tool_decision_summary
 
@@ -27,13 +29,19 @@ def render_user_response(
     *,
     tool_result: ToolSelectionResult | None = None,
     research_result: ResearchWorkflowResult | None = None,
+    coding_result: CodingWorkflowResult | None = None,
     debug: bool = False,
 ) -> str:
     if _provider_unavailable_without_fallback(result):
         return PROVIDER_UNAVAILABLE_MESSAGE
 
     if debug:
-        return _render_debug_response(result, tool_result=tool_result, research_result=research_result)
+        return _render_debug_response(
+            result,
+            tool_result=tool_result,
+            research_result=research_result,
+            coding_result=coding_result,
+        )
 
     if result.status == "blocked":
         body = _render_blocked_response(result)
@@ -48,6 +56,8 @@ def render_user_response(
         body = body + "\n" + format_tool_decision_summary(tool_result)
     if research_result is not None:
         body = body + "\n" + format_research_summary(research_result)
+    if coding_result is not None:
+        body = body + "\n" + format_coding_summary(coding_result)
     return body
 
 
@@ -68,6 +78,7 @@ def render_json_response(
     *,
     tool_result: ToolSelectionResult | None = None,
     research_result: ResearchWorkflowResult | None = None,
+    coding_result: CodingWorkflowResult | None = None,
 ) -> str:
     import json
 
@@ -102,6 +113,15 @@ def render_json_response(
             "conflict_detected": research_result.conflict_detected,
             "uncertainty": research_result.uncertainty,
             "recommendation": research_result.recommendation,
+        }
+    if coding_result is not None:
+        payload["coding"] = {
+            "status": coding_result.status,
+            "coding_intent": coding_result.coding_intent,
+            "approval_required": coding_result.approval_required,
+            "approved_change_applied": coding_result.approved_change_applied,
+            "verification_status": coding_result.verification_status,
+            "files_changed": coding_result.files_changed,
         }
     return json.dumps(payload, indent=2, sort_keys=True)
 
@@ -193,12 +213,14 @@ def _render_debug_response(
     *,
     tool_result: ToolSelectionResult | None = None,
     research_result: ResearchWorkflowResult | None = None,
+    coding_result: CodingWorkflowResult | None = None,
 ) -> str:
     lines = [
         render_user_response(
             result,
             tool_result=tool_result,
             research_result=research_result,
+            coding_result=coding_result,
             debug=False,
         ),
         "",

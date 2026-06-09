@@ -35,6 +35,42 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 12 — Coding Workflow
+
+**Verification Evidence:**
+
+- Added `core/contracts/v4/coding.py` — `CodingWorkflowResult` contract
+- Added `core/services/v4/coding_repo_inspector.py` — read-only rules/status inspection
+- Added `core/services/v4/coding_edit_applier.py` — whitelisted minimal approved edit applier
+- Added `core/services/v4/coding_test_runner.py` — honest verification runner port
+- Added `core/services/v4/coding_workflow.py` — safe inspect-only/approval-required coding workflow
+- Integrated coding summary into `text_cli.py` / `text_interface.py` (`--approve` flag)
+- Added `tests/test_v4_coding_workflow.py` (28 tests)
+- Added `docs/v4/CODING_WORKFLOW.md`
+- Inspect-only and approval-required behavior; verification/test evidence reporting
+- No Phase 13 learning/correction integration yet
+- `python -m unittest discover -s tests -p "test_*.py"` → 2069 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+
+**Result:** 2069 tests OK (1 skipped); replay gate pass — v4 Phase 12 run 2026-06-09
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python -m unittest tests.test_v4_coding_workflow tests.test_v4_text_cli -v
+python main.py v4 "Code me issue dhundo aur fix proposal do."
+python main.py v4 "Fix this small bug, but ask before changing files."
+python main.py v4 "Python list kya hoti hai?"
+```
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 11 — Research Workflow
 
 **Verification Evidence:**
@@ -419,8 +455,8 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 11 complete** — grounded research workflow; evidence/citation discipline; insufficient/conflicting evidence handling |
-| **Next checkpoint** | **Phase 12 — Coding Workflow** |
+| **v4 implementation** | **Phase 12 complete** — safe coding workflow; inspect-only + approval boundary; verification/test evidence reporting |
+| **Next checkpoint** | **Phase 13 — Learning and Correction Integration** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -428,7 +464,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 11 verified. Next: Phase 12 (not started).
+**None** — v4 Phase 12 verified. Next: Phase 13 (not started).
 
 ---
 
@@ -481,7 +517,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 12 — Coding Workflow (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 13 — Learning and Correction Integration (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -494,11 +530,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2041 |
+| **Pass** | 2069 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 11 research workflow tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 12 coding workflow tests)
 
 ---
 
@@ -511,4 +547,4 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
-| `docs/v4/` | v4 planning + Phase 1–11 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
+| `docs/v4/` | v4 planning + Phase 1–12 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |

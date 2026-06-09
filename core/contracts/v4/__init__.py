@@ -49,9 +49,11 @@ from core.contracts.v4.research import (
     ResearchWorkflowResult,
     V4_RESEARCH_STATUSES,
 )
+from core.contracts.v4.coding import CodingWorkflowResult, V4_CODING_STATUSES
 
 __all__ = [
     "ClarificationDecision",
+    "CodingWorkflowResult",
     "FinalResponsePlan",
     "GoalIntakeResult",
     "IntentInterpretation",
@@ -81,6 +83,7 @@ __all__ = [
     "V4RuntimeBridgeResult",
     "V4_BRIDGE_STATUSES",
     "V4_CLARIFICATION_STATUSES",
+    "V4_CODING_STATUSES",
     "V4_GOAL_TYPES",
     "V4_PROVIDER_ERROR_CODES",
     "V4_PROVIDER_INVOKE_STATUSES",

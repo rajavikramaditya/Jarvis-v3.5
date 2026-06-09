@@ -55,6 +55,11 @@ def v4_cli_main(argv=None) -> int:
     )
     parser.add_argument("--json", action="store_true", help="Print structured JSON summary.")
     parser.add_argument("--debug", action="store_true", help="Include debug details in output.")
+    parser.add_argument(
+        "--approve",
+        action="store_true",
+        help="Explicit approval for minimal coding edits in the coding workflow (Phase 12).",
+    )
 
     args = parser.parse_args(argv)
 
@@ -75,19 +80,33 @@ def v4_cli_main(argv=None) -> int:
         )
         tool_result = ToolSelectionService().decide(result)
         research_result = _run_research(args.goal.strip(), result)
+        coding_result = _run_coding(
+            args.goal.strip(),
+            result,
+            approve=args.approve,
+            base_dir=args.base_dir,
+        )
     except ValueError as error:
         print(f"v4 command error: {error}", file=sys.stderr)
         print("No action was executed.", file=sys.stderr)
         return 1
 
     if args.json:
-        print(render_json_response(result, tool_result=tool_result, research_result=research_result))
+        print(
+            render_json_response(
+                result,
+                tool_result=tool_result,
+                research_result=research_result,
+                coding_result=coding_result,
+            )
+        )
     else:
         print(
             render_user_response(
                 result,
                 tool_result=tool_result,
                 research_result=research_result,
+                coding_result=coding_result,
                 debug=args.debug,
             )
         )
@@ -97,13 +116,17 @@ def v4_cli_main(argv=None) -> int:
         from core.services.v4.research_workflow import research_exit_code
 
         code = max(code, research_exit_code(research_result))
+    if coding_result is not None:
+        from core.services.v4.coding_workflow import coding_exit_code
+
+        code = max(code, coding_exit_code(coding_result))
     return code
 
 
 def v4_command_help_line() -> str:
     return (
         f"  {V4_COMMAND} \"<natural goal>\"   Natural-language v4 intake/plan/bridge "
-        "(optional: --execute --base-dir <dir> --json --debug)"
+        "(optional: --execute --base-dir <dir> --approve --json --debug)"
     )
 
 
@@ -117,3 +140,14 @@ def _run_research(raw_goal: str, bridge_result):
     from core.services.v4.research_workflow import ResearchWorkflowService
 
     return ResearchWorkflowService().run(raw_goal, bridge_result=bridge_result)
+
+
+def _run_coding(raw_goal: str, bridge_result, *, approve: bool, base_dir: str | None):
+    from core.services.v4.coding_workflow import CodingWorkflowService
+
+    return CodingWorkflowService().run(
+        raw_goal,
+        bridge_result=bridge_result,
+        approve=approve,
+        base_dir=base_dir,
+    )
