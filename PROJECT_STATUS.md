@@ -35,6 +35,39 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 5 — Intent Interpretation and Clarification
+
+**Verification Evidence:**
+
+- Added `core/services/v4/missing_information.py` — missing-information detection
+- Added `core/services/v4/intent_interpreter.py` — intent interpretation service
+- Added `core/services/v4/clarification_decision.py` — targeted clarification decision service
+- Added `core/services/v4/intent_clarification.py` — orchestrator + summary formatter
+- Added `scripts/v4_intent_clarification_demo.py` — developer demo harness
+- Added `tests/test_v4_intent_clarification.py` (19 tests)
+- Added `docs/v4/INTENT_CLARIFICATION.md`
+- Extended `core/services/v4/goal_intake_analyzer.py` with minimal Hindi file-operation signals
+- No planning, tool execution, memory integration, or v3.5 runtime bridge
+- `python -m unittest discover -s tests -p "test_*.py"` → 1901 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python -m unittest tests.test_v4_intent_clarification -v
+python scripts/v4_intent_clarification_demo.py "Delete old files from the repo."
+```
+
+**Result:** 1901 tests OK (1 skipped); replay gate pass — v4 Phase 5 run 2026-06-09
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 4 — Natural Language Goal Intake
 
 **Verification Evidence:**
@@ -224,8 +257,8 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 4 complete** — natural language goal intake; Hindi/Hinglish/English examples; no planning/tool/memory/runtime bridge yet |
-| **Next checkpoint** | **Phase 5 — Intent Interpretation and Clarification** |
+| **v4 implementation** | **Phase 5 complete** — intent interpretation + targeted clarification; no planning/tool/memory/runtime bridge yet |
+| **Next checkpoint** | **Phase 6 — Memory-Aware Reasoning** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -233,7 +266,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 4 verified. Next: Phase 5 (not started).
+**None** — v4 Phase 5 verified. Next: Phase 6 (not started).
 
 ---
 
@@ -286,7 +319,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 5 — Intent Interpretation and Clarification (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 6 — Memory-Aware Reasoning (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -299,11 +332,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1882 |
+| **Pass** | 1901 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 4 goal intake tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 5 intent/clarification tests)
 
 ---
 
@@ -316,4 +349,4 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
-| `docs/v4/` | v4 planning + Phase 1–4 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
+| `docs/v4/` | v4 planning + Phase 1–5 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |

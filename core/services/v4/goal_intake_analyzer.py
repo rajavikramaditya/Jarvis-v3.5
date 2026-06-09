@@ -24,6 +24,9 @@ GOAL_SIGNALS: dict[str, tuple[str, ...]] = {
         "files from",
         "hatao",
         "delete kar",
+        "हटाओ",
+        "फाइल",
+        "फाइलें",
     ),
     "memory_recall": (
         "pehle ",
@@ -58,6 +61,7 @@ GOAL_SIGNALS: dict[str, tuple[str, ...]] = {
         "codebase status",
         "repo status",
         "status samjho",
+        "रिपोजिटरी",
     ),
     "research": (
         "research ",
@@ -125,7 +129,7 @@ GOAL_PRIORITY: tuple[str, ...] = (
 )
 
 RISK_SIGNALS: dict[str, tuple[str, ...]] = {
-    "critical": ("delete ", "remove ", "wipe ", "purge ", "erase ", "hatao"),
+    "critical": ("delete ", "remove ", "wipe ", "purge ", "erase ", "hatao", "हटाओ"),
     "high": ("execute ", "approve ", "write ", "modify ", "fix ", "patch "),
     "medium": ("fix proposal", "code ", "repo ", "inspect ", "research "),
 }
