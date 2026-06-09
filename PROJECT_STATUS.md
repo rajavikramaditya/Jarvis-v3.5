@@ -35,6 +35,40 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
+**Checkpoint ID:** v4 Phase 6 — Memory-Aware Reasoning
+
+**Verification Evidence:**
+
+- Added `core/services/v4/memory_types.py` — memory reasoning type constants
+- Added `core/services/v4/memory_need_classifier.py` — memory need classification
+- Added `core/services/v4/recall_query_builder.py` — targeted recall query builder
+- Added `core/services/v4/memory_conflict.py` — influence summary + conflict fixtures
+- Added `core/services/v4/memory_reasoning.py` — memory reasoning orchestrator
+- Added `scripts/v4_memory_reasoning_demo.py` — developer demo harness
+- Added `tests/test_v4_memory_reasoning.py` (21 tests)
+- Added `docs/v4/MEMORY_REASONING.md`
+- Extended `core/services/v4/goal_intake_analyzer.py` with casual/coding phrase signals
+- No planning, tool execution, memory writes, or v3.5 runtime bridge
+- `python -m unittest discover -s tests -p "test_*.py"` → 1922 OK (1 skipped)
+- `python scripts/ci_replay_gate.py` → pass (4/4, exit 0)
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python -m unittest tests.test_v4_memory_reasoning -v
+python scripts/v4_memory_reasoning_demo.py "Humne v3.5 ko freeze kyun kiya tha?"
+```
+
+**Result:** 1922 tests OK (1 skipped); replay gate pass — v4 Phase 6 run 2026-06-09
+
+**Date:** 2026-06-09
+
+---
+
+## Previous Verified Checkpoint
+
 **Checkpoint ID:** v4 Phase 5 — Intent Interpretation and Clarification
 
 **Verification Evidence:**
@@ -257,8 +291,8 @@ Phases 01–18 modules exist with focused test evidence. Repository freeze certi
 | **v4 vision** | Added — `docs/v4/V4_VISION.md` |
 | **v4 architecture blueprint** | Added — `docs/v4/V4_ARCHITECTURE_BLUEPRINT.md` |
 | **v4 execution order** | Added — `docs/v4/V4_EXECUTION_ORDER.md` |
-| **v4 implementation** | **Phase 5 complete** — intent interpretation + targeted clarification; no planning/tool/memory/runtime bridge yet |
-| **Next checkpoint** | **Phase 6 — Memory-Aware Reasoning** |
+| **v4 implementation** | **Phase 6 complete** — memory-aware reasoning + targeted recall-query decisions + conflict handling; no planning/tool/runtime bridge yet |
+| **Next checkpoint** | **Phase 7 — Planning Intelligence** |
 
 Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (no separate project-rules doc).
 
@@ -266,7 +300,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**None** — v4 Phase 5 verified. Next: Phase 6 (not started).
+**None** — v4 Phase 6 verified. Next: Phase 7 (not started).
 
 ---
 
@@ -319,7 +353,7 @@ None.
 
 **None for v3.5** — repository frozen.
 
-**v4:** Phase 6 — Memory-Aware Reasoning (`docs/v4/V4_EXECUTION_ORDER.md`).
+**v4:** Phase 7 — Planning Intelligence (`docs/v4/V4_EXECUTION_ORDER.md`).
 
 ---
 
@@ -332,11 +366,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 1901 |
+| **Pass** | 1922 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (includes v4 Phase 5 intent/clarification tests)
+**Last full run date:** 2026-06-09 (includes v4 Phase 6 memory reasoning tests)
 
 ---
 
@@ -349,4 +383,4 @@ python scripts/ci_replay_gate.py
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
 | `docs/audits/` | Hygiene and readiness audit reports |
-| `docs/v4/` | v4 planning + Phase 1–5 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |
+| `docs/v4/` | v4 planning + Phase 1–6 contracts/services (`core/contracts/v4/`, `core/services/v4/`) |

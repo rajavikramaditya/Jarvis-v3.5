@@ -42,14 +42,18 @@ GOAL_SIGNALS: dict[str, tuple[str, ...]] = {
     "coding": (
         "code me",
         "code issue",
+        "code fix",
         "bug ",
         "fix proposal",
         "fix the",
+        "fix karte",
         "debug ",
         "issue dhundo",
         "error in code",
         "patch ",
         "refactor ",
+        "mere rules",
+        "follow karna",
     ),
     "repo_inspection": (
         "repo ka status",
@@ -105,6 +109,7 @@ GOAL_SIGNALS: dict[str, tuple[str, ...]] = {
     ),
     "casual_answer": (
         "what is ",
+        "what are ",
         "who is ",
         "how does ",
         "explain ",
@@ -112,6 +117,9 @@ GOAL_SIGNALS: dict[str, tuple[str, ...]] = {
         "mausam",
         "weather",
         "define ",
+        "kya hoti",
+        "kya hai",
+        "kya hain",
     ),
 }
 

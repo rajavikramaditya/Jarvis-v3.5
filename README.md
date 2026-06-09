@@ -171,6 +171,7 @@ python scripts/ci_replay_gate.py
 | `docs/v4/PROVIDER_SETUP.md` | v4 optional reasoning provider configuration |
 | `docs/v4/GOAL_INTAKE.md` | v4 natural language goal intake (developer demo) |
 | `docs/v4/INTENT_CLARIFICATION.md` | v4 intent interpretation and clarification (developer demo) |
+| `docs/v4/MEMORY_REASONING.md` | v4 memory-aware reasoning (developer demo) |
 | `AGENTS.md` | Agent execution rules |
 
 ---
