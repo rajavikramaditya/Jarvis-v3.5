@@ -5,10 +5,15 @@
 
 import importlib
 import io
+import subprocess
 import sys
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
 from unittest.mock import patch
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 LEGACY_MODULES = {
@@ -112,6 +117,7 @@ class MainLauncherTests(unittest.TestCase):
         output = stdout.getvalue()
         self.assertIn("python main.py v4", output)
         self.assertIn("python main.py run-goal", output)
+        self.assertIn("python main.py health", output)
         self.assertIn("python main.py --help", output)
 
     def test_main_no_args_survives_missing_stores(self):
@@ -123,6 +129,34 @@ class MainLauncherTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 0)
         self.assertIn("Runs:", stdout.getvalue())
+
+    def test_main_no_args_treats_blank_argv_as_home(self):
+        main = self._fresh_main_import()
+
+        stdout = io.StringIO()
+        with patch("core.services.runtime_cli.cli_main") as cli_main:
+            with redirect_stdout(stdout):
+                exit_code = main.main(["", "   "])
+
+        cli_main.assert_not_called()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("JARVIS", stdout.getvalue())
+        self.assertNotIn("usage: runtime_cli", stdout.getvalue())
+
+    def test_main_no_args_subprocess_shows_owner_home(self):
+        result = subprocess.run(
+            [sys.executable, str(REPO_ROOT / "main.py")],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        combined = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, msg=combined[-2000:])
+        self.assertIn("JARVIS", combined)
+        self.assertIn("python main.py v5 dashboard", combined)
+        self.assertNotIn("usage: runtime_cli", combined)
+        self.assertNotIn("Traceback", combined)
 
     def test_main_top_level_help_delegates_to_runtime_cli(self):
         main = self._fresh_main_import()
@@ -149,6 +183,15 @@ class MainLauncherTests(unittest.TestCase):
             exit_code = main.main(["v5", "dashboard"])
 
         v5_main.assert_called_once_with(["dashboard"])
+        self.assertEqual(exit_code, 0)
+
+    def test_main_routes_health_to_runtime_cli(self):
+        main = self._fresh_main_import()
+
+        with patch("core.services.runtime_cli.cli_main", return_value=0) as cli_main:
+            exit_code = main.main(["health"])
+
+        cli_main.assert_called_once_with(["health"])
         self.assertEqual(exit_code, 0)
 
 

@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (v5 owner entry hotfix; manual acceptance pending).
+Evidence-based repository audit. Last updated: 2026-06-09 (no-argument owner home hardened; manual acceptance pending).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -57,7 +57,7 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Owner manual acceptance:** **PENDING** — run `docs/v5/certification/V5_OWNER_ACCEPTANCE_TEST.md` before tag decision.
 
-**Post-cert user-facing entry hotfix (2026-06-09):** `python main.py` with no arguments now shows friendly JARVIS home + v5 dashboard preview instead of raw v3.5 runtime help only. Launcher routing for `run-goal`, `v4`, and `v5` unchanged.
+**Post-cert user-facing entry hotfix (2026-06-09):** `python main.py` with no arguments shows friendly JARVIS home + v5 dashboard preview. Blank/empty launcher args normalize to owner home; runtime_cli help is not auto-shown for no-arg mode. `--help` still shows runtime help.
 
 **Tag `v5.0.0`:** **Not created, not pushed.** Create at `de18452` only after owner marks manual acceptance; push only if explicitly requested.
 

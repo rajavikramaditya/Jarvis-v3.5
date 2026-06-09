@@ -14,7 +14,9 @@ from core.services.legacy_runtime_retirement import LEGACY_MAIN_RETIRED_MESSAGE
 
 
 def main(argv=None) -> int:
-    argv = list(sys.argv[1:] if argv is None else argv)
+    argv = _normalize_launcher_argv(
+        list(sys.argv[1:] if argv is None else argv),
+    )
 
     if not argv:
         return _print_owner_home()
@@ -53,6 +55,10 @@ def main(argv=None) -> int:
     return cli_main(remaining)
 
 
+def _normalize_launcher_argv(argv: list[str]) -> list[str]:
+    return [part for part in argv if part.strip()]
+
+
 def _print_owner_home() -> int:
     print(
         "\n".join(
@@ -74,8 +80,10 @@ def _print_owner_home() -> int:
                 "Natural language planning:",
                 '  python main.py v4 "Jarvis, mere project ka next best step batao."',
                 "",
-                "v3.5 runtime commands ab bhi available hain:",
+                "Operator/runtime commands ab bhi available hain:",
                 "  python main.py run-goal read_file sample.txt --base-dir <dir> --json",
+                "  python main.py health",
+                "  python main.py inspect-run <run_id>",
                 "  python main.py --help",
                 "",
                 "Dashboard preview:",
