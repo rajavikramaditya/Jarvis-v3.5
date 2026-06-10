@@ -106,6 +106,28 @@ class V5ChatShellTests(unittest.TestCase):
         self.assertIn("Runtime called: no", output)
         self.assertIn("plan prepared only", output)
 
+    def test_natural_shell_v4_route_has_clean_verification_line(self):
+        _, output = self._run_shell(
+            ["Jarvis, mere project ka next best step batao.", "exit"],
+        )
+        self.assertIn(
+            "Verification needed: PROJECT_STATUS.md + active execution order + memory provenance",
+            output,
+        )
+        self.assertNotIn("memormd", output.lower())
+
+    def test_memory_view_avoids_raw_json_fragments(self):
+        _, output = self._run_shell(["show memory", "exit"])
+        self.assertIn("JARVIS v5 Memory Inspection", output)
+        self.assertNotIn('{"goal_key"', output)
+        self.assertNotIn("promotion_status", output)
+
+    def test_memory_view_formats_run_ids_cleanly(self):
+        _, output = self._run_shell(["show memory", "exit"])
+        self.assertNotIn("run_id=", output)
+        if "(run " in output:
+            self.assertRegex(output, r"\(run [0-9a-f]{8}\)")
+
     def test_runtime_execution_not_auto_triggered(self):
         with patch(
             "core.services.v5.chat_shell.process_v4_goal_text",

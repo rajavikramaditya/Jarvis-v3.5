@@ -158,7 +158,7 @@ class V5MemoryBrowserViewTests(unittest.TestCase):
         item = self._service().build_inspection_summary().items[0]
         self.assertIn("conflict:checkpoint-conflict-1", item.tags)
         self.assertIn("conflict_indicator:present", item.tags)
-        self.assertIn("conflict_indicator=present", item.summary)
+        self.assertIn("[conflict]", item.summary)
 
     def test_sensitivity_and_approval_flags_are_surfaced(self):
         self._save(
@@ -345,6 +345,41 @@ class V5MemoryBrowserViewTests(unittest.TestCase):
         summary = self._service().build_inspection_summary()
         restored = MemoryInspectionSummary.from_dict(summary.to_dict())
         self.assertEqual(restored.total_items, 1)
+
+    def test_json_skill_candidate_summary_is_owner_readable(self):
+        self._save(
+            MemoryItem(
+                memory_kind="procedural",
+                scope="run",
+                title="skill:read_file README.md",
+                content_text='{"goal_key": "read_file README.md", "path": "README.md"}',
+                summary_text='{"goal_key": "read_file README.md", "path": "README.md", "promotion_status": "candidate"}',
+                confidence=0.9,
+                run_id="8d2e78a4-eca1-446e-9e15-85bb7b0f5da1",
+                source="v4_skill_candidate",
+            ),
+        )
+        item = self._service().build_inspection_summary().items[0]
+        self.assertEqual(item.memory_kind, "skill_candidate")
+        self.assertIn("Skill candidate", item.summary)
+        self.assertIn("read_file README.md", item.summary)
+        self.assertNotIn('{"goal_key"', item.summary)
+
+    def test_owner_summary_shortens_run_id(self):
+        self._save(
+            MemoryItem(
+                memory_kind="working",
+                scope="session",
+                title="Current session focus",
+                content_text="read_file README.md",
+                summary_text="read_file README.md",
+                confidence=0.9,
+                run_id="8d2e78a4-eca1-446e-9e15-85bb7b0f5da1",
+            ),
+        )
+        item = self._service().build_inspection_summary().items[0]
+        self.assertIn("(run 8d2e78a4)", item.summary)
+        self.assertNotIn("8d2e78a4-eca1-446e-9e15-85bb7b0f5da1", item.summary)
 
 
 if __name__ == "__main__":

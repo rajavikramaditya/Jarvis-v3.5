@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-10 (v5 owner interface correction — natural command shell implemented; owner acceptance pending; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-10 (v5 owner shell polish completed; owner acceptance pending; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -67,6 +67,8 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Owner interface correction (2026-06-10):** Natural command shell added — `python main.py`, `python main.py chat`, and `python main.py jarvis` open `JARVIS>` prompt shell. Natural goals route to v4 plan-only mode; inspection phrases route to v5 read-only views. Numeric IVR menu demoted to `python main.py v5 home` only. Demo transcript: `docs/v5/certification/V5_OWNER_CHAT_DEMO_TRANSCRIPT.md`. Full-stack alignment audit result acknowledged. Owner manual acceptance still **pending** (not marked accepted). v5.0.0 tag remains blocked. Stage 3 not started.
 
+**Owner shell polish (2026-06-10):** Verification line uses owner-readable labels (`active execution order`, `memory provenance`); memory inspection text avoids raw JSON fragments and shortens run IDs in default CLI output. Natural shell polish completed. Owner manual acceptance still pending. v5.0.0 tag still blocked. Stage 3 not started.
+
 **Post-cert user-facing entry hotfix (2026-06-09):** `466a682` / `2ca796e` — no-arg owner home preview and argv normalization (superseded by interactive home fix pack).
 
 **Interactive owner home (2026-06-09):** `python main.py v5 home` still opens numbered terminal menu — **demoted**; no longer default entry.
@@ -92,6 +94,40 @@ Sources: git history, committed files, test modules, service inspection, certifi
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Owner Shell Polish — Verification and Memory Output
+
+**Verification Evidence:**
+
+- Updated `core/services/v4/text_interface.py` — owner-readable verification evidence labels; garbled token normalization
+- Updated `core/services/v5/memory_browser_view.py` — owner-readable memory summaries (no raw JSON fragments)
+- Updated `core/services/v5/cli_render.py` — polished default memory text rendering
+- Added/updated tests in `tests/test_v5_chat_shell.py`, `tests/test_v5_cli_surface.py`, `tests/test_v5_memory_browser_view.py`, `tests/test_v4_text_cli.py`
+
+**Result:** 2364 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28; v5 eval suite 29/29 — owner shell polish run 2026-06-10
+
+**Tests:**
+
+```
+python -m unittest tests.test_v5_chat_shell
+python -m unittest tests.test_v5_cli_surface
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python main.py v5 memory
+python main.py v4 "Jarvis, mere project ka next best step batao."
+```
+
+**Date:** 2026-06-10
+
+**Status:** **v5 Owner Shell Polish COMPLETE — owner manual acceptance PENDING; tag blocked**
+
+**Note:** Do not mark owner accepted. Do not tag v5.0.0. Stage 3 not started.
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Owner Interface Correction — Natural Command Shell
 
@@ -1128,11 +1164,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Total** | 2356 |
+| **Total** | 2364 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-10 (v5 owner interface correction run)
+**Last full run date:** 2026-06-10 (v5 owner shell polish run)
 
 Additional audit gates:
 

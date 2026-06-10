@@ -25,6 +25,27 @@ PROVIDER_UNAVAILABLE_MESSAGE = (
     "Configure provider or use deterministic demo/fallback mode."
 )
 
+_VERIFICATION_EVIDENCE_LABELS = {
+    "PROJECT_STATUS.md": "PROJECT_STATUS.md",
+    "docs/v4/V4_EXECUTION_ORDER.md": "active execution order",
+    "memory_provenance": "memory provenance",
+    "repository_evidence": "repository evidence",
+    "repository_evidence_over_memory": "repository evidence over memory",
+    "citations": "citations",
+    "source_tradeoffs": "source tradeoffs",
+    "tests": "tests",
+    "diff_evidence": "diff evidence",
+    "explicit_file_targets": "explicit file targets",
+    "approval_record": "approval record",
+    "direct_answer_check": "direct answer check",
+    "interpreted_goal_evidence": "interpreted goal evidence",
+    "provider_evidence": "provider evidence",
+}
+
+_GARBLED_EVIDENCE_ALIASES = {
+    "memormd": "memory provenance",
+}
+
 
 def render_user_response(
     result: V4RuntimeBridgeResult,
@@ -204,7 +225,7 @@ def _render_ready_or_submitted_response(result: V4RuntimeBridgeResult) -> str:
     if result.verification_required:
         evidence = plan.get("evidence_required") or []
         if evidence:
-            lines.append(f"Verification needed: {' + '.join(evidence)}")
+            lines.append(f"Verification needed: {_format_verification_evidence(evidence)}")
         else:
             lines.append("Verification needed: yes")
     lines.append(f"Approval required: {_yes_no(result.approval_required)}")
@@ -281,3 +302,28 @@ def _next_action(result: V4RuntimeBridgeResult) -> str:
 
 def _yes_no(value: bool) -> str:
     return "yes" if value else "no"
+
+
+def _format_verification_evidence(evidence: list[str]) -> str:
+    labels: list[str] = []
+    seen: set[str] = set()
+    for raw in evidence:
+        token = str(raw).strip()
+        if not token:
+            continue
+        token = _GARBLED_EVIDENCE_ALIASES.get(token.lower(), token)
+        label = _VERIFICATION_EVIDENCE_LABELS.get(token, _humanize_evidence_token(token))
+        if label in seen:
+            continue
+        seen.add(label)
+        labels.append(label)
+    return " + ".join(labels)
+
+
+def _humanize_evidence_token(token: str) -> str:
+    lowered = token.lower()
+    if lowered in _GARBLED_EVIDENCE_ALIASES:
+        return _GARBLED_EVIDENCE_ALIASES[lowered]
+    if lowered.endswith(".md") and "/" not in token:
+        return token
+    return token.replace("_", " ")

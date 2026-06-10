@@ -176,16 +176,127 @@ def _build_tags(memory: MemoryItem) -> list[str]:
 
 
 def _build_summary(memory: MemoryItem, tags: list[str]) -> str:
-    parts = [memory.summary_text.strip() or memory.title.strip()]
-    if memory.title and memory.title not in parts[0]:
-        parts.append(f"title={memory.title}")
-    if memory.run_id:
-        parts.append(f"run_id={memory.run_id}")
+    json_summary = _summary_from_json_payload(memory.summary_text)
+    if json_summary is not None:
+        return json_summary
+
+    label = _owner_summary_label(memory)
+    subject = _memory_subject(memory)
+    run_ref = _short_run_id(memory.run_id)
+    line = f"{label} — {subject}"
+    if run_ref:
+        line = f"{line} (run {run_ref})"
     if any(tag.startswith("conflict:") for tag in tags):
-        parts.append("conflict_indicator=present")
+        line = f"{line} [conflict]"
     if "approval_needed:true" in tags:
-        parts.append("approval_needed=true")
-    return "; ".join(part for part in parts if part)
+        line = f"{line} [approval needed]"
+    return line
+
+
+def _summary_from_json_payload(summary_text: str) -> str | None:
+    text = (summary_text or "").strip()
+    if not text.startswith("{"):
+        return None
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        return _summary_from_json_fragment(text)
+    if not isinstance(payload, dict):
+        return None
+
+    goal_key = payload.get("goal_key") or payload.get("workflow") or payload.get("path")
+    if goal_key:
+        return f"Skill candidate — {goal_key}"
+    return "Structured memory record"
+
+
+def _summary_from_json_fragment(text: str) -> str | None:
+    if '"goal_key"' not in text:
+        return None
+    marker = '"goal_key":'
+    start = text.find(marker)
+    if start < 0:
+        return None
+    fragment = text[start + len(marker) :].strip()
+    if not fragment.startswith('"'):
+        return None
+    end = fragment.find('"', 1)
+    if end < 0:
+        return None
+    goal_key = fragment[1:end].strip()
+    if goal_key:
+        return f"Skill candidate — {goal_key}"
+    return "Structured memory record"
+
+
+def _owner_summary_label(memory: MemoryItem) -> str:
+    source = (memory.source or "").strip()
+    if source == V4_SOURCE_SKILL_CANDIDATE:
+        return "Skill candidate"
+    if source == V4_SOURCE_REPLAY_CASE or (memory.title or "").startswith("replay:"):
+        return "Replay success"
+    if source == V4_SOURCE_CORRECTION or (memory.title or "").startswith("correction:"):
+        return "Correction"
+    if memory.memory_kind == "working":
+        return "Current session focus"
+    if memory.memory_kind == "episodic":
+        if memory.episode_outcome == "success":
+            return "Goal succeeded"
+        return "Episodic memory"
+    if memory.memory_kind == "procedural":
+        return "Procedural memory"
+    return memory.memory_kind.replace("_", " ").title()
+
+
+def _memory_subject(memory: MemoryItem) -> str:
+    source = (memory.source or "").strip()
+    title = (memory.title or "").strip()
+    field_order = (memory.summary_text, memory.content_text, memory.title)
+    if source in {V4_SOURCE_CORRECTION, V4_SOURCE_REPLAY_CASE} or title.startswith(
+        ("correction:", "replay:"),
+    ):
+        field_order = (memory.title, memory.summary_text, memory.content_text)
+
+    candidates: list[str] = []
+    for raw in field_order:
+        cleaned = _strip_memory_prefixes(str(raw or "").strip())
+        if not cleaned or cleaned.startswith("{"):
+            continue
+        if cleaned not in candidates:
+            candidates.append(cleaned)
+
+    if not candidates:
+        return "memory item"
+
+    generic_labels = {"current session focus", "run focus", "memory item"}
+    if len(candidates) > 1 and candidates[0].lower() in generic_labels:
+        return candidates[1]
+    return candidates[0]
+
+
+def _strip_memory_prefixes(text: str) -> str:
+    cleaned = text.strip()
+    for prefix in (
+        "Goal: ",
+        "Run focus: ",
+        "Current session focus: ",
+        "replay:success:",
+        "replay:",
+        "correction:",
+        "success: ",
+    ):
+        if cleaned.startswith(prefix):
+            cleaned = cleaned[len(prefix) :].strip()
+    return cleaned
+
+
+def _short_run_id(run_id: str | None) -> str | None:
+    if not run_id:
+        return None
+    run_id = str(run_id).strip()
+    if not run_id:
+        return None
+    return run_id[:8]
 
 
 def _approval_needed(memory: MemoryItem) -> bool:

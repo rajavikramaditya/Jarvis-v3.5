@@ -12,6 +12,7 @@ from core.contracts.v5.memory_view import MemoryInspectionSummary
 from core.contracts.v5.preferences import OwnerPreferencePage
 from core.contracts.v5.status import SystemStatusSummary
 from core.contracts.v5.task_controls import TaskLifecycleProposal, TaskLifecycleResult
+from core.contracts.v5.memory_view import MemoryInspectionItem
 from core.contracts.v5.tasks import CurrentTaskSummary, PendingDecisionSummary
 
 
@@ -160,12 +161,90 @@ def render_memory(summary: MemoryInspectionSummary, *, limit: int) -> str:
         "Items:",
     ]
     for item in summary.items[: max(limit, 0)]:
-        lines.append(
-            f"- [{item.memory_kind}] {item.summary[:120]}"
-        )
+        lines.append(f"- [{item.memory_kind}] {_format_memory_owner_line(item)}")
     if not summary.items:
         lines.append("- none")
     return "\n".join(lines)
+
+
+def _format_memory_owner_line(item: MemoryInspectionItem) -> str:
+    text = (item.summary or "").strip()
+    if text.startswith("{"):
+        return _format_json_memory_summary(text, item.memory_kind)
+    if "; " in text and "run_id=" in text:
+        return _format_legacy_memory_summary(text)
+    return _shorten_run_ids_in_text(text)
+
+
+def _format_json_memory_summary(text: str, memory_kind: str) -> str:
+    import json
+
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        return _format_json_memory_fragment(text, memory_kind)
+    if not isinstance(payload, dict):
+        return "Structured memory record"
+    goal_key = payload.get("goal_key") or payload.get("workflow") or payload.get("path")
+    if goal_key:
+        return f"Skill candidate — {goal_key}"
+    return "Structured memory record"
+
+
+def _format_json_memory_fragment(text: str, memory_kind: str) -> str:
+    if '"goal_key"' in text:
+        marker = '"goal_key":'
+        start = text.find(marker)
+        fragment = text[start + len(marker) :].strip() if start >= 0 else ""
+        if fragment.startswith('"'):
+            end = fragment.find('"', 1)
+            if end > 0:
+                goal_key = fragment[1:end].strip()
+                if goal_key:
+                    return f"Skill candidate — {goal_key}"
+    return f"{memory_kind.replace('_', ' ').title()} record"
+
+
+def _format_legacy_memory_summary(text: str) -> str:
+    parts = [part.strip() for part in text.split(";") if part.strip()]
+    primary = parts[0] if parts else text
+    title = None
+    run_id = None
+    for part in parts[1:]:
+        if part.startswith("title="):
+            title = part.split("=", 1)[1].strip()
+        elif part.startswith("run_id="):
+            run_id = part.split("=", 1)[1].strip()[:8]
+    if title and title not in primary:
+        line = f"{primary} — {title}"
+    else:
+        line = primary
+    if run_id:
+        line = f"{line} (run {run_id})"
+    return _shorten_run_ids_in_text(line)
+
+
+def _shorten_run_ids_in_text(text: str) -> str:
+    marker = "run_id="
+    if marker not in text:
+        return text
+    start = 0
+    parts: list[str] = []
+    while True:
+        idx = text.find(marker, start)
+        if idx < 0:
+            parts.append(text[start:])
+            break
+        parts.append(text[start:idx])
+        value_start = idx + len(marker)
+        value_end = value_start
+        while value_end < len(text) and text[value_end] not in {";", " ", ")"}:
+            value_end += 1
+        run_id = text[value_start:value_end].strip()
+        short_id = run_id[:8] if run_id else "unknown"
+        parts.append(f"run {short_id}")
+        start = value_end
+    return "".join(parts).replace("run_id=", "run ")
 
 
 def render_artifacts(page: ArtifactSummaryPage, *, limit: int) -> str:

@@ -91,6 +91,20 @@ class V5CliSurfaceTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("Memory Inspection", out)
 
+    def test_memory_text_output_avoids_raw_json(self):
+        _, out, _ = self._run_v5("memory")
+        self.assertNotIn('{"goal_key"', out)
+
+    def test_memory_json_output_remains_structured(self):
+        code, out, _ = self._run_v5("memory", "--json")
+        self.assertEqual(code, 0)
+        payload = __import__("json").loads(out)
+        self.assertIn("total_items", payload)
+        self.assertIn("items", payload)
+        if payload["items"]:
+            self.assertIn("summary", payload["items"][0])
+            self.assertIn("memory_kind", payload["items"][0])
+
     def test_artifacts_command_works(self):
         code, out, _ = self._run_v5("artifacts")
         self.assertEqual(code, 0)

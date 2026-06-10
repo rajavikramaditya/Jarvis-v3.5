@@ -22,7 +22,7 @@ JARVIS> Jarvis, mere project ka next best step batao.
 Understood goal: Identify the next best step or plan for the user's project.
 Goal type: project_planning
 Plan: Identify the next safe JARVIS v4 checkpoint and recommended action. (4 tasks)
-Verification needed: PROJECT_STATUS.md + docs/v4/V4_EXECUTION_ORDER.md + memory_provenance
+Verification needed: PROJECT_STATUS.md + active execution order + memory provenance
 Approval required: no
 Bridge status: ready
 Runtime called: no
@@ -76,9 +76,11 @@ JARVIS v5 Memory Inspection
 Total items: 5
 
 Items:
-- [working] read_file README.md; title=Current session focus; run_id=8d2e78a4-eca1-446e-9e15-85bb7b0f5da1
-- [procedural] ...
-- [episodic] success: read_file README.md; title=Goal: read_file README.md; run_id=8d2e78a4-eca1-446e-9e15-85bb7b0f5da1
+- [working] Current session focus — read_file README.md (run 8d2e78a4)
+- [procedural] Skill candidate — read_file README.md
+- [procedural] Correction — read_file README.md (run 8d2e78a4)
+- [procedural] Replay success — read_file README.md (run 8d2e78a4)
+- [episodic] Goal succeeded — read_file README.md (run 8d2e78a4)
 
 JARVIS> exit
 Goodbye.

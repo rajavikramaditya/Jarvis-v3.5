@@ -42,6 +42,14 @@ class V4TextInterfaceTests(unittest.TestCase):
         self.assertIn("Bridge status: ready", out)
         self.assertIn("Tool decision:", out)
 
+    def test_v4_project_planning_verification_line_is_owner_readable(self):
+        out = self._run_v4("Jarvis, mere project ka next best step batao.")
+        self.assertIn(
+            "Verification needed: PROJECT_STATUS.md + active execution order + memory provenance",
+            out,
+        )
+        self.assertNotIn("memormd", out.lower())
+
     def test_v4_delete_request_shows_clarification(self):
         out = self._run_v4("Delete old files from the repo.")
         self.assertIn("Clarification needed.", out)

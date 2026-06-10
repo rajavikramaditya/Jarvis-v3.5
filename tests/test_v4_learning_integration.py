@@ -133,7 +133,8 @@ class V4LearningIntegrationTests(unittest.TestCase):
             approve=False,
             repo_root=_repo_root(),
         )
-        self.assertIn("Phase 11", result.inspectable_summary)
+        self.assertIn("Repository evidence wins over memory", result.inspectable_summary)
+        self.assertIn("PROJECT_STATUS", result.inspectable_summary)
 
     def test_user_correction_influences_future_candidate(self):
         result = self.service.run(
