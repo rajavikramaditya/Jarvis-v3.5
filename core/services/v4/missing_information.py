@@ -41,7 +41,7 @@ def detect_missing_information(intake: GoalIntakeResult) -> list[str]:
         ):
             _add_hint(hints, "research_scope")
 
-    if intake.goal_type in {"project_planning", "task_planning"}:
+    if intake.goal_type in {"project_planning", "task_planning", "design_planning"}:
         if not _contains_any(
             text,
             ("success", "criteria", "deliverable", "deadline", "by ", "until"),

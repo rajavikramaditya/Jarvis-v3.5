@@ -145,6 +145,15 @@ def _should_skip_clarification(
     if intake.goal_type == "casual_answer":
         return True
 
+    if intake.goal_type in {
+        "greeting",
+        "identity",
+        "capabilities",
+        "status_request",
+        "design_planning",
+    }:
+        return True
+
     if _contains_any(text, BRAINSTORM_SIGNALS):
         return True
 
@@ -163,6 +172,9 @@ def _should_skip_clarification(
         if "success_criteria" in interpretation.missing_information:
             return False
         return "project" in text or "step" in text or "plan" in text
+
+    if intake.goal_type == "design_planning" and intake.risk_hint == "read":
+        return True
 
     if not interpretation.missing_information and intake.goal_type != "uncertain":
         return True

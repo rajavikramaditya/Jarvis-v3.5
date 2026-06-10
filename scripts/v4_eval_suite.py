@@ -18,6 +18,7 @@ def run_v4_eval_suite(*, verbosity: int = 2) -> int:
     suite = unittest.TestSuite()
     suite.addTests(loader.loadTestsFromName("tests.test_v4_user_readiness"))
     suite.addTests(loader.loadTestsFromName("tests.test_v4_eval_suite"))
+    suite.addTests(loader.loadTestsFromName("tests.test_v4_semantic_intake"))
 
     runner = unittest.TextTestRunner(verbosity=verbosity)
     result = runner.run(suite)

@@ -32,7 +32,24 @@ from core.services.v4.reasoning_provider_runtime import (
 
 FINAL_RESPONSE_OUTPUT_CONTRACT = "FinalResponsePlan"
 
-ANSWER_GOAL_TYPES = frozenset({"casual_answer"})
+ANSWER_GOAL_TYPES = frozenset(
+    {
+        "greeting",
+        "identity",
+        "capabilities",
+        "status_request",
+        "casual_answer",
+    }
+)
+
+SYSTEM_ANSWER_GOAL_TYPES = frozenset(
+    {
+        "greeting",
+        "identity",
+        "capabilities",
+        "status_request",
+    }
+)
 
 _VERIFICATION_EVIDENCE_LABELS = {
     "PROJECT_STATUS.md": "PROJECT_STATUS.md",
@@ -142,6 +159,10 @@ def _compose_answer_body(
     http_post,
     load_config_from_env: bool,
 ) -> tuple[str, bool]:
+    goal_type = result.goal_intake_summary.get("goal_type")
+    if goal_type in SYSTEM_ANSWER_GOAL_TYPES:
+        return _render_system_baseline_answer(result), False
+
     provider_answer = _try_provider_answer(
         result,
         provider=provider,
@@ -269,6 +290,47 @@ def _render_provider_answer_body(
         lines.append(f"Limitations: {'; '.join(final_plan.limitations)}")
     lines.append(f"Next action: {final_plan.next_action or default_next_action(result)}")
     return "\n".join(lines)
+
+
+def _render_system_baseline_answer(result: V4RuntimeBridgeResult) -> str:
+    goal_type = result.goal_intake_summary.get("goal_type", "unknown")
+    message = _SYSTEM_BASELINE_MESSAGES.get(goal_type, "I can help with planning, research, and safe inspection.")
+    intake = result.goal_intake_summary
+    lines = [
+        message,
+        "",
+        f"Goal type: {goal_type}",
+        "Answer source: structural baseline fallback",
+        f"Approval required: {_yes_no(result.approval_required)}",
+        f"Runtime called: {_yes_no(result.runtime_called)}",
+        "Result: direct answer; no execution claimed.",
+        f"Next action: {default_next_action(result)}",
+    ]
+    if goal_type == "status_request":
+        lines.insert(2, "Tip: use 'show status' in the chat shell for live system status.")
+    return "\n".join(lines)
+
+
+_SYSTEM_BASELINE_MESSAGES = {
+    "greeting": (
+        "Hello. I am JARVIS, your structured assistant for planning, research, "
+        "coding guidance, and safe inspection. Tell me what you want to work on."
+    ),
+    "identity": (
+        "I am JARVIS v4, a structured assistant layer above the certified v3.5 kernel. "
+        "I help with planning, research, coding proposals, memory recall, and read-only "
+        "inspection. I do not auto-execute risky actions or claim completion without verification."
+    ),
+    "capabilities": (
+        "I can help with project planning, research summaries, coding inspect-only workflows, "
+        "memory recall, and read-only status inspection through the v5 shell. "
+        "Runtime execution and file changes require explicit approval."
+    ),
+    "status_request": (
+        "I can summarize guidance about system status. For live persisted run status, "
+        "use the v5 status view."
+    ),
+}
 
 
 def _render_honest_answer_fallback(result: V4RuntimeBridgeResult) -> str:

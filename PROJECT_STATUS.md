@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-10 (Phase 9A partial reconciliation; owner acceptance pending; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-10 (Phase 9A.2 semantic intake implemented; owner acceptance pending; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -83,13 +83,13 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v4 Phase 9A — Assistant Response Composer (partial)
+**Checkpoint ID:** v4 Phase 9A.2 — Semantic Intake / Conversational Baseline
 
-**Checkpoint Name:** v4 response composer core complete; conversational baseline incomplete
+**Checkpoint Name:** v4 semantic intake + composer conversational baseline
 
-**Status:** **Phase 9A partial: Assistant Response Composer core implemented in 01133c8, but natural conversation baseline remains incomplete because greeting/identity/capabilities/design intents still fail deterministic intake. v5.0.0 tag blocked. Stage 3 not started. Next checkpoint pending reconciliation outcome.**
+**Status:** **Phase 9A.2 implemented and verified; Phase 9A still pending owner retest. v5.0.0 tag blocked. Stage 3 not started.**
 
-**Owner selection:** Corrective path per amendment: 9A composer (partial) → 9A.2 provider-backed conversational baseline intake → 14A realistic evals → 9B shell integration completion → 15A owner certification gate. See `docs/v4/PHASE_9A_STATUS_RECONCILIATION.md`. Do not start Stage 3 voice until owner-readiness gates pass.
+**Owner selection:** Phase 9A.2 complete (structural baseline + composer). Next: Phase 9B shell integration verification, Phase 14A expanded evals, Phase 15A owner certification. Owner manual retest required before tag. Do not start Stage 3.
 
 **Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
 
@@ -97,7 +97,45 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** v4 Phase 9A — Assistant Response Composer
+**Checkpoint ID:** v4 Phase 9A.2 — Semantic Intake / Conversational Baseline
+
+**Verification Evidence:**
+
+- Added `core/services/v4/baseline_intent_resolver.py` — structural conversational intent frames (not UAT phrase tables)
+- Added `core/services/v4/semantic_intake.py` — baseline merge into goal intake + provider path
+- Extended `V4_GOAL_TYPES` with greeting, identity, capabilities, status_request, design_planning
+- Updated intake/clarification/planning/composer/tool paths for conversational baseline
+- Added `tests/test_v4_semantic_intake.py`; extended v4 eval suite (47/47)
+- Updated demo transcripts: `docs/v4/V4_OWNER_INTELLIGENCE_DEMO_TRANSCRIPT.md`, `docs/v5/certification/V5_OWNER_CHAT_DEMO_TRANSCRIPT.md`
+
+**Result:** 2395 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 47/47; v5 eval suite 29/29 — Phase 9A.2 run 2026-06-10
+
+**Tests:**
+
+```
+python -m unittest tests.test_v4_semantic_intake
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v5_chat_shell
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+python main.py v4 "hello jarvis"
+python main.py v4 "who are you"
+python main.py v4 "i want to design a portfolio website"
+```
+
+**Date:** 2026-06-10
+
+**Status:** **Phase 9A.2 COMPLETE — Phase 9A pending owner retest; tag blocked**
+
+**Note:** Greeting/identity/capabilities/design use structural baseline fallback (honest, not provider-backed). Simple knowledge factual answers still require configured provider. Do not mark owner accepted. Do not tag v5.0.0.
+
+---
+
+## Previous Verified Checkpoint
+
+**Checkpoint ID:** v4 Phase 9A — Assistant Response Composer (partial)
 
 **Verification Evidence:**
 
@@ -1132,7 +1170,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v4 Phase 9A partial (2026-06-10):** Response composer core in `01133c8` — answer/plan/clarification modes wired; `casual_answer` not plan-only. Reconciliation: greeting/identity/capabilities/design still fail deterministic intake; Phase 9A not complete per amendment. Next: Phase 9A.2 provider-backed conversational baseline intake + Phase 14A evals. v5.0.0 tag remains blocked. Stage 3 not started.
+**v4 Phase 9A.2 semantic intake (2026-06-10):** Conversational baseline (greeting/identity/capabilities/design) via structural intake + composer system answers. Simple knowledge remains honest provider-unavailable fallback. Owner manual retest pending. v5.0.0 tag blocked. Stage 3 not started.
 
 ---
 
@@ -1202,17 +1240,17 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Total** | 2376 |
+| **Total** | 2395 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-10 (v4 Phase 9A response composer run)
+**Last full run date:** 2026-06-10 (v4 Phase 9A.2 semantic intake run)
 
 Additional audit gates:
 
 ```
 python scripts/v5_eval_suite.py  # 29/29 pass
-python scripts/v4_eval_suite.py  # 28/28 pass
+python scripts/v4_eval_suite.py  # 47/47 pass
 python scripts/ci_replay_gate.py # 4/4 pass
 ```
 

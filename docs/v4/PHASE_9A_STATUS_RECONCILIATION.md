@@ -2,7 +2,27 @@
 
 **Date:** 2026-06-10  
 **Purpose:** Reconcile commit `01133c8` and live behavior against `V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md` and `V4_EXECUTION_ORDER_AMENDMENT.md`.  
-**Verdict:** Phase 9A is **partial**, not complete.
+**Verdict:** Phase 9A is **partial** without 9A.2; **9A.2 implemented 2026-06-10** addresses conversational baseline on structural fallback + composer.
+
+---
+
+## 8. Phase 9A.2 Update (2026-06-10)
+
+**Commit:** pending local — `fix(v4): improve semantic intake for owner baseline`
+
+**Added:**
+
+- `baseline_intent_resolver.py` — structural conversational intent frames
+- `semantic_intake.py` — baseline merge + provider path
+- Extended `V4_GOAL_TYPES` with greeting/identity/capabilities/status_request/design_planning
+- Response composer system baseline answers for conversational intents
+- v4 eval baseline tests (47/47 pass)
+
+**Remaining:**
+
+- Factual simple-knowledge answers still require configured provider
+- Owner manual retest pending
+- Phase 9B / 14A / 15A gates not complete
 
 ---
 

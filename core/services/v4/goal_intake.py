@@ -16,6 +16,7 @@ from core.contracts.v4.provider import ProviderRequest
 from core.contracts.v4.provider_config import ProviderAvailabilityCheck, ProviderConfig
 from core.contracts.v4.reasoning import GoalIntakeResult, V4_GOAL_TYPES, V4_PROVIDER_STATUSES
 from core.services.v4.goal_intake_analyzer import analyze_goal_intake
+from core.services.v4.semantic_intake import apply_baseline_semantic_intake
 from core.services.v4.provider_config import (
     PROVIDER_NAME_UNAVAILABLE,
     check_provider_availability,
@@ -79,7 +80,8 @@ class GoalIntakeService:
         if not isinstance(raw_input, str) or not raw_input.strip():
             raise ValueError("raw_input_must_be_non_empty")
 
-        fallback_intake = analyze_goal_intake(raw_input)
+        analyzer_intake = analyze_goal_intake(raw_input)
+        fallback_intake = apply_baseline_semantic_intake(raw_input, analyzer_intake)
         provider, availability = self._resolve_provider()
 
         if provider is None or not availability.available:
@@ -90,7 +92,7 @@ class GoalIntakeService:
                 else "unavailable",
                 used_fallback=True,
                 message=(
-                    "Reasoning provider is unavailable; deterministic goal intake was used."
+                    "Reasoning provider is unavailable; semantic baseline intake was used."
                 ),
             )
 
@@ -119,6 +121,8 @@ class GoalIntakeService:
                 invoke_result.response.structured_payload,
                 fallback_intake=fallback_intake,
             )
+            if intake.goal_type == "uncertain":
+                intake = apply_baseline_semantic_intake(raw_input.strip(), intake)
             return GoalIntakeServiceResult(
                 intake=intake,
                 provider_status="success",
@@ -136,6 +140,8 @@ class GoalIntakeService:
                 invoke_result.fallback.fallback_response.structured_payload,
                 fallback_intake=fallback_intake,
             )
+            if intake.goal_type == "uncertain":
+                intake = apply_baseline_semantic_intake(raw_input.strip(), intake)
             return GoalIntakeServiceResult(
                 intake=intake,
                 provider_status="failure",

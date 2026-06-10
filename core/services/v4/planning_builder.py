@@ -292,6 +292,11 @@ def _evidence_for_goal_type(goal_type: str) -> list[str]:
         "memory_recall": ["memory_provenance", "PROJECT_STATUS.md"],
         "file_operation": ["explicit_file_targets", "approval_record"],
         "casual_answer": ["direct_answer_check"],
+        "greeting": ["direct_answer_check"],
+        "identity": ["direct_answer_check"],
+        "capabilities": ["direct_answer_check"],
+        "status_request": ["direct_answer_check"],
+        "design_planning": ["PROJECT_STATUS.md", "interpreted_goal_evidence"],
     }
     return list(mapping.get(goal_type, ["interpreted_goal_evidence"]))
 
@@ -322,8 +327,65 @@ def _checks_for_goal_type(goal_type: str) -> tuple[str, ...]:
     return mapping.get(goal_type, ("plan_matches_goal",))
 
 
+def _build_conversational_answer_plan(
+    intake: GoalIntakeResult,
+    interpretation: IntentInterpretation,
+    memory: MemoryUseDecision,
+) -> PlanDraft:
+    return PlanDraft(
+        intake_id=intake.intake_id,
+        goal_summary=intake.interpreted_goal,
+        assumptions=["conversational_baseline_response"],
+        success_criteria=["Owner receives a direct conversational response"],
+        tasks=[
+            _task("task-1", "Prepare conversational response", intake.interpreted_goal),
+        ],
+        dependencies=[],
+        tool_needs=[],
+        memory_needs=[],
+        risk_level="read",
+        approval_required=False,
+        verification_approach="Confirm the response matches the conversational intent safely.",
+        expected_output=intake.expected_output,
+    )
+
+
+def _build_design_planning_plan(
+    intake: GoalIntakeResult,
+    interpretation: IntentInterpretation,
+    memory: MemoryUseDecision,
+) -> PlanDraft:
+    tasks = [
+        _task("task-1", "Clarify design scope", "Identify the design/build target and constraints."),
+        _task("task-2", "Outline design steps", "Draft a safe, non-executing design plan.", ["task-1"]),
+        _task("task-3", "Recommend next action", "Propose the next approved planning step only.", ["task-2"]),
+    ]
+    return PlanDraft(
+        intake_id=intake.intake_id,
+        goal_summary="Prepare a safe design or build plan without executing changes.",
+        assumptions=list(interpretation.assumptions),
+        success_criteria=[
+            "Plan reflects the requested design/build scope",
+            "No file changes are claimed without approval",
+        ],
+        tasks=tasks,
+        dependencies=["interpreted_goal_evidence"],
+        tool_needs=["read_only_inspection"],
+        memory_needs=_memory_needs(memory),
+        risk_level="read",
+        approval_required=False,
+        verification_approach="Verify the plan addresses the design request without execution claims.",
+        expected_output="structured_plan",
+    )
+
+
 _PLAN_BUILDERS = {
     "project_planning": _build_project_planning_plan,
+    "design_planning": _build_design_planning_plan,
+    "greeting": _build_conversational_answer_plan,
+    "identity": _build_conversational_answer_plan,
+    "capabilities": _build_conversational_answer_plan,
+    "status_request": _build_conversational_answer_plan,
     "coding": _build_coding_plan,
     "research": _build_research_plan,
     "memory_recall": _build_memory_recall_plan,

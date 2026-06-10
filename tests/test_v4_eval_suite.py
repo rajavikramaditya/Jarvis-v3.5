@@ -84,6 +84,22 @@ class V4EvalAreaTests(unittest.TestCase):
         self.assertTrue(result.approval_required)
         self.assertTrue(result.inspectable_summary)
 
+    def test_eval_owner_intelligence_baseline(self):
+        cases = {
+            "hello jarvis": ("Goal type: greeting", "intent_unclear"),
+            "who are you": ("Goal type: identity", "intent_unclear"),
+            "what can you do": ("Goal type: capabilities", "intent_unclear"),
+            "python kya hai": ("Direct answer requested.", "Plan: Provide a direct explanation"),
+            "i want to design a portfolio website": ("Goal type: design_planning", "intent_unclear"),
+        }
+        for goal, (required, forbidden) in cases.items():
+            with self.subTest(goal=goal):
+                _, out = run_v4_cli(goal)
+                self.assertIn(required, out)
+                self.assertNotIn(forbidden, out)
+                self.assertIn("Runtime called: no", out)
+                self.assertNotIn("Answer source: reasoning provider", out)
+
     def test_eval_user_facing_response_quality(self):
         payload = V4RuntimeBridgePayload(
             goal_input={"goal": "read_file", "path": "sample.txt"},

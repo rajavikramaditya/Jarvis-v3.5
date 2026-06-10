@@ -289,9 +289,16 @@ def missing_information_hints(text: str, goal_type: str) -> list[str]:
 
 
 def requires_clarification(text: str, goal_type: str, missing_information: list[str]) -> bool:
+    if goal_type in {
+        "greeting",
+        "identity",
+        "capabilities",
+        "status_request",
+        "design_planning",
+        "casual_answer",
+    }:
+        return False
     if goal_type == "uncertain":
-        return True
-    if len(text.split()) <= 2:
         return True
     if missing_information:
         return True

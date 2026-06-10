@@ -1,13 +1,48 @@
 # JARVIS v5 Owner Chat Demo Transcript
 
 **Purpose:** Required owner-demo evidence for the natural command shell correction.  
-**Date captured:** 2026-06-10  
+**Date captured:** 2026-06-10 (updated Phase 9A.2 conversational baseline)  
 **Command:** `python main.py chat`  
 **Status:** Automated capture for owner manual retest — not owner acceptance.
 
 ---
 
-## Session
+## Phase 9A.2 Baseline Session
+
+```text
+JARVIS> hello jarvis
+Goal type: greeting
+Answer source: structural baseline fallback
+Runtime called: no
+
+JARVIS> who are you
+Goal type: identity
+Answer source: structural baseline fallback
+Runtime called: no
+
+JARVIS> what can you do
+Goal type: capabilities
+Answer source: structural baseline fallback
+Runtime called: no
+
+JARVIS> i want to design a portfolio website
+Goal type: design_planning
+Plan: Prepare a safe design or build plan without executing changes. (3 tasks)
+Runtime called: no
+
+JARVIS> python kya hai
+Goal type: casual_answer
+Direct answer requested. (honest provider-unavailable fallback)
+Runtime called: no
+
+JARVIS> show status
+JARVIS v5 System Status
+Health: healthy
+```
+
+---
+
+## Original Session
 
 ```text
 $ python main.py chat

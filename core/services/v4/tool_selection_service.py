@@ -50,10 +50,16 @@ class ToolSelectionService:
                 verification_hint="Clarify intent before selecting tools.",
             )
 
-        if goal_type == "casual_answer":
+        if goal_type in {
+            "casual_answer",
+            "greeting",
+            "identity",
+            "capabilities",
+            "status_request",
+        }:
             return ToolSelectionResult(
                 status="no_tool_needed",
-                reason="Casual informational answer does not require a tool.",
+                reason="Conversational response does not require a tool.",
                 risk_level="read",
                 approval_required=False,
                 side_effect_type="none",

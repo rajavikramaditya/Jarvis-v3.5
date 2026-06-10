@@ -17,7 +17,12 @@ from uuid import uuid4
 
 
 V4_GOAL_TYPES = {
+    "greeting",
+    "identity",
+    "capabilities",
+    "status_request",
     "casual_answer",
+    "design_planning",
     "project_planning",
     "research",
     "coding",

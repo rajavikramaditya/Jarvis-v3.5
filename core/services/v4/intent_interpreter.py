@@ -13,7 +13,12 @@ from core.contracts.v4.reasoning import GoalIntakeResult, IntentInterpretation
 from core.services.v4.missing_information import detect_missing_information
 
 WORKFLOW_BY_GOAL_TYPE = {
+    "greeting": "informational_response",
+    "identity": "informational_response",
+    "capabilities": "informational_response",
+    "status_request": "informational_response",
     "casual_answer": "informational_response",
+    "design_planning": "planning_intake",
     "project_planning": "planning_intake",
     "research": "research_intake",
     "coding": "coding_intake",
@@ -26,6 +31,10 @@ WORKFLOW_BY_GOAL_TYPE = {
 }
 
 PROCEED_READY_GOAL_TYPES = {
+    "greeting",
+    "identity",
+    "capabilities",
+    "status_request",
     "casual_answer",
     "memory_recall",
 }
@@ -69,7 +78,7 @@ def recommendation_for_intake(
     if intake.goal_type in PROCEED_READY_GOAL_TYPES:
         return "proceed", "Request is low-risk and can proceed to the next reasoning phase."
 
-    if intake.goal_type in {"repo_inspection", "research", "project_planning", "task_planning"}:
+    if intake.goal_type in {"repo_inspection", "research", "project_planning", "task_planning", "design_planning"}:
         return "proceed", "Scope is sufficient for a later read-only or planning phase."
 
     return "proceed", "No blocking clarification is required at intake time."
