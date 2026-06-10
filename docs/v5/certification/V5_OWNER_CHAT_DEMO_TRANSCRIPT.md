@@ -1,0 +1,103 @@
+# JARVIS v5 Owner Chat Demo Transcript
+
+**Purpose:** Required owner-demo evidence for the natural command shell correction.  
+**Date captured:** 2026-06-10  
+**Command:** `python main.py chat`  
+**Status:** Automated capture for owner manual retest — not owner acceptance.
+
+---
+
+## Session
+
+```text
+$ python main.py chat
+
+JARVIS Natural Command Shell
+
+Type natural goals or inspection commands.
+Type 'help' for commands, 'exit' to leave.
+Plans are prepared by default; runtime execution is not automatic.
+
+JARVIS> Jarvis, mere project ka next best step batao.
+Understood goal: Identify the next best step or plan for the user's project.
+Goal type: project_planning
+Plan: Identify the next safe JARVIS v4 checkpoint and recommended action. (4 tasks)
+Verification needed: PROJECT_STATUS.md + docs/v4/V4_EXECUTION_ORDER.md + memory_provenance
+Approval required: no
+Bridge status: ready
+Runtime called: no
+Result: plan prepared only; execution not claimed.
+Next action: Review the plan, then rerun with --execute --base-dir <dir> if approved.
+Tool decision: read_project_status recommended
+Risk: low
+Approval required: no
+research_workflow: not_needed
+coding_workflow: not_needed
+learning_integration: not_needed
+
+JARVIS> show dashboard
+JARVIS v5 Dashboard
+
+Status: Healthy (healthy)
+Runs: 4
+Approvals pending: 0
+Memory items: 5
+Artifacts: 4
+Active tasks: 0
+Pending decisions: 0
+
+Recent runs:
+- 8d2e78a4-eca1-446e-9e15-85bb7b0f5da1 [completed] Run succeeded: read_file README.md (verified=true)
+...
+
+Pending approvals:
+- none
+
+Top tasks:
+- 068cc563-6512-4276-bcc1-d9e362ceda77 [completed] read_file README.md
+...
+
+Pending decisions:
+- none
+
+Next action: No immediate action required.
+
+JARVIS> show status
+JARVIS v5 System Status
+
+Health: healthy
+Status: Healthy
+Summary: Indexed 4 persisted run(s) from runtime storage.
+Warnings: none
+
+JARVIS> show memory
+JARVIS v5 Memory Inspection
+
+Total items: 5
+
+Items:
+- [working] read_file README.md; title=Current session focus; run_id=8d2e78a4-eca1-446e-9e15-85bb7b0f5da1
+- [procedural] ...
+- [episodic] success: read_file README.md; title=Goal: read_file README.md; run_id=8d2e78a4-eca1-446e-9e15-85bb7b0f5da1
+
+JARVIS> exit
+Goodbye.
+```
+
+---
+
+## What this demonstrates
+
+- Natural-language goal routes to v4 plan-only mode (`Runtime called: no`).
+- `show dashboard`, `show status`, and `show memory` route to existing v5 read-only views.
+- No numeric IVR menu.
+- No automatic runtime execution.
+- Clean exit on `exit`.
+
+---
+
+## Owner retest
+
+Owner should rerun the same flow and mark acceptance in `V5_OWNER_ACCEPTANCE_TEST.md` section **0c**.
+
+Do not treat this transcript as owner sign-off.

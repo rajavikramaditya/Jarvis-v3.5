@@ -1,66 +1,73 @@
 # JARVIS v5 CLI
 
-Practical command-line views for the Stage 2 daily assistant layer.
+Practical command-line views and the owner natural command shell for the Stage 2 daily assistant layer.
 
-This is **not** a web UI. The owner-facing entry point is an **interactive terminal home** that stays open until you exit.
+This is **not** a web UI.
 
-## Purpose
-
-Inspect run history, approvals, memory, artifacts, preferences, tasks, and system status without reading raw JSON stores manually.
-
-**Owner entry (interactive):**
+## Owner entry (recommended)
 
 ```bash
 python main.py
+python main.py chat
+python main.py jarvis
+```
+
+All three open the **natural command shell** — type goals and inspection commands at the `JARVIS>` prompt. No numeric IVR menu.
+
+Example session:
+
+```text
+JARVIS> Jarvis, mere project ka next best step batao.
+JARVIS> show dashboard
+JARVIS> show status
+JARVIS> exit
+```
+
+See `docs/v5/certification/V5_OWNER_CHAT_DEMO_TRANSCRIPT.md` for a captured demo.
+
+## Legacy interactive menu (demoted)
+
+The numbered menu remains available for inspection-only workflows:
+
+```bash
 python main.py v5 home
 ```
 
-Both open the same numbered menu. Choose **0** (or `q`) to exit cleanly.
+Choose **0** (or `q`) to exit. This is **not** the primary owner entry.
 
-**One-shot views** (print and exit):
+## One-shot v5 views
 
 ```bash
 python main.py v5 dashboard
 python main.py v5 status
-```
-
-## Interactive home menu
-
-When you run `python main.py` or `python main.py v5 home`, you see:
-
-1. Certified stack summary (v5 / v4 / v3.5)
-2. Current dashboard summary
-3. Numbered menu:
-
-   - 1 Dashboard
-   - 2 Tasks
-   - 3 Approvals
-   - 4 Memory
-   - 5 Artifacts
-   - 6 Preferences
-   - 7 Status
-   - 8 Run history
-   - 9 Natural language v4 example/help
-   - 0 Exit
-
-On a fresh store with no runtime data, the home screen explains why counts are zero and shows the exact command to create your first run.
-
-## Commands
-
-```bash
-python main.py v5 home
-python main.py v5 dashboard
 python main.py v5 history
 python main.py v5 approvals
 python main.py v5 memory
 python main.py v5 artifacts
 python main.py v5 preferences
 python main.py v5 tasks
-python main.py v5 status
 python main.py v5 --help
 ```
 
-Shared options:
+## Natural command shell routing
+
+| Input | Behavior |
+|-------|----------|
+| Natural goal text | v4 plan-only response (no auto execution) |
+| `show dashboard` / `dashboard` | v5 dashboard summary |
+| `show status` / `status` | v5 system status |
+| `show tasks` / `tasks` | v5 tasks and decisions |
+| `show approvals` / `approvals` | v5 approval queue |
+| `show memory` / `memory` | v5 memory inspection |
+| `show artifacts` / `artifacts` | v5 artifact browser |
+| `show history` / `history` | v5 run history |
+| `show preferences` / `preferences` | v5 owner preferences |
+| `help` / `?` / `commands` | Shell help |
+| `exit` / `quit` / `q` / `bye` | Exit cleanly |
+
+Execution requests in the shell show approved command guidance only. Runtime is **not** auto-triggered.
+
+## Shared v5 options
 
 ```bash
 --store-path <path>
@@ -127,5 +134,6 @@ Rules:
 
 ## Known limitations
 
-- Terminal UI only; no persistent web dashboard in v5.0
+- Terminal shell only; no persistent web dashboard in v5.0
 - Visual dashboard UX may evolve in a later stage after owner selection
+- v4 one-shot command remains: `python main.py v4 "<goal>"`

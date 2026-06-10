@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-10 (full-stack alignment audit completed; owner acceptance failed/pending; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-10 (v5 owner interface correction — natural command shell implemented; owner acceptance pending; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -63,11 +63,13 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Owner experience gap audit (2026-06-10):** `docs/v5/certification/V5_OWNER_EXPERIENCE_GAP_AUDIT.md` — verdict `FAIL_OWNER_ACCEPTANCE_BLOCKER`. Automated gates pass; product experience gap between CLI scope and owner expectation. **Needs product decision** before further UI work.
 
-**Full-stack alignment audit (2026-06-10):** `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md` — verdict `ARCHITECTURALLY_SOUND_BUT_NOT_OWNER_READY`. Architecture is structurally sound, but owner-facing product readiness is blocked by the missing natural first interface and rejected numeric menu. Full-stack alignment audit completed. Owner acceptance remains failed/pending. v5.0.0 tag remains blocked. No active implementation checkpoint until owner chooses corrective path. Stage 3 not started.
+**Full-stack alignment audit (2026-06-10):** `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md` — verdict `ARCHITECTURALLY_SOUND_BUT_NOT_OWNER_READY`. Architecture is structurally sound, but owner-facing product readiness was blocked by the missing natural first interface and rejected numeric menu.
+
+**Owner interface correction (2026-06-10):** Natural command shell added — `python main.py`, `python main.py chat`, and `python main.py jarvis` open `JARVIS>` prompt shell. Natural goals route to v4 plan-only mode; inspection phrases route to v5 read-only views. Numeric IVR menu demoted to `python main.py v5 home` only. Demo transcript: `docs/v5/certification/V5_OWNER_CHAT_DEMO_TRANSCRIPT.md`. Full-stack alignment audit result acknowledged. Owner manual acceptance still **pending** (not marked accepted). v5.0.0 tag remains blocked. Stage 3 not started.
 
 **Post-cert user-facing entry hotfix (2026-06-09):** `466a682` / `2ca796e` — no-arg owner home preview and argv normalization (superseded by interactive home fix pack).
 
-**Interactive owner home (2026-06-09):** `python main.py` and `python main.py v5 home` open a numbered terminal menu — **owner rejected** as primary experience.
+**Interactive owner home (2026-06-09):** `python main.py v5 home` still opens numbered terminal menu — **demoted**; no longer default entry.
 
 **Tag `v5.0.0`:** **BLOCKED** — not created, not pushed. Do not tag until owner product decision + manual acceptance pass.
 
@@ -77,19 +79,58 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** None active — awaiting owner corrective path selection
+**Checkpoint ID:** v5 Owner Interface Correction — Natural Command Shell
 
-**Checkpoint Name:** Post–Stage 2 owner-interface decision
+**Checkpoint Name:** Stage 2 owner-interface correction (Path B)
 
-**Status:** **v5.0 CERTIFIED (automated) — owner manual acceptance FAILED/PENDING; tag blocked; no active implementation checkpoint**
+**Status:** **IMPLEMENTED — awaiting owner manual retest; tag blocked; Stage 3 not started**
 
-**Owner selection:** Corrective path required before tag or Stage 3. Recommended next decision: accept CLI-only v5, add natural command shell, add TUI dashboard, or add local web dashboard.
+**Owner selection:** Natural command shell implemented per full-stack alignment audit Path B. Owner must manually retest using `V5_OWNER_ACCEPTANCE_TEST.md` and `V5_OWNER_CHAT_DEMO_TRANSCRIPT.md` before tag.
 
-**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, master roadmap/blueprint
+**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md`
 
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v5 Owner Interface Correction — Natural Command Shell
+
+**Verification Evidence:**
+
+- Added `core/services/v5/chat_shell.py` — natural owner command shell (`JARVIS>` prompt)
+- Updated `main.py` — bare `python main.py`, `chat`, and `jarvis` route to chat shell; numeric menu demoted to `v5 home`
+- Updated `core/services/v4/text_cli.py` — `process_v4_goal_text()` for plan-only shell routing
+- Added `tests/test_v5_chat_shell.py` — shell routing, safety, compatibility, demo transcript checks
+- Updated `tests/test_main_launcher.py` — default entry expects chat shell
+- Added `docs/v5/certification/V5_OWNER_CHAT_DEMO_TRANSCRIPT.md`
+- Updated `docs/v5/V5_CLI.md`, `docs/v5/certification/V5_OWNER_ACCEPTANCE_TEST.md`
+
+**Result:** 2356 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28; v5 eval suite 29/29 — owner interface correction run 2026-06-10
+
+**Tests:**
+
+```
+python -m unittest tests.test_v5_chat_shell
+python -m unittest tests.test_main_launcher
+python -m unittest tests.test_v5_cli_surface
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+echo exit | python main.py chat
+python main.py v5 dashboard
+python main.py v4 "Jarvis, mere project ka next best step batao."
+```
+
+**Date:** 2026-06-10
+
+**Status:** **v5 Owner Interface Correction COMPLETE — owner manual acceptance PENDING; tag blocked**
+
+**Note:** Do not mark owner accepted. Do not tag v5.0.0. Stage 3 not started.
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Phase 11 — V5 Stabilization and Certification
 
@@ -1017,7 +1058,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 automated gates pass, but owner acceptance remains failed/pending.** JARVIS v5.0 Practical Daily Assistant Layer currently behaves as a CLI inspection layer with a rejected numeric owner menu. Full-stack alignment audit completed in `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md`. v5.0.0 tag remains blocked. No active implementation checkpoint until owner chooses a corrective path. Stage 3 not started.
+**v5 owner interface correction implemented; owner manual acceptance pending.** Natural command shell is the default entry (`python main.py`, `python main.py chat`). Numeric IVR menu demoted to `python main.py v5 home`. v5.0.0 tag remains blocked until owner retest passes. Stage 3 not started.
 
 ---
 
@@ -1052,9 +1093,9 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Blockers
 
-P0 — Owner manual acceptance failed/pending for the primary interface. Evidence: `docs/v5/certification/V5_OWNER_EXPERIENCE_GAP_AUDIT.md`, `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md`, live `python main.py` menu behavior. Impact: blocks `v5.0.0` tag and owner-ready claim.
+P0 — Owner manual acceptance pending for natural command shell retest. Evidence: `docs/v5/certification/V5_OWNER_ACCEPTANCE_TEST.md`, `docs/v5/certification/V5_OWNER_CHAT_DEMO_TRANSCRIPT.md`. Impact: blocks `v5.0.0` tag until owner sign-off.
 
-P1 — Stage 3 must not start until owner chooses and accepts a Stage 2 corrective path. Evidence: master roadmap stage-entry rule plus failed/pending owner acceptance.
+P1 — Stage 3 must not start until owner accepts corrected Stage 2 interface. Evidence: master roadmap stage-entry rule plus pending owner acceptance.
 
 ---
 
@@ -1074,7 +1115,7 @@ P1 — Stage 3 must not start until owner chooses and accepts a Stage 2 correcti
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**None for v5 implementation** — owner must first choose a corrective path. Recommended checkpoint from full-stack audit: `v5 Owner Interface Correction - Natural Command Shell`. Stage 3 not started. v5.0.0 tag remains blocked.
+**v5 owner retest** — owner must manually retest natural command shell per `V5_OWNER_ACCEPTANCE_TEST.md`. Stage 3 not started. v5.0.0 tag remains blocked until owner acceptance.
 
 ---
 
@@ -1087,11 +1128,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Total** | 2336 |
+| **Total** | 2356 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-10 (full-stack alignment audit run)
+**Last full run date:** 2026-06-10 (v5 owner interface correction run)
 
 Additional audit gates:
 

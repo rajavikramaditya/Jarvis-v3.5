@@ -42,7 +42,7 @@ Default store paths (when not overridden):
 
 ## Command checklist
 
-### 0. Owner home (no arguments)
+### 0. Owner natural command shell (no arguments)
 
 **Command:**
 
@@ -52,21 +52,20 @@ python main.py
 
 **Expected:**
 
-- Opens **interactive** terminal home (stays open until you choose **0** or `q`)
-- Title: `JARVIS — Interactive Daily Assistant Home`
-- Certified stack summary (v5 / v4 / v3.5)
-- Dashboard summary with menu numbers 1–9 and **0 Exit**
-- Fresh store: explains zero counts and shows first-run command (`run-goal read_file README.md …`)
+- Opens **natural command shell** at `JARVIS>` prompt
+- Title: `JARVIS Natural Command Shell`
+- Type natural goals or `show dashboard` / `show status` / etc.
+- **No** numbered IVR menu (`1`–`9`)
 - **Not** raw `usage: runtime_cli` as the primary experience
 - No traceback, no internal object dumps
 
 **Exit test:**
 
 ```bash
-echo 0 | python main.py
+echo exit | python main.py
 ```
 
-(or type `0` at the menu prompt on Windows)
+(or type `exit` at the `JARVIS>` prompt on Windows)
 
 | Pass | Fail | Notes |
 |------|------|-------|
@@ -74,7 +73,25 @@ echo 0 | python main.py
 
 ---
 
-### 0b. Explicit interactive home
+### 0b. Explicit chat shell
+
+**Command:**
+
+```bash
+python main.py chat
+```
+
+**Expected:** Same natural shell as section 0. Natural goal returns v4 plan-only output (`Runtime called: no`). `show dashboard` renders v5 dashboard. Exit with `exit`.
+
+Reference transcript: `docs/v5/certification/V5_OWNER_CHAT_DEMO_TRANSCRIPT.md`
+
+| Pass | Fail | Notes |
+|------|------|-------|
+| [ ]  | [ ]  |       |
+
+---
+
+### 0c. Legacy interactive menu (demoted)
 
 **Command:**
 
@@ -82,7 +99,7 @@ echo 0 | python main.py
 python main.py v5 home
 ```
 
-**Expected:** Same interactive menu as section 0. Exit with **0** or `q`.
+**Expected:** Numbered menu still available for inspection workflows. Exit with **0** or `q`. **Not** required as primary owner entry.
 
 | Pass | Fail | Notes |
 |------|------|-------|

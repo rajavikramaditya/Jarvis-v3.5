@@ -72,32 +72,21 @@ def v4_cli_main(argv=None) -> int:
         parser.print_help()
         return 2
 
-    bridge = V4RuntimeBridgeService(
-        outcome_runner=_load_outcome_runner() if args.execute else None,
-    )
     try:
-        result = bridge.bridge(
+        (
+            result,
+            tool_result,
+            research_result,
+            coding_result,
+            learning_result,
+        ) = _run_v4_pipeline(
             args.goal.strip(),
+            execute_runtime=args.execute,
             base_dir=args.base_dir,
             store_path=args.store_path,
             memory_path=args.memory_path,
-            execute_runtime=args.execute,
-        )
-        tool_result = ToolSelectionService().decide(result)
-        research_result = _run_research(args.goal.strip(), result)
-        coding_result = _run_coding(
-            args.goal.strip(),
-            result,
             approve=args.approve,
-            base_dir=args.base_dir,
-        )
-        learning_result = _run_learning(
-            args.goal.strip(),
-            result,
-            research_result=research_result,
-            coding_result=coding_result,
-            approve=args.learn_approve,
-            memory_path=args.memory_path,
+            learn_approve=args.learn_approve,
         )
     except ValueError as error:
         print(f"v4 command error: {error}", file=sys.stderr)
@@ -147,6 +136,79 @@ def v4_command_help_line() -> str:
         f"  {V4_COMMAND} \"<natural goal>\"   Natural-language v4 intake/plan/bridge "
         "(optional: --execute --base-dir <dir> --approve --learn-approve --json --debug)"
     )
+
+
+def process_v4_goal_text(
+    goal: str,
+    *,
+    base_dir: str | None = None,
+    store_path: str | None = None,
+    memory_path: str | None = None,
+    debug: bool = False,
+) -> str:
+    """Plan-only v4 processing for owner chat shell; no runtime execution."""
+    (
+        result,
+        tool_result,
+        research_result,
+        coding_result,
+        learning_result,
+    ) = _run_v4_pipeline(
+        goal.strip(),
+        execute_runtime=False,
+        base_dir=base_dir,
+        store_path=store_path,
+        memory_path=memory_path,
+        approve=False,
+        learn_approve=False,
+    )
+    return render_user_response(
+        result,
+        tool_result=tool_result,
+        research_result=research_result,
+        coding_result=coding_result,
+        learning_result=learning_result,
+        debug=debug,
+    )
+
+
+def _run_v4_pipeline(
+    goal: str,
+    *,
+    execute_runtime: bool,
+    base_dir: str | None = None,
+    store_path: str | None = None,
+    memory_path: str | None = None,
+    approve: bool = False,
+    learn_approve: bool = False,
+):
+    bridge = V4RuntimeBridgeService(
+        outcome_runner=_load_outcome_runner() if execute_runtime else None,
+    )
+    result = bridge.bridge(
+        goal,
+        base_dir=base_dir,
+        store_path=store_path,
+        memory_path=memory_path,
+        execute_runtime=execute_runtime,
+    )
+    tool_result = ToolSelectionService().decide(result)
+    research_result = _run_research(goal, result)
+    coding_result = _run_coding(
+        goal,
+        result,
+        approve=approve,
+        base_dir=base_dir,
+    )
+    learning_result = _run_learning(
+        goal,
+        result,
+        research_result=research_result,
+        coding_result=coding_result,
+        approve=learn_approve,
+        memory_path=memory_path,
+    )
+    return result, tool_result, research_result, coding_result, learning_result
 
 
 def _load_outcome_runner():

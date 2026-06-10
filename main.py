@@ -19,9 +19,9 @@ def main(argv=None) -> int:
     )
 
     if not argv:
-        from core.services.v5.cli_home import run_interactive_home
+        from core.services.v5.chat_shell import run_chat_shell
 
-        return run_interactive_home()
+        return run_chat_shell()
 
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument(
@@ -34,6 +34,11 @@ def main(argv=None) -> int:
     if args.legacy:
         print(LEGACY_MAIN_RETIRED_MESSAGE, file=sys.stderr)
         return 1
+
+    if remaining and remaining[0] in {"chat", "jarvis"}:
+        from core.services.v5.chat_shell import run_chat_shell
+
+        return run_chat_shell()
 
     if remaining and remaining[0] == "v4":
         from core.services.v4.text_cli import v4_cli_main
@@ -50,6 +55,7 @@ def main(argv=None) -> int:
     if remaining in (["--help"], ["-h"]):
         _print_launcher_summary()
         code = cli_main(["--help"])
+        _print_chat_cli_hint()
         _print_v4_cli_hint()
         _print_v5_cli_hint()
         return code
@@ -74,11 +80,19 @@ def _print_launcher_hint() -> None:
 def _print_launcher_summary() -> None:
     print(
         "JARVIS v3.5 — launcher for runtime_cli (deterministic read-only runtime, not a chatbot).\n"
+        "Owner chat shell: python main.py chat\n"
         "Quick start: python main.py run-goal read_file sample.txt --base-dir <dir> --json\n"
         "v4 natural goal: python main.py v4 \"Jarvis, mere project ka next best step batao.\"\n"
         "See README.md for operator guide.\n",
         file=sys.stderr,
     )
+
+
+def _print_chat_cli_hint() -> None:
+    from core.services.v5.chat_shell import chat_command_help_line
+
+    print("\nv5 owner chat shell:", file=sys.stderr)
+    print(chat_command_help_line(), file=sys.stderr)
 
 
 def _print_v4_cli_hint() -> None:

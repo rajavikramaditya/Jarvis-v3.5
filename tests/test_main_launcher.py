@@ -72,29 +72,31 @@ class MainLauncherTests(unittest.TestCase):
         cli_main.assert_called_once_with(["run-goal", "--help"])
         self.assertEqual(exit_code, 0)
 
-    def test_main_no_args_shows_owner_home(self):
+    def test_main_no_args_opens_chat_shell(self):
         main = self._fresh_main_import()
 
-        with patch("core.services.v5.cli_home.run_interactive_home", return_value=0) as home:
+        with patch("core.services.v5.chat_shell.run_chat_shell", return_value=0) as shell:
             exit_code = main.main([])
 
-        home.assert_called_once()
+        shell.assert_called_once()
         self.assertEqual(exit_code, 0)
 
-    def test_main_no_args_includes_v5_command_guidance(self):
+    def test_main_chat_routes_to_chat_shell(self):
         main = self._fresh_main_import()
 
-        with patch("core.services.v5.cli_home.run_interactive_home", return_value=0):
-            exit_code = main.main([])
+        with patch("core.services.v5.chat_shell.run_chat_shell", return_value=0) as shell:
+            exit_code = main.main(["chat"])
 
+        shell.assert_called_once()
         self.assertEqual(exit_code, 0)
 
-    def test_main_no_args_mentions_v4_and_v35_paths(self):
+    def test_main_jarvis_routes_to_chat_shell(self):
         main = self._fresh_main_import()
 
-        with patch("core.services.v5.cli_home.run_interactive_home", return_value=0):
-            exit_code = main.main([])
+        with patch("core.services.v5.chat_shell.run_chat_shell", return_value=0) as shell:
+            exit_code = main.main(["jarvis"])
 
+        shell.assert_called_once()
         self.assertEqual(exit_code, 0)
 
     def test_main_no_args_survives_missing_stores(self):
@@ -102,40 +104,41 @@ class MainLauncherTests(unittest.TestCase):
 
         stdout = io.StringIO()
 
-        def fake_home(**kwargs):
+        def fake_shell(**kwargs):
             output_fn = kwargs.get("output_fn", print)
-            output_fn("JARVIS — Interactive Daily Assistant Home\nRuns: 0\n")
+            output_fn("JARVIS Natural Command Shell\n")
             return 0
 
-        with patch("core.services.v5.cli_home.run_interactive_home", side_effect=fake_home):
+        with patch("core.services.v5.chat_shell.run_chat_shell", side_effect=fake_shell):
             with redirect_stdout(stdout):
                 exit_code = main.main([])
 
         self.assertEqual(exit_code, 0)
-        self.assertIn("Runs: 0", stdout.getvalue())
+        self.assertIn("JARVIS Natural Command Shell", stdout.getvalue())
 
-    def test_main_no_args_treats_blank_argv_as_home(self):
+    def test_main_no_args_treats_blank_argv_as_chat_shell(self):
         main = self._fresh_main_import()
 
-        with patch("core.services.v5.cli_home.run_interactive_home", return_value=0) as home:
+        with patch("core.services.v5.chat_shell.run_chat_shell", return_value=0) as shell:
             exit_code = main.main(["", "   "])
 
-        home.assert_called_once()
+        shell.assert_called_once()
         self.assertEqual(exit_code, 0)
 
-    def test_main_no_args_subprocess_shows_owner_home(self):
+    def test_main_no_args_subprocess_shows_chat_shell(self):
         result = subprocess.run(
             [sys.executable, str(REPO_ROOT / "main.py")],
             cwd=str(REPO_ROOT),
-            input="0\n",
+            input="exit\n",
             capture_output=True,
             text=True,
             check=False,
         )
         combined = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, msg=combined[-2000:])
-        self.assertIn("Interactive Daily Assistant Home", combined)
-        self.assertIn("Menu:", combined)
+        self.assertIn("JARVIS Natural Command Shell", combined)
+        self.assertIn("JARVIS>", combined)
+        self.assertNotIn("Menu:", combined)
         self.assertNotIn("usage: runtime_cli", combined)
         self.assertNotIn("Traceback", combined)
 
