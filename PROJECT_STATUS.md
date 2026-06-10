@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-10 (v4 Phase 9A response composer implemented and verified; owner acceptance pending; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-10 (Phase 9A partial reconciliation; owner acceptance pending; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -69,7 +69,7 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Owner shell polish (2026-06-10):** Verification line uses owner-readable labels (`active execution order`, `memory provenance`); memory inspection text avoids raw JSON fragments and shortens run IDs in default CLI output. Natural shell polish completed. Owner manual acceptance still pending. v5.0.0 tag still blocked. Stage 3 not started.
 
-**v4 planning correction (2026-06-10):** Append-only amendments created — `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`. Original v4 vision/blueprint/execution order preserved. Missing owner-facing intelligence gates identified (response composer, conversation baseline, clarification quality, realistic evals, owner certification separation). Root cause: execution phases 9/14/15 acceptance too weak; evals too narrow; certification overclaimed user-readiness. Phase 9A response composer implemented 2026-06-10. v5.0.0 tag remains blocked. Owner acceptance not marked.
+**v4 planning correction (2026-06-10):** Append-only amendments created — `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`. Phase 9A response composer core implemented in `01133c8`; reconciliation marks Phase 9A partial (`docs/v4/PHASE_9A_STATUS_RECONCILIATION.md`). v5.0.0 tag remains blocked. Owner acceptance not marked.
 
 **Post-cert user-facing entry hotfix (2026-06-09):** `466a682` / `2ca796e` — no-arg owner home preview and argv normalization (superseded by interactive home fix pack).
 
@@ -83,13 +83,13 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v4 Phase 9A — Assistant Response Composer
+**Checkpoint ID:** v4 Phase 9A — Assistant Response Composer (partial)
 
-**Checkpoint Name:** v4 response composer — answer/plan/clarification modes wired
+**Checkpoint Name:** v4 response composer core complete; conversational baseline incomplete
 
-**Status:** **Phase 9A implemented and verified — owner acceptance pending; tag blocked; Stage 3 not started**
+**Status:** **Phase 9A partial: Assistant Response Composer core implemented in 01133c8, but natural conversation baseline remains incomplete because greeting/identity/capabilities/design intents still fail deterministic intake. v5.0.0 tag blocked. Stage 3 not started. Next checkpoint pending reconciliation outcome.**
 
-**Owner selection:** v4 execution-order amendment defines corrective path: 9A response composer → 9B shell integration completion → 14A realistic evals → 15A owner certification gate. Phase 9A composer complete; conversational baseline intents (greeting/identity/design) on default deterministic intake still require provider-backed semantic intake or Phase 14A eval expansion. Do not start Stage 3 voice until owner-readiness gates pass.
+**Owner selection:** Corrective path per amendment: 9A composer (partial) → 9A.2 provider-backed conversational baseline intake → 14A realistic evals → 9B shell integration completion → 15A owner certification gate. See `docs/v4/PHASE_9A_STATUS_RECONCILIATION.md`. Do not start Stage 3 voice until owner-readiness gates pass.
 
 **Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
 
@@ -125,9 +125,9 @@ python main.py v4 "hello jarvis"
 
 **Date:** 2026-06-10
 
-**Status:** **v4 Phase 9A COMPLETE — owner manual acceptance PENDING; tag blocked**
+**Status:** **v4 Phase 9A PARTIAL — composer core verified; conversational baseline incomplete; owner manual acceptance PENDING; tag blocked**
 
-**Note:** `casual_answer` no longer ends plan-only on default path (honest answer-mode fallback). Greeting/identity/design still route to clarification on deterministic intake without provider. Do not mark owner accepted. Do not tag v5.0.0. Stage 3 not started.
+**Note:** Reconciliation (`docs/v4/PHASE_9A_STATUS_RECONCILIATION.md`): `casual_answer` no longer plan-only; greeting/identity/capabilities/design still `intent_unclear` on deterministic intake. Do not mark Phase 9A complete. Do not mark owner accepted. Do not tag v5.0.0. Stage 3 not started.
 
 ---
 
@@ -1132,7 +1132,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v4 Phase 9A response composer complete.** `casual_answer` uses answer mode (honest fallback or provider-backed `FinalResponsePlan`); planning workflows remain plan mode. Greeting/identity/design still route to clarification on deterministic intake without provider-backed semantic classification. Next: Phase 9B shell integration gate, Phase 14A realistic evals, Phase 15A owner certification. v5.0.0 tag remains blocked. Stage 3 not started.
+**v4 Phase 9A partial (2026-06-10):** Response composer core in `01133c8` — answer/plan/clarification modes wired; `casual_answer` not plan-only. Reconciliation: greeting/identity/capabilities/design still fail deterministic intake; Phase 9A not complete per amendment. Next: Phase 9A.2 provider-backed conversational baseline intake + Phase 14A evals. v5.0.0 tag remains blocked. Stage 3 not started.
 
 ---
 
