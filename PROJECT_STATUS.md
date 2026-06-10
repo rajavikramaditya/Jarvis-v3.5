@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (owner acceptance fix pack — interactive home; manual acceptance still pending).
+Evidence-based repository audit. Last updated: 2026-06-10 (owner experience gap audit; manual acceptance failed; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -55,15 +55,19 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Post-certification audit (2026-06-09):** **PASS_WITH_NOTES** at commit `de18452` — all gates pass; minor README docs-table gaps only.
 
-**Owner manual acceptance:** **PENDING** — run `docs/v5/certification/V5_OWNER_ACCEPTANCE_TEST.md` before tag decision.
+**Owner manual acceptance:** **FAILED** (2026-06-10, second attempt) — owner rejects numbered IVR-style interactive menu; expects JARVIS-style assistant/dashboard, not CLI menu. See `docs/v5/certification/V5_OWNER_EXPERIENCE_GAP_AUDIT.md`.
 
-**Owner acceptance history (2026-06-09):** First manual attempt **failed** — bare `python main.py` showed one-shot text and exited; empty dashboard felt broken. **Owner acceptance fix pack** added interactive `v5 home` / no-arg entry and empty-store guidance. Acceptance **still pending**; do not mark accepted until owner retest passes.
+**Owner acceptance history (2026-06-09):** First manual attempt **failed** — bare `python main.py` showed one-shot text and exited; empty dashboard felt broken.
+
+**Owner acceptance fix pack (2026-06-09):** `f3a368d` — interactive `v5 home` / no-arg numeric menu and empty-store guidance. **Did not restore acceptance** — owner verdict: worse than chatbot; not JARVIS-like.
+
+**Owner experience gap audit (2026-06-10):** `docs/v5/certification/V5_OWNER_EXPERIENCE_GAP_AUDIT.md` — verdict `FAIL_OWNER_ACCEPTANCE_BLOCKER`. Automated gates pass; product experience gap between CLI scope and owner expectation. **Needs product decision** before further UI work.
 
 **Post-cert user-facing entry hotfix (2026-06-09):** `466a682` / `2ca796e` — no-arg owner home preview and argv normalization (superseded by interactive home fix pack).
 
-**Interactive owner home (2026-06-09):** `python main.py` and `python main.py v5 home` open a numbered terminal menu that stays open until **0**/`q`. One-shot `v5 dashboard` / `v5 status` unchanged.
+**Interactive owner home (2026-06-09):** `python main.py` and `python main.py v5 home` open a numbered terminal menu — **owner rejected** as primary experience.
 
-**Tag `v5.0.0`:** **Not created, not pushed.** Create at `de18452` only after owner marks manual acceptance; push only if explicitly requested.
+**Tag `v5.0.0`:** **BLOCKED** — not created, not pushed. Do not tag until owner product decision + manual acceptance pass.
 
 **Policy:** v5.0 Practical Daily Assistant Layer is certified above frozen v3.5 + v4.0. Final visual dashboard UX pending owner discussion. Stage 3 (Voice and Owner Identity) must not start until owner explicitly selects next stage.
 
@@ -75,7 +79,7 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Checkpoint Name:** Post–Stage 2 stabilization complete
 
-**Status:** **v5.0 CERTIFIED — owner manual acceptance pending; no active implementation checkpoint**
+**Status:** **v5.0 CERTIFIED (automated) — owner manual acceptance FAILED; tag blocked; no active implementation checkpoint**
 
 **Owner selection:** Next stage from `docs/master/JARVIS_MASTER_ROADMAP.md` (Stage 3+ not started automatically)
 
