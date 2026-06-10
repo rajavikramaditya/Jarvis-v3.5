@@ -22,10 +22,15 @@ def render_json(payload) -> str:
 
 
 def render_dashboard(summary: DashboardSummary, *, limit: int) -> str:
+    if summary.run_count == 0:
+        status_line = "Status: Ready — fresh store (no runs yet)"
+    else:
+        status_line = f"Status: {summary.status_label} ({summary.system_health})"
+
     lines = [
         "JARVIS v5 Dashboard",
         "",
-        f"Status: {summary.status_label} ({summary.system_health})",
+        status_line,
         f"Runs: {summary.run_count}",
         f"Approvals pending: {summary.pending_approval_count}",
         f"Memory items: {summary.memory_item_count}",
@@ -43,7 +48,79 @@ def render_dashboard(summary: DashboardSummary, *, limit: int) -> str:
     lines.extend(["", "Pending decisions:"])
     lines.extend(_format_decision_items(summary.pending_decisions, limit))
     lines.extend(["", f"Next action: {_next_action(summary)}"])
+    if summary.run_count == 0:
+        lines.extend(["", render_fresh_store_guidance()])
     return "\n".join(lines)
+
+
+def render_owner_home_banner() -> str:
+    return "\n".join(
+        [
+            "JARVIS — Interactive Daily Assistant Home",
+            "",
+            "Certified stack:",
+            "  v5.0 daily assistant CLI",
+            "  v4.0 natural-language layer",
+            "  v3.5.0 runtime kernel",
+            "",
+            "Type a menu number. Stay here until you choose 0 to exit.",
+        ],
+    )
+
+
+def render_home_menu() -> str:
+    return "\n".join(
+        [
+            "Menu:",
+            "  1 Dashboard",
+            "  2 Tasks",
+            "  3 Approvals",
+            "  4 Memory",
+            "  5 Artifacts",
+            "  6 Preferences",
+            "  7 Status",
+            "  8 Run history",
+            "  9 Natural language v4 example/help",
+            "  0 Exit",
+        ],
+    )
+
+
+def render_fresh_store_guidance() -> str:
+    return "\n".join(
+        [
+            "Getting started:",
+            "No run history found yet. This is normal on a fresh store.",
+            "",
+            "Start with:",
+            "  python main.py run-goal read_file README.md --base-dir . --json",
+            "",
+            "Then reopen:",
+            "  python main.py v5 home",
+            "  python main.py v5 dashboard",
+            "",
+            "After your first run, counts and history appear under data/runtime/.",
+        ],
+    )
+
+
+def render_v4_quick_help() -> str:
+    return "\n".join(
+        [
+            "JARVIS v4 Natural Language",
+            "",
+            "Example:",
+            '  python main.py v4 "Jarvis, mere project ka next best step batao."',
+            "",
+            "Optional flags:",
+            "  --execute --base-dir <dir>   continue through v3.5 runtime when approved",
+            "  --approve                    coding edit approval",
+            "  --learn-approve              store approved learning candidate",
+            "  --json --debug",
+            "",
+            "v4 plans and inspects; it does not replace the v5 daily dashboard.",
+        ],
+    )
 
 
 def render_history(summary: RunHistorySummary, *, limit: int) -> str:
@@ -148,16 +225,19 @@ def render_tasks(
 
 def render_status(summary: SystemStatusSummary) -> str:
     warnings = ", ".join(summary.active_warnings) if summary.active_warnings else "none"
-    return "\n".join(
-        [
-            "JARVIS v5 System Status",
-            "",
-            f"Health: {summary.health}",
-            f"Status: {summary.status_label}",
-            f"Summary: {summary.summary}",
-            f"Warnings: {warnings}",
-        ],
-    )
+    lines = [
+        "JARVIS v5 System Status",
+        "",
+        f"Health: {summary.health}",
+        f"Status: {summary.status_label}",
+        f"Summary: {summary.summary}",
+        f"Warnings: {warnings}",
+    ]
+    if summary.health == "unknown" or (
+        summary.health == "healthy" and "empty" in summary.summary.lower()
+    ):
+        lines.extend(["", render_fresh_store_guidance()])
+    return "\n".join(lines)
 
 
 def render_lifecycle_proposal(proposal: TaskLifecycleProposal) -> str:

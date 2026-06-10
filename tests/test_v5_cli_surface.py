@@ -74,6 +74,7 @@ class V5CliSurfaceTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("JARVIS v5 Dashboard", out)
         self.assertIn("Runs: 0", out)
+        self.assertIn("No run history found yet", out)
 
     def test_history_command_works(self):
         code, out, _ = self._run_v5("history")

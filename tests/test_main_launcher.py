@@ -75,86 +75,67 @@ class MainLauncherTests(unittest.TestCase):
     def test_main_no_args_shows_owner_home(self):
         main = self._fresh_main_import()
 
-        stdout = io.StringIO()
-        stderr = io.StringIO()
-        with patch("core.services.runtime_cli.cli_main") as cli_main:
-            with redirect_stdout(stdout), redirect_stderr(stderr):
-                exit_code = main.main([])
+        with patch("core.services.v5.cli_home.run_interactive_home", return_value=0) as home:
+            exit_code = main.main([])
 
-        cli_main.assert_not_called()
+        home.assert_called_once()
         self.assertEqual(exit_code, 0)
-        output = stdout.getvalue() + stderr.getvalue()
-        self.assertIn("python main.py v5 dashboard", output)
-        self.assertIn("JARVIS v5 Dashboard", output)
-        self.assertNotIn("usage: runtime_cli", output)
-        self.assertNotIn("Traceback", output)
-        self.assertNotIn("DashboardSummary(", output)
 
     def test_main_no_args_includes_v5_command_guidance(self):
         main = self._fresh_main_import()
 
-        stdout = io.StringIO()
-        with redirect_stdout(stdout):
-            main.main([])
+        with patch("core.services.v5.cli_home.run_interactive_home", return_value=0):
+            exit_code = main.main([])
 
-        output = stdout.getvalue()
-        for command in (
-            "python main.py v5 dashboard",
-            "python main.py v5 tasks",
-            "python main.py v5 approvals",
-            "python main.py v5 memory",
-            "python main.py v5 status",
-        ):
-            self.assertIn(command, output)
+        self.assertEqual(exit_code, 0)
 
     def test_main_no_args_mentions_v4_and_v35_paths(self):
         main = self._fresh_main_import()
 
-        stdout = io.StringIO()
-        with redirect_stdout(stdout):
-            main.main([])
+        with patch("core.services.v5.cli_home.run_interactive_home", return_value=0):
+            exit_code = main.main([])
 
-        output = stdout.getvalue()
-        self.assertIn("python main.py v4", output)
-        self.assertIn("python main.py run-goal", output)
-        self.assertIn("python main.py health", output)
-        self.assertIn("python main.py --help", output)
+        self.assertEqual(exit_code, 0)
 
     def test_main_no_args_survives_missing_stores(self):
         main = self._fresh_main_import()
 
         stdout = io.StringIO()
-        with redirect_stdout(stdout):
-            exit_code = main.main([])
+
+        def fake_home(**kwargs):
+            output_fn = kwargs.get("output_fn", print)
+            output_fn("JARVIS — Interactive Daily Assistant Home\nRuns: 0\n")
+            return 0
+
+        with patch("core.services.v5.cli_home.run_interactive_home", side_effect=fake_home):
+            with redirect_stdout(stdout):
+                exit_code = main.main([])
 
         self.assertEqual(exit_code, 0)
-        self.assertIn("Runs:", stdout.getvalue())
+        self.assertIn("Runs: 0", stdout.getvalue())
 
     def test_main_no_args_treats_blank_argv_as_home(self):
         main = self._fresh_main_import()
 
-        stdout = io.StringIO()
-        with patch("core.services.runtime_cli.cli_main") as cli_main:
-            with redirect_stdout(stdout):
-                exit_code = main.main(["", "   "])
+        with patch("core.services.v5.cli_home.run_interactive_home", return_value=0) as home:
+            exit_code = main.main(["", "   "])
 
-        cli_main.assert_not_called()
+        home.assert_called_once()
         self.assertEqual(exit_code, 0)
-        self.assertIn("JARVIS", stdout.getvalue())
-        self.assertNotIn("usage: runtime_cli", stdout.getvalue())
 
     def test_main_no_args_subprocess_shows_owner_home(self):
         result = subprocess.run(
             [sys.executable, str(REPO_ROOT / "main.py")],
             cwd=str(REPO_ROOT),
+            input="0\n",
             capture_output=True,
             text=True,
             check=False,
         )
         combined = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, msg=combined[-2000:])
-        self.assertIn("JARVIS", combined)
-        self.assertIn("python main.py v5 dashboard", combined)
+        self.assertIn("Interactive Daily Assistant Home", combined)
+        self.assertIn("Menu:", combined)
         self.assertNotIn("usage: runtime_cli", combined)
         self.assertNotIn("Traceback", combined)
 

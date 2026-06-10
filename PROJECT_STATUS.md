@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-09 (no-argument owner home hardened; manual acceptance pending).
+Evidence-based repository audit. Last updated: 2026-06-09 (owner acceptance fix pack — interactive home; manual acceptance still pending).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -57,7 +57,11 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Owner manual acceptance:** **PENDING** — run `docs/v5/certification/V5_OWNER_ACCEPTANCE_TEST.md` before tag decision.
 
-**Post-cert user-facing entry hotfix (2026-06-09):** `python main.py` with no arguments shows friendly JARVIS home + v5 dashboard preview. Blank/empty launcher args normalize to owner home; runtime_cli help is not auto-shown for no-arg mode. `--help` still shows runtime help.
+**Owner acceptance history (2026-06-09):** First manual attempt **failed** — bare `python main.py` showed one-shot text and exited; empty dashboard felt broken. **Owner acceptance fix pack** added interactive `v5 home` / no-arg entry and empty-store guidance. Acceptance **still pending**; do not mark accepted until owner retest passes.
+
+**Post-cert user-facing entry hotfix (2026-06-09):** `466a682` / `2ca796e` — no-arg owner home preview and argv normalization (superseded by interactive home fix pack).
+
+**Interactive owner home (2026-06-09):** `python main.py` and `python main.py v5 home` open a numbered terminal menu that stays open until **0**/`q`. One-shot `v5 dashboard` / `v5 status` unchanged.
 
 **Tag `v5.0.0`:** **Not created, not pushed.** Create at `de18452` only after owner marks manual acceptance; push only if explicitly requested.
 

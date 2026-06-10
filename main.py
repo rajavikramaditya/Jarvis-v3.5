@@ -19,7 +19,9 @@ def main(argv=None) -> int:
     )
 
     if not argv:
-        return _print_owner_home()
+        from core.services.v5.cli_home import run_interactive_home
+
+        return run_interactive_home()
 
     parser = argparse.ArgumentParser(add_help=False)
     parser.add_argument(
@@ -57,44 +59,6 @@ def main(argv=None) -> int:
 
 def _normalize_launcher_argv(argv: list[str]) -> list[str]:
     return [part for part in argv if part.strip()]
-
-
-def _print_owner_home() -> int:
-    print(
-        "\n".join(
-            [
-                "JARVIS — Practical Daily Assistant",
-                "",
-                "Status:",
-                "  v5.0 daily assistant CLI (certified)",
-                "  v4.0 natural-language layer (certified)",
-                "  v3.5.0 runtime kernel (certified)",
-                "",
-                "Daily assistant — yahan se shuru karein:",
-                "  python main.py v5 dashboard",
-                "  python main.py v5 tasks",
-                "  python main.py v5 approvals",
-                "  python main.py v5 memory",
-                "  python main.py v5 status",
-                "",
-                "Natural language planning:",
-                '  python main.py v4 "Jarvis, mere project ka next best step batao."',
-                "",
-                "Operator/runtime commands ab bhi available hain:",
-                "  python main.py run-goal read_file sample.txt --base-dir <dir> --json",
-                "  python main.py health",
-                "  python main.py inspect-run <run_id>",
-                "  python main.py --help",
-                "",
-                "Dashboard preview:",
-                "",
-            ],
-        ),
-    )
-
-    from core.services.v5.cli_surface import v5_cli_main
-
-    return v5_cli_main(["dashboard", "--limit", "3"])
 
 
 def _print_launcher_hint() -> None:

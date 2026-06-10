@@ -52,11 +52,37 @@ python main.py
 
 **Expected:**
 
-- Friendly JARVIS home screen (v5/v4/v3.5 status summary)
-- Quick-start commands including `python main.py v5 dashboard`
-- Small dashboard preview below (safe with empty/missing stores)
+- Opens **interactive** terminal home (stays open until you choose **0** or `q`)
+- Title: `JARVIS — Interactive Daily Assistant Home`
+- Certified stack summary (v5 / v4 / v3.5)
+- Dashboard summary with menu numbers 1–9 and **0 Exit**
+- Fresh store: explains zero counts and shows first-run command (`run-goal read_file README.md …`)
 - **Not** raw `usage: runtime_cli` as the primary experience
 - No traceback, no internal object dumps
+
+**Exit test:**
+
+```bash
+echo 0 | python main.py
+```
+
+(or type `0` at the menu prompt on Windows)
+
+| Pass | Fail | Notes |
+|------|------|-------|
+| [ ]  | [ ]  |       |
+
+---
+
+### 0b. Explicit interactive home
+
+**Command:**
+
+```bash
+python main.py v5 home
+```
+
+**Expected:** Same interactive menu as section 0. Exit with **0** or `q`.
 
 | Pass | Fail | Notes |
 |------|------|-------|
@@ -98,7 +124,7 @@ python main.py v5 --help
 
 **Expected:**
 
-- Lists: `dashboard`, `history`, `approvals`, `memory`, `artifacts`, `preferences`, `tasks`, `status`, `task`
+- Lists: `home`, `dashboard`, `history`, `approvals`, `memory`, `artifacts`, `preferences`, `tasks`, `status`, `task`
 - States read-only views by default
 - Shared options documented (`--json`, `--limit`, path flags)
 
@@ -123,7 +149,7 @@ python main.py v5 dashboard
 - Title: `JARVIS v5 Dashboard`
 - Sections: Status, Runs, Approvals, Memory, Artifacts, Active tasks, Pending decisions
 - `Recent runs`, `Pending approvals`, `Top tasks`, `Next action`
-- Empty store: counts at 0, status Unknown/unknown — **no crash**
+- Empty store: counts at 0, status explains fresh store — **getting started** block with exact `run-goal` command — **no crash**
 - No `DashboardSummary(` or Python object dumps
 
 | Pass | Fail | Notes |

@@ -96,6 +96,17 @@ def v5_cli_main(argv=None) -> int:
             else:
                 print(render_status(payload))
             return 0
+        if args.command == "home":
+            from core.services.v5.cli_home import run_interactive_home
+
+            return run_interactive_home(
+                store_path=args.store_path,
+                memory_path=args.memory_path,
+                autonomy_store_path=args.autonomy_store_path,
+                approval_store_path=args.approval_store_path,
+                base_dir=args.base_dir,
+                limit=args.limit,
+            )
         if args.command == "task":
             return _run_task_command(args, paths)
     except ValueError as error:
@@ -116,6 +127,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
 
     sub = parser.add_subparsers(dest="command")
+
+    sub.add_parser("home", parents=[shared], help="Interactive owner home dashboard")
 
     for name in (
         "dashboard",
@@ -292,6 +305,6 @@ def _task_view_service(paths: V5CliPaths) -> TaskDecisionViewService:
 
 def v5_command_help_line() -> str:
     return (
-        f"  {V5_COMMAND} dashboard|history|approvals|memory|artifacts|preferences|tasks|status "
+        f"  {V5_COMMAND} home|dashboard|history|approvals|memory|artifacts|preferences|tasks|status "
         "(optional: --limit N --json --store-path <path> --memory-path <path>)"
     )
