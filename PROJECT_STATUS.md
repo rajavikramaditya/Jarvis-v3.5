@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-10 (v5 owner shell polish completed; owner acceptance pending; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-10 (v4 planning correction amendments added; owner acceptance pending; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -69,6 +69,8 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Owner shell polish (2026-06-10):** Verification line uses owner-readable labels (`active execution order`, `memory provenance`); memory inspection text avoids raw JSON fragments and shortens run IDs in default CLI output. Natural shell polish completed. Owner manual acceptance still pending. v5.0.0 tag still blocked. Stage 3 not started.
 
+**v4 planning correction (2026-06-10):** Append-only amendments created — `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`. Original v4 vision/blueprint/execution order preserved. Missing owner-facing intelligence gates identified (response composer, conversation baseline, clarification quality, realistic evals, owner certification separation). Root cause: execution phases 9/14/15 acceptance too weak; evals too narrow; certification overclaimed user-readiness. Next checkpoint must be v4 Phase 9A (Assistant Response Composer), not Stage 3 voice. v5.0.0 tag remains blocked. Owner acceptance not marked.
+
 **Post-cert user-facing entry hotfix (2026-06-09):** `466a682` / `2ca796e` — no-arg owner home preview and argv normalization (superseded by interactive home fix pack).
 
 **Interactive owner home (2026-06-09):** `python main.py v5 home` still opens numbered terminal menu — **demoted**; no longer default entry.
@@ -81,15 +83,15 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v5 Owner Interface Correction — Natural Command Shell
+**Checkpoint ID:** v4 Phase 9A — Assistant Response Composer (planned; not started)
 
-**Checkpoint Name:** Stage 2 owner-interface correction (Path B)
+**Checkpoint Name:** v4/v5 natural assistant correction — planning amendments complete
 
-**Status:** **IMPLEMENTED — awaiting owner manual retest; tag blocked; Stage 3 not started**
+**Status:** **PLANNING AMENDMENTS COMPLETE — implementation not started; owner acceptance pending; tag blocked; Stage 3 not started**
 
-**Owner selection:** Natural command shell implemented per full-stack alignment audit Path B. Owner must manually retest using `V5_OWNER_ACCEPTANCE_TEST.md` and `V5_OWNER_CHAT_DEMO_TRANSCRIPT.md` before tag.
+**Owner selection:** v4 execution-order amendment defines corrective path: 9A response composer → 9B shell integration completion → 14A realistic evals → 15A owner certification gate. Do not start Stage 3 voice until owner-readiness gates pass.
 
-**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md`
+**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
 
 ---
 
@@ -1094,7 +1096,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 owner interface correction implemented; owner manual acceptance pending.** Natural command shell is the default entry (`python main.py`, `python main.py chat`). Numeric IVR menu demoted to `python main.py v5 home`. v5.0.0 tag remains blocked until owner retest passes. Stage 3 not started.
+**v4 planning correction amendments complete; implementation not started.** Owner manual testing shows basic natural assistant failures (greetings, identity, design requests → clarification; `python kya hai` → plan-only). Append-only amendment docs define Phase 9A/9B/14A/15A gates. v5 chat shell exists but routes to v4 plan-only behavior. v5.0.0 tag remains blocked. Stage 3 not started.
 
 ---
 
