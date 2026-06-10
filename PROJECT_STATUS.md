@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-10 (owner experience gap audit; manual acceptance failed; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-10 (full-stack alignment audit completed; owner acceptance failed/pending; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -63,6 +63,8 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Owner experience gap audit (2026-06-10):** `docs/v5/certification/V5_OWNER_EXPERIENCE_GAP_AUDIT.md` — verdict `FAIL_OWNER_ACCEPTANCE_BLOCKER`. Automated gates pass; product experience gap between CLI scope and owner expectation. **Needs product decision** before further UI work.
 
+**Full-stack alignment audit (2026-06-10):** `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md` — verdict `ARCHITECTURALLY_SOUND_BUT_NOT_OWNER_READY`. Architecture is structurally sound, but owner-facing product readiness is blocked by the missing natural first interface and rejected numeric menu. Full-stack alignment audit completed. Owner acceptance remains failed/pending. v5.0.0 tag remains blocked. No active implementation checkpoint until owner chooses corrective path. Stage 3 not started.
+
 **Post-cert user-facing entry hotfix (2026-06-09):** `466a682` / `2ca796e` — no-arg owner home preview and argv normalization (superseded by interactive home fix pack).
 
 **Interactive owner home (2026-06-09):** `python main.py` and `python main.py v5 home` open a numbered terminal menu — **owner rejected** as primary experience.
@@ -75,13 +77,13 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** None active — awaiting owner stage selection
+**Checkpoint ID:** None active — awaiting owner corrective path selection
 
-**Checkpoint Name:** Post–Stage 2 stabilization complete
+**Checkpoint Name:** Post–Stage 2 owner-interface decision
 
-**Status:** **v5.0 CERTIFIED (automated) — owner manual acceptance FAILED; tag blocked; no active implementation checkpoint**
+**Status:** **v5.0 CERTIFIED (automated) — owner manual acceptance FAILED/PENDING; tag blocked; no active implementation checkpoint**
 
-**Owner selection:** Next stage from `docs/master/JARVIS_MASTER_ROADMAP.md` (Stage 3+ not started automatically)
+**Owner selection:** Corrective path required before tag or Stage 3. Recommended next decision: accept CLI-only v5, add natural command shell, add TUI dashboard, or add local web dashboard.
 
 **Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, master roadmap/blueprint
 
@@ -1015,7 +1017,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v5 Stage 2 certified** — JARVIS v5.0 Practical Daily Assistant Layer complete. Daily-use eval suite and CLI dashboard verified. **Final visual dashboard UX pending owner discussion.** No active implementation checkpoint until owner selects next stage (e.g. Stage 3 Voice/Identity per master roadmap).
+**v5 Stage 2 automated gates pass, but owner acceptance remains failed/pending.** JARVIS v5.0 Practical Daily Assistant Layer currently behaves as a CLI inspection layer with a rejected numeric owner menu. Full-stack alignment audit completed in `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md`. v5.0.0 tag remains blocked. No active implementation checkpoint until owner chooses a corrective path. Stage 3 not started.
 
 ---
 
@@ -1050,7 +1052,9 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Blockers
 
-None.
+P0 — Owner manual acceptance failed/pending for the primary interface. Evidence: `docs/v5/certification/V5_OWNER_EXPERIENCE_GAP_AUDIT.md`, `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md`, live `python main.py` menu behavior. Impact: blocks `v5.0.0` tag and owner-ready claim.
+
+P1 — Stage 3 must not start until owner chooses and accepts a Stage 2 corrective path. Evidence: master roadmap stage-entry rule plus failed/pending owner acceptance.
 
 ---
 
@@ -1070,7 +1074,7 @@ None.
 
 **None for v4** — v4.0 certified and frozen at tag `v4.0.0`.
 
-**None for v5** — v5.0 certified; Stage 2 complete. Next direction: owner selection from `docs/master/JARVIS_MASTER_ROADMAP.md` (Stage 3 not started automatically).
+**None for v5 implementation** — owner must first choose a corrective path. Recommended checkpoint from full-stack audit: `v5 Owner Interface Correction - Natural Command Shell`. Stage 3 not started. v5.0.0 tag remains blocked.
 
 ---
 
@@ -1083,11 +1087,19 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Pass** | 2324 |
+| **Total** | 2336 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-09 (v5.0 certification run)
+**Last full run date:** 2026-06-10 (full-stack alignment audit run)
+
+Additional audit gates:
+
+```
+python scripts/v5_eval_suite.py  # 29/29 pass
+python scripts/v4_eval_suite.py  # 28/28 pass
+python scripts/ci_replay_gate.py # 4/4 pass
+```
 
 ---
 
