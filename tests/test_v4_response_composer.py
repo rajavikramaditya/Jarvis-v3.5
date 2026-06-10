@@ -1,0 +1,170 @@
+# JARVIS v4 - ASSISTANT RESPONSE COMPOSER TESTS (Phase 9A)
+
+import unittest
+
+from core.contracts.v4.runtime_bridge import V4RuntimeBridgePayload, V4RuntimeBridgeResult
+from core.services.v4.reasoning_provider import FakeReasoningProvider
+from core.services.v4.response_composer import (
+    RESPONSE_MODE_ANSWER,
+    RESPONSE_MODE_CLARIFICATION,
+    RESPONSE_MODE_PLAN,
+    RESPONSE_MODE_PROVIDER_UNAVAILABLE,
+    compose_owner_response,
+    determine_response_mode,
+)
+from core.services.v4.text_cli import v4_cli_main
+from core.services.v4.text_interface import render_user_response
+from tests.v4_eval_helpers import run_v4_cli
+
+
+def _minimal_payload(**overrides) -> V4RuntimeBridgePayload:
+    base = {
+        "goal_input": {"goal": "inspect", "path": "PROJECT_STATUS.md"},
+        "goal_request": {"goal": "inspect", "path": "PROJECT_STATUS.md"},
+        "planning_context": {"goal_type": "casual_answer"},
+        "runtime_eligible": False,
+        "authoritative_entry": "run_goal_outcome",
+    }
+    base.update(overrides)
+    return V4RuntimeBridgePayload(**base)
+
+
+def _ready_casual_result(**overrides) -> V4RuntimeBridgeResult:
+    payload = {
+        "status": "ready",
+        "raw_user_goal": "python kya hai",
+        "goal_intake_summary": {
+            "interpreted_goal": "Answer a general informational question.",
+            "goal_type": "casual_answer",
+        },
+        "intent_decision_summary": {},
+        "memory_decision_summary": {},
+        "plan_summary": {
+            "goal_summary": "Provide a direct explanation without heavy planning overhead.",
+            "task_count": 1,
+            "evidence_required": ["direct_answer_check"],
+        },
+        "v35_payload": _minimal_payload(),
+        "approval_required": False,
+        "verification_required": True,
+        "runtime_called": False,
+        "evidence_debug_summary": {
+            "provider_status": "unconfigured",
+            "used_fallback": True,
+        },
+    }
+    payload.update(overrides)
+    return V4RuntimeBridgeResult(**payload)
+
+
+class V4ResponseComposerTests(unittest.TestCase):
+    def test_casual_answer_uses_answer_mode(self):
+        result = _ready_casual_result()
+        self.assertEqual(determine_response_mode(result), RESPONSE_MODE_ANSWER)
+
+    def test_project_planning_uses_plan_mode(self):
+        result = V4RuntimeBridgeResult(
+            status="ready",
+            raw_user_goal="next step",
+            goal_intake_summary={
+                "interpreted_goal": "next step",
+                "goal_type": "project_planning",
+            },
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary={"goal_summary": "plan", "task_count": 4, "evidence_required": []},
+            v35_payload=_minimal_payload(planning_context={"goal_type": "project_planning"}),
+            approval_required=False,
+            verification_required=True,
+            runtime_called=False,
+        )
+        self.assertEqual(determine_response_mode(result), RESPONSE_MODE_PLAN)
+
+    def test_blocked_uses_clarification_mode(self):
+        result = V4RuntimeBridgeResult(
+            status="blocked",
+            raw_user_goal="hello jarvis",
+            goal_intake_summary={"interpreted_goal": "clarify", "goal_type": "uncertain"},
+            intent_decision_summary={"why_needed": "unclear intent"},
+            memory_decision_summary={},
+            plan_summary=None,
+            v35_payload=None,
+            approval_required=False,
+            verification_required=True,
+            runtime_called=False,
+            failure_reason="intent_unclear",
+            required_clarification="Which path do you want?",
+        )
+        self.assertEqual(determine_response_mode(result), RESPONSE_MODE_CLARIFICATION)
+
+    def test_casual_answer_without_provider_is_not_plan_only(self):
+        composed = compose_owner_response(
+            _ready_casual_result(),
+            load_config_from_env=False,
+        )
+        self.assertEqual(composed.mode, RESPONSE_MODE_ANSWER)
+        self.assertFalse(composed.provider_used)
+        self.assertIn("Direct answer requested.", composed.body)
+        self.assertIn("python kya hai", composed.body)
+        self.assertNotIn("Plan: Provide a direct explanation", composed.body)
+        self.assertIn("Provider-backed reasoning is not available", composed.body)
+        self.assertIn("Runtime called: no", composed.body)
+
+    def test_casual_answer_with_provider_reports_provider_source(self):
+        provider = FakeReasoningProvider(
+            responses={
+                "FinalResponsePlan": {
+                    "user_message": "Python ek programming language hai.",
+                },
+            },
+        )
+        composed = compose_owner_response(
+            _ready_casual_result(),
+            provider=provider,
+            load_config_from_env=False,
+        )
+        self.assertEqual(composed.mode, RESPONSE_MODE_ANSWER)
+        self.assertTrue(composed.provider_used)
+        self.assertIn("Python ek programming language hai.", composed.body)
+        self.assertIn("Answer source: reasoning provider", composed.body)
+        self.assertNotIn("Plan: Provide a direct explanation", composed.body)
+
+    def test_provider_unavailable_mode(self):
+        result = V4RuntimeBridgeResult(
+            status="rejected",
+            raw_user_goal="test",
+            goal_intake_summary={"interpreted_goal": "test", "goal_type": "uncertain"},
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary=None,
+            v35_payload=None,
+            approval_required=False,
+            verification_required=True,
+            runtime_called=False,
+            failure_reason="provider_unavailable",
+            evidence_debug_summary={"provider_status": "unavailable", "used_fallback": False},
+        )
+        self.assertEqual(
+            determine_response_mode(result),
+            RESPONSE_MODE_PROVIDER_UNAVAILABLE,
+        )
+
+    def test_render_user_response_casual_answer_via_cli(self):
+        _, out = run_v4_cli("python kya hai")
+        self.assertIn("Direct answer requested.", out)
+        self.assertNotIn("Plan: Provide a direct explanation", out)
+        self.assertIn("Runtime called: no", out)
+
+    def test_render_user_response_does_not_claim_provider_without_provider(self):
+        text = render_user_response(_ready_casual_result())
+        self.assertNotIn("Answer source: reasoning provider", text)
+
+    def test_plan_mode_preserved_for_project_planning(self):
+        _, out = run_v4_cli("Jarvis, mere project ka next best step batao.")
+        self.assertIn("Goal type: project_planning", out)
+        self.assertIn("Plan:", out)
+        self.assertIn("plan prepared only", out)
+
+
+if __name__ == "__main__":
+    unittest.main()

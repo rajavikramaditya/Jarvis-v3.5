@@ -176,6 +176,12 @@ class FakeReasoningProvider(ReasoningProviderBase):
             payload.setdefault("request_id", request.request_id)
             return payload
 
+        if request.output_contract in self.responses:
+            payload = dict(self.responses[request.output_contract])
+            payload.setdefault("output_contract", request.output_contract)
+            payload.setdefault("request_id", request.request_id)
+            return payload
+
         goal = request.prompt_context.get("goal", request.output_contract)
         return {
             "output_contract": request.output_contract,

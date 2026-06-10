@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-10 (v4 planning correction amendments added; owner acceptance pending; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-10 (v4 Phase 9A response composer implemented and verified; owner acceptance pending; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -69,7 +69,7 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Owner shell polish (2026-06-10):** Verification line uses owner-readable labels (`active execution order`, `memory provenance`); memory inspection text avoids raw JSON fragments and shortens run IDs in default CLI output. Natural shell polish completed. Owner manual acceptance still pending. v5.0.0 tag still blocked. Stage 3 not started.
 
-**v4 planning correction (2026-06-10):** Append-only amendments created — `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`. Original v4 vision/blueprint/execution order preserved. Missing owner-facing intelligence gates identified (response composer, conversation baseline, clarification quality, realistic evals, owner certification separation). Root cause: execution phases 9/14/15 acceptance too weak; evals too narrow; certification overclaimed user-readiness. Next checkpoint must be v4 Phase 9A (Assistant Response Composer), not Stage 3 voice. v5.0.0 tag remains blocked. Owner acceptance not marked.
+**v4 planning correction (2026-06-10):** Append-only amendments created — `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`. Original v4 vision/blueprint/execution order preserved. Missing owner-facing intelligence gates identified (response composer, conversation baseline, clarification quality, realistic evals, owner certification separation). Root cause: execution phases 9/14/15 acceptance too weak; evals too narrow; certification overclaimed user-readiness. Phase 9A response composer implemented 2026-06-10. v5.0.0 tag remains blocked. Owner acceptance not marked.
 
 **Post-cert user-facing entry hotfix (2026-06-09):** `466a682` / `2ca796e` — no-arg owner home preview and argv normalization (superseded by interactive home fix pack).
 
@@ -83,19 +83,55 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v4 Phase 9A — Assistant Response Composer (planned; not started)
+**Checkpoint ID:** v4 Phase 9A — Assistant Response Composer
 
-**Checkpoint Name:** v4/v5 natural assistant correction — planning amendments complete
+**Checkpoint Name:** v4 response composer — answer/plan/clarification modes wired
 
-**Status:** **PLANNING AMENDMENTS COMPLETE — implementation not started; owner acceptance pending; tag blocked; Stage 3 not started**
+**Status:** **Phase 9A implemented and verified — owner acceptance pending; tag blocked; Stage 3 not started**
 
-**Owner selection:** v4 execution-order amendment defines corrective path: 9A response composer → 9B shell integration completion → 14A realistic evals → 15A owner certification gate. Do not start Stage 3 voice until owner-readiness gates pass.
+**Owner selection:** v4 execution-order amendment defines corrective path: 9A response composer → 9B shell integration completion → 14A realistic evals → 15A owner certification gate. Phase 9A composer complete; conversational baseline intents (greeting/identity/design) on default deterministic intake still require provider-backed semantic intake or Phase 14A eval expansion. Do not start Stage 3 voice until owner-readiness gates pass.
 
 **Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
 
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** v4 Phase 9A — Assistant Response Composer
+
+**Verification Evidence:**
+
+- Added `core/services/v4/response_composer.py` — response mode contract (answer/plan/clarification/error) and owner-facing composition
+- Updated `core/services/v4/text_interface.py` — delegates to response composer; JSON/debug expose `response_mode` and `provider_used_for_answer`
+- Updated `core/services/v4/reasoning_provider.py` — FakeReasoningProvider supports `FinalResponsePlan` contract lookup for tests
+- Added `tests/test_v4_response_composer.py` — composer mode, honest fallback, provider answer path, no plan-only casual output
+- Updated `tests/test_v4_text_cli.py`, `tests/test_v5_chat_shell.py` — casual_answer answer mode through v4 CLI and v5 shell
+
+**Result:** 2376 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 28/28; v5 eval suite 29/29 — v4 Phase 9A run 2026-06-10
+
+**Tests:**
+
+```
+python -m unittest tests.test_v4_response_composer
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v5_chat_shell
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/ci_replay_gate.py
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python main.py v4 "python kya hai"
+python main.py v4 "hello jarvis"
+```
+
+**Date:** 2026-06-10
+
+**Status:** **v4 Phase 9A COMPLETE — owner manual acceptance PENDING; tag blocked**
+
+**Note:** `casual_answer` no longer ends plan-only on default path (honest answer-mode fallback). Greeting/identity/design still route to clarification on deterministic intake without provider. Do not mark owner accepted. Do not tag v5.0.0. Stage 3 not started.
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v5 Owner Shell Polish — Verification and Memory Output
 
@@ -1096,7 +1132,7 @@ Governance: `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER.md` (n
 
 ## Current Active Work
 
-**v4 planning correction amendments complete; implementation not started.** Owner manual testing shows basic natural assistant failures (greetings, identity, design requests → clarification; `python kya hai` → plan-only). Append-only amendment docs define Phase 9A/9B/14A/15A gates. v5 chat shell exists but routes to v4 plan-only behavior. v5.0.0 tag remains blocked. Stage 3 not started.
+**v4 Phase 9A response composer complete.** `casual_answer` uses answer mode (honest fallback or provider-backed `FinalResponsePlan`); planning workflows remain plan mode. Greeting/identity/design still route to clarification on deterministic intake without provider-backed semantic classification. Next: Phase 9B shell integration gate, Phase 14A realistic evals, Phase 15A owner certification. v5.0.0 tag remains blocked. Stage 3 not started.
 
 ---
 
@@ -1166,11 +1202,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Total** | 2364 |
+| **Total** | 2376 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-10 (v5 owner shell polish run)
+**Last full run date:** 2026-06-10 (v4 Phase 9A response composer run)
 
 Additional audit gates:
 

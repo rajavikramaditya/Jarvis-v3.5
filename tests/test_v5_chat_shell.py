@@ -106,6 +106,12 @@ class V5ChatShellTests(unittest.TestCase):
         self.assertIn("Runtime called: no", output)
         self.assertIn("plan prepared only", output)
 
+    def test_casual_answer_in_shell_is_not_plan_only(self):
+        _, output = self._run_shell(["python kya hai", "exit"])
+        self.assertIn("Direct answer requested.", output)
+        self.assertNotIn("Plan: Provide a direct explanation", output)
+        self.assertIn("Runtime called: no", output)
+
     def test_natural_shell_v4_route_has_clean_verification_line(self):
         _, output = self._run_shell(
             ["Jarvis, mere project ka next best step batao.", "exit"],

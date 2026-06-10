@@ -131,6 +131,20 @@ class V4TextInterfaceTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("Debug:", stdout.getvalue())
         self.assertIn("provider_status:", stdout.getvalue())
+        self.assertIn("response_mode: plan", stdout.getvalue())
+
+    def test_casual_answer_uses_answer_mode_not_plan_only(self):
+        out = self._run_v4("python kya hai")
+        self.assertIn("Direct answer requested.", out)
+        self.assertNotIn("Plan: Provide a direct explanation", out)
+        self.assertIn("Runtime called: no", out)
+
+    def test_casual_answer_debug_shows_answer_mode(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(["python kya hai", "--debug"])
+        self.assertEqual(code, 0)
+        self.assertIn("response_mode: answer", stdout.getvalue())
 
     def test_existing_v35_command_not_broken(self):
         main = self._fresh_main()
@@ -151,7 +165,8 @@ class V4TextInterfaceTests(unittest.TestCase):
 
     def test_english_natural_goal_output(self):
         out = self._run_v4("What is the next safe checkpoint for JARVIS v4?")
-        self.assertIn("Understood goal:", out)
+        self.assertIn("Direct answer requested.", out)
+        self.assertIn("Runtime called: no", out)
 
     def test_approval_visible_for_coding_goal(self):
         out = self._run_v4("Code me issue dhundo aur fix proposal do.")

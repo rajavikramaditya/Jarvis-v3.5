@@ -1,0 +1,433 @@
+# =========================================================
+# FILE: core/services/v4/response_composer.py
+# JARVIS v4 - ASSISTANT RESPONSE COMPOSER (Phase 9A)
+# =========================================================
+#
+# CONTRACT:
+# - Map structured v4 bridge decisions to owner-facing response modes
+# - Answer mode for direct-answer goal types; plan mode for planning workflows
+# - Optional provider-backed answer generation via FinalResponsePlan contract
+# - Honest deterministic limitation when provider reasoning is unavailable
+# - No keyword/regex fake intelligence; no execution claims
+# =========================================================
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from core.contracts.v4.provider import ProviderRequest
+from core.contracts.v4.provider_config import ProviderConfig
+from core.contracts.v4.reasoning import FinalResponsePlan
+from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
+from core.services.v4.provider_config import check_provider_availability, load_provider_config
+from core.services.v4.reasoning_provider import (
+    FakeReasoningProvider,
+    ReasoningProviderBase,
+    invoke_reasoning_provider,
+)
+from core.services.v4.reasoning_provider_runtime import (
+    create_reasoning_provider,
+    invoke_configured_reasoning_provider,
+)
+
+FINAL_RESPONSE_OUTPUT_CONTRACT = "FinalResponsePlan"
+
+ANSWER_GOAL_TYPES = frozenset({"casual_answer"})
+
+_VERIFICATION_EVIDENCE_LABELS = {
+    "PROJECT_STATUS.md": "PROJECT_STATUS.md",
+    "docs/v4/V4_EXECUTION_ORDER.md": "active execution order",
+    "memory_provenance": "memory provenance",
+    "repository_evidence": "repository evidence",
+    "repository_evidence_over_memory": "repository evidence over memory",
+    "citations": "citations",
+    "source_tradeoffs": "source tradeoffs",
+    "tests": "tests",
+    "diff_evidence": "diff evidence",
+    "explicit_file_targets": "explicit file targets",
+    "approval_record": "approval record",
+    "direct_answer_check": "direct answer check",
+    "interpreted_goal_evidence": "interpreted goal evidence",
+    "provider_evidence": "provider evidence",
+}
+
+_GARBLED_EVIDENCE_ALIASES = {
+    "memormd": "memory provenance",
+}
+
+RESPONSE_MODE_ANSWER = "answer"
+RESPONSE_MODE_PLAN = "plan"
+RESPONSE_MODE_CLARIFICATION = "clarification"
+RESPONSE_MODE_ERROR = "error"
+RESPONSE_MODE_PROVIDER_UNAVAILABLE = "provider_unavailable"
+
+
+@dataclass(frozen=True)
+class ComposedResponse:
+    mode: str
+    body: str
+    provider_used: bool = False
+
+
+def determine_response_mode(result: V4RuntimeBridgeResult) -> str:
+    if provider_unavailable_without_fallback(result):
+        return RESPONSE_MODE_PROVIDER_UNAVAILABLE
+    if result.status == "blocked":
+        return RESPONSE_MODE_CLARIFICATION
+    if result.status in {"rejected", "failed"}:
+        return RESPONSE_MODE_ERROR
+    goal_type = result.goal_intake_summary.get("goal_type")
+    if goal_type in ANSWER_GOAL_TYPES and result.status in {"ready", "submitted"}:
+        return RESPONSE_MODE_ANSWER
+    return RESPONSE_MODE_PLAN
+
+
+def compose_owner_response(
+    result: V4RuntimeBridgeResult,
+    *,
+    provider: ReasoningProviderBase | None = None,
+    config: ProviderConfig | None = None,
+    http_post=None,
+    load_config_from_env: bool = True,
+) -> ComposedResponse:
+    mode = determine_response_mode(result)
+
+    if mode == RESPONSE_MODE_PROVIDER_UNAVAILABLE:
+        return ComposedResponse(
+            mode=mode,
+            body=_render_provider_unavailable_message(),
+        )
+
+    if mode == RESPONSE_MODE_CLARIFICATION:
+        return ComposedResponse(mode=mode, body=_render_clarification_body(result))
+
+    if mode == RESPONSE_MODE_ERROR:
+        if result.status == "rejected":
+            return ComposedResponse(mode=mode, body=_render_rejected_body(result))
+        return ComposedResponse(mode=mode, body=_render_failed_body(result))
+
+    if mode == RESPONSE_MODE_ANSWER:
+        answer_body, provider_used = _compose_answer_body(
+            result,
+            provider=provider,
+            config=config,
+            http_post=http_post,
+            load_config_from_env=load_config_from_env,
+        )
+        return ComposedResponse(
+            mode=mode,
+            body=answer_body,
+            provider_used=provider_used,
+        )
+
+    return ComposedResponse(mode=mode, body=_render_plan_body(result))
+
+
+def provider_unavailable_without_fallback(result: V4RuntimeBridgeResult) -> bool:
+    debug = result.evidence_debug_summary or {}
+    provider_status = debug.get("provider_status")
+    used_fallback = debug.get("used_fallback")
+    if provider_status == "unavailable" and used_fallback is False:
+        return True
+    if result.status == "rejected" and result.failure_reason == "provider_unavailable":
+        return True
+    return False
+
+
+def _compose_answer_body(
+    result: V4RuntimeBridgeResult,
+    *,
+    provider: ReasoningProviderBase | None,
+    config: ProviderConfig | None,
+    http_post,
+    load_config_from_env: bool,
+) -> tuple[str, bool]:
+    provider_answer = _try_provider_answer(
+        result,
+        provider=provider,
+        config=config,
+        http_post=http_post,
+        load_config_from_env=load_config_from_env,
+    )
+    if provider_answer is not None:
+        return provider_answer, True
+    return _render_honest_answer_fallback(result), False
+
+
+def _try_provider_answer(
+    result: V4RuntimeBridgeResult,
+    *,
+    provider: ReasoningProviderBase | None,
+    config: ProviderConfig | None,
+    http_post,
+    load_config_from_env: bool,
+) -> str | None:
+    resolved_provider, resolved_config = _resolve_provider(
+        provider,
+        config,
+        load_config_from_env=load_config_from_env,
+    )
+    if resolved_provider is None:
+        return None
+
+    request = ProviderRequest(
+        profile_id=_profile_id(resolved_provider, resolved_config),
+        output_contract=FINAL_RESPONSE_OUTPUT_CONTRACT,
+        prompt_context={
+            "task": "direct_answer",
+            "raw_user_goal": result.raw_user_goal,
+            "goal_type": result.goal_intake_summary.get("goal_type"),
+            "interpreted_goal": result.goal_intake_summary.get("interpreted_goal"),
+        },
+    )
+
+    if resolved_config is not None:
+        invoke_result = invoke_configured_reasoning_provider(
+            resolved_config,
+            request,
+            http_post=http_post,
+            fallback=FakeReasoningProvider(),
+        )
+    else:
+        invoke_result = invoke_reasoning_provider(resolved_provider, request)
+
+    if invoke_result.status != "success" or invoke_result.response is None:
+        return None
+
+    payload = invoke_result.response.structured_payload
+    if not isinstance(payload, dict):
+        return None
+
+    try:
+        final_plan = FinalResponsePlan.from_dict(payload)
+    except ValueError:
+        user_message = payload.get("user_message")
+        if not isinstance(user_message, str) or not user_message.strip():
+            return None
+        final_plan = FinalResponsePlan(user_message=user_message.strip())
+
+    return _render_provider_answer_body(result, final_plan)
+
+
+def _resolve_provider(
+    provider: ReasoningProviderBase | None,
+    config: ProviderConfig | None,
+    *,
+    load_config_from_env: bool,
+) -> tuple[ReasoningProviderBase | None, ProviderConfig | None]:
+    if provider is not None:
+        capability = provider.capability()
+        if capability.available:
+            return provider, config
+        return None, config
+
+    if config is not None:
+        if check_provider_availability(config).available:
+            return create_reasoning_provider(config), config
+        return None, config
+
+    if not load_config_from_env:
+        return None, None
+
+    try:
+        env_config = load_provider_config()
+    except ValueError:
+        return None, None
+
+    if not check_provider_availability(env_config).available:
+        return None, None
+    return create_reasoning_provider(env_config), env_config
+
+
+def _profile_id(
+    provider: ReasoningProviderBase,
+    config: ProviderConfig | None,
+) -> str:
+    if config is not None:
+        return config.profile_id
+    capability = provider.capability()
+    if capability.model_profiles:
+        return capability.model_profiles[0].profile_id
+    return "fake-default"
+
+
+def _render_provider_answer_body(
+    result: V4RuntimeBridgeResult,
+    final_plan: FinalResponsePlan,
+) -> str:
+    intake = result.goal_intake_summary
+    lines = [
+        final_plan.user_message.strip(),
+        "",
+        f"Goal type: {intake.get('goal_type', 'unknown')}",
+        "Answer source: reasoning provider",
+        f"Approval required: {_yes_no(result.approval_required)}",
+        f"Runtime called: {_yes_no(result.runtime_called)}",
+        "Result: direct answer; no execution claimed.",
+    ]
+    if final_plan.limitations:
+        lines.append(f"Limitations: {'; '.join(final_plan.limitations)}")
+    lines.append(f"Next action: {final_plan.next_action or default_next_action(result)}")
+    return "\n".join(lines)
+
+
+def _render_honest_answer_fallback(result: V4RuntimeBridgeResult) -> str:
+    intake = result.goal_intake_summary
+    lines = [
+        "Direct answer requested.",
+        "",
+        f"I understood: {result.raw_user_goal}",
+        "",
+        (
+            "JARVIS identified this as a simple knowledge question "
+            f"(goal_type: {intake.get('goal_type', 'unknown')}). "
+            "Provider-backed reasoning is not available, so no factual "
+            "answer is synthesized here."
+        ),
+        "",
+        "Configure a reasoning provider per docs/v4/PROVIDER_SETUP.md "
+        "for direct answers.",
+        f"Approval required: {_yes_no(result.approval_required)}",
+        f"Runtime called: {_yes_no(result.runtime_called)}",
+        "Result: no execution claimed.",
+        f"Next action: {default_next_action(result)}",
+    ]
+    return "\n".join(lines)
+
+
+def _render_clarification_body(result: V4RuntimeBridgeResult) -> str:
+    lines = [
+        "Clarification needed.",
+        f"Reason: {_human_reason(result)}",
+    ]
+    if result.required_clarification:
+        lines.append(f"Question: {result.required_clarification}")
+    lines.append(f"Approval required: {_yes_no(result.approval_required)}")
+    lines.append("Runtime called: no")
+    if result.safe_default:
+        lines.append(f"Safe default: {result.safe_default}")
+    lines.append(f"Next action: {default_next_action(result)}")
+    return "\n".join(lines)
+
+
+def _render_rejected_body(result: V4RuntimeBridgeResult) -> str:
+    return "\n".join(
+        [
+            "v4 could not prepare a safe plan.",
+            f"Reason: {result.failure_reason or 'invalid_plan'}",
+            "No action was executed.",
+            f"Next action: {default_next_action(result)}",
+        ]
+    )
+
+
+def _render_failed_body(result: V4RuntimeBridgeResult) -> str:
+    return "\n".join(
+        [
+            "Bridge/runtime error.",
+            f"Error: {result.failure_reason or 'runtime_failure'}",
+            "What was not done: the goal was not completed or verified.",
+            f"Runtime called: {_yes_no(result.runtime_called)}",
+            f"Next action: {default_next_action(result)}",
+        ]
+    )
+
+
+def _render_plan_body(result: V4RuntimeBridgeResult) -> str:
+    intake = result.goal_intake_summary
+    plan = result.plan_summary or {}
+    lines = [
+        f"Understood goal: {intake.get('interpreted_goal') or intake.get('raw_input')}",
+        f"Goal type: {intake.get('goal_type', 'unknown')}",
+    ]
+    if plan:
+        task_count = plan.get("task_count", 0)
+        lines.append(
+            f"Plan: {plan.get('goal_summary')} ({task_count} task{'s' if task_count != 1 else ''})"
+        )
+    if result.verification_required:
+        evidence = plan.get("evidence_required") or []
+        if evidence:
+            lines.append(f"Verification needed: {_format_verification_evidence(evidence)}")
+        else:
+            lines.append("Verification needed: yes")
+    lines.append(f"Approval required: {_yes_no(result.approval_required)}")
+    lines.append(f"Bridge status: {result.status}")
+    lines.append(f"Runtime called: {_yes_no(result.runtime_called)}")
+    if result.status == "submitted":
+        runtime = result.runtime_result or {}
+        lines.append(f"Runtime completed: {_yes_no(runtime.get('completed') is True)}")
+        lines.append(f"Runtime verified: {_yes_no(runtime.get('verified') is True)}")
+        if runtime.get("completed") is True and runtime.get("verified") is True:
+            lines.append("Result: runtime executed and verified through v3.5 path.")
+        else:
+            lines.append("Result: runtime ran but the goal is not verified complete.")
+    else:
+        lines.append("Result: plan prepared only; execution not claimed.")
+    lines.append(f"Next action: {default_next_action(result)}")
+    return "\n".join(lines)
+
+
+def _render_provider_unavailable_message() -> str:
+    return (
+        "v4 intelligence provider unavailable.\n"
+        "No action was executed.\n"
+        "Configure provider or use deterministic demo/fallback mode."
+    )
+
+
+def _human_reason(result: V4RuntimeBridgeResult) -> str:
+    if result.failure_reason == "destructive_file_operation":
+        return "deleting files is risky and target files are unknown."
+    if result.intent_decision_summary.get("why_needed"):
+        return str(result.intent_decision_summary["why_needed"])
+    return result.failure_reason or "clarification_required"
+
+
+def default_next_action(result: V4RuntimeBridgeResult) -> str:
+    if provider_unavailable_without_fallback(result):
+        return "Configure provider per docs/v4/PROVIDER_SETUP.md or rely on deterministic fallback."
+    if result.status == "blocked":
+        return "Answer the clarification question, then rerun the v4 command."
+    if result.status == "rejected":
+        return "Rephrase the goal or inspect with --debug."
+    if result.status == "failed":
+        return "Review the error, fix inputs/paths, and retry if appropriate."
+    if result.approval_required:
+        return "Review the plan and provide explicit approval before any write/runtime action."
+    if result.status == "ready" and result.v35_payload and result.v35_payload.runtime_eligible:
+        return "Review the plan, then rerun with --execute --base-dir <dir> if approved."
+    if result.status == "submitted" and (result.runtime_result or {}).get("verified") is True:
+        return "Inspect runtime evidence or continue with the next approved step."
+    if determine_response_mode(result) == RESPONSE_MODE_ANSWER:
+        return "Configure provider per docs/v4/PROVIDER_SETUP.md for direct answers."
+    return "Review the plan and continue through the approved v3.5 path when ready."
+
+
+def _yes_no(value: bool) -> str:
+    return "yes" if value else "no"
+
+
+def _format_verification_evidence(evidence: list[str]) -> str:
+    labels: list[str] = []
+    seen: set[str] = set()
+    for raw in evidence:
+        token = str(raw).strip()
+        if not token:
+            continue
+        token = _GARBLED_EVIDENCE_ALIASES.get(token.lower(), token)
+        label = _VERIFICATION_EVIDENCE_LABELS.get(token, _humanize_evidence_token(token))
+        if label in seen:
+            continue
+        seen.add(label)
+        labels.append(label)
+    return " + ".join(labels)
+
+
+def _humanize_evidence_token(token: str) -> str:
+    lowered = token.lower()
+    if lowered in _GARBLED_EVIDENCE_ALIASES:
+        return _GARBLED_EVIDENCE_ALIASES[lowered]
+    if lowered.endswith(".md") and "/" not in token:
+        return token
+    return token.replace("_", " ")
