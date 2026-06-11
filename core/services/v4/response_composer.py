@@ -16,11 +16,15 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from core.contracts.v4.capability_registry import CapabilityFactBundle, CapabilityRecord
+from core.contracts.v4.identity_state import IdentityState
 from core.contracts.v4.provider import ProviderRequest
+from core.contracts.v4.status_state import StatusFactBundle
 from core.contracts.v4.provider_config import ProviderConfig
 from core.contracts.v4.reasoning import FinalResponsePlan
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.services.v4.capability_registry import load_capability_fact_bundle
+from core.services.v4.identity_state import try_load_identity_state
+from core.services.v4.status_aggregator import aggregate_status_facts
 from core.services.v4.provider_config import check_provider_availability, load_provider_config
 from core.services.v4.reasoning_provider import (
     FakeReasoningProvider,
@@ -84,6 +88,10 @@ DEGRADED_ANSWER_SOURCE_LABEL = (
     "degraded fallback (routing only — verified facts unavailable)"
 )
 CAPABILITY_ANSWER_SOURCE_LABEL = "capability registry facts"
+IDENTITY_ANSWER_SOURCE_LABEL = "identity state facts"
+STATUS_ANSWER_SOURCE_LABEL = "status state facts"
+
+_LOAD_DEFAULT_STATE = object()
 
 
 @dataclass(frozen=True)
@@ -114,6 +122,8 @@ def compose_owner_response(
     http_post=None,
     load_config_from_env: bool = True,
     capability_fact_bundle: CapabilityFactBundle | None = None,
+    identity_state: IdentityState | None | object = _LOAD_DEFAULT_STATE,
+    status_fact_bundle: StatusFactBundle | None = None,
 ) -> ComposedResponse:
     mode = determine_response_mode(result)
 
@@ -139,6 +149,8 @@ def compose_owner_response(
             http_post=http_post,
             load_config_from_env=load_config_from_env,
             capability_fact_bundle=capability_fact_bundle,
+            identity_state=identity_state,
+            status_fact_bundle=status_fact_bundle,
         )
         return ComposedResponse(
             mode=mode,
@@ -168,8 +180,30 @@ def _compose_answer_body(
     http_post,
     load_config_from_env: bool,
     capability_fact_bundle: CapabilityFactBundle | None,
+    identity_state: IdentityState | None | object,
+    status_fact_bundle: StatusFactBundle | None,
 ) -> tuple[str, bool]:
     goal_type = result.goal_intake_summary.get("goal_type")
+
+    if goal_type == "identity":
+        if identity_state is _LOAD_DEFAULT_STATE:
+            state = try_load_identity_state()
+        else:
+            state = identity_state
+        if state is not None:
+            return _render_identity_answer(result, state), False
+        return _render_degraded_system_limitation(result), False
+
+    if goal_type == "status_request":
+        bundle = status_fact_bundle
+        if bundle is None:
+            bundle = aggregate_status_facts(
+                provider_config=config,
+                load_config_from_env=load_config_from_env,
+            )
+        if bundle.active_checkpoint != "unknown" or bundle.source_paths:
+            return _render_status_answer(result, bundle), False
+        return _render_degraded_system_limitation(result), False
 
     if goal_type == "capabilities":
         bundle = capability_fact_bundle
@@ -312,6 +346,78 @@ def _render_provider_answer_body(
     if final_plan.limitations:
         lines.append(f"Limitations: {'; '.join(final_plan.limitations)}")
     lines.append(f"Next action: {final_plan.next_action or default_next_action(result)}")
+    return "\n".join(lines)
+
+
+def _render_identity_answer(
+    result: V4RuntimeBridgeResult,
+    state: IdentityState,
+) -> str:
+    intake = result.goal_intake_summary
+    lines = [
+        "Identity summary from approved state:",
+        "",
+        f"I understood: {result.raw_user_goal}",
+        "",
+        f"Assistant name: {state.assistant_name}",
+        f"Owner-defined purpose: {state.owner_defined_purpose}",
+        f"Current layer: {state.current_version_or_layer}",
+        f"Certified kernel dependency: {state.certified_kernel_dependency}",
+        f"Current mode: {state.current_mode}",
+        f"Release status: {state.release_status}",
+        f"Owner acceptance status: {state.owner_acceptance_status}",
+        f"Safety boundary: {state.safety_boundary}",
+        "",
+        "Owner-ready intelligence remains blocked until owner acceptance and certification gates pass.",
+        "",
+        f"Goal type: {intake.get('goal_type', 'identity')}",
+        f"Answer source: {IDENTITY_ANSWER_SOURCE_LABEL}",
+        f"State source: {state.source_path}",
+        f"State last updated: {state.last_updated}",
+        f"Approval required: {_yes_no(result.approval_required)}",
+        f"Runtime called: {_yes_no(result.runtime_called)}",
+        "Result: identity facts rendered; no execution claimed.",
+        f"Next action: {default_next_action(result)}",
+    ]
+    return "\n".join(lines)
+
+
+def _render_status_answer(
+    result: V4RuntimeBridgeResult,
+    bundle: StatusFactBundle,
+) -> str:
+    intake = result.goal_intake_summary
+    lines = [
+        "Status summary from project and health facts:",
+        "",
+        f"I understood: {result.raw_user_goal}",
+        "",
+        f"Active checkpoint: {bundle.active_checkpoint}",
+        f"Owner-ready status: {bundle.owner_ready_status}",
+        f"Tag status: {bundle.tag_status}",
+        f"Stage 3 status: {bundle.stage3_status}",
+        f"Provider status: {bundle.provider_status}",
+        f"Memory/storage status: {bundle.memory_storage_status}",
+        f"Capability health summary: {bundle.capability_health_summary}",
+        f"Latest verification summary: {bundle.latest_verification_summary}",
+        f"Working tree status: {bundle.working_tree_status}",
+    ]
+    if bundle.limitations:
+        lines.append(f"Limitations: {'; '.join(bundle.limitations)}")
+    lines.extend(
+        [
+            "",
+            "Owner-ready intelligence remains blocked; v5.0.0 tag remains blocked.",
+            "",
+            f"Goal type: {intake.get('goal_type', 'status_request')}",
+            f"Answer source: {STATUS_ANSWER_SOURCE_LABEL}",
+            f"Status sources: {'; '.join(bundle.source_paths)}",
+            f"Approval required: {_yes_no(result.approval_required)}",
+            f"Runtime called: {_yes_no(result.runtime_called)}",
+            "Result: status facts rendered; no execution claimed.",
+            f"Next action: {default_next_action(result)}",
+        ]
+    )
     return "\n".join(lines)
 
 
@@ -541,9 +647,17 @@ def default_next_action(result: V4RuntimeBridgeResult) -> str:
         goal_type = result.goal_intake_summary.get("goal_type")
         if goal_type == "capabilities":
             return "Review capability registry facts and configure provider if direct answers are needed."
+        if goal_type == "identity":
+            return "Review identity state facts and update external identity state when owner policy changes."
+        if goal_type == "status_request":
+            return "Review status facts from PROJECT_STATUS.md and v5 status view for live persisted details."
+        if goal_type == "greeting":
+            return (
+                "Greeting response policy not implemented; configure provider or wait for greeting state policy."
+            )
         if goal_type in SYSTEM_ANSWER_GOAL_TYPES:
             return (
-                "Load verified identity/status state or configure provider "
+                "Load verified state or configure provider "
                 "per docs/v4/PROVIDER_SETUP.md before expecting direct answers."
             )
         return "Configure provider per docs/v4/PROVIDER_SETUP.md for direct answers."

@@ -309,9 +309,9 @@ class CapabilityCliTests(unittest.TestCase):
         self.assertIn(CAPABILITY_ANSWER_SOURCE_LABEL, out)
         self.assertIn("Runtime called: no", out)
 
-    def test_identity_still_uses_degraded_limitation_not_registry(self):
+    def test_identity_uses_identity_state_not_capability_registry(self):
         _, out = run_v4_cli("who are you")
-        self.assertIn("degraded fallback (routing only", out)
+        self.assertIn("identity state facts", out)
         self.assertNotIn(CAPABILITY_ANSWER_SOURCE_LABEL, out)
 
 

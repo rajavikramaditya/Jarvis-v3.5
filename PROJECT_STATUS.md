@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-11 (Learning Brain Checkpoint 2.1 — capability facts moved to external registry; owner-ready intelligence blocked; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-11 (Learning Brain Checkpoint 3 — identity and status state implemented; owner-ready intelligence blocked; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -83,13 +83,13 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** Learning Brain Checkpoint 2.1 — Capability Registry Source Separation
+**Checkpoint ID:** Learning Brain Checkpoint 3 — Identity and Status State
 
-**Checkpoint Name:** Capability facts in external state/config, not Python code
+**Checkpoint Name:** Identity/status answers from external state and project health facts
 
-**Status:** **Checkpoint 2.1 complete — capability registry facts moved to `core/storage/default_capabilities.json`; loader/health/formatting remain in Python. Capability answer path remains registry/health backed. Identity/status state pending Checkpoint 3. Owner-ready intelligence blocked. v5.0.0 tag blocked. Stage 3 not started.**
+**Status:** **Checkpoint 3 complete — identity answers use `core/storage/default_identity_state.json`; status answers use `PROJECT_STATUS.md` aggregation + provider/capability/storage/git health facts. Capability registry remains active from Checkpoint 2.1. Owner-ready intelligence blocked. v5.0.0 tag blocked. Stage 3 not started.**
 
-**Owner selection:** Learning Brain docs (`docs/JARVIS_LEARNING_BRAIN_IMPLEMENTATION_PLAN.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`) are the forward path. Capability questions render from external registry state via `core/services/v4/capability_registry.py` loader + health probes + response composer formatting. Identity/status answers remain degraded until Checkpoint 3. Do not mark owner accepted. Do not tag v5.0.0. Do not start Stage 3.
+**Owner selection:** Learning Brain docs (`docs/JARVIS_LEARNING_BRAIN_IMPLEMENTATION_PLAN.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`) are the forward path. Identity questions render from external identity state; status questions render from status aggregator facts; capability questions render from external capability registry. Greeting remains degraded limitation. Do not mark owner accepted. Do not tag v5.0.0. Do not start Stage 3. Next: Checkpoint 4 renderer-only composer hardening if needed, otherwise Checkpoint 5 semantic lesson store.
 
 **Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
 
@@ -97,20 +97,21 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Learning Brain Checkpoint 2.1 — Capability Registry Source Separation
+**Checkpoint ID:** Learning Brain Checkpoint 3 — Identity and Status State
 
 **Verification Evidence:**
 
-- Added `core/storage/default_capabilities.json` — external capability state/config records (not Python-owned facts)
-- Refactored `core/services/v4/capability_registry.py` — loader/validator only; removed `CAPABILITY_RECORD_DEFINITIONS`
-- Preserved `core/services/v4/capability_health.py` and response composer registry-backed rendering
-- Updated `tests/test_v4_capability_registry.py` — external file load, invalid file handling, fixture mutation tests
+- Added `core/contracts/v4/identity_state.py`, `core/contracts/v4/status_state.py`
+- Added `core/storage/default_identity_state.json`, `core/services/v4/identity_state.py`, `core/services/v4/status_aggregator.py`
+- Updated `core/services/v4/response_composer.py` — identity/status answer paths render supplied state facts
+- Added `tests/test_v4_identity_status_state.py`; updated semantic intake, eval, composer, capability registry tests
 
-**Result:** full unittest discovery OK; replay gate pass; v4 eval suite 47/47; v5 eval suite 29/29 — Checkpoint 2.1 run 2026-06-11
+**Result:** full unittest discovery OK; replay gate pass; v4 eval suite 47/47; v5 eval suite 29/29 — Checkpoint 3 run 2026-06-11
 
 **Tests:**
 
 ```
+python -m unittest tests.test_v4_identity_status_state
 python -m unittest tests.test_v4_capability_registry
 python -m unittest tests.test_v4_response_composer
 python -m unittest tests.test_v4_semantic_intake
@@ -120,15 +121,17 @@ python -m unittest discover -s tests -p "test_*.py"
 python scripts/v4_eval_suite.py
 python scripts/v5_eval_suite.py
 python scripts/ci_replay_gate.py
+python main.py v4 "who are you"
+python main.py v4 "what is your status"
 python main.py v4 "what can you do"
 python main.py v4 "tum kya kar sakte ho"
 ```
 
 **Date:** 2026-06-11
 
-**Status:** **Checkpoint 2.1 COMPLETE — capability facts externalized; next: Learning Brain Checkpoint 3 — Identity and Status State**
+**Status:** **Checkpoint 3 COMPLETE — identity/status state-backed answers; next: Checkpoint 4 renderer-only composer hardening (if needed) or Checkpoint 5 semantic lesson store**
 
-**Note:** Capability facts live in `core/storage/default_capabilities.json`; Python provides loader, health probes, and formatting only. Identity/status remain blocked pending Checkpoint 3. Owner-ready intelligence remains blocked. Do not mark owner accepted. Do not tag v5.0.0.
+**Note:** Identity facts live in `core/storage/default_identity_state.json`; status facts aggregate from `PROJECT_STATUS.md` and health probes. Capability registry remains external in `core/storage/default_capabilities.json`. Owner-ready intelligence remains blocked. Do not mark owner accepted. Do not tag v5.0.0.
 
 ---
 

@@ -101,12 +101,12 @@ def resolve_baseline_intent(raw_input: str) -> str | None:
 
     if _matches_greeting_frame(normalized, tokens):
         return "greeting"
+    if _matches_status_frame(tokens):
+        return "status_request"
     if _matches_identity_frame(normalized, tokens):
         return "identity"
     if _matches_capabilities_frame(normalized, tokens):
         return "capabilities"
-    if _matches_status_frame(tokens):
-        return "status_request"
     if _matches_design_planning_frame(tokens):
         return "design_planning"
     return None

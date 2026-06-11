@@ -1,0 +1,231 @@
+# =========================================================
+# FILE: core/services/v4/status_aggregator.py
+# JARVIS v4 - STATUS AGGREGATOR (Learning Brain Checkpoint 3)
+# =========================================================
+
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path
+
+from core.contracts.v4.provider_config import ProviderConfig
+from core.contracts.v4.status_state import StatusFactBundle
+from core.services.v4.capability_registry import load_capability_fact_bundle
+from core.services.v4.provider_config import check_provider_availability, load_provider_config
+
+DEFAULT_PROJECT_STATUS_RELATIVE_PATH = "PROJECT_STATUS.md"
+
+
+def default_project_status_path() -> Path:
+    return Path(__file__).resolve().parents[3] / DEFAULT_PROJECT_STATUS_RELATIVE_PATH
+
+
+def aggregate_status_facts(
+    *,
+    project_status_path: Path | str | None = None,
+    provider_config: ProviderConfig | None = None,
+    load_config_from_env: bool = True,
+    repo_root: Path | str | None = None,
+) -> StatusFactBundle:
+    root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parents[3]
+    status_path = (
+        Path(project_status_path)
+        if project_status_path is not None
+        else default_project_status_path()
+    )
+
+    source_paths: list[str] = []
+    limitations: list[str] = []
+    parsed: dict[str, str] = {}
+
+    if status_path.is_file():
+        text = status_path.read_text(encoding="utf-8")
+        parsed = _parse_project_status(text)
+        source_paths.append(str(status_path))
+    else:
+        limitations.append("PROJECT_STATUS.md unavailable")
+        parsed = {
+            "active_checkpoint": "unknown",
+            "checkpoint_status": "unknown",
+            "tag_status": "unknown",
+            "stage3_status": "unknown",
+            "owner_ready_status": "blocked",
+            "latest_verification_summary": "unknown",
+        }
+
+    provider_status = _resolve_provider_status(
+        provider_config=provider_config,
+        load_config_from_env=load_config_from_env,
+    )
+    source_paths.append("core.services.v4.provider_config")
+
+    capability_summary = _capability_health_summary(
+        provider_config=provider_config,
+        load_config_from_env=load_config_from_env,
+    )
+    source_paths.append("core/storage/default_capabilities.json")
+
+    memory_storage_status = _memory_storage_status(root)
+    source_paths.append(str(root / "data"))
+
+    working_tree_status = _working_tree_status(root)
+    source_paths.append("git status --short")
+
+    return StatusFactBundle(
+        active_checkpoint=parsed.get("active_checkpoint", "unknown"),
+        owner_ready_status=parsed.get("owner_ready_status", "blocked"),
+        tag_status=parsed.get("tag_status", "unknown"),
+        stage3_status=parsed.get("stage3_status", "unknown"),
+        provider_status=provider_status,
+        memory_storage_status=memory_storage_status,
+        latest_verification_summary=parsed.get("latest_verification_summary", "unknown"),
+        working_tree_status=working_tree_status,
+        capability_health_summary=capability_summary,
+        source_paths=tuple(source_paths),
+        limitations=tuple(limitations),
+    )
+
+
+def _parse_project_status(text: str) -> dict[str, str]:
+    current_section = _extract_section(text, "## Current Checkpoint")
+    last_verified_section = _extract_section(text, "## Last Verified Checkpoint")
+    v5_section = _extract_section(text, "## v5 Certification")
+
+    checkpoint_id = _field_value(current_section, "Checkpoint ID") or "unknown"
+    checkpoint_status = _field_value(current_section, "Status") or "unknown"
+    active_checkpoint = checkpoint_id
+    if checkpoint_status != "unknown":
+        active_checkpoint = f"{checkpoint_id} — {checkpoint_status}"
+
+    tag_status = _field_value(v5_section, "Tag `v5.0.0`") or "unknown"
+    if "BLOCKED" in tag_status.upper():
+        tag_status = "blocked"
+
+    owner_ready_status = "blocked"
+    if "owner-ready intelligence blocked" in checkpoint_status.lower():
+        owner_ready_status = "blocked"
+    elif "owner-ready" in checkpoint_status.lower() and "complete" in checkpoint_status.lower():
+        owner_ready_status = "not_blocked"
+    if "owner acceptance" in text.lower() and "pending" in text.lower():
+        owner_ready_status = "blocked"
+
+    stage3_status = "not started"
+    if "stage 3 not started" in checkpoint_status.lower():
+        stage3_status = "not started"
+    elif "stage 3" in checkpoint_status.lower() and "started" in checkpoint_status.lower():
+        stage3_status = "started"
+
+    verification_result = _field_value(last_verified_section, "Result") or "unknown"
+    verification_status = _field_value(last_verified_section, "Status") or "unknown"
+    latest_verification_summary = verification_result
+    if verification_status != "unknown":
+        latest_verification_summary = f"{verification_status}; {verification_result}"
+
+    return {
+        "active_checkpoint": active_checkpoint,
+        "checkpoint_status": checkpoint_status,
+        "tag_status": tag_status,
+        "stage3_status": stage3_status,
+        "owner_ready_status": owner_ready_status,
+        "latest_verification_summary": latest_verification_summary,
+    }
+
+
+def _extract_section(text: str, heading: str) -> str:
+    pattern = re.compile(rf"^{re.escape(heading)}\s*$", re.MULTILINE)
+    match = pattern.search(text)
+    if match is None:
+        return ""
+    start = match.end()
+    next_heading = re.search(r"^## ", text[start:], re.MULTILINE)
+    end = start + next_heading.start() if next_heading else len(text)
+    return text[start:end]
+
+
+def _field_value(section: str, label: str) -> str | None:
+    pattern = re.compile(rf"\*\*{re.escape(label)}:\*\*\s*(.+)", re.MULTILINE)
+    match = pattern.search(section)
+    if match is None:
+        return None
+    value = match.group(1).strip()
+    value = re.sub(r"^\*\*|\*\*$", "", value).strip()
+    return value or None
+
+
+def _resolve_provider_status(
+    *,
+    provider_config: ProviderConfig | None,
+    load_config_from_env: bool,
+) -> str:
+    config = provider_config
+    if config is None and load_config_from_env:
+        try:
+            config = load_provider_config()
+        except ValueError:
+            return "unconfigured"
+
+    if config is None:
+        return "unconfigured"
+
+    availability = check_provider_availability(config)
+    if availability.available:
+        return "available"
+    if availability.configured:
+        return availability.reason or "unavailable"
+    if not availability.enabled:
+        return "unconfigured"
+    return availability.reason or "unavailable"
+
+
+def _capability_health_summary(
+    *,
+    provider_config: ProviderConfig | None,
+    load_config_from_env: bool,
+) -> str:
+    try:
+        bundle = load_capability_fact_bundle(
+            provider_config=provider_config,
+            load_config_from_env=load_config_from_env,
+        )
+    except ValueError:
+        return "capability registry unavailable"
+
+    counts: dict[str, int] = {}
+    for record in bundle.records:
+        counts[record.health_status] = counts.get(record.health_status, 0) + 1
+    parts = [f"{status}={count}" for status, count in sorted(counts.items())]
+    return "; ".join(parts) if parts else "no capability records"
+
+
+def _memory_storage_status(repo_root: Path) -> str:
+    data_dir = repo_root / "data"
+    runtime_dir = data_dir / "runtime"
+    if runtime_dir.is_dir():
+        return "runtime storage path present"
+    if data_dir.is_dir():
+        return "data directory present; runtime storage path absent"
+    return "unknown"
+
+
+def _working_tree_status(repo_root: Path) -> str:
+    try:
+        completed = subprocess.run(
+            ["git", "status", "--short"],
+            cwd=repo_root,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=5,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return "unknown"
+
+    if completed.returncode != 0:
+        return "unknown"
+
+    output = completed.stdout.strip()
+    if not output:
+        return "clean"
+    line_count = len(output.splitlines())
+    return f"dirty ({line_count} changed path{'s' if line_count != 1 else ''})"

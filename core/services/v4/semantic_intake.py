@@ -86,6 +86,22 @@ WORKFLOW_GOAL_TYPES = frozenset(
     }
 )
 
+BASELINE_CONVERSATIONAL_INTENT_TYPES = frozenset(
+    {
+        "greeting",
+        "identity",
+        "capabilities",
+        "status_request",
+    }
+)
+
+BASELINE_PREEMPTED_ANALYZER_GOAL_TYPES = frozenset(
+    {
+        "uncertain",
+        "casual_answer",
+    }
+)
+
 
 def apply_semantic_intake(
     raw_input: str,
@@ -115,10 +131,16 @@ def apply_baseline_semantic_intake(
     raw_input: str,
     intake: GoalIntakeResult,
 ) -> GoalIntakeResult:
+    baseline_type = resolve_baseline_intent(raw_input)
+    if (
+        baseline_type in BASELINE_CONVERSATIONAL_INTENT_TYPES
+        and intake.goal_type in BASELINE_PREEMPTED_ANALYZER_GOAL_TYPES
+    ):
+        return build_baseline_intake(raw_input, baseline_type, fallback=intake)
+
     if intake.goal_type in WORKFLOW_GOAL_TYPES:
         return intake
 
-    baseline_type = resolve_baseline_intent(raw_input)
     if baseline_type is None:
         return intake
 

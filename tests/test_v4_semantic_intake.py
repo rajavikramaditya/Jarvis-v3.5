@@ -119,8 +119,9 @@ class V4DegradedBaselineRoutingTests(unittest.TestCase):
         _, out = run_v4_cli("who are you")
         self.assertNotIn("intent_unclear", out)
         self.assertIn("Goal type: identity", out)
-        self.assertIn("routing only", out)
-        self.assertNotIn("I am JARVIS", out)
+        self.assertIn("identity state facts", out)
+        self.assertIn("default_identity_state.json", out)
+        self.assertNotIn("I am JARVIS v4", out)
 
     def test_capabilities_cli_routes_without_intent_unclear(self):
         _, out = run_v4_cli("what can you do")
@@ -152,12 +153,12 @@ class V4DegradedBaselineRoutingTests(unittest.TestCase):
                 _, out = run_v4_cli(goal)
                 self.assertIn("Runtime called: no", out)
 
-    def test_baseline_routing_does_not_claim_provider_or_owner_ready_intelligence(self):
+    def test_identity_does_not_claim_provider_or_owner_ready_intelligence(self):
         _, out = run_v4_cli("who are you")
-        self.assertIn("degraded fallback (routing only", out)
-        self.assertIn("limitation rendered", out)
+        self.assertIn("identity state facts", out)
+        self.assertIn("Owner-ready intelligence remains blocked", out)
         self.assertNotIn("Answer source: reasoning provider", out)
-        self.assertNotIn("direct answer; no execution claimed", out)
+        self.assertNotIn("owner accepted", out.lower())
 
 
 class ConversationalSemanticProvider(ReasoningProviderBase):

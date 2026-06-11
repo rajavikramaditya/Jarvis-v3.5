@@ -169,7 +169,7 @@ class V4ResponseComposerTests(unittest.TestCase):
     def test_composer_does_not_store_system_baseline_knowledge_table(self):
         self.assertFalse(hasattr(response_composer_module, "_SYSTEM_BASELINE_MESSAGES"))
 
-    def test_identity_without_provider_renders_degraded_limitation(self):
+    def test_identity_without_provider_renders_identity_state_facts(self):
         result = V4RuntimeBridgeResult(
             status="ready",
             raw_user_goal="who are you",
@@ -196,9 +196,9 @@ class V4ResponseComposerTests(unittest.TestCase):
         composed = compose_owner_response(result, load_config_from_env=False)
         self.assertEqual(composed.mode, RESPONSE_MODE_ANSWER)
         self.assertFalse(composed.provider_used)
-        self.assertIn("Verified assistant facts are not available", composed.body)
-        self.assertIn("routing only", composed.body)
-        self.assertNotIn("I am JARVIS", composed.body)
+        self.assertIn("identity state facts", composed.body)
+        self.assertIn("Assistant name: JARVIS", composed.body)
+        self.assertNotIn("I am JARVIS v4", composed.body)
 
     def test_capabilities_without_provider_renders_registry_facts(self):
         result = V4RuntimeBridgeResult(

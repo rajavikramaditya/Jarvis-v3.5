@@ -91,8 +91,8 @@ class V4EvalAreaTests(unittest.TestCase):
                 ("intent_unclear", "I am JARVIS", "direct answer; no execution claimed"),
             ),
             "who are you": (
-                "Goal type: identity",
-                ("intent_unclear", "I am JARVIS", "direct answer; no execution claimed"),
+                "identity state facts",
+                ("intent_unclear", "I am JARVIS v4", "routing only"),
             ),
             "what can you do": (
                 "capability registry facts",

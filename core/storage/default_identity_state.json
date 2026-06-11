@@ -1,0 +1,12 @@
+{
+  "state_version": "1",
+  "assistant_name": "JARVIS",
+  "owner_defined_purpose": "Owner-controlled structured assistant for planning, inspection, and approval-gated execution over the certified v3.5 kernel.",
+  "current_version_or_layer": "v4/v5 owner shell over certified v3.5 kernel",
+  "certified_kernel_dependency": "v3.5.0 certified base kernel (frozen); v4.0 and v5.0 certified layers above",
+  "current_mode": "learning-brain development; registry/state-backed answers; degraded greeting until later policy",
+  "release_status": "blocked",
+  "owner_acceptance_status": "pending",
+  "safety_boundary": "Approval required for risky/runtime actions; no execution claimed without runtime and verification evidence.",
+  "last_updated": "2026-06-11"
+}
