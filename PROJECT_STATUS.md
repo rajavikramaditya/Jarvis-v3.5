@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-11 (Learning Brain Checkpoint 4 — renderer-only composer and state-source hardening verified; owner-ready intelligence blocked; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-11 (A0 — Repository Operability Cleanup complete; deterministic null/fake TTS path fixed; `.gitattributes` added; pre-existing governance doc drafts remain unstaged).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -83,23 +83,90 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** Learning Brain Checkpoint 4 — Renderer-Only Composer and State Source Hardening
+**Checkpoint ID:** A0 — Repository Operability Cleanup
 
-**Checkpoint Name:** Composer/state-source hardening verified
+**Checkpoint Name:** Repository operability cleanup
 
-**Status:** **Checkpoint 4 complete — composer remains renderer-only; identity/capability/status facts remain external/evidence-backed; status aggregator reports unknown/unavailable instead of inventing truth. Capability registry remains active from Checkpoint 2.1. Identity answers use `core/storage/default_identity_state.json`. Status answers use `PROJECT_STATUS.md` aggregation + provider/capability/storage/git health facts. Owner-ready intelligence blocked. v5.0.0 tag blocked. Stage 3 not started.**
+**Status:** **A0 COMPLETE — deterministic null/fake TTS adapters pass stable `created_at`; `.gitattributes` added for line-ending policy; all required gates pass. Pre-existing unstaged governance doc drafts remain (see dirty-tree classification). Do not start Learning Brain Checkpoint 5. Do not mark owner accepted. Do not tag v5.0.0.**
 
-**Owner selection:** Learning Brain docs (`docs/JARVIS_LEARNING_BRAIN_IMPLEMENTATION_PLAN.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`) are the forward path. Composer renders supplied fact bundles only; it does not own identity/capability/status claims. Greeting remains degraded limitation. Do not mark owner accepted. Do not tag v5.0.0. Do not start Stage 3. Next: Learning Brain Checkpoint 5 — Semantic Lesson Store.
+**Git state before A0:**
 
-**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
+- Branch: `checkpoint-01-semantic-memory-foundation`
+- HEAD: `51a253d chore: prune stale documentation references`
+- Dirty files (classified):
+  1. `AGENTS.md` — **intentional source change** (governance rules rewrite; outside A0 modify list; unstaged)
+  2. `docs/master/JARVIS_MASTER_BLUEPRINT.md` — **intentional source change** (anti-hardcode guardrails; outside A0 modify list; unstaged)
+  3. `docs/master/JARVIS_MASTER_ROADMAP.md` — **intentional source change** (V3 roadmap rewrite; outside A0 modify list; unstaged)
+
+**Git state after A0 commit:** A0 files committed locally; the three governance doc drafts above remain unstaged until A1.
+
+**Files changed in A0:**
+
+- `core/services/voice_adapters.py` — deterministic `created_at` for `NullTextToSpeechAdapter` and `FakeTextToSpeechAdapter`
+- `.gitattributes` — new; LF normalization policy
+- `PROJECT_STATUS.md` — this checkpoint record
+
+**Next allowed checkpoint:** **A1 — Documentation Authority Consolidation** (only after owner review of unstaged governance doc drafts)
+
+**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/master/JARVIS_MASTER_ROADMAP.md` (active checkpoint section only)
 
 **Layer naming clarification:** v4 and v5 are internal historical layer names, not separate products. JARVIS is one project. Current owner-facing path is: `main.py` → v5 shell → v4 learning/answer pipeline → v3.5 approval-gated runtime when execution is explicitly requested.
 
-**Operability:** Feature work is paused until repository operability cleanup is complete. Do not start Checkpoint 5. Do not mark owner accepted. Do not tag v5.0.0.
+**Operability:** Repository gates trustworthy for continued work. Do not start Learning Brain Checkpoint 5 until A1 completes. Do not mark owner accepted. Do not tag v5.0.0.
 
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** A0 — Repository Operability Cleanup
+
+**Verification Evidence:**
+
+- Fixed `core/services/voice_adapters.py` — `NullTextToSpeechAdapter` and `FakeTextToSpeechAdapter` pass request-derived deterministic `created_at` into `VoiceResponse` (no live clock on null/fake TTS path)
+- Added `.gitattributes` — `text=auto eol=lf` with Windows script/binary exceptions
+- Classified pre-existing dirty tree: three unstaged governance doc rewrites (not line-ending noise; not runtime artifacts)
+- Did not start Learning Brain Checkpoint 5; did not modify provider/embedding/RAG/graph/UI/autonomy paths
+
+**Result:** focused voice tests OK; full unittest discovery 2436 OK (1 skipped); replay gate 4/4 pass; v4 eval suite 47/47; v5 eval suite 29/29 — A0 run 2026-06-11
+
+**Tests:**
+
+```
+python -m unittest tests.test_voice_adapters
+python -m unittest tests.test_voice_adapter_factory
+python -m unittest tests.test_voice_runtime_service
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+```
+
+**Date:** 2026-06-11
+
+**Status:** **A0 COMPLETE — repository operability restored; next allowed: A1 — Documentation Authority Consolidation**
+
+**Note:** Runtime behavior changed only on deterministic null/fake TTS adapter path. Unstaged drafts in `AGENTS.md`, `docs/master/JARVIS_MASTER_BLUEPRINT.md`, and `docs/master/JARVIS_MASTER_ROADMAP.md` remain for A1. Owner-ready intelligence remains blocked. Do not mark owner accepted. Do not tag v5.0.0.
+
+### OWNER_VISIBLE_PROOF
+
+**What changed compared to before:** Null/fake TTS adapters now emit stable `VoiceResponse.created_at` derived from `request_id` instead of a live timestamp; repository line-ending policy is declared in `.gitattributes`.
+
+**How to verify:**
+
+```
+python -m unittest tests.test_voice_adapters
+python -m unittest discover -s tests -p "test_*.py"
+git show HEAD --stat
+git status --short
+```
+
+**Visible result to inspect:** `tests.test_voice_adapters.VoiceAdapterTests.test_tts_outputs_are_deterministic` passes; full suite reports `OK (skipped=1)`; A0 commit shows only `voice_adapters.py`, `.gitattributes`, and `PROJECT_STATUS.md`.
+
+**Limitation remaining:** Three unstaged governance document rewrites still appear in `git status`; they are understood but not consolidated until A1. Owner manual acceptance and v5.0.0 tag remain blocked. Learning Brain Checkpoint 5 not started.
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** Learning Brain Checkpoint 4 — Renderer-Only Composer and State Source Hardening
 
@@ -112,30 +179,7 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Result:** full unittest discovery OK; replay gate pass; v4 eval suite 47/47; v5 eval suite 29/29 — Checkpoint 4 run 2026-06-11
 
-**Tests:**
-
-```
-python -m unittest tests.test_v4_identity_status_state
-python -m unittest tests.test_v4_capability_registry
-python -m unittest tests.test_v4_response_composer
-python -m unittest tests.test_v4_semantic_intake
-python -m unittest tests.test_v4_text_cli
-python -m unittest tests.test_v5_chat_shell
-python -m unittest discover -s tests -p "test_*.py"
-python scripts/v4_eval_suite.py
-python scripts/v5_eval_suite.py
-python scripts/ci_replay_gate.py
-python main.py v4 "who are you"
-python main.py v4 "what is your status"
-python main.py v4 "what can you do"
-python main.py v4 "tum kya kar sakte ho"
-```
-
-**Date:** 2026-06-11
-
-**Status:** **Checkpoint 4 COMPLETE — composer/state-source hardening verified; next: Learning Brain Checkpoint 5 — Semantic Lesson Store**
-
-**Note:** Composer remains renderer-only. Identity facts live in `core/storage/default_identity_state.json`; status facts aggregate from `PROJECT_STATUS.md` and health probes; capability registry remains external in `core/storage/default_capabilities.json`. Status aggregator reports unknown/unavailable instead of inventing truth. Owner-ready intelligence remains blocked. Do not mark owner accepted. Do not tag v5.0.0.
+**Status:** **Checkpoint 4 COMPLETE — composer/state-source hardening verified**
 
 ---
 
@@ -1301,11 +1345,11 @@ python scripts/ci_replay_gate.py
 
 | Category | Count |
 |----------|-------|
-| **Total** | 2395 |
+| **Total** | 2436 |
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-10 (v4 Phase 9A.2 semantic intake run)
+**Last full run date:** 2026-06-11 (A0 — Repository Operability Cleanup)
 
 Additional audit gates:
 

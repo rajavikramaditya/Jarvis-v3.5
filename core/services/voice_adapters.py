@@ -86,6 +86,7 @@ class NullTextToSpeechAdapter:
             mime_type=request.mime_type,
             duration_ms=self._duration_ms(request.text),
             voice_id=request.voice_id or "null-voice",
+            created_at=self._response_created_at(request.request_id),
         )
 
         return TTSResult(
@@ -105,6 +106,9 @@ class NullTextToSpeechAdapter:
 
     def _duration_ms(self, text: str) -> int:
         return len(text) * 10
+
+    def _response_created_at(self, request_id: str) -> str:
+        return f"null-tts-created-at-{request_id}"
 
     def _metadata(self, request_id: str) -> dict:
         return {
@@ -256,6 +260,7 @@ class FakeTextToSpeechAdapter:
             mime_type=request.mime_type,
             duration_ms=len(request.text) * 10,
             voice_id=request.voice_id or "fake-voice",
+            created_at=self._response_created_at(request.request_id),
         )
         return TTSResult(
             result_id=self._result_id(request.request_id),
@@ -271,6 +276,9 @@ class FakeTextToSpeechAdapter:
 
     def _result_id(self, request_id: str) -> str:
         return f"fake-tts-result-{request_id}"
+
+    def _response_created_at(self, request_id: str) -> str:
+        return f"fake-tts-created-at-{request_id}"
 
     def _metadata(self, request_id: str) -> dict:
         return {
