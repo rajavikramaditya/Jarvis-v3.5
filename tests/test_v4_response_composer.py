@@ -200,6 +200,36 @@ class V4ResponseComposerTests(unittest.TestCase):
         self.assertIn("routing only", composed.body)
         self.assertNotIn("I am JARVIS", composed.body)
 
+    def test_capabilities_without_provider_renders_registry_facts(self):
+        result = V4RuntimeBridgeResult(
+            status="ready",
+            raw_user_goal="what can you do",
+            goal_intake_summary={
+                "interpreted_goal": "Handle capabilities inquiry pending verified capability registry.",
+                "goal_type": "capabilities",
+            },
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary={
+                "goal_summary": "capabilities",
+                "task_count": 1,
+                "evidence_required": [],
+            },
+            v35_payload=_minimal_payload(planning_context={"goal_type": "capabilities"}),
+            approval_required=False,
+            verification_required=False,
+            runtime_called=False,
+            evidence_debug_summary={
+                "provider_status": "unconfigured",
+                "used_fallback": True,
+            },
+        )
+        composed = compose_owner_response(result, load_config_from_env=False)
+        self.assertEqual(composed.mode, RESPONSE_MODE_ANSWER)
+        self.assertIn("capability registry facts", composed.body)
+        self.assertIn("v5 system status inspection", composed.body)
+        self.assertNotIn("I can help with project planning", composed.body)
+
     def test_greeting_without_provider_renders_degraded_limitation(self):
         result = V4RuntimeBridgeResult(
             status="ready",

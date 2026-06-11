@@ -126,7 +126,8 @@ class V4DegradedBaselineRoutingTests(unittest.TestCase):
         _, out = run_v4_cli("what can you do")
         self.assertNotIn("intent_unclear", out)
         self.assertIn("Goal type: capabilities", out)
-        self.assertIn("Owner-ready intelligence remains blocked", out)
+        self.assertIn("capability registry facts", out)
+        self.assertIn("Capability summary from registry records", out)
         self.assertNotIn("I can help with project planning", out)
 
     def test_design_planning_cli_returns_plan(self):

@@ -95,7 +95,7 @@ class V4EvalAreaTests(unittest.TestCase):
                 ("intent_unclear", "I am JARVIS", "direct answer; no execution claimed"),
             ),
             "what can you do": (
-                "Goal type: capabilities",
+                "capability registry facts",
                 ("intent_unclear", "I can help with project planning", "direct answer; no execution claimed"),
             ),
             "python kya hai": (

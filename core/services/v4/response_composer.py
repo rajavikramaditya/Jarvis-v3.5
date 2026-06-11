@@ -15,10 +15,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from core.contracts.v4.capability_registry import CapabilityFactBundle, CapabilityRecord
 from core.contracts.v4.provider import ProviderRequest
 from core.contracts.v4.provider_config import ProviderConfig
 from core.contracts.v4.reasoning import FinalResponsePlan
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
+from core.services.v4.capability_registry import load_capability_fact_bundle
 from core.services.v4.provider_config import check_provider_availability, load_provider_config
 from core.services.v4.reasoning_provider import (
     FakeReasoningProvider,
@@ -81,6 +83,7 @@ RESPONSE_MODE_PROVIDER_UNAVAILABLE = "provider_unavailable"
 DEGRADED_ANSWER_SOURCE_LABEL = (
     "degraded fallback (routing only — verified facts unavailable)"
 )
+CAPABILITY_ANSWER_SOURCE_LABEL = "capability registry facts"
 
 
 @dataclass(frozen=True)
@@ -110,6 +113,7 @@ def compose_owner_response(
     config: ProviderConfig | None = None,
     http_post=None,
     load_config_from_env: bool = True,
+    capability_fact_bundle: CapabilityFactBundle | None = None,
 ) -> ComposedResponse:
     mode = determine_response_mode(result)
 
@@ -134,6 +138,7 @@ def compose_owner_response(
             config=config,
             http_post=http_post,
             load_config_from_env=load_config_from_env,
+            capability_fact_bundle=capability_fact_bundle,
         )
         return ComposedResponse(
             mode=mode,
@@ -162,8 +167,20 @@ def _compose_answer_body(
     config: ProviderConfig | None,
     http_post,
     load_config_from_env: bool,
+    capability_fact_bundle: CapabilityFactBundle | None,
 ) -> tuple[str, bool]:
     goal_type = result.goal_intake_summary.get("goal_type")
+
+    if goal_type == "capabilities":
+        bundle = capability_fact_bundle
+        if bundle is None:
+            bundle = load_capability_fact_bundle(
+                provider_config=config,
+                load_config_from_env=load_config_from_env,
+            )
+        if bundle.owner_visible_records:
+            return _render_capability_answer(result, bundle), False
+        return _render_degraded_system_limitation(result), False
 
     provider_answer = _try_provider_answer(
         result,
@@ -296,6 +313,71 @@ def _render_provider_answer_body(
         lines.append(f"Limitations: {'; '.join(final_plan.limitations)}")
     lines.append(f"Next action: {final_plan.next_action or default_next_action(result)}")
     return "\n".join(lines)
+
+
+def _render_capability_answer(
+    result: V4RuntimeBridgeResult,
+    bundle: CapabilityFactBundle,
+) -> str:
+    intake = result.goal_intake_summary
+    lines = [
+        "Capability summary from registry records:",
+        "",
+        f"I understood: {result.raw_user_goal}",
+        "",
+    ]
+    for record in sorted(bundle.owner_visible_records, key=lambda item: item.capability_id):
+        lines.extend(_format_capability_record_lines(record))
+        lines.append("")
+    lines.extend(
+        [
+            f"Provider status: {bundle.provider_status}",
+            f"Provider available: {_yes_no(bundle.provider_available)}",
+            f"Approval boundary: {bundle.approval_boundary_note}",
+            "",
+            "Owner-ready intelligence remains blocked for identity/status and uncertified claims.",
+            "",
+            f"Goal type: {intake.get('goal_type', 'capabilities')}",
+            f"Answer source: {CAPABILITY_ANSWER_SOURCE_LABEL}",
+            f"Registry source: {bundle.registry_source}",
+            f"Approval required: {_yes_no(result.approval_required)}",
+            f"Runtime called: {_yes_no(result.runtime_called)}",
+            "Result: capability facts rendered; no execution claimed.",
+            f"Next action: {default_next_action(result)}",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _format_capability_record_lines(record: CapabilityRecord) -> list[str]:
+    active_label = "active" if _capability_is_active(record) else "not active"
+    lines = [
+        (
+            f"- {record.display_label} "
+            f"[{record.health_status}; {active_label}; mode={record.mode}]"
+        ),
+        f"  subsystem: {record.source_subsystem}",
+    ]
+    if record.requires_approval:
+        lines.append("  approval: required before execution")
+    if record.requires_provider:
+        lines.append("  provider: required")
+    if record.last_verified_commit:
+        lines.append(
+            f"  verification: {record.last_verification_result} "
+            f"(commit {record.last_verified_commit})"
+        )
+    else:
+        lines.append(f"  verification: {record.last_verification_result}")
+    if record.limitations:
+        lines.append(f"  limitations: {'; '.join(record.limitations)}")
+    return lines
+
+
+def _capability_is_active(record: CapabilityRecord) -> bool:
+    if not record.enabled or not record.owner_visible:
+        return False
+    return record.health_status in {"available", "degraded"}
 
 
 def _render_degraded_system_limitation(result: V4RuntimeBridgeResult) -> str:
@@ -457,9 +539,11 @@ def default_next_action(result: V4RuntimeBridgeResult) -> str:
         return "Inspect runtime evidence or continue with the next approved step."
     if determine_response_mode(result) == RESPONSE_MODE_ANSWER:
         goal_type = result.goal_intake_summary.get("goal_type")
+        if goal_type == "capabilities":
+            return "Review capability registry facts and configure provider if direct answers are needed."
         if goal_type in SYSTEM_ANSWER_GOAL_TYPES:
             return (
-                "Load verified identity/capability/status state or configure provider "
+                "Load verified identity/status state or configure provider "
                 "per docs/v4/PROVIDER_SETUP.md before expecting direct answers."
             )
         return "Configure provider per docs/v4/PROVIDER_SETUP.md for direct answers."

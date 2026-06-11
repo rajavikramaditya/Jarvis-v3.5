@@ -34,7 +34,8 @@ This roadmap uses:
 3. current local Git state (post docs-cleanup stabilization):
    - branch: `checkpoint-01-semantic-memory-foundation`;
    - local commits ahead of remote include `acbf778 docs: clean obsolete planning documents`;
-   - pending hygiene commit: `.gitignore`, `main.py`, `tests/test_main_launcher.py` (launcher help only);
+   - committed hygiene: `.gitignore`, `main.py`, `tests/test_main_launcher.py` (launcher help only);
+   - Checkpoint 0/1 complete (`151207e`); Checkpoint 2 capability registry implemented locally;
    - removed intentionally (not kept): session audit docs, provider/15A gate docs, `scripts/owner_acceptance_smoke.py`, `scripts/phase_amendment_gate.py` — they treated structural baseline fallback as owner-ready intelligence.
 
 ---
