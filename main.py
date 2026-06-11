@@ -54,7 +54,10 @@ def main(argv=None) -> int:
 
     if remaining in (["--help"], ["-h"]):
         _print_launcher_summary()
-        code = cli_main(["--help"])
+        try:
+            code = cli_main(["--help"])
+        except SystemExit as exc:
+            code = int(exc.code) if exc.code is not None else 0
         _print_chat_cli_hint()
         _print_v4_cli_hint()
         _print_v5_cli_hint()

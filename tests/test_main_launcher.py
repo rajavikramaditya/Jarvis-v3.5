@@ -151,6 +151,20 @@ class MainLauncherTests(unittest.TestCase):
         cli_main.assert_called_once_with(["--help"])
         self.assertEqual(exit_code, 0)
 
+    def test_main_top_level_help_includes_v5_hint_after_runtime_help(self):
+        main = self._fresh_main_import()
+
+        with patch("core.services.runtime_cli.cli_main", side_effect=SystemExit(0)):
+            stdout = io.StringIO()
+            stderr = io.StringIO()
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                exit_code = main.main(["--help"])
+
+        combined = stdout.getvalue() + stderr.getvalue()
+        self.assertEqual(exit_code, 0)
+        self.assertIn("v5 daily assistant views", combined)
+        self.assertIn("v5 owner chat shell", combined)
+
     def test_main_routes_v4_before_runtime_cli(self):
         main = self._fresh_main_import()
 

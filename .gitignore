@@ -9,6 +9,7 @@ __pycache__/
 .coverage
 htmlcov/
 data/cache/
+data/runtime/
 data/embedding_cache.json
 data/*.db
 data/**/*.db
