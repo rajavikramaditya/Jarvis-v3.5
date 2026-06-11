@@ -6,10 +6,10 @@ This phase does **not** perform full recall, memory writes, planning, or tool ex
 
 ---
 
-## Developer Demo
+## CLI check
 
 ```bash
-python scripts/v4_memory_reasoning_demo.py "Humne v3.5 ko freeze kyun kiya tha?"
+python main.py v4 "Humne v3.5 ko freeze kyun kiya tha?"
 ```
 
 ---

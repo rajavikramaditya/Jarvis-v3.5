@@ -35,7 +35,6 @@ Optional (do **not** install for normal CLI use):
 |------|---------|
 | `requirements-core.txt` | Authoritative runtime (stdlib only) |
 | `requirements-dev.txt` | Developer pointer (tests use stdlib `unittest`) |
-| `requirements-legacy.txt` | Old voice/automation packages — **not used** by `main.py` |
 
 ### Environment files
 

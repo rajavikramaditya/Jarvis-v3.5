@@ -1,7 +1,6 @@
 # JARVIS v3.5 — Default requirements pointer
 #
 # Authoritative runtime: Python 3 stdlib only (see requirements-core.txt).
-# Legacy optional packages: requirements-legacy.txt (not used by main.py path).
 # Developer note: requirements-dev.txt
 
 -r requirements-core.txt

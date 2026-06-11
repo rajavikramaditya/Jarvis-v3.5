@@ -6,10 +6,10 @@ Not planning, memory recall, tool execution, or user-facing chat.
 
 ---
 
-## Developer Demo
+## CLI check
 
 ```bash
-python scripts/v4_intent_clarification_demo.py "Delete old files from the repo."
+python main.py v4 "Delete old files from the repo."
 ```
 
 ---

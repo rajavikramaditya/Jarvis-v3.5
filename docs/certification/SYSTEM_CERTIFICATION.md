@@ -76,8 +76,7 @@ Post-fix, `inspect-run --json` passes on default Windows console with BOM-bearin
 
 | Audit | Location | Verdict |
 |-------|----------|---------|
-| Repository hygiene | `docs/audits/REPOSITORY_HYGIENE_AUDIT.md` | Minor cleanup completed (`05731e7`) |
-| User run readiness | `docs/audits/USER_RUN_READINESS_REPORT.md` | **OPERATOR READY (documented)** |
+| Operator run readiness | `README.md` | **OPERATOR READY (documented)** |
 | Repository organization | `PROJECT_STATUS.md` | Root focused; docs under `docs/` (`80135ed`) |
 | Blueprint compliance | Phases 01–18 | Implemented; partials documented below |
 

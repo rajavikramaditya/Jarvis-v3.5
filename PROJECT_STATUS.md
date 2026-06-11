@@ -95,6 +95,8 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Layer naming clarification:** v4 and v5 are internal historical layer names, not separate products. JARVIS is one project. Current owner-facing path is: `main.py` → v5 shell → v4 learning/answer pipeline → v3.5 approval-gated runtime when execution is explicitly requested.
 
+**Operability:** Feature work is paused until repository operability cleanup is complete. Do not start Checkpoint 5. Do not mark owner accepted. Do not tag v5.0.0.
+
 ---
 
 ## Last Verified Checkpoint
@@ -1323,7 +1325,7 @@ python scripts/ci_replay_gate.py # 4/4 pass
 | `ARCHITECTURE_EXECUTION_ORDER.md` | Required build order (root) |
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT, certification, release notes |
-| `docs/audits/` | Hygiene and readiness audit reports |
+| `docs/audits/` | Full-stack alignment audit (`JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md`) |
 | `docs/master/` | Long-term master blueprint and roadmap (above v4) |
 | `docs/v4/` | v4 planning + Phases 1–15 services/evals/certification (`core/contracts/v4/`, `core/services/v4/`, `scripts/v4_eval_suite.py`, `docs/v4/certification/`) |
 | `docs/v5/` | v5 Stage 2 execution order, CLI/eval docs, services, certification (`docs/v5/certification/`) |

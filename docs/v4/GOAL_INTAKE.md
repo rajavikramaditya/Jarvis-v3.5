@@ -6,10 +6,10 @@ This is **intake/routing only** — not planning, tools, memory recall, or user-
 
 ---
 
-## Developer Demo
+## CLI check
 
 ```bash
-python scripts/v4_goal_intake_demo.py "Jarvis, mere project ka next best step batao."
+python main.py v4 "Jarvis, mere project ka next best step batao."
 ```
 
 Example output shape:

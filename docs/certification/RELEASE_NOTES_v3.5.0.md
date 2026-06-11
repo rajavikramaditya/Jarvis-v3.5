@@ -100,7 +100,7 @@ See `docs/certification/UAT_ROUND1_REPORT.md` and `UAT_ROUND1_FIX_REPORT.md`.
 | Requirements split documented | Yes (`requirements-core.txt` stdlib-only) |
 | Capability limits documented | Yes — not a chatbot, not LLM-powered |
 
-**Verdict:** **OPERATOR READY (documented)** — see `docs/audits/USER_RUN_READINESS_REPORT.md`.
+**Verdict:** **OPERATOR READY (documented)** — see `README.md`.
 
 ---
 
@@ -122,7 +122,7 @@ See `docs/certification/UAT_ROUND1_REPORT.md` and `UAT_ROUND1_FIX_REPORT.md`.
 
 1. Do **not** use `python main.py --legacy` — it is retired.
 2. Use `python main.py run-goal read_file sample.txt --base-dir <sandbox> --json`.
-3. Do **not** `pip install -r requirements-legacy.txt` for default CLI — use stdlib-only path.
+3. Use stdlib-only path (`requirements-core.txt`); no extra pip packages for default CLI.
 4. Ignore orphaned `.env` files from old checkouts — runtime does not load them.
 5. Read `README.md` and `docs/certification/SYSTEM_CERTIFICATION.md` for scope.
 
