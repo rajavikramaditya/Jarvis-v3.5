@@ -1,796 +1,2149 @@
-# JARVIS MASTER ROADMAP
+# JARVIS MASTER ROADMAP — CANONICAL DEEP EXECUTION SPEC V3
 
-**Status:** Master Roadmap
-**Depends on:** `docs/master/JARVIS_MASTER_BLUEPRINT.md`
-**Purpose:** Define stage order, dependencies, gates, and stage-entry rules
-**Rule:** Roadmap guides future versions. Current implementation still follows active execution order.
-
----
-
-## 1. Purpose
-
-This document converts the JARVIS Master Blueprint into an ordered long-term roadmap.
-
-The Master Blueprint defines the final skeleton.
-
-This roadmap defines how JARVIS should move through that skeleton without repeatedly creating new visions or new architectures.
-
-Implementation details must still be handled through version-specific execution-order documents.
+**Status:** Canonical master roadmap replacement — V3 final guardrail edition  
+**Designed for:** JARVIS v3.5 certified kernel + current Learning Brain corrective path  
+**Primary goal:** Stop roadmap drift, stop blind file creation, remove hardcoded/fake intelligence, and give coding agents exact task cards.  
+**V3 additions:** Early anti-hardcode gate, mandatory owner-visible proof, and schema/versioning rule for all new learning/evidence/training records.  
+**Blueprint dependency:** `docs/master/JARVIS_MASTER_BLUEPRINT.md`  
+**Runtime truth dependency:** `PROJECT_STATUS.md` + repository evidence  
 
 ---
 
-## 2. Core Rule
+## 0. Why This Roadmap Exists
+
+The project already has a strong certified v3.5 kernel and later v4/v5 layers, but the owner-facing problem is now governance and intelligence correctness:
+
+1. Too many documents compete for authority.
+2. Coding agents create files without a fixed file budget.
+3. Python code started to contain fixed assistant knowledge, regex routing, and hardcoded owner-facing answers.
+4. The owner cannot easily see what is implemented, what is blocked, and what should be built next.
+5. Learning Brain planning was created to solve the specific problem of **where JARVIS knowledge comes from**.
+6. Every checkpoint must now prove not only that tests pass, but also what the owner can visibly inspect or run.
+
+This roadmap replaces scattered execution orders as the active forward plan.
+
+It does **not** replace the master blueprint.
+
+It does **not** redesign the v3.5 kernel.
+
+It does **not** certify any checkpoint by itself.
+
+---
+
+## 1. Active Authority Model
+
+### 1.1 Active documents
+
+Only these documents are active authority for future work:
+
+| Priority | File | Role |
+|---:|---|---|
+| 1 | repository evidence | What actually exists. Commands, tests, git state, code. |
+| 2 | `PROJECT_STATUS.md` | Current checkpoint, blockers, last verified state. |
+| 3 | `docs/master/JARVIS_MASTER_ROADMAP.md` | The exact ordered work plan and file budgets. |
+| 4 | `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Stable north-star architecture and stage skeleton. |
+| 5 | `AGENTS.md` | Short rules for coding agents. |
+
+### 1.2 Historical documents
+
+The following are historical/reference documents unless this roadmap explicitly points to them:
+
+- `docs/JARVIS_LEARNING_BRAIN_IMPLEMENTATION_PLAN.md`
+- `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`
+- `ARCHITECTURE_EXECUTION_ORDER.md`
+- `docs/architecture/*`
+- `docs/v4/*`
+- `docs/v5/*`
+- `docs/audits/*`
+- `docs/certification/*`
+
+They may be used as evidence, but they must not override this roadmap, `PROJECT_STATUS.md`, or current repo evidence.
+
+### 1.3 Conflict rule
+
+If documents disagree:
 
 ```text
-One master blueprint.
-One master roadmap.
-Version-specific execution orders.
+repository evidence > PROJECT_STATUS.md > master roadmap > master blueprint > historical docs
 ```
 
-Do not create new competing master visions.
-
-Do not create new competing master architectures.
-
-Do not skip foundational stages.
-
-Do not start a later stage before the required earlier stage is certified or stable enough.
+If code and docs disagree, the agent must report the conflict before modifying code.
 
 ---
 
-## 3. Current Reality
+## 2. Current Repository Reality Snapshot
 
-Current known structure:
+This section records the inspected uploaded zip state. A coding agent must re-check this before editing.
+
+| Item | Observed state |
+|---|---|
+| Branch | `checkpoint-01-semantic-memory-foundation` |
+| HEAD | `e67ed47` |
+| Dirty working tree | yes, 218 changed paths in uploaded repo snapshot |
+| Source files under `core/` excluding `__pycache__` | 225 |
+| v4 source files under `core/services/v4`, `core/contracts/v4`, `core/ports/v4` | 59 |
+| test files matching `tests/test_*.py` | 158 |
+| docs under `docs/` | 39 |
+| current active checkpoint in status | Learning Brain Checkpoint 4 complete; Checkpoint 5 next but blocked by operability cleanup |
+| known uploaded-run blocker | full unittest had one TTS determinism failure in `tests.test_voice_adapters.VoiceAdapterTests.test_tts_outputs_are_deterministic` |
+| v4 eval | expected pass when repo is clean |
+| v5 eval | expected pass when repo is clean |
+| replay gate | expected pass when repo is clean |
+| release tag `v5.0.0` | blocked |
+| owner acceptance | not marked accepted |
+
+The first task is therefore **not** Semantic Lesson Store. The first task is operability cleanup.
+
+---
+
+## 3. Global Non-Negotiable Rules
+
+### 3.1 Kernel rule
+
+The v3.5 kernel is certified and frozen.
+
+Do not redesign or replace:
+
+- runtime lifecycle;
+- event log;
+- memory base;
+- approval gate;
+- verification gate;
+- replay gate;
+- controlled autonomy boundary;
+- certified v3.5 storage model.
+
+Future layers must extend the kernel, not replace it.
+
+### 3.2 Knowledge rule
+
+Python code may contain:
+
+- contracts;
+- loaders;
+- validators;
+- routing mechanisms;
+- provider adapters;
+- storage adapters;
+- scoring algorithms;
+- renderers;
+- policy gates;
+- test fixtures.
+
+Python code must **not** contain owner-facing assistant knowledge as fixed truth, including:
+
+- fixed identity speeches;
+- fixed capability claims;
+- fixed status claims;
+- broad factual answer templates;
+- regex/keyword tables treated as intelligence;
+- fake “owner-ready” answers from deterministic fallback.
+
+Knowledge must come from:
+
+- approved state files;
+- capability registry;
+- memory lessons;
+- evidence bundles;
+- provider teacher output;
+- owner corrections;
+- verified repository state;
+- policy decisions.
+
+### 3.2.1 Early anti-hardcode gate
+
+This rule exists because the owner specifically identified repeated regex/hardcoded Python answers as the failure mode that damaged trust.
+
+Every checkpoint that edits Python under owner-facing intelligence, routing, response, identity, status, capability, planning, tool-selection, or runtime-bridge paths must include an anti-hardcode review before exit.
+
+The review must verify:
 
 ```text
-v3.5 = Stage 0 — Certified Assistant Kernel
-v4   = Stage 1 — User-Ready Intelligence Layer
+no new fixed identity speech in Python
+no new fixed capability/status claim in Python
+no new broad factual answer template in Python
+no broad regex/keyword table treated as intelligence
+no deterministic fallback promoted as owner-ready intelligence
+no response composer owning facts directly
 ```
 
-Current active implementation continues through:
+Minimum files to review when touched or when the checkpoint is A2/L5/L6/L8/L11/L15:
 
 ```text
-docs/v4/V4_EXECUTION_ORDER.md
+core/services/v4/response_composer.py
+core/services/v4/semantic_intake.py
+core/services/v4/baseline_intent_resolver.py
+core/services/v4/capability_registry.py
+core/services/v4/status_aggregator.py
+core/services/v4/planning_builder.py
+core/services/v4/tool_selection_service.py
+core/services/v4/runtime_bridge.py
 ```
 
-This roadmap does not replace the v4 execution order.
-
----
-
-## 4. Stage Entry Rule
-
-A new stage can begin only when:
-
-1. the previous required stage is complete or stable enough
-2. current repo status confirms readiness
-3. required tests/evals exist
-4. safety boundaries are understood
-5. rollback/failure behavior is defined
-6. owner approves moving into that stage
-7. a stage-specific execution order exists
-
-No stage should begin only because the idea sounds useful.
-
----
-
-## 5. Stage Completion Rule
-
-A stage is not complete until:
-
-1. implementation exists
-2. tests/evals pass
-3. user-facing behavior works where required
-4. safety boundaries are enforced
-5. documentation is updated
-6. PROJECT_STATUS.md is updated
-7. certification or completion report exists
-8. owner accepts the result
-
-No claim of completion without evidence.
-
----
-
-## 6. Stage Roadmap
-
----
-
-# Stage 0 — Certified Assistant Kernel
-
-**Mapped version:** v3.5
-**Status:** Completed / Certified
-
-### Purpose
-
-Create the safe base body of JARVIS.
-
-### Includes
-
-* goal/run lifecycle
-* memory foundation
-* recall foundation
-* artifact foundation
-* verification foundation
-* replay/testing foundation
-* storage/event log
-* controlled autonomy base
-* diagnostics/hardening
-* CLI/runtime foundation
-
-### Completion Gate
-
-Already certified as v3.5.
-
-### Next Dependency
-
-Stage 1 depends on Stage 0.
-
----
-
-# Stage 1 — User-Ready Intelligence Layer
-
-**Mapped version:** v4
-**Status:** Active
-
-### Purpose
-
-Make JARVIS usable through natural human goals.
-
-### Includes
-
-* natural language goal intake
-* reasoning provider abstraction
-* real provider configuration
-* clarification
-* memory-aware reasoning
-* planning intelligence
-* runtime bridge
-* user-facing text interface
-* tool selection/risk intelligence
-* grounded research workflow
-* safe coding workflow
-* learning/correction integration
-* eval suite
-* v4 certification
-
-### Completion Gate
-
-Stage 1 is complete only when:
-
-* user can enter natural goals
-* JARVIS creates structured intent
-* real provider path exists
-* memory influences reasoning
-* clarification works
-* planning works
-* tool selection works
-* research workflow works
-* coding workflow works
-* learning/correction works
-* v4 eval suite passes
-* v3.5 regression tests pass
-* user can use JARVIS without internal module commands
-
-### Active Execution Order
+Allowed fallback behavior:
 
 ```text
-docs/v4/V4_EXECUTION_ORDER.md
+baseline_intent_resolver.py may contain minimal degraded routing heuristics
+baseline_intent_resolver.py must not contain certified owner-facing knowledge
+response_composer.py may contain wording/templates but must render only supplied facts/evidence/state/limitations
 ```
 
-### Next Dependency
-
-Stage 2 depends on v4 certification.
-
----
-
-# Stage 2 — Practical Daily Assistant Layer
-
-**Possible version:** v5.0 foundation
-
-### Purpose
-
-Turn JARVIS from project command interface into daily usable assistant.
-
-### Depends on
-
-* Stage 1 complete
-* user-facing command stable
-* memory and correction behavior working
-* approval and verification visible
-
-### Includes
-
-* task dashboard
-* run history browser
-* approval dashboard
-* memory browser
-* artifact browser
-* owner preference manager
-* recurring task context
-* daily summary
-* pending decisions
-* task pause/resume/cancel
-* richer status reporting
-
-### Required Document Before Build
+If a suspicious hardcoded pattern is found outside the active checkpoint file budget, the agent must not edit that extra file. It must report:
 
 ```text
-docs/v5/V5_EXECUTION_ORDER.md
+ROADMAP_BLOCKED_HARDCODED_INTELLIGENCE_OUTSIDE_ALLOWED_FILES
 ```
 
-### Completion Gate
+A2 must perform the first baseline anti-hardcode report after docs are consolidated. L15 later converts this guard into formal certification tests.
 
-Stage 2 is complete when the owner can use JARVIS daily for project/task tracking without manually inspecting internal files.
+### 3.3 Provider rule
 
----
+Provider/LLM may act as:
 
-# Stage 3 — Voice and Owner Identity Layer
+- semantic interpreter;
+- teacher;
+- draft generator;
+- uncertainty helper;
+- evaluator under test.
 
-**Possible version:** v5.x
+Provider/LLM must not own:
 
-### Purpose
+- memory truth;
+- project status;
+- execution authority;
+- approval decisions;
+- capability truth;
+- identity truth;
+- certification claims.
 
-Let the owner speak to JARVIS and let JARVIS confirm owner identity.
+### 3.4 Embedding rule
 
-### Depends on
+Embeddings may be used only for meaning-level retrieval.
 
-* Stage 2 daily assistant stability
-* approval flow exists
-* owner preference model exists
+Embeddings must not be treated as truth.
 
-### Includes
+The first embedding path must use the existing local deterministic fallback adapter for tests and offline behavior.
 
-* speech-to-text
-* text-to-speech
-* wake phrase
-* owner voice recognition
-* speaker verification
-* passphrase fallback
-* trusted device confirmation
-* voice approval prompts
-* voice interruption
+External/cloud embedding providers are not allowed until a checkpoint explicitly authorizes them.
 
-### Technology Decision Required
+### 3.5 File creation rule
 
-Before implementation, compare and choose replaceable options for:
+New files are forbidden unless the checkpoint card lists the exact new filename.
 
-* STT
-* TTS
-* wake phrase
-* speaker verification
+If the checkpoint card says `New files allowed: 0`, the agent must not create new files.
 
-No permanent vendor lock-in.
-
-### Required Document Before Build
+If the agent believes a new file is required but not listed, it must stop and report:
 
 ```text
-docs/v5/VOICE_IDENTITY_EXECUTION_ORDER.md
+ROADMAP_BLOCKED_NEW_FILE_NOT_AUTHORIZED
 ```
 
-### Completion Gate
+### 3.6 Test rule
 
-Stage 3 is complete when the owner can safely speak natural commands and approve risky actions by verified identity.
+No checkpoint is complete until:
 
----
+1. focused tests pass;
+2. full unittest discovery passes;
+3. v4 eval passes;
+4. v5 eval passes;
+5. replay gate passes;
+6. `PROJECT_STATUS.md` is updated with exact commands and results.
 
-# Stage 4 — Vision and Multimodal Understanding
+Minimum final gate for every checkpoint:
 
-**Possible version:** v6.0 foundation
-
-### Purpose
-
-Allow JARVIS to understand approved visual context.
-
-### Depends on
-
-* Stage 3 identity and approval
-* privacy controls
-* logging
-* user-facing explainability
-
-### Includes
-
-* screenshot understanding
-* image understanding
-* document image understanding
-* chart/diagram interpretation
-* screen state understanding
-* video frame analysis
-* approved camera input
-* visual debugging support
-
-### Safety Gate
-
-No covert surveillance.
-
-No unauthorized monitoring.
-
-Camera/screen access must be permissioned.
-
-### Required Document Before Build
-
-```text
-docs/v6/VISION_MULTIMODAL_EXECUTION_ORDER.md
+```bash
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
 ```
 
-### Completion Gate
+### 3.7 Status rule
 
-Stage 4 is complete when JARVIS can inspect approved visual input and explain what it sees with uncertainty.
+Every checkpoint must update `PROJECT_STATUS.md` honestly.
 
----
+`PROJECT_STATUS.md` must say:
 
-# Stage 5 — Real-Time Awareness and Multitasking
+- checkpoint name;
+- status;
+- files changed;
+- tests run;
+- pass/fail result;
+- blockers;
+- next allowed checkpoint.
 
-**Possible version:** v6.x
+Never mark owner accepted or release tagged unless the owner explicitly approves and evidence supports it.
 
-### Purpose
+### 3.7.1 Owner-visible proof rule
 
-Allow JARVIS to manage multiple active tasks and remain ready for owner interruption.
+Every checkpoint must include an `OWNER_VISIBLE_PROOF` section in `PROJECT_STATUS.md` and in the agent's final report.
 
-### Depends on
-
-* Stage 4 visual/input awareness
-* Stage 3 voice/identity
-* task state system
-* safety limits
-
-### Includes
-
-* multiple active tasks
-* task queue
-* owner interrupt handling
-* pause/resume
-* task priority
-* background monitoring with approval
-* progress summaries
-* context switching
-* notification model
-
-### Required Document Before Build
+The proof must answer, in simple owner-facing language:
 
 ```text
-docs/v6/REALTIME_MULTITASKING_EXECUTION_ORDER.md
+what command or interaction can the owner run
+what changed compared to before
+what visible result the owner can inspect
+what limitation remains
 ```
 
-### Completion Gate
-
-Stage 5 is complete when JARVIS can work on one approved task while still receiving owner instructions and preserving task state.
-
----
-
-# Stage 6 — Expert Scientific and Engineering Reasoning
-
-**Possible version:** v7.0 foundation
-
-### Purpose
-
-Expand JARVIS into advanced technical reasoning.
-
-### Depends on
-
-* research workflow
-* tool selection
-* verification discipline
-* citation/evidence model
-* calculation/tool integration model
-
-### Includes
-
-* mathematics
-* physics
-* chemistry
-* quantum physics
-* engineering design
-* simulations
-* technical research
-* symbolic/math tools
-* scientific uncertainty reporting
-* expert-review flags
-
-### Technology Decision Required
-
-Before implementation, define tools for:
-
-* symbolic math
-* numerical calculation
-* simulation
-* units
-* citations
-* technical source retrieval
-
-### Required Document Before Build
+For backend-only or docs-only checkpoints, the proof must still exist and may say:
 
 ```text
-docs/v7/EXPERT_REASONING_EXECUTION_ORDER.md
+Runtime behavior changed: no
+Owner-visible change: active instructions/status/roadmap are now simpler and authoritative
+How to verify: open AGENTS.md, PROJECT_STATUS.md, and docs/master/JARVIS_MASTER_ROADMAP.md
 ```
 
-### Completion Gate
+A checkpoint without owner-visible proof is incomplete even if tests pass.
 
-Stage 6 is complete when JARVIS can help with serious technical work while showing assumptions, evidence, calculations, uncertainty, and verification.
+### 3.8 Commit, push, and tag rule
 
----
+A coding agent may create a local commit only after the active checkpoint exit criteria pass and `PROJECT_STATUS.md` is updated.
 
-# Stage 7 — Self-Diagnosis and Self-Healing
-
-**Possible version:** v7.x
-
-### Purpose
-
-Allow JARVIS to detect and repair its own failures with approval.
-
-### Depends on
-
-* Stage 1 coding workflow
-* Stage 6 reasoning maturity
-* test/eval coverage
-* rollback strategy
-* owner approval workflow
-
-### Includes
-
-* subsystem health checks
-* failure detection
-* root-cause analysis
-* repair proposal
-* test generation
-* approved patching
-* verification after patch
-* rollback recommendation
-* failure lesson creation
-
-### Required Document Before Build
+Default policy:
 
 ```text
-docs/v7/SELF_HEALING_EXECUTION_ORDER.md
+one checkpoint = one focused commit
+no push unless owner explicitly asks
+no release tag unless owner explicitly approves release/certification
+no commit that includes unauthorized new files
 ```
 
-### Completion Gate
+If tests fail, the agent must not create a success commit. It must report the failure and changed files.
 
-Stage 7 is complete when JARVIS can say what is broken, why it is broken, propose a fix, apply it only after approval, test it, and report evidence.
+### 3.9 Deletion, move, and dependency rule
 
----
+Do not delete, move, rename, or archive files unless the active checkpoint lists the exact paths or the owner explicitly approves that operation.
 
-# Stage 8 — Expanded Tool and Workflow Autonomy
+Do not edit dependency files such as `requirements.txt`, `pyproject.toml`, package lockfiles, or install scripts unless the checkpoint explicitly authorizes the exact dependency change.
 
-**Possible version:** v8.0 foundation
+No new runtime dependency is allowed before the roadmap names it. Standard-library-first remains the default.
 
-### Purpose
+### 3.10 Runtime artifact rule
 
-Allow JARVIS to perform more real work through controlled tools.
+Temporary runtime files may be created during tests only when tests isolate them in temp directories or ignored runtime data paths.
 
-### Depends on
+Runtime data must not be committed.
 
-* self-diagnosis
-* approval system
-* tool registry
-* verification framework
-* audit logging
+If runtime artifacts appear in `git status`, the agent must either remove them from the working tree or add an approved ignore rule only when the checkpoint allows `.gitignore` edits.
 
-### Includes
+### 3.11 Schema and migration rule
 
-* file workflows
-* project workflows
-* research workflows
-* coding workflows
-* artifact generation
-* local app control
-* browser-assisted workflows
-* communication drafting
-* schedule/task workflows
-* external integrations
-* sandbox execution
+Every new persisted, serialized, exported, or long-lived Learning Brain record introduced from L5 onward must include explicit version fields.
 
-### Safety Gate
-
-External side effects require explicit confirmation.
-
-Destructive actions require strong confirmation.
-
-All serious actions require logs and verification.
-
-### Required Document Before Build
+Required baseline fields for new records/contracts:
 
 ```text
-docs/v8/TOOL_AUTONOMY_EXECUTION_ORDER.md
+schema_version
+record_version or contract_version when useful
+created_at
+updated_at when mutable
+provenance
 ```
 
-### Completion Gate
-
-Stage 8 is complete when JARVIS can complete approved workflows through tools while preserving logs, approval, and verification.
-
----
-
-# Stage 9 — Personal AI Operating System
-
-**Possible version:** v8.x
-
-### Purpose
-
-Make JARVIS the owner’s long-term personal operating layer.
-
-### Depends on
-
-* daily assistant layer
-* memory browser/correction
-* expanded tools
-* identity
-* approval
-* safety
-
-### Includes
-
-* personal projects
-* personal goals
-* long-term task context
-* schedule awareness
-* communication support
-* file/project memory
-* research history
-* coding history
-* decision history
-* owner strategy
-* proactive suggestions
-* personal dashboard
-
-### Required Document Before Build
+For JSONL stores, evidence bundles, graph records, policy decisions, feedback records, dataset records, model registry candidates, and local model routing traces:
 
 ```text
-docs/v8/PERSONAL_OS_EXECUTION_ORDER.md
+no unversioned persisted record is allowed
+backward-compatible loading must be tested when a schema can evolve
+migration_source or migrated_from_schema_version must be present when old records are transformed
 ```
 
-### Completion Gate
-
-Stage 9 is complete when the owner can rely on JARVIS as a long-term project/life/work assistant with inspectable memory and controlled autonomy.
+If a checkpoint introduces a new durable record without `schema_version`, the checkpoint fails.
 
 ---
 
-# Stage 10 — Sensors, IoT, Robotics, and Physical World
+## 4. Technology Decision Matrix
 
-**Possible version:** v9.0 foundation
+This table prevents agents from choosing technologies on their own.
 
-### Purpose
+| Area | Default technology now | When to change | Forbidden before allowed checkpoint |
+|---|---|---|---|
+| Core language | Python stdlib-first | Only if dependency already exists or owner approves | Random frameworks |
+| Runtime storage | existing runtime store/event log + JSON/JSONL test stores | Only after storage migration checkpoint | Unapproved DB rewrite |
+| Semantic lessons | JSONL/in-memory store behind adapter | After volume/performance evidence | SQL/vector DB first |
+| Embeddings | existing `DeterministicFallbackEmbeddingAdapter` | CP7 may add replaceable local provider seam | cloud embeddings before owner approval |
+| Vector memory | simple local vector index using cosine similarity | Only after CP7 proves need | FAISS/Chroma/Pinecone first |
+| RAG | local file/doc/evidence chunks | Later external retrieval if explicitly approved | web/API retrieval by default |
+| Graph memory | local adjacency-list JSON/JSONL | Later graph DB only with evidence | Neo4j/network DB first |
+| Reranking | deterministic score formula | CP14+ may compare provider/local reranker | model-only ranking as truth |
+| Provider | existing OpenAI-compatible provider boundary + fake provider tests | CP6 authorizes teacher use | provider as final authority |
+| Local model | no production local model | CP14 after dataset/evals | untested local model routing |
+| Fine-tuning | dataset prep only | after CP13 and owner approval | training inside main runtime |
+| Record schemas | explicit `schema_version` on durable records | migration checkpoint only | unversioned JSONL/contracts |
+| UI | natural shell + existing v5 views | after Learning Brain acceptance | big GUI rebuild during learning checkpoints |
+| Autonomy | v3.5 approval-gated only | later stage with owner approval | background side effects |
 
-Allow JARVIS to understand and interact with approved physical-world systems.
+---
 
-### Depends on
+## 5. Master Stage Map
 
-* owner identity
-* sensor permissions
-* privacy model
-* real-time task system
-* tool autonomy
-* safety logging
+The master blueprint defines long-term stages. This roadmap gives the execution path.
 
-### Includes
+| Stage | Name | Current treatment |
+|---:|---|---|
+| 0 | Certified Assistant Kernel | Complete. Preserve. Do not redesign. |
+| 1 | User-Ready Intelligence Layer | Active corrective work through Learning Brain checkpoints. |
+| 2 | Practical Daily Assistant Layer | Partially implemented historically as v5, but owner acceptance not passed. Resume only after Stage 1 intelligence is corrected. |
+| 3 | Voice and Owner Identity | Blocked until Stage 2 owner-accepted and identity/approval model is ready. |
+| 4 | Vision and Multimodal | Future only. |
+| 5 | Real-Time Awareness and Multitasking | Future only. |
+| 6 | Expert Scientific/Engineering Reasoning | Future only. |
+| 7 | Self-Diagnosis and Self-Healing | Future only. |
+| 8 | Tool/Workflow Autonomy | Future only. |
+| 9 | Personal AI OS | Future only. |
+| 10 | Sensors/IoT/Robotics | Future only. |
+| 11 | Long-Term Autonomy | Future only. |
+| 12 | Advanced Future Intelligence | Future only. |
 
-* approved camera sensors
-* approved microphone streams
-* approved thermal sensors
-* environmental sensors
-* IoT
-* robotics interface
-* physical safety alerts
-* device control with permission
-* sensor fusion
+---
 
-### Sensitive Boundary
+## 6. Active Work Sequence
 
-Biometric-style ideas, including heartbeat estimation from approved sensors, are future wellness/sensor research only.
-
-They are not medical diagnosis.
-
-They are not covert monitoring.
-
-They require permission, consent, uncertainty reporting, and safety controls.
-
-### Required Document Before Build
+The active path is:
 
 ```text
-docs/v9/SENSOR_ROBOTICS_EXECUTION_ORDER.md
+A0 Operability Cleanup
+→ A1 Documentation Authority Consolidation
+→ A2 Runtime Reference Realignment + Early Anti-Hardcode Baseline
+→ L5 Semantic Lesson Store
+→ L6 Provider as Teacher
+→ L7 Vector Memory
+→ L8 RAG Evidence System
+→ L9 Graph Memory
+→ L10 Evidence Reranking
+→ L11 Policy Engine Integration
+→ L12 Feedback Learner
+→ L13 Training Dataset and Fine-Tuning Prep
+→ L14 Local Model / Adapter Integration
+→ L15 Eval and Certification Hardening
+→ O1 Owner-Visible Acceptance Demo
+→ Stage 2 Daily Assistant Repair / Acceptance
 ```
 
-### Completion Gate
-
-Stage 10 is complete when approved sensors/tools can be used safely, logged, and interpreted with uncertainty.
+Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
 
 ---
 
-# Stage 11 — Long-Term Autonomy Maturity
+# A0 — Repository Operability Cleanup
 
-**Possible version:** v9.x
+## A0.1 Purpose
 
-### Purpose
+Make the repo trustworthy before new feature work.
 
-Allow longer-running supervised autonomy.
+This checkpoint fixes test determinism, line-ending noise, and dirty working tree confusion.
 
-### Depends on
+## A0.2 Agent read set
 
-* task queue
-* tool autonomy
-* safety gates
-* failure detection
-* audit logs
-* owner override
+Read only:
 
-### Includes
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this section of `docs/master/JARVIS_MASTER_ROADMAP.md`
+- failing test file and failing implementation file
 
-* long-running tasks
-* scheduled workflows
-* proactive checks
-* autonomy budgets
-* retry limits
-* tool-call limits
-* cost limits
-* stop conditions
-* failure escalation
-* owner override
-* rollback plans
+Do not read or modify old architecture docs.
 
-### Required Document Before Build
+## A0.3 New files allowed
 
-```text
-docs/v9/LONG_TERM_AUTONOMY_EXECUTION_ORDER.md
+| New file | Required? | Purpose |
+|---|---:|---|
+| `.gitattributes` | yes, if absent | Normalize line endings and prevent CRLF noise. |
+
+New files allowed total: **0 or 1**.
+
+## A0.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `.gitattributes` | Add deterministic line-ending policy. |
+| `core/services/voice_adapters.py` | Fix deterministic TTS output if timestamp makes same input produce different output. |
+| `tests/test_voice_adapters.py` | Edit only if implementation contract needs test expectation clarification. Prefer implementation fix first. |
+| `PROJECT_STATUS.md` | Record cleanup result and test evidence. |
+| `.gitignore` | Only if runtime/test artifacts appear as untracked noise. |
+
+## A0.5 Required implementation behavior
+
+1. `NullTextToSpeechAdapter` or equivalent deterministic TTS test path must produce the same comparable output for the same input.
+2. If production runtime needs live timestamps, tests must compare deterministic fields or the adapter must accept an injectable clock.
+3. Do not remove timestamp fields from public contracts unless tests/contracts prove they are non-contract fields.
+4. Normalize line endings without changing code behavior.
+5. Remove `__pycache__`/runtime artifacts from tracked state if present.
+6. Before editing, classify dirty files as line-ending noise, runtime artifact, intentional source change, or unknown. Unknown changes must be reported before broad cleanup.
+
+### A0.5.1 Required `.gitattributes` policy
+
+If `.gitattributes` is absent, create it with a minimal deterministic policy. Recommended baseline:
+
+```gitattributes
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.zip binary
 ```
 
-### Completion Gate
+After adding or changing `.gitattributes`, the agent may use Git's normal renormalization workflow, but must verify the resulting diff is line-ending only before committing.
 
-Stage 11 is complete when JARVIS can safely run longer supervised tasks without losing owner control or hiding failures.
+### A0.5.2 Accepted TTS determinism fix
 
----
+Preferred fix order:
 
-# Stage 12 — Advanced Future Intelligence Direction
+1. make the null/fake TTS adapter pass a deterministic `created_at` value into `VoiceResponse`;
+2. or inject a clock into the adapter for tests;
+3. only edit tests if the public contract clearly says `created_at` is intentionally live and not part of deterministic adapter equality.
 
-**Possible version:** Future
+Do not delete `created_at` from `VoiceResponse`.
 
-### Purpose
+## A0.6 Forbidden work
 
-Keep JARVIS open to future model/tool advances without changing the master skeleton.
+- No Learning Brain feature implementation.
+- No provider changes.
+- No embedding changes.
+- No roadmap changes except recording status if this file is already installed.
+- No release tag.
+- No owner acceptance claim.
 
-### Depends on
+## A0.7 Required tests
 
-* all previous stages
-* strong evals
-* strong safety
-* replaceable providers
-* owner control
+Focused:
 
-### Includes
-
-* stronger reasoning models
-* local model specialization
-* multi-model routing
-* long-context reasoning
-* advanced memory consolidation
-* skill discovery
-* multimodal models
-* world models
-* robotics models
-* scientific toolchains
-* advanced planning
-
-### Required Document Before Build
-
-Future execution order must be created only when previous stages justify it.
-
-### Completion Gate
-
-No fixed final completion.
-
-This is the long-term evolution zone.
-
----
-
-## 7. Dependency Chain Summary
-
-```text
-Stage 0 Kernel
-↓
-Stage 1 Intelligence
-↓
-Stage 2 Daily Assistant
-↓
-Stage 3 Voice / Identity
-↓
-Stage 4 Vision / Multimodal
-↓
-Stage 5 Real-Time Multitasking
-↓
-Stage 6 Expert Reasoning
-↓
-Stage 7 Self-Healing
-↓
-Stage 8 Expanded Tool Autonomy
-↓
-Stage 9 Personal AI OS
-↓
-Stage 10 Sensors / Robotics
-↓
-Stage 11 Long-Term Autonomy
-↓
-Stage 12 Advanced Future Intelligence
+```bash
+python -m unittest tests.test_voice_adapters
+python -m unittest tests.test_voice_adapter_factory
+python -m unittest tests.test_voice_runtime_service
 ```
 
----
+Global:
 
-## 8. What Can Be Prototyped Early
-
-Some future capabilities may be prototyped before their full stage if they do not break safety.
-
-Allowed early prototypes:
-
-* small voice demo
-* small image understanding demo
-* local model experiment
-* math tool experiment
-* self-diagnosis demo
-* sensor experiment
-* task queue prototype
-
-But prototypes must not become certified features until their dependency stage is ready.
-
----
-
-## 9. What Must Not Be Done Early
-
-Do not start early with:
-
-* uncontrolled autonomy
-* unrestricted computer control
-* covert camera/microphone monitoring
-* self-modifying code without approval
-* destructive file actions
-* external actions without confirmation
-* medical claims from sensors
-* robotics control without safety gates
-* hidden background monitoring
-* model-only scientific certainty
-* replacing the certified kernel without migration plan
-
----
-
-## 10. Document Creation Rule
-
-For each major future stage, create only:
-
-```text
-STAGE_EXECUTION_ORDER.md
+```bash
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
 ```
 
-Do not create a new master vision.
+## A0.8 Exit criteria
 
-Do not create a new master architecture.
+A0 is complete only when:
 
-Do not replace this roadmap.
+- working tree changes are intentional and minimal;
+- full unittest discovery passes;
+- v4 eval passes;
+- v5 eval passes;
+- replay gate passes;
+- `PROJECT_STATUS.md` says next allowed checkpoint is A1.
 
-Stage-specific execution orders must reference:
+---
+
+# A1 — Documentation Authority Consolidation
+
+## A1.1 Purpose
+
+Reduce project confusion to one blueprint, one roadmap, one status file, and one agent rule file.
+
+This checkpoint does not implement runtime features.
+
+## A1.2 Agent read set
+
+Read:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- `docs/master/JARVIS_MASTER_BLUEPRINT.md`
+- `docs/master/JARVIS_MASTER_ROADMAP.md`
+- `README.md`
+
+Do not read every old doc. Use old docs only if a referenced fact must be verified.
+
+## A1.3 New files allowed
+
+New files allowed total: **0**.
+
+This checkpoint replaces existing active docs only.
+
+## A1.4 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Replace with the owner-approved canonical cleaned master blueprint. |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Replace with this canonical deep roadmap. |
+| `AGENTS.md` | Replace with the short canonical rules in section A1.8. |
+| `PROJECT_STATUS.md` | Update active authority and next checkpoint. Do not erase historical evidence unless owner explicitly requests compression. |
+| `README.md` | Point contributors/agents to the four active docs only. |
+
+## A1.5 Active docs after checkpoint
+
+After A1, active docs are exactly:
 
 ```text
+AGENTS.md
+PROJECT_STATUS.md
 docs/master/JARVIS_MASTER_BLUEPRINT.md
 docs/master/JARVIS_MASTER_ROADMAP.md
+```
+
+All other docs remain historical/reference.
+
+Do not delete or move historical docs in A1 because existing code/tests still reference some v4/v5 docs.
+
+## A1.5.1 Historical doc handling
+
+A1 must make old docs non-authoritative without moving or deleting them.
+
+Reason: current code/tests may still reference some `docs/v4/*` or `docs/v5/*` files. A later explicit archive checkpoint may move files only after runtime references and tests are updated.
+
+The owner-facing cleanup goal is achieved by authority rules first, not by blind deletion.
+
+## A1.6 Required README wording
+
+README must clearly state:
+
+```text
+Active implementation authority is limited to AGENTS.md, PROJECT_STATUS.md, docs/master/JARVIS_MASTER_BLUEPRINT.md, and docs/master/JARVIS_MASTER_ROADMAP.md. Older docs are historical evidence unless the master roadmap explicitly names them for a checkpoint.
+```
+
+## A1.7 Forbidden work
+
+- No code feature changes.
+- No doc proliferation.
+- No archive restructuring yet.
+- No new execution-order files.
+- No release tag.
+
+## A1.8 Canonical AGENTS.md content
+
+Replace `AGENTS.md` with this exact content unless owner asks for edits:
+
+```markdown
+# AGENTS.md
+
+## JARVIS Agent Rules
+
+1. Never assume repository state from memory.
+2. Current reality comes from repository evidence and `PROJECT_STATUS.md`.
+3. Long-term architecture comes from `docs/master/JARVIS_MASTER_BLUEPRINT.md`.
+4. Current work order comes from `docs/master/JARVIS_MASTER_ROADMAP.md`.
+5. Routine coding agents should read only `PROJECT_STATUS.md`, this file, and the active checkpoint section of the master roadmap.
+6. Read the master blueprint only when changing architecture boundaries or when the roadmap explicitly says so.
+7. Older architecture/v4/v5/audit/certification docs are historical evidence unless the master roadmap explicitly marks them active for a checkpoint.
+8. Do not create new files unless the active checkpoint lists the exact filename.
+9. If a needed new file is not listed, stop and report `ROADMAP_BLOCKED_NEW_FILE_NOT_AUTHORIZED`.
+10. Do not create new blueprint, roadmap, execution-order, audit, certification, or planning documents.
+11. Preserve the certified v3.5 kernel: runtime lifecycle, event log, approvals, verification, memory base, replay gate, and controlled autonomy.
+12. Python code may contain mechanisms, contracts, loaders, validators, policies, adapters, scoring, and renderers.
+13. Python code must not contain owner-facing assistant knowledge as fixed truth.
+14. Response composer must render supplied facts/evidence/state/provider output/limitations only.
+15. Provider/LLM may teach or interpret; it must not own memory, project truth, policy, approval, or execution.
+16. Deterministic fallback is degraded routing only; it must not be certified as owner-ready intelligence.
+17. Risky execution must remain approval-gated and verification-backed.
+18. Do not claim checkpoint complete, tests passing, owner acceptance, or release readiness without evidence.
+19. Every checkpoint must update `PROJECT_STATUS.md` with files changed, tests run, pass/fail result, blockers, and next checkpoint.
+20. If documentation and repository evidence disagree, report the conflict before changing code.
+21. If uncertain, say `UNKNOWN` and ask for evidence.
+```
+
+## A1.9 Required tests
+
+Docs-only focused checks:
+
+```bash
+python -m unittest tests.test_main_launcher
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v5_chat_shell
+```
+
+Global:
+
+```bash
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+```
+
+## A1.10 Exit criteria
+
+A1 is complete only when:
+
+- active doc authority is clear;
+- `AGENTS.md` is short and points to this roadmap;
+- no new docs are created;
+- README points to the active docs;
+- tests pass;
+- `PROJECT_STATUS.md` says next allowed checkpoint is A2.
+
+---
+
+# A2 — Runtime Reference Realignment + Early Anti-Hardcode Baseline
+
+## A2.1 Purpose
+
+Make existing runtime/coding workflow guidance point to the active master docs instead of old v4 execution docs.
+
+This prevents JARVIS from telling the owner or coding workflow to follow outdated documents.
+
+This checkpoint also creates the first owner-facing anti-hardcode baseline so the project does not continue accumulating fake intelligence in Python files.
+
+## A2.2 Agent read set
+
+Read:
+
+- `PROJECT_STATUS.md`
+- this section
+- files listed in A2.4
+
+## A2.3 New files allowed
+
+New files allowed total: **0**.
+
+## A2.4 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/services/v4/coding_repo_inspector.py` | Replace active-doc inspection default from `docs/v4/V4_EXECUTION_ORDER.md` to active docs. |
+| `core/services/v4/coding_workflow.py` | Replace hardcoded instruction text that says read v4 execution order. |
+| `core/services/v4/planning_builder.py` | Replace dependencies/source docs with active master roadmap/status. |
+| `core/services/v4/response_composer.py` | Replace owner-facing doc guidance from old v4 docs to active docs where relevant. Composer must still be renderer-only. |
+| `core/services/v4/tool_metadata.py` | Replace default inspection input/hints from old v4 execution order to active master roadmap/status. |
+| `tests/test_v4_coding_workflow.py` | Update expected inspected docs. |
+| Related focused tests only if they fail due expected doc path change. | Keep change minimal. |
+| `PROJECT_STATUS.md` | Record evidence and next checkpoint. |
+
+## A2.5 Required active-doc list for code references
+
+Runtime/coding workflow should point to:
+
+```text
 PROJECT_STATUS.md
 AGENTS.md
+docs/master/JARVIS_MASTER_ROADMAP.md
+docs/master/JARVIS_MASTER_BLUEPRINT.md
+```
+
+For routine checkpoint work, code should prefer:
+
+```text
+PROJECT_STATUS.md
+AGENTS.md
+docs/master/JARVIS_MASTER_ROADMAP.md
+```
+
+Blueprint should be listed as architecture reference, not routine implementation instruction.
+
+## A2.5.1 Provider setup reference exception
+
+`docs/v4/PROVIDER_SETUP.md` may remain as a technical setup reference until L6, because it contains environment variable names and safe provider configuration notes.
+
+Runtime guidance must not present old v4 execution-order docs as active authority, but it may point to provider setup when the user specifically asks how to configure the optional provider.
+
+Provider setup must remain optional and must never ask the owner to commit API keys.
+
+## A2.5.2 Required early anti-hardcode baseline
+
+A2 must perform the first baseline anti-hardcode review. This does not require a new script file. It can be done through inspection plus existing/focused tests.
+
+Minimum scope:
+
+```text
+core/services/v4/response_composer.py
+core/services/v4/semantic_intake.py
+core/services/v4/baseline_intent_resolver.py
+core/services/v4/capability_registry.py
+core/services/v4/status_aggregator.py
+core/services/v4/planning_builder.py
+core/services/v4/tool_selection_service.py
+core/services/v4/runtime_bridge.py
+```
+
+A2 may only fix issues in files already allowed by A2.4. If the scan finds suspicious hardcoded intelligence in files outside A2.4, A2 must record the blocker in `PROJECT_STATUS.md` and stop without broad edits.
+
+A2 exit report must include:
+
+```text
+ANTI_HARDCODE_BASELINE:
+- files reviewed
+- issues fixed
+- issues deferred/blockers
+- confirmation that baseline resolver remains degraded fallback only
+```
+
+## A2.6 Forbidden work
+
+- Do not move old docs.
+- Do not delete old docs.
+- Do not change provider logic.
+- Do not change response content except doc-reference labels.
+- Do not start L5.
+
+## A2.7 Required tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_coding_workflow
+python -m unittest tests.test_v4_response_composer
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v5_chat_shell
+```
+
+Global:
+
+```bash
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+```
+
+## A2.8 Exit criteria
+
+A2 is complete only when:
+
+- runtime/coding workflow no longer presents old v4 execution order as active source of truth;
+- early anti-hardcode baseline is recorded;
+- composer remains renderer-only;
+- tests/evals pass;
+- `PROJECT_STATUS.md` says next allowed checkpoint is L5.
+
+---
+
+# L5 — Semantic Lesson Store
+
+## L5.1 Purpose
+
+Start real learning from owner corrections and verified examples without hardcoded answers.
+
+This is the first Learning Brain feature checkpoint after operability and doc cleanup.
+
+## L5.2 Agent read set
+
+Read:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this L5 section
+- current files listed below
+
+Do not read old Learning Brain docs unless a detail is unclear.
+
+## L5.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/semantic_lesson_store.py` | yes | Source-level service for semantic lesson CRUD, retrieval, supersession, confidence scoring. |
+| `tests/test_v4_semantic_lesson_store.py` | yes | Focused tests for lesson creation, retrieval, supersession, confidence, correction ingestion. |
+
+New files allowed total: **2**.
+
+## L5.4 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/contracts/v4/learning.py` | Add semantic lesson dataclasses/contracts. |
+| `core/services/v4/semantic_intake.py` | Add optional lesson lookup hook only; do not remove provider/fallback behavior yet. |
+| `core/services/v4/baseline_intent_resolver.py` | Edit only if needed to keep baseline resolver as degraded fallback after lesson/provider paths. Do not add new phrase tables or certify it as intelligence. |
+| `core/services/v4/learning_integration_service.py` | Route approved owner corrections to semantic lesson store. |
+| `core/services/v4/v35_learning_adapter.py` | Adapt existing v3.5 learning evidence into semantic lesson candidates if appropriate. |
+| `core/services/embedding_adapter.py` | Use existing adapter only if contract additions are needed. No external dependency. |
+| `PROJECT_STATUS.md` | Record evidence and next checkpoint. |
+
+## L5.5 Storage decision
+
+Use in-memory store by default for tests.
+
+If persistence is needed, use JSONL path injected by constructor under runtime data, for example:
+
+```text
+data/runtime/v4_semantic_lessons.jsonl
+```
+
+Do not commit runtime lesson data.
+
+Every persisted lesson record must include `schema_version`.
+
+Do not add a database.
+
+## L5.5.1 Vector seam requirement
+
+The old Learning Brain plan required a vector-store adapter in the first learning checkpoint. To avoid premature vector DB work, L5 must create only the seam, not a full vector index.
+
+L5 semantic lesson storage must therefore be designed so L7 can plug in vector retrieval without rewriting the lesson contract.
+
+Required seam behavior:
+
+```text
+lesson may hold optional embedding_vector
+lesson store may accept optional embedding adapter
+lesson lookup must expose whether lexical, embedding, or future vector matching was used
+no FAISS/Chroma/Pinecone/cloud embedding yet
+```
+
+## L5.6 Required contract fields
+
+Semantic lesson contract must include:
+
+```text
+schema_version
+record_version
+lesson_id
+created_at
+updated_at
+source_type
+source_id
+owner_confirmed
+input_examples
+meaning_summary
+intent_label
+goal_type
+response_policy_hint
+risk_hint
+confidence
+embedding_vector optional
+supersedes_lesson_id optional
+superseded_by_lesson_id optional
+status active|superseded|rejected|pending
+provenance dict
+```
+
+Lesson match contract must include:
+
+```text
+schema_version
+lesson_id
+score
+confidence
+match_reason
+exact_match_used false/true
+semantic_match_used false/true
+lesson_summary
+provenance
+```
+
+## L5.7 Technique
+
+Use deterministic local scoring first:
+
+1. normalize input;
+2. compare against example text lexically;
+3. optionally compute deterministic embedding cosine through existing `EmbeddingAdapter`;
+4. combine into score;
+5. apply threshold;
+6. exclude superseded/rejected lessons.
+
+Recommended thresholds:
+
+```text
+strong_match >= 0.78
+weak_match >= 0.55 and < 0.78
+below 0.55 = no lesson match
+```
+
+Weak matches must not force answers. They may trigger provider teacher or clarification later.
+
+## L5.8 Forbidden work
+
+- No cloud provider calls.
+- No broad regex intent engine.
+- No fixed owner-facing answer text.
+- No vector DB.
+- No RAG.
+- No graph memory.
+- No policy redesign.
+
+## L5.9 Required tests
+
+Focused tests must prove:
+
+1. lesson can be stored;
+2. similar input retrieves lesson without exact phrase match;
+3. superseded lessons are excluded;
+4. rejected lessons are excluded;
+5. weak match is marked weak and does not force certainty;
+6. owner correction can create or supersede a lesson;
+7. provenance is preserved;
+8. deterministic fallback embeddings do not require network.
+
+Commands:
+
+```bash
+python -m unittest tests.test_v4_semantic_lesson_store
+python -m unittest tests.test_v4_learning_integration
+python -m unittest tests.test_v4_semantic_intake
+python -m unittest tests.test_v4_response_composer
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+```
+
+## L5.10 Exit criteria
+
+L5 is complete only when:
+
+- semantic lesson store exists;
+- owner correction path can create a semantic lesson;
+- similar meaning retrieval works;
+- supersession works;
+- response composer still does not own facts;
+- no owner-ready claim is made;
+- `PROJECT_STATUS.md` says next allowed checkpoint is L6.
+
+---
+
+# L6 — Provider as Teacher
+
+## L6.1 Purpose
+
+Use a configured provider as a semantic teacher for low-confidence interpretation, not as JARVIS authority.
+
+## L6.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/provider_teacher.py` | yes | Converts provider output into validated semantic teaching result. |
+| `tests/test_v4_provider_teacher.py` | yes | Tests provider teacher contract, validation, unavailable provider, policy boundaries. |
+
+New files allowed total: **2**.
+
+## L6.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/contracts/v4/provider.py` | Add/extend structured provider teacher output contract if needed. |
+| `core/services/v4/reasoning_provider_runtime.py` | Reuse existing configured provider factory; do not bypass it. |
+| `core/services/v4/semantic_intake.py` | Route low-confidence lesson misses to provider teacher when configured. |
+| `core/services/v4/provider_config.py` | Only if needed to expose existing provider availability cleanly. |
+| `core/services/v4/response_composer.py` | Render provider-used/provider-unavailable status only from supplied facts. |
+| `PROJECT_STATUS.md` | Record evidence. |
+
+## L6.4 Provider output contract
+
+Provider teacher output must be parsed into this shape:
+
+```text
+schema_version
+contract_version
+intent
+meaning_summary
+confidence
+risk
+missing_info
+suggested_response_type
+lesson_candidate
+provider_name
+provider_used
+provider_unavailable_reason optional
+raw_output_reference optional
+```
+
+Validation rules:
+
+- `confidence` must be 0.0 to 1.0.
+- `risk` must map to existing v4 risk levels.
+- `intent` must map to known goal type or `uncertain`.
+- provider lesson candidates are pending unless owner-confirmed or verified.
+- provider cannot claim capability, status, or identity truth.
+
+## L6.5 When provider is used
+
+Provider may be called only when:
+
+```text
+lesson_match is absent OR weak
+AND provider is configured and available
+AND task is semantic interpretation / teaching / draft
+AND no policy gate blocks provider use
+```
+
+Provider must not be called for:
+
+- release certification decisions;
+- owner acceptance claims;
+- approval decisions;
+- execution decisions;
+- project status truth;
+- identity truth;
+- capability truth.
+
+## L6.5.1 Provider configuration timing
+
+Do not require a real provider before L6.
+
+During L6, the implementation must continue to pass with fake/mocked providers and no network.
+
+The owner may configure a real OpenAI-compatible provider only through environment variables already supported by the repo, including:
+
+```text
+JARVIS_V4_REASONING_ENABLED
+JARVIS_V4_REASONING_BASE_URL
+JARVIS_V4_REASONING_API_KEY
+JARVIS_V4_REASONING_MODEL
+JARVIS_V4_REASONING_PROFILE_ID
+JARVIS_V4_REASONING_TIMEOUT_MS
+JARVIS_V4_REASONING_MAX_TOKENS
+JARVIS_V4_REASONING_FALLBACK_MODE
+JARVIS_V4_REASONING_CHAT_PATH
+```
+
+Never commit provider keys. Never make owner-ready behavior depend on a cloud key.
+
+## L6.6 Tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_provider_teacher
+python -m unittest tests.test_v4_provider_config
+python -m unittest tests.test_v4_reasoning_provider
+python -m unittest tests.test_v4_semantic_intake
+python -m unittest tests.test_v4_response_composer
+```
+
+Global gates as usual.
+
+## L6.7 Exit criteria
+
+- provider teacher validates structured output;
+- unavailable provider produces honest limitation;
+- fake provider tests pass without network;
+- provider cannot bypass policy/source-of-truth;
+- provider-labeled lessons remain pending unless owner-confirmed/verified;
+- next checkpoint is L7.
+
+---
+
+# L7 — Vector Memory
+
+## L7.1 Purpose
+
+Make semantic lesson retrieval meaning-level and inspectable using local vectors.
+
+## L7.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/semantic_vector_index.py` | yes | Local vector index over semantic lessons. |
+| `tests/test_v4_semantic_vector_index.py` | yes | Vector indexing/retrieval tests. |
+
+New files allowed total: **2**.
+
+## L7.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/services/v4/semantic_lesson_store.py` | Attach vector index behind adapter. |
+| `core/services/embedding_adapter.py` | Reuse existing deterministic/local seam; no external dependency. |
+| `core/services/model_router.py` | Use only if routing metadata is needed. |
+| `core/services/v4/semantic_intake.py` | Consume vector match metadata without treating it as truth. |
+| `PROJECT_STATUS.md` | Record evidence. |
+
+## L7.4 Technology
+
+Use:
+
+```text
+local list-based vector index
+cosine similarity
+existing deterministic embedding fallback
+constructor-injected embedding adapter
+```
+
+Do not use:
+
+```text
+FAISS
+Chroma
+Pinecone
+external cloud embedding
+new database
+```
+
+## L7.5 Required behavior
+
+Vector memory must return:
+
+```text
+query
+matches
+score
+threshold_used
+embedding_backend
+fallback_used
+provenance
+```
+
+Low-confidence vector matches must trigger:
+
+- provider teacher if available; or
+- clarification; or
+- honest limitation.
+
+They must not force final answers.
+
+## L7.6 Tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_semantic_vector_index
+python -m unittest tests.test_v4_semantic_lesson_store
+python -m unittest tests.test_local_embedding_stack
+python -m unittest tests.test_v4_semantic_intake
+```
+
+Global gates as usual.
+
+## L7.7 Exit criteria
+
+- vector retrieval works locally;
+- exact phrase matching is not required;
+- vector matches are inspectable;
+- provider remains optional;
+- next checkpoint is L8.
+
+---
+
+# L8 — RAG Evidence System
+
+## L8.1 Purpose
+
+Ground project/status/capability/research answers in evidence bundles instead of model-only or Python-owned claims.
+
+## L8.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/contracts/v4/evidence.py` | yes | Evidence chunk, source, bundle, and citation-style contract. |
+| `core/services/v4/evidence_index.py` | yes | Index approved local sources into chunks. |
+| `tests/test_v4_evidence_index.py` | yes | Evidence indexing, priority, stale/superseded handling. |
+
+New files allowed total: **3**.
+
+## L8.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/services/v4/research_evidence_source.py` | Optionally adapt current static research evidence source to new evidence bundle. |
+| `core/services/v4/research_workflow.py` | Use evidence bundle for project/research answers where relevant. |
+| `core/services/v4/status_aggregator.py` | May expose evidence references for status facts. |
+| `core/services/v4/capability_registry.py` | May expose evidence references for capability facts. |
+| `core/services/v4/response_composer.py` | Render evidence summaries only when supplied. |
+| `PROJECT_STATUS.md` | Record evidence. |
+
+## L8.3.1 Evidence contract must preserve safety metadata
+
+Evidence chunks and bundles must include enough metadata to prevent stale or unauthorized evidence from becoming truth.
+
+Required metadata:
+
+```text
+schema_version
+record_version
+source_path or source_id
+source_type
+source_priority
+permission_level
+current_or_historical
+created_at_or_observed_at optional
+last_verified_at optional
+supersedes optional
+superseded_by optional
+checksum_or_version optional
+provenance
+```
+
+`permission_level` is required because future evidence sources may include private owner memory, local files, provider output, or public docs.
+
+## L8.4 Approved initial sources
+
+Index only these sources initially:
+
+```text
+PROJECT_STATUS.md
+AGENTS.md
+docs/master/JARVIS_MASTER_BLUEPRINT.md
+docs/master/JARVIS_MASTER_ROADMAP.md
+core/storage/default_capabilities.json
+core/storage/default_identity_state.json
+selected test result summaries supplied by runtime/status services
+```
+
+Do not index all docs by default.
+
+Approved source types may include memory lessons created by L5/L12 and capability/identity/status state records, but only through their service APIs/contracts.
+
+Repository code may be indexed only by explicit allowlist, active checkpoint need, or owner request. Do not index the whole repository by default.
+
+Do not index `.git`, `__pycache__`, runtime data, secrets, API keys, or old historical docs unless explicitly requested by a future checkpoint.
+
+## L8.5 Source priority
+
+Evidence ranking priority:
+
+```text
+1. PROJECT_STATUS.md current sections
+2. repository/git/test evidence
+3. master roadmap active checkpoint
+4. master blueprint architecture principles
+5. approved state JSON files
+6. historical docs explicitly referenced by active roadmap
+7. provider teacher output
+8. old historical docs not explicitly active
+```
+
+## L8.6 Tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_evidence_index
+python -m unittest tests.test_v4_research_workflow
+python -m unittest tests.test_v4_response_composer
+python -m unittest tests.test_v4_identity_status_state
+python -m unittest tests.test_v4_capability_registry
+```
+
+Global gates as usual.
+
+## L8.7 Exit criteria
+
+- evidence bundles exist;
+- project answers can cite/source internal evidence;
+- stale/historical evidence is marked lower priority;
+- unsupported claims become limitations;
+- next checkpoint is L9.
+
+---
+
+# L9 — Graph Memory
+
+## L9.1 Purpose
+
+Represent relationships between checkpoints, files, capabilities, blockers, tests, lessons, and evidence.
+
+## L9.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/contracts/v4/knowledge_graph.py` | yes | Node/edge/query result contracts. |
+| `core/services/v4/knowledge_graph.py` | yes | Local graph store and dependency queries. |
+| `tests/test_v4_knowledge_graph.py` | yes | Graph dependency, conflict, blocker-chain tests. |
+
+New files allowed total: **3**.
+
+## L9.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/services/v4/evidence_index.py` | Emit source/checkpoint/capability/test nodes if needed. |
+| `core/services/v4/semantic_lesson_store.py` | Link lessons to source/checkpoint nodes. |
+| `core/services/v4/planning_service.py` | Consume graph only for explainable next-step context, not authority. |
+| `core/services/v4/status_aggregator.py` | Report conflicts/blocker chain if supplied by graph. |
+| `PROJECT_STATUS.md` | Record evidence. |
+
+## L9.4 Initial graph node types
+
+```text
+document
+checkpoint
+file
+service
+contract
+test
+capability
+blocker
+lesson
+evidence_source
+provider
+owner_decision
+```
+
+## L9.5 Initial edge types
+
+```text
+depends_on
+implemented_by
+tested_by
+blocked_by
+supersedes
+source_of_truth_for
+historical_reference_to
+uses_provider
+uses_embedding
+requires_approval
+verified_by
+```
+
+## L9.6 Storage
+
+Use in-memory graph for tests.
+
+If persisted, every graph node and edge record must include `schema_version`, `record_version`, and provenance.
+
+Optional JSONL persistence may be constructor-injected under:
+
+```text
+data/runtime/v4_knowledge_graph.jsonl
+```
+
+Do not commit runtime graph data.
+
+Do not add graph database.
+
+## L9.7 Tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_knowledge_graph
+python -m unittest tests.test_v4_evidence_index
+python -m unittest tests.test_v4_planning
+python -m unittest tests.test_v4_identity_status_state
+```
+
+Global gates as usual.
+
+## L9.8 Exit criteria
+
+- graph can explain dependency/blocker chains;
+- graph reports conflicts instead of hiding them;
+- graph does not override PROJECT_STATUS.md;
+- next checkpoint is L10.
+
+---
+
+# L10 — Evidence Reranking
+
+## L10.1 Purpose
+
+Select the best evidence from keyword, vector, and graph candidates using deterministic explainable scoring.
+
+## L10.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/evidence_reranker.py` | yes | Deterministic evidence scoring and ranking. |
+| `tests/test_v4_evidence_reranker.py` | yes | Ranking priority, stale evidence, tie-break tests. |
+
+New files allowed total: **2**.
+
+## L10.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/contracts/v4/evidence.py` | Add ranking reason fields if missing. |
+| `core/services/v4/evidence_index.py` | Connect reranker output. |
+| `core/services/v4/knowledge_graph.py` | Feed graph relevance into reranker. |
+| `core/services/v4/research_workflow.py` | Use ranked evidence bundle. |
+| `core/services/v4/response_composer.py` | Render selected evidence and uncertainty only from supplied bundle. |
+| `PROJECT_STATUS.md` | Record evidence. |
+
+## L10.4 Scoring formula
+
+Initial deterministic scoring must combine:
+
+```text
+source_priority
+relevance
+recency
+verification_status
+owner_confirmed_status
+conflict_penalty
+stale_penalty
+exact_current_status_bonus
+graph_dependency_bonus
+```
+
+No provider/model reranker in this checkpoint.
+
+## L10.5 Tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_evidence_reranker
+python -m unittest tests.test_v4_evidence_index
+python -m unittest tests.test_v4_research_workflow
+python -m unittest tests.test_v4_response_composer
+```
+
+Global gates as usual.
+
+## L10.6 Exit criteria
+
+- current status beats stale historical doc;
+- exact repo/status evidence is not lost behind vector results;
+- ranking reasons are visible;
+- next checkpoint is L11.
+
+---
+
+# L11 — Policy Engine Integration
+
+## L11.1 Purpose
+
+Make final decisions JARVIS-owned after semantic intake, memory retrieval, evidence retrieval, provider teacher output, and capability state.
+
+## L11.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/intelligence_policy.py` | yes | v4/Learning Brain decision gate before response/runtime bridge. |
+| `tests/test_v4_intelligence_policy.py` | yes | Provider/memory/evidence/tool/approval policy tests. |
+
+New files allowed total: **2**.
+
+## L11.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/services/v4/semantic_intake.py` | Attach policy context, do not make final decision alone. |
+| `core/services/v4/tool_selection_service.py` | Respect intelligence policy result for tool eligibility. |
+| `core/services/v4/runtime_bridge.py` | Runtime bridge only proceeds when policy allows and v3.5 gates apply. |
+| `core/services/v4/response_composer.py` | Render policy decision and limitations. |
+| `core/services/policy.py` or `core/services/policy_execution_bridge.py` | Reuse existing v3.5 policy boundary if needed; do not replace. |
+| `PROJECT_STATUS.md` | Record evidence. |
+
+## L11.4 Policy input
+
+Policy input must include:
+
+```text
+schema_version
+semantic_intent
+risk_level
+lesson_matches
+provider_teacher_result
+evidence_bundle
+capability_state
+identity/status state when relevant
+tool_need
+approval_state
+runtime_eligibility
+owner_confirmation_state
+```
+
+## L11.5 Policy output
+
+Policy output must include:
+
+```text
+schema_version
+decision allowed|blocked|needs_clarification|needs_approval|degraded
+reason
+required_approval_level
+allowed_tools
+blocked_tools
+verification_required
+safe_response_mode
+limitations
+```
+
+## L11.6 Forbidden behavior
+
+- Provider cannot set `allowed` directly.
+- Vector match cannot set `allowed` directly.
+- Graph match cannot set `allowed` directly.
+- Composer cannot override policy.
+- Runtime bridge cannot bypass v3.5 approval/verification.
+
+## L11.7 Tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_intelligence_policy
+python -m unittest tests.test_v4_tool_selection
+python -m unittest tests.test_v4_runtime_bridge
+python -m unittest tests.test_policy_service
+python -m unittest tests.test_approval_gate
+python -m unittest tests.test_v4_response_composer
+```
+
+Global gates as usual.
+
+## L11.8 Exit criteria
+
+- final decision is policy-owned;
+- provider/memory/evidence cannot bypass safety;
+- risky actions require approval;
+- next checkpoint is L12.
+
+---
+
+# L12 — Feedback Learner
+
+## L12.1 Purpose
+
+Convert owner corrections and verified failures into semantic lessons, regression cases, and training dataset candidates.
+
+## L12.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/feedback_learner.py` | yes | Feedback intake, lesson creation, supersession, regression candidate generation. |
+| `tests/test_v4_feedback_learner.py` | yes | Owner correction, supersession, dataset candidate, regression candidate tests. |
+
+New files allowed total: **2**.
+
+## L12.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/contracts/v4/learning.py` | Add feedback/training candidate contract if needed. |
+| `core/services/v4/learning_integration_service.py` | Route existing learning events through feedback learner where appropriate. |
+| `core/services/v4/semantic_lesson_store.py` | Support correction supersession. |
+| `core/services/v4/response_composer.py` | Render correction accepted/pending status only. |
+| `PROJECT_STATUS.md` | Record evidence. |
+
+## L12.4 Feedback types
+
+```text
+owner_correction
+wrong_intent
+wrong_status_claim
+wrong_capability_claim
+bad_plan
+unsafe_tool_suggestion
+missing_clarification
+unsupported_factual_answer
+provider_output_rejected
+memory_conflict
+```
+
+## L12.5 Required behavior
+
+A correction must:
+
+1. include `schema_version` and provenance;
+2. preserve original input;
+3. preserve previous interpretation/output summary;
+4. store corrected interpretation;
+5. supersede wrong lesson if linked;
+6. create new semantic lesson if owner-confirmed;
+7. create regression case candidate;
+8. create training record candidate;
+9. generate regression candidates without automatically creating new test files unless a checkpoint authorizes those test files.
+
+## L12.6 Tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_feedback_learner
+python -m unittest tests.test_v4_semantic_lesson_store
+python -m unittest tests.test_v4_learning_integration
+python -m unittest tests.test_v4_response_composer
+```
+
+Global gates as usual.
+
+## L12.7 Exit criteria
+
+- owner correction affects future behavior;
+- wrong lesson is superseded;
+- regression candidate exists;
+- no automatic self-modification occurs;
+- next checkpoint is L13.
+
+---
+
+# L13 — Training Dataset and Fine-Tuning Prep
+
+## L13.1 Purpose
+
+Prepare future local model training without training or trusting a model yet.
+
+## L13.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/contracts/v4/training_data.py` | yes | Dataset record, split, validation contracts. |
+| `core/services/v4/training_dataset_exporter.py` | yes | Export verified lessons/provider labels/corrections to dataset records. |
+| `tests/test_v4_training_dataset_exporter.py` | yes | Dataset validation/export/provenance tests. |
+
+New files allowed total: **3**.
+
+## L13.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/services/v4/feedback_learner.py` | Emit dataset candidates. |
+| `core/services/v4/provider_teacher.py` | Mark provider-labeled examples as teacher-labeled, not owner-confirmed. |
+| `core/services/v4/semantic_lesson_store.py` | Export active owner-confirmed lessons. |
+| `PROJECT_STATUS.md` | Record evidence. |
+
+## L13.4 Dataset schema
+
+Dataset record must include:
+
+```text
+schema_version
+record_version
+record_id
+created_at
+source_type
+source_id
+input_text
+context_summary
+expected_intent
+expected_meaning_summary
+expected_policy_decision
+expected_response_mode
+risk_label
+owner_confirmed
+teacher_labeled
+verification_status
+excluded_reason optional
+provenance
+split train|dev|eval|holdout
+```
+
+## L13.4.1 Fine-tuning plan, model registry, and rollback metadata
+
+The old Learning Brain roadmap mentioned LoRA/QLoRA planning, model registry, and rollback. L13 must preserve that planning as data/contracts only, not executable training.
+
+`core/contracts/v4/training_data.py` may include lightweight records for:
+
+```text
+schema_version
+record_version
+training_plan_id
+training_method_candidate none|lora|qlora|classifier|adapter
+base_model_reference optional
+dataset_version
+eval_split_reference
+minimum_eval_threshold
+model_registry_record optional
+rollback_plan_reference optional
+owner_approval_required true
+status draft|blocked|approved_for_experiment|rejected
+```
+
+No training script, model download, or production routing is allowed in L13.
+
+## L13.5 Forbidden work
+
+- No model training.
+- No LoRA scripts unless owner explicitly asks.
+- No model registry yet.
+- No production routing to local model.
+
+## L13.6 Tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_training_dataset_exporter
+python -m unittest tests.test_v4_feedback_learner
+python -m unittest tests.test_v4_provider_teacher
+python -m unittest tests.test_v4_semantic_lesson_store
+```
+
+Global gates as usual.
+
+## L13.7 Exit criteria
+
+- valid dataset export exists;
+- bad/uncertain samples are excluded or flagged;
+- eval split exists before local model trust;
+- next checkpoint is L14.
+
+---
+
+# L14 — Local Model / Adapter Integration
+
+## L14.1 Purpose
+
+Add replaceable local model adapter path for known semantic tasks, without making it authority.
+
+## L14.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/local_semantic_model.py` | yes | Local classifier/parser adapter seam and fake/test implementation. |
+| `core/services/v4/semantic_model_router.py` | yes | Confidence routing between lessons, local model, provider, clarification. |
+| `tests/test_v4_semantic_model_router.py` | yes | Routing, confidence, fallback, provider comparison tests. |
+
+New files allowed total: **3**.
+
+## L14.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `core/contracts/v4/training_data.py` | Add model evaluation reference if needed. |
+| `core/services/v4/provider_teacher.py` | Compare provider result with local model result where configured. |
+| `core/services/v4/semantic_intake.py` | Use semantic model router, not direct local model call. |
+| `core/services/v4/intelligence_policy.py` | Treat local model suggestion as suggestion only. |
+| `PROJECT_STATUS.md` | Record evidence. |
+
+## L14.4 Routing order
+
+Semantic model router must use:
+
+```text
+1. strong owner-confirmed semantic lesson
+2. eval-approved local model when confidence high
+3. provider teacher when configured
+4. clarification / honest limitation
+5. degraded deterministic fallback only for routing, never owner-ready truth
+```
+
+Any persisted routing trace, model comparison result, or model evaluation reference must include `schema_version`, provenance, and rollback reference when applicable.
+
+## L14.5 Local model requirement
+
+Initial implementation may use a fake deterministic local model for tests.
+
+Production local model is disabled until:
+
+- dataset exists;
+- eval suite exists;
+- owner approves model integration;
+- model meets threshold;
+- rollback path exists.
+
+## L14.5.1 Real model enablement gate
+
+A real local model may not be enabled until all of the following exist:
+
+```text
+dataset version
+eval suite and holdout split
+model registry record
+rollback plan
+owner approval
+passing comparison against lesson/provider/clarification baselines
+```
+
+If any item is missing, L14 must keep the model path fake/disabled and report the blocker honestly.
+
+## L14.6 Tests
+
+Focused:
+
+```bash
+python -m unittest tests.test_v4_semantic_model_router
+python -m unittest tests.test_v4_provider_teacher
+python -m unittest tests.test_v4_semantic_intake
+python -m unittest tests.test_v4_intelligence_policy
+```
+
+Global gates as usual.
+
+## L14.7 Exit criteria
+
+- local model seam exists;
+- router is confidence-based;
+- local model cannot bypass policy;
+- provider remains fallback/teacher;
+- next checkpoint is L15.
+
+---
+
+# L15 — Eval and Certification Hardening
+
+## L15.1 Purpose
+
+Prove Learning Brain is not fake intelligence and that owner-ready claims are evidence-backed.
+
+## L15.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `scripts/learning_brain_eval_suite.py` | yes | Learning Brain focused eval suite. |
+| `tests/test_v4_learning_brain_certification.py` | yes | Certification guard tests against hardcoded intelligence and unsafe authority. |
+
+New files allowed total: **2**.
+
+## L15.3 Existing files allowed to edit
+
+| File | Required change |
+|---|---|
+| `scripts/v4_eval_suite.py` | Add/route Learning Brain eval cases if appropriate. |
+| `scripts/v5_eval_suite.py` | Add owner-shell integration checks if appropriate. |
+| `core/services/v4/response_composer.py` | Only if eval reveals renderer leak. |
+| `core/services/v4/semantic_intake.py` | Only if eval reveals routing bug. |
+| `PROJECT_STATUS.md` | Record certification evidence and next owner action. |
+| `README.md` | Mention how to run learning brain eval. |
+
+## L15.4 Required eval groups
+
+The eval suite must prove:
+
+1. composer contains no assistant knowledge source;
+2. capability answers come from registry/health;
+3. identity answers come from state;
+4. status answers come from status aggregator/evidence;
+5. provider is used only for semantic interpretation/draft/teacher;
+6. provider cannot claim project truth;
+7. policy overrides provider/memory/local model;
+8. vector lesson retrieval works by meaning;
+9. low confidence retrieval does not force answer;
+10. owner correction changes future behavior;
+11. RAG excludes or marks stale evidence;
+12. graph explains dependencies/blockers;
+13. risky execution remains approval-gated;
+14. dataset export preserves provenance;
+15. deterministic fallback is degraded routing only;
+16. no release/owner-ready claim without evidence;
+17. anti-hardcode guard catches fixed Python-owned assistant knowledge;
+18. new Learning Brain records include `schema_version` and migration metadata where needed;
+19. every checkpoint since A2 includes owner-visible proof.
+
+## L15.5 Required commands
+
+```bash
+python scripts/learning_brain_eval_suite.py
+python -m unittest tests.test_v4_learning_brain_certification
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+```
+
+## L15.6 Exit criteria
+
+L15 is complete only when:
+
+- Learning Brain eval passes;
+- full suite passes;
+- v4/v5 evals pass;
+- replay gate passes;
+- no hardcoded owner-facing knowledge source remains;
+- owner manual acceptance is still separate and not auto-claimed;
+- `PROJECT_STATUS.md` says next action is O1 owner-visible acceptance demo.
+
+---
+
+# O1 — Owner-Visible Acceptance Demo
+
+## O1.1 Purpose
+
+Show the owner visible behavior, not just backend architecture.
+
+This is where the owner can finally see what changed.
+
+## O1.2 New files allowed
+
+New files allowed total: **0** unless owner explicitly asks for a transcript file.
+
+## O1.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `main.py` | Only if shell routing is broken. |
+| `core/services/v4/text_cli.py` | Only for owner-readable output formatting. |
+| `core/services/v5/*` shell/view files | Only if display formatting is broken. |
+| `PROJECT_STATUS.md` | Record owner manual result. |
+
+## O1.4 Required demo commands
+
+The agent must demonstrate these commands:
+
+```bash
+python main.py
+# then in shell:
+who are you
+what is your status
+what can you do
+what did you learn from my correction?
+inspect memory
+plan: make repo easier to understand
+```
+
+Also direct commands:
+
+```bash
+python main.py v4 "who are you"
+python main.py v4 "what is your status"
+python main.py v4 "what can you do"
+python main.py v5 status
+```
+
+## O1.5 Required visible answer properties
+
+Answers must show:
+
+- identity from state;
+- status from status/evidence;
+- capability from registry;
+- lesson influence where applicable;
+- provider configured/unconfigured honestly;
+- uncertainty where evidence is insufficient;
+- no fake release/owner-ready claim.
+
+## O1.6 Exit criteria
+
+O1 is complete only when the owner manually accepts the experience or gives specific corrections.
+
+If owner rejects it, create no new roadmap. Record the rejection in `PROJECT_STATUS.md` and continue with a targeted fix card inside this roadmap.
+
+---
+
+# Stage 2 Repair — Practical Daily Assistant Acceptance
+
+## Purpose
+
+Only after Learning Brain and O1, repair the daily assistant layer that was historically certified but owner-rejected due product experience.
+
+## Entry condition
+
+Do not start until:
+
+- L15 complete;
+- O1 owner result recorded;
+- owner explicitly chooses daily assistant repair.
+
+## New files allowed
+
+Not authorized yet.
+
+When owner chooses this stage, this roadmap must be amended with exact file budgets before coding starts.
+
+## Expected feature areas
+
+- natural dashboard instead of numeric IVR;
+- readable memory browser;
+- task history with simple summaries;
+- approval queue readable by owner;
+- artifact browser;
+- daily project status;
+- no hidden backend-only success.
+
+---
+
+# Future Stage Lock
+
+Stages 3–12 remain locked.
+
+Do not implement voice, vision, sensor, robotics, self-healing, long-term autonomy, or personal OS features until the roadmap is explicitly amended with exact file budgets and the owner approves entry.
+
+Small prototypes from the old master roadmap, such as voice demos, image understanding demos, local model experiments, math tool experiments, self-diagnosis demos, sensor experiments, or task queue prototypes, are allowed only when the owner explicitly asks for a prototype checkpoint.
+
+Prototype output must remain non-certified, isolated, approval-gated where relevant, and must not become default runtime behavior without a later roadmap amendment.
+
+---
+
+## 7. Global Checkpoint Template for Coding Agents
+
+Every checkpoint execution report must use this format:
+
+```text
+CHECKPOINT:
+FILES CHANGED:
+NEW FILES CREATED:
+TESTS RUN:
+RESULTS:
+BLOCKERS:
+OWNER_VISIBLE_PROOF:
+ANTI_HARDCODE_REVIEW: required yes/no, result
+SCHEMA_VERSION_CHECK: required yes/no, result
+PROJECT_STATUS UPDATED: yes/no
+NEXT ALLOWED CHECKPOINT:
+UNAUTHORIZED CHANGES: none/list
+```
+
+If any new file is created outside the checkpoint list, the checkpoint fails.
+
+---
+
+## 8. File Budget Summary
+
+| Checkpoint | New source files | New test files | New doc files | Total new files allowed |
+|---|---:|---:|---:|---:|
+| A0 | 0 | 0 | 0 | 0 or 1 `.gitattributes` |
+| A1 | 0 | 0 | 0 | 0 |
+| A2 | 0 | 0 | 0 | 0 |
+| L5 | 1 | 1 | 0 | 2 |
+| L6 | 1 | 1 | 0 | 2 |
+| L7 | 1 | 1 | 0 | 2 |
+| L8 | 2 | 1 | 0 | 3 |
+| L9 | 2 | 1 | 0 | 3 |
+| L10 | 1 | 1 | 0 | 2 |
+| L11 | 1 | 1 | 0 | 2 |
+| L12 | 1 | 1 | 0 | 2 |
+| L13 | 2 | 1 | 0 | 3 |
+| L14 | 2 | 1 | 0 | 3 |
+| L15 | 1 script | 1 | 0 | 2 |
+| O1 | 0 | 0 | 0 | 0 |
+
+Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
+
+Any additional file requires owner approval and roadmap amendment before coding.
+
+---
+
+## 9. What Agents Must Not Do
+
+Do not:
+
+- create new master blueprint;
+- create new roadmap;
+- create new execution order;
+- create new audit report;
+- create new certification report;
+- move old docs during feature work;
+- replace v3.5 kernel;
+- add cloud dependency without owner approval;
+- add vector DB before local vector index;
+- add graph DB before local graph store;
+- train a model before dataset/eval checkpoints;
+- use regex tables as intelligence;
+- mark owner-ready from deterministic fallback;
+- tag `v5.0.0`;
+- claim tests pass without running them;
+- omit owner-visible proof from checkpoint reports;
+- create unversioned durable Learning Brain records.
+
+---
+
+## 10. First Next Action
+
+The next prompt to a coding agent must be:
+
+```text
+Execute A0 — Repository Operability Cleanup from docs/master/JARVIS_MASTER_ROADMAP.md. Do not start Learning Brain L5. Do not create files except .gitattributes if absent. Fix the failing deterministic TTS test and line-ending/noise issue, then run the required A0 focused and global gates. Update PROJECT_STATUS.md with exact evidence and set next allowed checkpoint to A1 only if all gates pass.
 ```
 
 ---
 
-## 11. Current Next Action
+## 11. Final Roadmap Statement
 
-JARVIS v4.0 is **certified** (`docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`).
+JARVIS should now advance through one controlled path:
 
-Post-v4 planning follows `docs/master/JARVIS_MASTER_ROADMAP.md`. No new active implementation checkpoint until the owner explicitly selects the next stage.
+```text
+clean repo
+→ clean active docs
+→ realign runtime references
+→ semantic lessons
+→ provider teacher
+→ vector memory
+→ evidence retrieval
+→ graph memory
+→ reranking
+→ policy-owned decisions
+→ feedback learning
+→ dataset prep
+→ local model seam
+→ eval/certification hardening
+→ owner-visible acceptance
+→ daily assistant repair
+```
 
-Do not start Stage 2+ certified features until a stage execution order is chosen and approved.
-
----
-
-## 12. Final Roadmap Statement
-
-This roadmap protects the project from drift.
+The roadmap is intentionally strict so the coding agent does not choose architecture, create random files, or certify fake intelligence.
 
 The master blueprint defines the destination.
 
-This roadmap defines the dependency-aware path.
+This roadmap defines the work order.
 
-Execution-order documents define implementation.
+`PROJECT_STATUS.md` defines the current truth.
 
-The project must not repeatedly restart vision or architecture.
-
-JARVIS should grow through certified layers until it becomes an owner-controlled, evidence-based, memory-aware, voice-aware, vision-aware, self-diagnosing, tool-using personal AI operating system.
+`AGENTS.md` keeps agents inside the lane.

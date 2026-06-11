@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-11 (A0 — Repository Operability Cleanup complete; deterministic null/fake TTS path fixed; `.gitattributes` added; pre-existing governance doc drafts remain unstaged).
+Evidence-based repository audit. Last updated: 2026-06-11 (A1 — Documentation Authority Consolidation complete; owner-provided governance docs verified only; next allowed checkpoint A2).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -83,40 +83,100 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** A0 — Repository Operability Cleanup
+**Checkpoint ID:** A1 — Documentation Authority Consolidation (Learning Brain pre-L5 doc authority)
 
-**Checkpoint Name:** Repository operability cleanup
+**Checkpoint Name:** Documentation authority consolidation (verify-only)
 
-**Status:** **A0 COMPLETE — deterministic null/fake TTS adapters pass stable `created_at`; `.gitattributes` added for line-ending policy; all required gates pass. Pre-existing unstaged governance doc drafts remain (see dirty-tree classification). Do not start Learning Brain Checkpoint 5. Do not mark owner accepted. Do not tag v5.0.0.**
+**Status:** **A1 COMPLETE — owner-provided governance docs verified only; no agent rewrite of `AGENTS.md`, master blueprint, or master roadmap. Owner-ready intelligence blocked. Stage 3 not started. Do not start L5. Do not mark manual acceptance. Do not tag v5.0.0.**
 
-**Git state before A0:**
+**A0 remains complete at:** `9df32f1 chore: restore repository operability`
+
+**Git state before A1:**
 
 - Branch: `checkpoint-01-semantic-memory-foundation`
-- HEAD: `51a253d chore: prune stale documentation references`
-- Dirty files (classified):
-  1. `AGENTS.md` — **intentional source change** (governance rules rewrite; outside A0 modify list; unstaged)
-  2. `docs/master/JARVIS_MASTER_BLUEPRINT.md` — **intentional source change** (anti-hardcode guardrails; outside A0 modify list; unstaged)
-  3. `docs/master/JARVIS_MASTER_ROADMAP.md` — **intentional source change** (V3 roadmap rewrite; outside A0 modify list; unstaged)
+- HEAD: `9df32f1 chore: restore repository operability`
+- Dirty files (owner-provided, expected):
+  1. `AGENTS.md`
+  2. `docs/master/JARVIS_MASTER_BLUEPRINT.md`
+  3. `docs/master/JARVIS_MASTER_ROADMAP.md`
 
-**Git state after A0 commit:** A0 files committed locally; the three governance doc drafts above remain unstaged until A1.
+**Git state after A1 commit:** one local commit containing verified governance docs plus this status update.
 
-**Files changed in A0:**
+**Files verified in A1 (owner-provided; agent did not rewrite):**
 
-- `core/services/voice_adapters.py` — deterministic `created_at` for `NullTextToSpeechAdapter` and `FakeTextToSpeechAdapter`
-- `.gitattributes` — new; LF normalization policy
+- `AGENTS.md` — short canonical agent rules; master blueprint/roadmap authority
+- `docs/master/JARVIS_MASTER_BLUEPRINT.md` — stable north-star blueprint with anti-hardcode intelligence rule
+- `docs/master/JARVIS_MASTER_ROADMAP.md` — A0→A1→A2→L5-L15→O1 sequence; next after A1 is A2, not L5
+
+**Files changed in A1:**
+
+- `AGENTS.md` — owner-provided (verified)
+- `docs/master/JARVIS_MASTER_BLUEPRINT.md` — owner-provided (verified)
+- `docs/master/JARVIS_MASTER_ROADMAP.md` — owner-provided (verified)
 - `PROJECT_STATUS.md` — this checkpoint record
 
-**Next allowed checkpoint:** **A1 — Documentation Authority Consolidation** (only after owner review of unstaged governance doc drafts)
+**Next allowed checkpoint:** **A2 — Runtime Reference Realignment + Early Anti-Hardcode Baseline** (not L5)
 
 **Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/master/JARVIS_MASTER_ROADMAP.md` (active checkpoint section only)
 
 **Layer naming clarification:** v4 and v5 are internal historical layer names, not separate products. JARVIS is one project. Current owner-facing path is: `main.py` → v5 shell → v4 learning/answer pipeline → v3.5 approval-gated runtime when execution is explicitly requested.
 
-**Operability:** Repository gates trustworthy for continued work. Do not start Learning Brain Checkpoint 5 until A1 completes. Do not mark owner accepted. Do not tag v5.0.0.
+**Operability:** Documentation authority consolidated. Do not start L5 until A2 completes. Do not mark manual acceptance. Do not tag v5.0.0.
 
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** A1 — Documentation Authority Consolidation (verify-only)
+
+**Verification Evidence:**
+
+- Verified owner-provided `AGENTS.md` is short/strict and points to master blueprint/roadmap authority
+- Verified owner-provided `docs/master/JARVIS_MASTER_BLUEPRINT.md` is stable north-star blueprint with renderer-not-brain rule
+- Verified owner-provided `docs/master/JARVIS_MASTER_ROADMAP.md` contains A0, A1, A2, L5-L15, O1 order; next after A1 is A2; provider/embedding/RAG/graph/local-model gates present; anti-hardcode rules present
+- Did not rewrite, reformat, or replace any governance file
+- Did not modify README.md, source code, or tests
+
+**Result:** full unittest discovery OK; replay gate 4/4 pass; v4 eval suite 47/47; v5 eval suite 29/29 — A1 verify-only run 2026-06-11
+
+**Tests:**
+
+```
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+```
+
+**Date:** 2026-06-11
+
+**Status:** **A1 COMPLETE — documentation authority verified; next allowed: A2 — Runtime Reference Realignment + Early Anti-Hardcode Baseline**
+
+**Note:** Governance content was owner-provided before this run. Owner-ready intelligence remains blocked. Do not mark manual acceptance. Do not tag v5.0.0.
+
+### OWNER_VISIBLE_PROOF
+
+**What changed compared to before:** Active project authority now lives in owner-provided `AGENTS.md`, `docs/master/JARVIS_MASTER_BLUEPRINT.md`, and `docs/master/JARVIS_MASTER_ROADMAP.md`. `PROJECT_STATUS.md` records A1 verify-only completion and sets next allowed checkpoint to A2.
+
+**How to verify:**
+
+```
+git log -1 --oneline
+git show HEAD --stat
+git diff 9df32f1..HEAD -- AGENTS.md docs/master/JARVIS_MASTER_BLUEPRINT.md docs/master/JARVIS_MASTER_ROADMAP.md PROJECT_STATUS.md
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+```
+
+**Visible result to inspect:** `AGENTS.md` is 24-rule short authority file; master roadmap section 6 lists `A0 → A1 → A2 → L5 … → O1`; A1 exit criteria require next checkpoint A2; full test/eval/replay gates pass after A1 status update.
+
+**Limitation remaining:** README pointer update deferred (not in A1 verify-only modify list). Owner manual acceptance and v5.0.0 tag remain blocked. L5 not started until A2 completes.
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** A0 — Repository Operability Cleanup
 
@@ -1349,7 +1409,7 @@ python scripts/ci_replay_gate.py
 | **Fail** | 0 |
 | **Skipped** | 1 |
 
-**Last full run date:** 2026-06-11 (A0 — Repository Operability Cleanup)
+**Last full run date:** 2026-06-11 (A1 — Documentation Authority Consolidation verify-only)
 
 Additional audit gates:
 

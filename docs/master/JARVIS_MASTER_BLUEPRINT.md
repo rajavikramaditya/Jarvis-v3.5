@@ -3,7 +3,7 @@
 **Status:** Master North-Star Blueprint
 **Scope:** Full long-term JARVIS direction
 **Baseline:** JARVIS v3.5 Certified Kernel
-**Current Active Build:** JARVIS v4 Intelligent User-Ready Assistant Layer
+**Current Active Build:** Owned by `PROJECT_STATUS.md` and the active master roadmap, not by this blueprint.
 **Rule:** One master vision. One master architecture skeleton. Many implementation phases.
 
 ---
@@ -43,6 +43,17 @@ No future phase should restart the architecture.
 No future document should replace the master goal.
 
 A future capability may be outside the current phase, but it should not be outside the master direction unless it violates safety, law, privacy, or owner control.
+
+
+Additional permanent intelligence rule:
+
+```text
+Python code owns mechanisms.
+Project state, memory, evidence, capability records, and approved providers own knowledge.
+Renderer code must not become the assistant's brain.
+```
+
+Hardcoded owner-facing identity, capability, status, factual knowledge, or project-truth answers inside Python are not acceptable as final intelligence. They may exist only as narrow fallback/error text and must never certify owner-ready understanding.
 
 ---
 
@@ -317,7 +328,7 @@ Without a kernel, intelligence has no safe body to operate through.
 
 # Stage 1 — User-Ready Intelligence Layer
 
-**Status:** Current JARVIS v4 direction.
+**Status:** First post-v3.5 user-ready intelligence layer; commonly mapped to v4, but not locked to any single implementation document.
 
 Purpose:
 
@@ -339,7 +350,7 @@ Capabilities:
 * grounded research workflow
 * safe coding workflow
 * learning/correction integration
-* v4 eval suite
+* user-readiness eval suite
 * user-readiness certification
 
 Why this comes after Stage 0:
@@ -866,29 +877,41 @@ If a later capability becomes easy earlier, it may be prototyped, but it must no
 
 ---
 
-## 11. Relationship to Current v4 Documents
+## 11. Relationship to Active Implementation Documents
 
-This master blueprint sits above v4.
+This master blueprint sits above all version-specific and checkpoint-specific implementation documents.
 
-The current v4 documents remain valid:
+The master blueprint defines the long-term destination and stable architecture skeleton.
+
+Active implementation documents define the current build path. Their exact names may change over time, but their roles must remain separate:
 
 ```text
-docs/v4/V4_VISION.md
-docs/v4/V4_ARCHITECTURE_BLUEPRINT.md
-docs/v4/V4_EXECUTION_ORDER.md
+PROJECT_STATUS.md
+= factual repository state, current branch, current commit, latest verified test results, known failures, and next allowed action.
+
+JARVIS_MASTER_ROADMAP.md
+= ordered checkpoint path, dependencies, acceptance criteria, blocked work, and future parking lot.
+
+AGENTS.md
+= coding-agent operating rules, allowed files, forbidden behavior, test requirements, and documentation update rules.
+
+Version/checkpoint implementation plans
+= temporary or phase-specific plans for the active roadmap item only.
 ```
 
-Their roles are:
+This blueprint must not be used to skip active roadmap checkpoints.
 
-* `V4_VISION.md` defines the v4-specific mission.
-* `V4_ARCHITECTURE_BLUEPRINT.md` defines the v4-specific architecture.
-* `V4_EXECUTION_ORDER.md` defines the active v4 implementation order.
+If this blueprint, roadmap, status file, and repository evidence ever disagree, the priority order is:
 
-This master blueprint defines the long-term destination.
+```text
+1. Repository evidence
+2. PROJECT_STATUS.md
+3. JARVIS_MASTER_ROADMAP.md
+4. This master blueprint
+5. Archived or historical documents
+```
 
-Current v4 implementation must continue following `PROJECT_STATUS.md`, `AGENTS.md`, and `docs/v4/V4_EXECUTION_ORDER.md`.
-
-This document must not be used to skip current v4 checkpoints.
+Archived documents may provide historical reasoning, but they must not override active implementation truth.
 
 ---
 
@@ -1130,6 +1153,56 @@ Memory must be:
 Current evidence wins over stale memory.
 
 Owner correction wins over inferred memory.
+
+---
+
+### 19A. Learning Brain Model
+
+The Learning Brain is part of the master memory and intelligence model. It does not replace the master blueprint and it does not replace the certified v3.5 kernel.
+
+Its purpose is to solve one core problem:
+
+```text
+JARVIS must not appear intelligent because Python files contain regexes, fixed phrases, or hardcoded answers.
+JARVIS must become intelligent through memory, evidence, provider-assisted semantic teaching, owner corrections, and verified learning loops.
+```
+
+The Learning Brain direction requires:
+
+* semantic intake that produces structured meaning, confidence, risk, missing information, and response type;
+* capability answers sourced from capability registry and health evidence;
+* identity and status answers sourced from approved state and repository/project evidence;
+* response composer behavior that renders supplied facts instead of owning facts;
+* semantic lesson storage for owner corrections, teacher labels, examples, and meaning summaries;
+* vector memory for meaning-level retrieval, not exact phrase matching;
+* RAG/evidence retrieval for project, factual, coding, and research answers;
+* graph memory for relationships among documents, stages, modules, blockers, tests, capabilities, and lessons;
+* reranking that prioritizes source-of-truth, current evidence, verification, provenance, and owner-confirmed lessons;
+* provider-as-teacher contracts where LLMs help interpret, label, draft, or explain, but do not own approval, execution, project truth, or final authority;
+* policy integration after intake/retrieval so risky actions remain owner-approved and v3.5-controlled;
+* feedback learner that turns mistakes into lessons, superseded records, regression tests, and future training data;
+* future local model/adapters only after dataset, eval, rollback, and confidence gates exist.
+
+The Learning Brain belongs mostly to Stage 1 and becomes the foundation for later stages such as expert reasoning, self-diagnosis, tool autonomy, personal OS behavior, long-term autonomy, and future local specialization.
+
+A provider can be used as teacher or reasoning support, but JARVIS remains the system of record for:
+
+* memory;
+* policy;
+* identity;
+* capability state;
+* approval;
+* verification;
+* action decisions;
+* correction history;
+* final owner-facing limitations.
+
+The correct long-term rule is:
+
+```text
+Learning Brain expands the intelligence layer.
+It must not rebuild lifecycle, runtime, approval, verification, memory ownership, or orchestration already certified in v3.5.
+```
 
 ---
 
