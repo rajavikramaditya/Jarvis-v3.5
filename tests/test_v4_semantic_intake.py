@@ -156,7 +156,9 @@ class V4DegradedBaselineRoutingTests(unittest.TestCase):
     def test_identity_does_not_claim_provider_or_owner_ready_intelligence(self):
         _, out = run_v4_cli("who are you")
         self.assertIn("identity state facts", out)
-        self.assertIn("Owner-ready intelligence remains blocked", out)
+        self.assertIn("Owner acceptance status: pending", out)
+        self.assertIn("Release status: blocked", out)
+        self.assertNotIn("Owner-ready intelligence remains blocked", out)
         self.assertNotIn("Answer source: reasoning provider", out)
         self.assertNotIn("owner accepted", out.lower())
 

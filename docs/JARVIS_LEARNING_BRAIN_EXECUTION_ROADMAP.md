@@ -35,7 +35,7 @@ This roadmap uses:
    - branch: `checkpoint-01-semantic-memory-foundation`;
    - local commits ahead of remote include `acbf778 docs: clean obsolete planning documents`;
    - committed hygiene: `.gitignore`, `main.py`, `tests/test_main_launcher.py` (launcher help only);
-   - Checkpoint 0/1 complete (`151207e`); Checkpoint 2/2.1 capability registry externalized; Checkpoint 3 identity/status state implemented locally;
+   - Checkpoint 0/1 complete (`151207e`); Checkpoint 2/2.1 capability registry externalized; Checkpoint 3 identity/status state implemented locally; Checkpoint 4 composer/state-source hardening verified locally;
    - removed intentionally (not kept): session audit docs, provider/15A gate docs, `scripts/owner_acceptance_smoke.py`, `scripts/phase_amendment_gate.py` — they treated structural baseline fallback as owner-ready intelligence.
 
 ---
@@ -245,6 +245,10 @@ Move identity/status answers out of Python strings and into approved state.
 ### Goal
 
 Complete the response composer correction.
+
+### Status
+
+**COMPLETE locally (2026-06-11).** Composer renders supplied identity/status/capability fact bundles only. Hardcoded owner-ready/tag/stage claims removed from composer. Status aggregator reports `unknown`/`source_unavailable` instead of inventing blocked/not-started truth when `PROJECT_STATUS.md` is missing or unparsed.
 
 ### Required actions
 
@@ -592,17 +596,16 @@ The next Cursor task must not implement vector memory, graph memory, RAG, or fin
 The next Cursor task must be:
 
 ```text
-Checkpoint 0/1 — Current Branch Stabilization and Hardcoded Intelligence Audit
+Checkpoint 5 — Semantic Lesson Store
 ```
 
 Expected output:
 
-- classify current local commits and uncommitted files;
-- identify hardcoded assistant knowledge;
-- preserve useful mechanisms;
-- downgrade fake baseline;
-- update tests to reject Python-owned assistant knowledge as intelligence;
-- update status/docs honestly;
+- add semantic lesson schema;
+- add embedding adapter boundary;
+- add vector store adapter;
+- add lesson retrieval and confidence scoring;
+- add owner correction ingestion;
 - do not push;
 - do not tag.
 

@@ -1,6 +1,7 @@
-# JARVIS v4 - ASSISTANT RESPONSE COMPOSER TESTS (Phase 9A)
+# JARVIS v4 - ASSISTANT RESPONSE COMPOSER TESTS (Phase 9A / Checkpoint 4)
 
 import unittest
+from pathlib import Path
 
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgePayload, V4RuntimeBridgeResult
 from core.services.v4.reasoning_provider import FakeReasoningProvider
@@ -168,6 +169,51 @@ class V4ResponseComposerTests(unittest.TestCase):
 
     def test_composer_does_not_store_system_baseline_knowledge_table(self):
         self.assertFalse(hasattr(response_composer_module, "_SYSTEM_BASELINE_MESSAGES"))
+
+    def test_composer_renders_only_supplied_identity_fields(self):
+        from core.contracts.v4.identity_state import IdentityState
+
+        state = IdentityState(
+            assistant_name="Fixture Name",
+            owner_defined_purpose="fixture purpose",
+            current_version_or_layer="fixture layer",
+            certified_kernel_dependency="fixture kernel",
+            current_mode="fixture mode",
+            release_status="blocked",
+            owner_acceptance_status="pending",
+            safety_boundary="fixture boundary",
+            source_path="tests/fixture.json",
+            last_updated="2026-06-11",
+        )
+        result = V4RuntimeBridgeResult(
+            status="ready",
+            raw_user_goal="who are you",
+            goal_intake_summary={
+                "interpreted_goal": "Handle identity inquiry pending verified identity state.",
+                "goal_type": "identity",
+            },
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary={"goal_summary": "identity", "task_count": 1, "evidence_required": []},
+            v35_payload=_minimal_payload(planning_context={"goal_type": "identity"}),
+            approval_required=False,
+            verification_required=False,
+            runtime_called=False,
+            evidence_debug_summary={"provider_status": "unconfigured", "used_fallback": True},
+        )
+        composed = compose_owner_response(
+            result,
+            load_config_from_env=False,
+            identity_state=state,
+        )
+        self.assertIn("Assistant name: Fixture Name", composed.body)
+        self.assertIn("Release status: blocked", composed.body)
+        self.assertNotIn("Owner-ready intelligence remains blocked", composed.body)
+
+    def test_composer_source_has_no_hidden_status_claim_paragraphs(self):
+        source = Path(response_composer_module.__file__).read_text(encoding="utf-8")
+        self.assertNotIn("Owner-ready intelligence remains blocked", source)
+        self.assertNotIn("v5.0.0 tag remains blocked", source)
 
     def test_identity_without_provider_renders_identity_state_facts(self):
         result = V4RuntimeBridgeResult(

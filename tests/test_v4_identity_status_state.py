@@ -1,9 +1,9 @@
-# JARVIS v4 - IDENTITY AND STATUS STATE TESTS (Learning Brain Checkpoint 3)
+# JARVIS v4 - IDENTITY AND STATUS STATE TESTS (Learning Brain Checkpoint 4)
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from core.contracts.v4.identity_state import IdentityState
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgePayload, V4RuntimeBridgeResult
@@ -109,6 +109,30 @@ class IdentityStateLoaderTests(unittest.TestCase):
             missing = Path(tmp_dir) / "missing_identity.json"
             self.assertIsNone(try_load_identity_state(missing))
 
+    def test_identity_json_contains_structured_fields_not_answer_paragraphs(self):
+        payload = json.loads(default_identity_state_path().read_text(encoding="utf-8"))
+        allowed_keys = {
+            "state_version",
+            "assistant_name",
+            "owner_defined_purpose",
+            "current_version_or_layer",
+            "certified_kernel_dependency",
+            "current_mode",
+            "release_status",
+            "owner_acceptance_status",
+            "safety_boundary",
+            "last_updated",
+        }
+        self.assertTrue(allowed_keys.issuperset(payload.keys()))
+        for key, value in payload.items():
+            if key == "state_version":
+                continue
+            self.assertIsInstance(value, str)
+            self.assertLessEqual(len(value.split()), 30, msg=key)
+            lowered = value.lower()
+            self.assertNotIn("i am jarvis", lowered)
+            self.assertNotIn("i can help with", lowered)
+
 
 class IdentityComposerTests(unittest.TestCase):
     def test_identity_answer_comes_from_state_facts_not_python_strings(self):
@@ -160,9 +184,32 @@ class StatusAggregatorTests(unittest.TestCase):
         self.assertIn(STATUS_ANSWER_SOURCE_LABEL, composed.body)
         self.assertIn("Owner-ready status: blocked", composed.body)
         self.assertIn("Tag status: blocked", composed.body)
-        self.assertIn("Owner-ready intelligence remains blocked", composed.body)
+        self.assertNotIn("Owner-ready intelligence remains blocked", composed.body)
         self.assertNotIn("tag ready", composed.body.lower())
         self.assertNotIn("owner accepted", composed.body.lower())
+
+    def test_composer_does_not_claim_owner_ready_unless_bundle_supplies(self):
+        bundle = StatusFactBundle(
+            active_checkpoint="Fixture checkpoint",
+            owner_ready_status="unknown",
+            tag_status="unknown",
+            stage3_status="unknown",
+            provider_status="unconfigured",
+            memory_storage_status="unknown",
+            latest_verification_summary="unknown",
+            working_tree_status="unknown",
+            capability_health_summary="unknown",
+            source_paths=("tests.fixture",),
+            limitations=(),
+        )
+        composed = compose_owner_response(
+            _status_result(),
+            load_config_from_env=False,
+            status_fact_bundle=bundle,
+        )
+        self.assertIn("Owner-ready status: unknown", composed.body)
+        self.assertNotIn("Owner-ready intelligence remains blocked", composed.body)
+        self.assertNotIn("tag remains blocked", composed.body.lower())
 
     def test_changing_status_fixture_changes_answer_without_composer_code_changes(self):
         bundle_a = StatusFactBundle(
@@ -205,6 +252,70 @@ class StatusAggregatorTests(unittest.TestCase):
         self.assertNotIn("Checkpoint B", out_a)
         self.assertIn("Checkpoint B", out_b)
 
+    def test_missing_project_status_reports_unknown_not_invented_truth(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            bundle = aggregate_status_facts(
+                project_status_path=Path(tmp_dir) / "missing_PROJECT_STATUS.md",
+                load_config_from_env=False,
+                repo_root=Path(__file__).resolve().parents[1],
+            )
+            self.assertEqual(bundle.active_checkpoint, "unknown")
+            self.assertEqual(bundle.owner_ready_status, "unknown")
+            self.assertEqual(bundle.tag_status, "unknown")
+            self.assertEqual(bundle.stage3_status, "unknown")
+            self.assertIn("PROJECT_STATUS.md unavailable", bundle.limitations)
+
+    def test_status_aggregator_changes_when_project_status_fixture_changes(self):
+        fixture_a = """## Current Checkpoint
+
+**Checkpoint ID:** Learning Brain Checkpoint A
+
+**Status:** **Checkpoint A complete — owner-ready intelligence blocked. Stage 3 not started.**
+
+## Last Verified Checkpoint
+
+**Result:** A result
+**Status:** **Checkpoint A COMPLETE**
+
+## v5 Certification
+
+**Tag `v5.0.0`:** **BLOCKED**
+"""
+        fixture_b = """## Current Checkpoint
+
+**Checkpoint ID:** Learning Brain Checkpoint B
+
+**Status:** **Checkpoint B complete — owner-ready intelligence blocked. Stage 3 not started.**
+
+## Last Verified Checkpoint
+
+**Result:** B result
+**Status:** **Checkpoint B COMPLETE**
+
+## v5 Certification
+
+**Tag `v5.0.0`:** **BLOCKED**
+"""
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path_a = Path(tmp_dir) / "PROJECT_STATUS_a.md"
+            path_b = Path(tmp_dir) / "PROJECT_STATUS_b.md"
+            path_a.write_text(fixture_a, encoding="utf-8")
+            path_b.write_text(fixture_b, encoding="utf-8")
+            bundle_a = aggregate_status_facts(
+                project_status_path=path_a,
+                load_config_from_env=False,
+                repo_root=Path(__file__).resolve().parents[1],
+            )
+            bundle_b = aggregate_status_facts(
+                project_status_path=path_b,
+                load_config_from_env=False,
+                repo_root=Path(__file__).resolve().parents[1],
+            )
+            self.assertIn("Checkpoint A", bundle_a.active_checkpoint)
+            self.assertIn("Checkpoint B", bundle_b.active_checkpoint)
+            self.assertIn("A result", bundle_a.latest_verification_summary)
+            self.assertIn("B result", bundle_b.latest_verification_summary)
+
 
 class IdentityStatusCliTests(unittest.TestCase):
     def test_identity_cli_uses_state_facts(self):
@@ -233,6 +344,20 @@ class ComposerKnowledgeBoundaryTests(unittest.TestCase):
         self.assertFalse(hasattr(response_composer_module, "_SYSTEM_BASELINE_MESSAGES"))
         self.assertFalse(hasattr(response_composer_module, "_IDENTITY_ANSWER_MESSAGES"))
         self.assertFalse(hasattr(response_composer_module, "_STATUS_ANSWER_MESSAGES"))
+
+    def test_composer_source_has_no_hidden_owner_ready_or_tag_ready_claims(self):
+        source = Path(response_composer_module.__file__).read_text(encoding="utf-8")
+        forbidden = (
+            "Owner-ready intelligence remains blocked",
+            "v5.0.0 tag remains blocked",
+            "I am JARVIS",
+            "I am online",
+            "I can help with",
+            "Tag-ready",
+            "Stage 3 ready",
+        )
+        for phrase in forbidden:
+            self.assertNotIn(phrase, source, msg=phrase)
 
 
 if __name__ == "__main__":

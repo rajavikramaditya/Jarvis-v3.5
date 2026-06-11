@@ -368,8 +368,6 @@ def _render_identity_answer(
         f"Owner acceptance status: {state.owner_acceptance_status}",
         f"Safety boundary: {state.safety_boundary}",
         "",
-        "Owner-ready intelligence remains blocked until owner acceptance and certification gates pass.",
-        "",
         f"Goal type: {intake.get('goal_type', 'identity')}",
         f"Answer source: {IDENTITY_ANSWER_SOURCE_LABEL}",
         f"State source: {state.source_path}",
@@ -407,8 +405,6 @@ def _render_status_answer(
     lines.extend(
         [
             "",
-            "Owner-ready intelligence remains blocked; v5.0.0 tag remains blocked.",
-            "",
             f"Goal type: {intake.get('goal_type', 'status_request')}",
             f"Answer source: {STATUS_ANSWER_SOURCE_LABEL}",
             f"Status sources: {'; '.join(bundle.source_paths)}",
@@ -440,8 +436,6 @@ def _render_capability_answer(
             f"Provider status: {bundle.provider_status}",
             f"Provider available: {_yes_no(bundle.provider_available)}",
             f"Approval boundary: {bundle.approval_boundary_note}",
-            "",
-            "Owner-ready intelligence remains blocked for identity/status and uncertified claims.",
             "",
             f"Goal type: {intake.get('goal_type', 'capabilities')}",
             f"Answer source: {CAPABILITY_ANSWER_SOURCE_LABEL}",
@@ -500,9 +494,6 @@ def _render_degraded_system_limitation(result: V4RuntimeBridgeResult) -> str:
             "No verified identity, capability, status, or greeting content "
             "is loaded from registry, state, evidence, or provider."
         ),
-        "",
-        "Owner-ready intelligence remains blocked until answers come from "
-        "registry/state/evidence/memory/provider.",
         "",
         f"Goal type: {goal_type}",
         f"Interpreted goal: {intake.get('interpreted_goal', 'unknown')}",

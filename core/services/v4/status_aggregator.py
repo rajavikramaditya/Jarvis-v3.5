@@ -1,6 +1,6 @@
 # =========================================================
 # FILE: core/services/v4/status_aggregator.py
-# JARVIS v4 - STATUS AGGREGATOR (Learning Brain Checkpoint 3)
+# JARVIS v4 - STATUS AGGREGATOR (Learning Brain Checkpoint 4)
 # =========================================================
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def aggregate_status_facts(
             "checkpoint_status": "unknown",
             "tag_status": "unknown",
             "stage3_status": "unknown",
-            "owner_ready_status": "blocked",
+            "owner_ready_status": "unknown",
             "latest_verification_summary": "unknown",
         }
 
@@ -74,7 +74,7 @@ def aggregate_status_facts(
 
     return StatusFactBundle(
         active_checkpoint=parsed.get("active_checkpoint", "unknown"),
-        owner_ready_status=parsed.get("owner_ready_status", "blocked"),
+        owner_ready_status=parsed.get("owner_ready_status", "unknown"),
         tag_status=parsed.get("tag_status", "unknown"),
         stage3_status=parsed.get("stage3_status", "unknown"),
         provider_status=provider_status,
@@ -102,18 +102,25 @@ def _parse_project_status(text: str) -> dict[str, str]:
     if "BLOCKED" in tag_status.upper():
         tag_status = "blocked"
 
-    owner_ready_status = "blocked"
+    owner_ready_status = "unknown"
     if "owner-ready intelligence blocked" in checkpoint_status.lower():
         owner_ready_status = "blocked"
     elif "owner-ready" in checkpoint_status.lower() and "complete" in checkpoint_status.lower():
         owner_ready_status = "not_blocked"
-    if "owner acceptance" in text.lower() and "pending" in text.lower():
-        owner_ready_status = "blocked"
+    elif current_section and "owner acceptance" in current_section.lower():
+        if "pending" in current_section.lower() or "failed" in current_section.lower():
+            owner_ready_status = "blocked"
+        elif "accepted" in current_section.lower():
+            owner_ready_status = "not_blocked"
 
-    stage3_status = "not started"
+    stage3_status = "unknown"
     if "stage 3 not started" in checkpoint_status.lower():
         stage3_status = "not started"
-    elif "stage 3" in checkpoint_status.lower() and "started" in checkpoint_status.lower():
+    elif (
+        "stage 3" in checkpoint_status.lower()
+        and "started" in checkpoint_status.lower()
+        and "not started" not in checkpoint_status.lower()
+    ):
         stage3_status = "started"
 
     verification_result = _field_value(last_verified_section, "Result") or "unknown"
