@@ -7,8 +7,8 @@
 # - Map structured v4 bridge decisions to owner-facing response modes
 # - Answer mode for direct-answer goal types; plan mode for planning workflows
 # - Optional provider-backed answer generation via FinalResponsePlan contract
-# - Honest deterministic limitation when provider reasoning is unavailable
-# - No keyword/regex fake intelligence; no execution claims
+# - Honest degraded limitation when verified facts/state/provider are unavailable
+# - No Python-owned assistant knowledge; no execution claims
 # =========================================================
 
 from __future__ import annotations
@@ -77,6 +77,10 @@ RESPONSE_MODE_PLAN = "plan"
 RESPONSE_MODE_CLARIFICATION = "clarification"
 RESPONSE_MODE_ERROR = "error"
 RESPONSE_MODE_PROVIDER_UNAVAILABLE = "provider_unavailable"
+
+DEGRADED_ANSWER_SOURCE_LABEL = (
+    "degraded fallback (routing only — verified facts unavailable)"
+)
 
 
 @dataclass(frozen=True)
@@ -160,8 +164,6 @@ def _compose_answer_body(
     load_config_from_env: bool,
 ) -> tuple[str, bool]:
     goal_type = result.goal_intake_summary.get("goal_type")
-    if goal_type in SYSTEM_ANSWER_GOAL_TYPES:
-        return _render_system_baseline_answer(result), False
 
     provider_answer = _try_provider_answer(
         result,
@@ -172,6 +174,10 @@ def _compose_answer_body(
     )
     if provider_answer is not None:
         return provider_answer, True
+
+    if goal_type in SYSTEM_ANSWER_GOAL_TYPES:
+        return _render_degraded_system_limitation(result), False
+
     return _render_honest_answer_fallback(result), False
 
 
@@ -292,45 +298,33 @@ def _render_provider_answer_body(
     return "\n".join(lines)
 
 
-def _render_system_baseline_answer(result: V4RuntimeBridgeResult) -> str:
+def _render_degraded_system_limitation(result: V4RuntimeBridgeResult) -> str:
     goal_type = result.goal_intake_summary.get("goal_type", "unknown")
-    message = _SYSTEM_BASELINE_MESSAGES.get(goal_type, "I can help with planning, research, and safe inspection.")
     intake = result.goal_intake_summary
     lines = [
-        message,
+        "Verified assistant facts are not available in this build.",
+        "",
+        f"I understood: {result.raw_user_goal}",
+        "",
+        (
+            "Structural baseline classified this as "
+            f"goal_type: {goal_type} for routing only. "
+            "No verified identity, capability, status, or greeting content "
+            "is loaded from registry, state, evidence, or provider."
+        ),
+        "",
+        "Owner-ready intelligence remains blocked until answers come from "
+        "registry/state/evidence/memory/provider.",
         "",
         f"Goal type: {goal_type}",
-        "Answer source: structural baseline fallback",
+        f"Interpreted goal: {intake.get('interpreted_goal', 'unknown')}",
+        f"Answer source: {DEGRADED_ANSWER_SOURCE_LABEL}",
         f"Approval required: {_yes_no(result.approval_required)}",
         f"Runtime called: {_yes_no(result.runtime_called)}",
-        "Result: direct answer; no execution claimed.",
+        "Result: limitation rendered; no execution claimed.",
         f"Next action: {default_next_action(result)}",
     ]
-    if goal_type == "status_request":
-        lines.insert(2, "Tip: use 'show status' in the chat shell for live system status.")
     return "\n".join(lines)
-
-
-_SYSTEM_BASELINE_MESSAGES = {
-    "greeting": (
-        "Hello. I am JARVIS, your structured assistant for planning, research, "
-        "coding guidance, and safe inspection. Tell me what you want to work on."
-    ),
-    "identity": (
-        "I am JARVIS v4, a structured assistant layer above the certified v3.5 kernel. "
-        "I help with planning, research, coding proposals, memory recall, and read-only "
-        "inspection. I do not auto-execute risky actions or claim completion without verification."
-    ),
-    "capabilities": (
-        "I can help with project planning, research summaries, coding inspect-only workflows, "
-        "memory recall, and read-only status inspection through the v5 shell. "
-        "Runtime execution and file changes require explicit approval."
-    ),
-    "status_request": (
-        "I can summarize guidance about system status. For live persisted run status, "
-        "use the v5 status view."
-    ),
-}
 
 
 def _render_honest_answer_fallback(result: V4RuntimeBridgeResult) -> str:
@@ -462,6 +456,12 @@ def default_next_action(result: V4RuntimeBridgeResult) -> str:
     if result.status == "submitted" and (result.runtime_result or {}).get("verified") is True:
         return "Inspect runtime evidence or continue with the next approved step."
     if determine_response_mode(result) == RESPONSE_MODE_ANSWER:
+        goal_type = result.goal_intake_summary.get("goal_type")
+        if goal_type in SYSTEM_ANSWER_GOAL_TYPES:
+            return (
+                "Load verified identity/capability/status state or configure provider "
+                "per docs/v4/PROVIDER_SETUP.md before expecting direct answers."
+            )
         return "Configure provider per docs/v4/PROVIDER_SETUP.md for direct answers."
     return "Review the plan and continue through the approved v3.5 path when ready."
 

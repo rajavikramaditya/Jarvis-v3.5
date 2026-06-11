@@ -1,9 +1,9 @@
 # JARVIS v5 Owner Chat Demo Transcript
 
 **Purpose:** Required owner-demo evidence for the natural command shell correction.  
-**Date captured:** 2026-06-10 (updated Phase 9A.2 conversational baseline)  
+**Date captured:** 2026-06-11 (Checkpoint 0/1 degraded baseline routing)  
 **Command:** `python main.py chat`  
-**Status:** Automated capture for owner manual retest — not owner acceptance.
+**Status:** Automated capture for owner manual retest — not owner acceptance. Baseline routing is not owner-ready intelligence.
 
 ---
 
@@ -12,17 +12,20 @@
 ```text
 JARVIS> hello jarvis
 Goal type: greeting
-Answer source: structural baseline fallback
+Verified assistant facts are not available in this build.
+Answer source: degraded fallback (routing only — verified facts unavailable)
 Runtime called: no
 
 JARVIS> who are you
 Goal type: identity
-Answer source: structural baseline fallback
+Owner-ready intelligence remains blocked until answers come from registry/state/evidence/memory/provider.
+Answer source: degraded fallback (routing only — verified facts unavailable)
 Runtime called: no
 
 JARVIS> what can you do
 Goal type: capabilities
-Answer source: structural baseline fallback
+Verified assistant facts are not available in this build.
+Answer source: degraded fallback (routing only — verified facts unavailable)
 Runtime called: no
 
 JARVIS> i want to design a portfolio website

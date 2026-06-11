@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-10 (Phase 9A.2 semantic intake implemented; owner acceptance pending; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-11 (Learning Brain Checkpoint 0/1 — hardcoded baseline intelligence downgraded; owner-ready intelligence blocked; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -83,19 +83,53 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** v4 Phase 9A.2 — Semantic Intake / Conversational Baseline
+**Checkpoint ID:** Learning Brain Checkpoint 0/1 — Hardcoded Intelligence Audit and Downgrade
 
-**Checkpoint Name:** v4 semantic intake + composer conversational baseline
+**Checkpoint Name:** Stop treating structural baseline fallback as owner-ready intelligence
 
-**Status:** **Phase 9A.2 implemented and verified; Phase 9A still pending owner retest. v5.0.0 tag blocked. Stage 3 not started.**
+**Status:** **Checkpoint 0/1 complete — semantic intake infrastructure retained as degraded routing; response composer no longer stores Python-owned assistant knowledge. Owner-ready intelligence blocked. v5.0.0 tag blocked. Stage 3 not started.**
 
-**Owner selection:** Phase 9A.2 complete (structural baseline + composer). Next: Phase 9B shell integration verification, Phase 14A expanded evals, Phase 15A owner certification. Owner manual retest required before tag. Do not start Stage 3.
+**Owner selection:** Learning Brain docs (`docs/JARVIS_LEARNING_BRAIN_IMPLEMENTATION_PLAN.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`) are the forward path. Phase 9A.2 semantic intake infrastructure exists but is downgraded to fallback/degraded mode until hardcoded knowledge is removed and evidence-backed answering exists. Next checkpoint after 0/1 passes: **Learning Brain Checkpoint 2 — Capability Registry**. Do not mark owner accepted. Do not tag v5.0.0. Do not start Stage 3.
 
-**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
+**Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
 
 ---
 
 ## Last Verified Checkpoint
+
+**Checkpoint ID:** Learning Brain Checkpoint 0/1 — Hardcoded Intelligence Audit and Downgrade
+
+**Verification Evidence:**
+
+- Refactored `core/services/v4/response_composer.py` — removed `_SYSTEM_BASELINE_MESSAGES`; system answer types render degraded limitations without Python-owned assistant knowledge
+- Downgraded `core/services/v4/baseline_intent_resolver.py` and `core/services/v4/semantic_intake.py` — routing-only fallback; neutralized baseline intake metadata
+- Updated tests: `tests/test_v4_response_composer.py`, `tests/test_v4_semantic_intake.py`, `tests/test_v4_eval_suite.py` — reject static identity/capability answers; require limitation rendering
+- Updated demo transcripts and status alignment
+
+**Result:** 2399 tests OK (1 skipped); replay gate pass (4/4); v4 eval suite 47/47; v5 eval suite 29/29 — Checkpoint 0/1 run 2026-06-11
+
+**Tests:**
+
+```
+python -m unittest tests.test_v4_semantic_intake
+python -m unittest tests.test_v4_eval_suite
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v5_chat_shell
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+```
+
+**Date:** 2026-06-11
+
+**Status:** **Checkpoint 0/1 COMPLETE — owner-ready intelligence blocked; next: Learning Brain Checkpoint 2 — Capability Registry**
+
+**Note:** Structural baseline exists as degraded routing only. Greeting/identity/capabilities/status answers require verified registry/state/evidence/provider. Do not mark owner accepted. Do not tag v5.0.0.
+
+---
+
+## Previous Verified Checkpoint
 
 **Checkpoint ID:** v4 Phase 9A.2 — Semantic Intake / Conversational Baseline
 
@@ -129,7 +163,7 @@ python main.py v4 "i want to design a portfolio website"
 
 **Status:** **Phase 9A.2 COMPLETE — Phase 9A pending owner retest; tag blocked**
 
-**Note:** Greeting/identity/capabilities/design use structural baseline fallback (honest, not provider-backed). Simple knowledge factual answers still require configured provider. Do not mark owner accepted. Do not tag v5.0.0.
+**Note:** Greeting/identity/capabilities/status routing uses structural baseline as **degraded fallback only** — not owner-ready intelligence. Composer renders honest limitations until registry/state/evidence/provider sources exist. Simple knowledge factual answers still require configured provider. Do not mark owner accepted. Do not tag v5.0.0.
 
 ---
 

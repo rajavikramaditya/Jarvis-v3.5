@@ -4,6 +4,7 @@ import unittest
 
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgePayload, V4RuntimeBridgeResult
 from core.services.v4.reasoning_provider import FakeReasoningProvider
+import core.services.v4.response_composer as response_composer_module
 from core.services.v4.response_composer import (
     RESPONSE_MODE_ANSWER,
     RESPONSE_MODE_CLARIFICATION,
@@ -164,6 +165,68 @@ class V4ResponseComposerTests(unittest.TestCase):
         self.assertIn("Goal type: project_planning", out)
         self.assertIn("Plan:", out)
         self.assertIn("plan prepared only", out)
+
+    def test_composer_does_not_store_system_baseline_knowledge_table(self):
+        self.assertFalse(hasattr(response_composer_module, "_SYSTEM_BASELINE_MESSAGES"))
+
+    def test_identity_without_provider_renders_degraded_limitation(self):
+        result = V4RuntimeBridgeResult(
+            status="ready",
+            raw_user_goal="who are you",
+            goal_intake_summary={
+                "interpreted_goal": "Handle identity inquiry pending verified identity state.",
+                "goal_type": "identity",
+            },
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary={
+                "goal_summary": "identity",
+                "task_count": 1,
+                "evidence_required": [],
+            },
+            v35_payload=_minimal_payload(planning_context={"goal_type": "identity"}),
+            approval_required=False,
+            verification_required=False,
+            runtime_called=False,
+            evidence_debug_summary={
+                "provider_status": "unconfigured",
+                "used_fallback": True,
+            },
+        )
+        composed = compose_owner_response(result, load_config_from_env=False)
+        self.assertEqual(composed.mode, RESPONSE_MODE_ANSWER)
+        self.assertFalse(composed.provider_used)
+        self.assertIn("Verified assistant facts are not available", composed.body)
+        self.assertIn("routing only", composed.body)
+        self.assertNotIn("I am JARVIS", composed.body)
+
+    def test_greeting_without_provider_renders_degraded_limitation(self):
+        result = V4RuntimeBridgeResult(
+            status="ready",
+            raw_user_goal="hello jarvis",
+            goal_intake_summary={
+                "interpreted_goal": "Handle greeting intent pending verified response source.",
+                "goal_type": "greeting",
+            },
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary={
+                "goal_summary": "greeting",
+                "task_count": 1,
+                "evidence_required": [],
+            },
+            v35_payload=_minimal_payload(planning_context={"goal_type": "greeting"}),
+            approval_required=False,
+            verification_required=False,
+            runtime_called=False,
+            evidence_debug_summary={
+                "provider_status": "unconfigured",
+                "used_fallback": True,
+            },
+        )
+        composed = compose_owner_response(result, load_config_from_env=False)
+        self.assertIn("limitation rendered", composed.body)
+        self.assertNotIn("Hello. I am JARVIS", composed.body)
 
 
 if __name__ == "__main__":

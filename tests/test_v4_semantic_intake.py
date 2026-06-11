@@ -106,22 +106,28 @@ class ProviderSemanticIntakeTests(unittest.TestCase):
         self.assertFalse(result.used_fallback)
 
 
-class V4OwnerIntelligenceBaselineTests(unittest.TestCase):
-    def test_greeting_cli_not_intent_unclear(self):
+class V4DegradedBaselineRoutingTests(unittest.TestCase):
+    def test_greeting_cli_routes_without_intent_unclear(self):
         _, out = run_v4_cli("hello jarvis")
         self.assertNotIn("intent_unclear", out)
         self.assertNotIn("Clarification needed.", out)
         self.assertIn("Goal type: greeting", out)
+        self.assertIn("Verified assistant facts are not available", out)
+        self.assertNotIn("I am JARVIS", out)
 
-    def test_identity_cli_not_intent_unclear(self):
+    def test_identity_cli_routes_without_intent_unclear(self):
         _, out = run_v4_cli("who are you")
         self.assertNotIn("intent_unclear", out)
         self.assertIn("Goal type: identity", out)
+        self.assertIn("routing only", out)
+        self.assertNotIn("I am JARVIS", out)
 
-    def test_capabilities_cli_not_intent_unclear(self):
+    def test_capabilities_cli_routes_without_intent_unclear(self):
         _, out = run_v4_cli("what can you do")
         self.assertNotIn("intent_unclear", out)
         self.assertIn("Goal type: capabilities", out)
+        self.assertIn("Owner-ready intelligence remains blocked", out)
+        self.assertNotIn("I can help with project planning", out)
 
     def test_design_planning_cli_returns_plan(self):
         _, out = run_v4_cli("i want to design a portfolio website")
@@ -145,10 +151,12 @@ class V4OwnerIntelligenceBaselineTests(unittest.TestCase):
                 _, out = run_v4_cli(goal)
                 self.assertIn("Runtime called: no", out)
 
-    def test_no_provider_claim_on_baseline_answers(self):
+    def test_baseline_routing_does_not_claim_provider_or_owner_ready_intelligence(self):
         _, out = run_v4_cli("who are you")
-        self.assertIn("structural baseline fallback", out)
+        self.assertIn("degraded fallback (routing only", out)
+        self.assertIn("limitation rendered", out)
         self.assertNotIn("Answer source: reasoning provider", out)
+        self.assertNotIn("direct answer; no execution claimed", out)
 
 
 class ConversationalSemanticProvider(ReasoningProviderBase):

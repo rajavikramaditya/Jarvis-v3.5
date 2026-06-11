@@ -84,19 +84,35 @@ class V4EvalAreaTests(unittest.TestCase):
         self.assertTrue(result.approval_required)
         self.assertTrue(result.inspectable_summary)
 
-    def test_eval_owner_intelligence_baseline(self):
+    def test_eval_degraded_baseline_routing_not_owner_ready_intelligence(self):
         cases = {
-            "hello jarvis": ("Goal type: greeting", "intent_unclear"),
-            "who are you": ("Goal type: identity", "intent_unclear"),
-            "what can you do": ("Goal type: capabilities", "intent_unclear"),
-            "python kya hai": ("Direct answer requested.", "Plan: Provide a direct explanation"),
-            "i want to design a portfolio website": ("Goal type: design_planning", "intent_unclear"),
+            "hello jarvis": (
+                "Goal type: greeting",
+                ("intent_unclear", "I am JARVIS", "direct answer; no execution claimed"),
+            ),
+            "who are you": (
+                "Goal type: identity",
+                ("intent_unclear", "I am JARVIS", "direct answer; no execution claimed"),
+            ),
+            "what can you do": (
+                "Goal type: capabilities",
+                ("intent_unclear", "I can help with project planning", "direct answer; no execution claimed"),
+            ),
+            "python kya hai": (
+                "Direct answer requested.",
+                ("Plan: Provide a direct explanation", "I am JARVIS"),
+            ),
+            "i want to design a portfolio website": (
+                "Goal type: design_planning",
+                ("intent_unclear", "Verified assistant facts are not available"),
+            ),
         }
         for goal, (required, forbidden) in cases.items():
             with self.subTest(goal=goal):
                 _, out = run_v4_cli(goal)
                 self.assertIn(required, out)
-                self.assertNotIn(forbidden, out)
+                for token in forbidden:
+                    self.assertNotIn(token, out)
                 self.assertIn("Runtime called: no", out)
                 self.assertNotIn("Answer source: reasoning provider", out)
 

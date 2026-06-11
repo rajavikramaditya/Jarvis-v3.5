@@ -1,8 +1,8 @@
 # JARVIS v4 Owner Intelligence Baseline Demo Transcript
 
-**Purpose:** Evidence for Phase 9A.2 conversational baseline via semantic intake + response composer.  
-**Date:** 2026-06-10  
-**Status:** Automated capture — not owner acceptance.
+**Purpose:** Evidence for Phase 9A.2 degraded baseline routing via semantic intake + response composer.  
+**Date:** 2026-06-11 (Checkpoint 0/1 downgrade)  
+**Status:** Automated capture — not owner acceptance. Structural baseline is degraded routing only; owner-ready intelligence remains blocked.
 
 ---
 
@@ -25,7 +25,9 @@ python main.py chat
 
 ```text
 Goal type: greeting
-Answer source: structural baseline fallback
+Verified assistant facts are not available in this build.
+Answer source: degraded fallback (routing only — verified facts unavailable)
+Result: limitation rendered; no execution claimed.
 Runtime called: no
 ```
 
@@ -33,7 +35,9 @@ Runtime called: no
 
 ```text
 Goal type: identity
-Answer source: structural baseline fallback
+Verified assistant facts are not available in this build.
+Owner-ready intelligence remains blocked until answers come from registry/state/evidence/memory/provider.
+Answer source: degraded fallback (routing only — verified facts unavailable)
 Runtime called: no
 ```
 
@@ -41,7 +45,8 @@ Runtime called: no
 
 ```text
 Goal type: capabilities
-Answer source: structural baseline fallback
+Verified assistant facts are not available in this build.
+Answer source: degraded fallback (routing only — verified facts unavailable)
 Runtime called: no
 ```
 

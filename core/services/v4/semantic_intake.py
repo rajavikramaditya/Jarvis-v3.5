@@ -5,7 +5,8 @@
 #
 # CONTRACT:
 # - Upgrade structured intake with conversational baseline intent classes
-# - Provider-backed path when configured; structural baseline fallback otherwise
+# - Provider-backed path when configured; structural baseline routing fallback otherwise
+# - Baseline classification is degraded routing only, not owner-ready intelligence
 # - Does not override strong workflow signals from goal_intake_analyzer
 # =========================================================
 
@@ -25,7 +26,7 @@ SEMANTIC_INTAKE_OUTPUT_CONTRACT = "GoalIntakeResult"
 
 BASELINE_INTAKE_METADATA: dict[str, dict[str, object]] = {
     "greeting": {
-        "interpreted_goal": "Respond to a friendly greeting and offer help.",
+        "interpreted_goal": "Handle greeting intent pending verified response source.",
         "domain": "conversation",
         "expected_output": "greeting_response",
         "risk_hint": "read",
@@ -34,7 +35,7 @@ BASELINE_INTAKE_METADATA: dict[str, dict[str, object]] = {
         "clarification_required": False,
     },
     "identity": {
-        "interpreted_goal": "Explain JARVIS identity, role, and boundaries.",
+        "interpreted_goal": "Handle identity inquiry pending verified identity state.",
         "domain": "conversation",
         "expected_output": "identity_response",
         "risk_hint": "read",
@@ -43,7 +44,7 @@ BASELINE_INTAKE_METADATA: dict[str, dict[str, object]] = {
         "clarification_required": False,
     },
     "capabilities": {
-        "interpreted_goal": "Summarize JARVIS capabilities and safety boundaries.",
+        "interpreted_goal": "Handle capabilities inquiry pending verified capability registry.",
         "domain": "conversation",
         "expected_output": "capabilities_response",
         "risk_hint": "read",
@@ -52,7 +53,7 @@ BASELINE_INTAKE_METADATA: dict[str, dict[str, object]] = {
         "clarification_required": False,
     },
     "status_request": {
-        "interpreted_goal": "Provide system status guidance or summary.",
+        "interpreted_goal": "Handle status inquiry pending verified status state.",
         "domain": "operations",
         "expected_output": "status_response",
         "risk_hint": "read",
@@ -230,4 +231,4 @@ def _profile_id(
 def semantic_intake_source_label(*, used_fallback: bool, provider_status: str) -> str:
     if provider_status == "success" and not used_fallback:
         return "reasoning provider"
-    return "structural baseline fallback"
+    return "structural baseline routing fallback"

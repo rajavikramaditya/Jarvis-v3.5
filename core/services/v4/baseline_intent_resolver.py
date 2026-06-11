@@ -7,7 +7,8 @@
 # - Classify low-risk conversational intents using utterance structure
 # - Closed linguistic marker sets only (not owner UAT phrase tables)
 # - No regex engine; no provider claims
-# - Used as honest deterministic fallback when provider intake unavailable
+# - Degraded routing support only when provider intake unavailable
+# - Classification is not owner-ready intelligence and must not emit assistant knowledge
 # =========================================================
 
 from core.services.v4.goal_intake_analyzer import normalize_text
