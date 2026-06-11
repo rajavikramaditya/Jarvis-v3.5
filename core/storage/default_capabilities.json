@@ -1,0 +1,209 @@
+{
+  "registry_version": "1",
+  "records": [
+    {
+      "capability_id": "v5_status_inspection",
+      "display_label": "v5 system status inspection",
+      "source_subsystem": "core.services.v5.run_history_index",
+      "enabled": true,
+      "mode": "inspect_read_only",
+      "requires_provider": false,
+      "requires_tool": false,
+      "requires_approval": false,
+      "owner_visible": true,
+      "limitations": [
+        "Read-only persisted status summary."
+      ],
+      "verification_refs": {
+        "last_verification_result": "passed",
+        "last_verified_commit": "de18452",
+        "test_ref": "tests.test_v5_eval_suite.V5EvalAreaTests.test_eval_system_status_visibility"
+      },
+      "health_probe": {
+        "module_paths": [
+          "core.services.v5.run_history_index"
+        ],
+        "tool_name": null
+      }
+    },
+    {
+      "capability_id": "v5_dashboard_inspection",
+      "display_label": "v5 dashboard inspection",
+      "source_subsystem": "core.services.v5.cli_surface",
+      "enabled": true,
+      "mode": "inspect_read_only",
+      "requires_provider": false,
+      "requires_tool": false,
+      "requires_approval": false,
+      "owner_visible": true,
+      "limitations": [
+        "Read-only dashboard composition over persisted stores."
+      ],
+      "verification_refs": {
+        "last_verification_result": "passed",
+        "last_verified_commit": "de18452",
+        "test_ref": "tests.test_v5_eval_suite.V5EvalAreaTests.test_eval_dashboard_overview_usability"
+      },
+      "health_probe": {
+        "module_paths": [
+          "core.services.v5.cli_surface",
+          "core.contracts.v5.dashboard"
+        ],
+        "tool_name": null
+      }
+    },
+    {
+      "capability_id": "v4_planning",
+      "display_label": "v4 planning and plan preparation",
+      "source_subsystem": "core.services.v4.planning_service",
+      "enabled": true,
+      "mode": "planning",
+      "requires_provider": false,
+      "requires_tool": false,
+      "requires_approval": false,
+      "owner_visible": true,
+      "limitations": [
+        "Plan-only by default; execution not claimed without runtime evidence."
+      ],
+      "verification_refs": {
+        "last_verification_result": "passed",
+        "last_verified_commit": "01133c8",
+        "test_ref": "tests.test_v4_eval_suite.V4EvalAreaTests.test_eval_planning_quality"
+      },
+      "health_probe": {
+        "module_paths": [
+          "core.services.v4.planning_service",
+          "core.services.v4.planning_builder"
+        ],
+        "tool_name": null
+      }
+    },
+    {
+      "capability_id": "memory_recall",
+      "display_label": "memory recall preparation",
+      "source_subsystem": "core.services.v4.memory_reasoning",
+      "enabled": true,
+      "mode": "workflow",
+      "requires_provider": false,
+      "requires_tool": true,
+      "requires_approval": false,
+      "owner_visible": true,
+      "limitations": [
+        "Recall requires memory provenance and repository cross-check."
+      ],
+      "verification_refs": {
+        "last_verification_result": "passed",
+        "last_verified_commit": "6b46be8",
+        "test_ref": "tests.test_v4_eval_suite.V4EvalAreaTests.test_eval_memory_relevance"
+      },
+      "health_probe": {
+        "module_paths": [
+          "core.services.v4.memory_reasoning"
+        ],
+        "tool_name": "memory_recall_preparation"
+      }
+    },
+    {
+      "capability_id": "research_workflow",
+      "display_label": "grounded research workflow",
+      "source_subsystem": "core.services.v4.research_workflow",
+      "enabled": true,
+      "mode": "workflow",
+      "requires_provider": false,
+      "requires_tool": true,
+      "requires_approval": false,
+      "owner_visible": true,
+      "limitations": [
+        "Evidence-backed synthesis only; no model-only current facts."
+      ],
+      "verification_refs": {
+        "last_verification_result": "passed",
+        "last_verified_commit": "6b46be8",
+        "test_ref": "tests.test_v4_eval_suite.V4EvalAreaTests.test_eval_research_quality"
+      },
+      "health_probe": {
+        "module_paths": [
+          "core.services.v4.research_workflow"
+        ],
+        "tool_name": "evidence_retrieval"
+      }
+    },
+    {
+      "capability_id": "coding_workflow",
+      "display_label": "safe coding inspect-only workflow",
+      "source_subsystem": "core.services.v4.coding_workflow",
+      "enabled": true,
+      "mode": "workflow",
+      "requires_provider": false,
+      "requires_tool": true,
+      "requires_approval": true,
+      "owner_visible": true,
+      "limitations": [
+        "Inspect-only by default; file writes require explicit approval."
+      ],
+      "verification_refs": {
+        "last_verification_result": "passed",
+        "last_verified_commit": "6b46be8",
+        "test_ref": "tests.test_v4_eval_suite.V4EvalAreaTests.test_eval_coding_workflow_safety"
+      },
+      "health_probe": {
+        "module_paths": [
+          "core.services.v4.coding_workflow"
+        ],
+        "tool_name": "repo_inspection"
+      }
+    },
+    {
+      "capability_id": "controlled_runtime_execution",
+      "display_label": "controlled runtime execution via v3.5 approval path",
+      "source_subsystem": "core.services.v4.runtime_bridge",
+      "enabled": true,
+      "mode": "execution_approval_gated",
+      "requires_provider": false,
+      "requires_tool": false,
+      "requires_approval": true,
+      "owner_visible": true,
+      "limitations": [
+        "No auto-execution; verified completion requires runtime evidence."
+      ],
+      "verification_refs": {
+        "last_verification_result": "passed",
+        "last_verified_commit": "5df384a",
+        "test_ref": "tests.test_v4_eval_suite.V4EvalAreaTests.test_eval_approval_boundary"
+      },
+      "health_probe": {
+        "module_paths": [
+          "core.services.v4.runtime_bridge",
+          "core.services.v4.tool_approval_mapper",
+          "core.services.approvals"
+        ],
+        "tool_name": null
+      }
+    },
+    {
+      "capability_id": "provider_direct_answer",
+      "display_label": "provider-backed direct answer generation",
+      "source_subsystem": "core.services.v4.reasoning_provider_runtime",
+      "enabled": true,
+      "mode": "direct_answer",
+      "requires_provider": true,
+      "requires_tool": false,
+      "requires_approval": false,
+      "owner_visible": true,
+      "limitations": [
+        "Requires configured reasoning provider; unavailable when unconfigured."
+      ],
+      "verification_refs": {
+        "last_verification_result": "unverified",
+        "last_verified_commit": null,
+        "test_ref": "tests.test_v4_response_composer.V4ResponseComposerTests.test_casual_answer_with_provider_reports_provider_source"
+      },
+      "health_probe": {
+        "module_paths": [
+          "core.services.v4.reasoning_provider_runtime"
+        ],
+        "tool_name": null
+      }
+    }
+  ]
+}

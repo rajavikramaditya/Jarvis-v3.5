@@ -1,7 +1,9 @@
-# JARVIS v4 - CAPABILITY REGISTRY TESTS (Learning Brain Checkpoint 2)
+# JARVIS v4 - CAPABILITY REGISTRY TESTS (Learning Brain Checkpoint 2 / 2.1)
 
+import json
+import tempfile
 import unittest
-from unittest.mock import patch
+from pathlib import Path
 
 from core.contracts.v4.capability_registry import (
     CapabilityFactBundle,
@@ -9,11 +11,12 @@ from core.contracts.v4.capability_registry import (
 )
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgePayload, V4RuntimeBridgeResult
 from core.services.v4.capability_registry import (
-    CAPABILITY_RECORD_DEFINITIONS,
-    CapabilityRecordDefinition,
     CapabilityRegistryService,
+    default_capability_registry_path,
     load_capability_fact_bundle,
+    load_capability_record_specs,
 )
+import core.services.v4.capability_registry as capability_registry_module
 import core.services.v4.response_composer as response_composer_module
 from core.services.v4.response_composer import (
     CAPABILITY_ANSWER_SOURCE_LABEL,
@@ -81,6 +84,40 @@ def _sample_record(
     )
 
 
+def _minimal_registry_payload(
+    *,
+    capability_id: str = "fixture_capability",
+    display_label: str = "fixture capability",
+    enabled: bool = True,
+) -> dict:
+    return {
+        "registry_version": "1",
+        "records": [
+            {
+                "capability_id": capability_id,
+                "display_label": display_label,
+                "source_subsystem": "tests.fixture",
+                "enabled": enabled,
+                "mode": "inspect_read_only",
+                "requires_provider": False,
+                "requires_tool": False,
+                "requires_approval": False,
+                "owner_visible": True,
+                "limitations": ["fixture limitation"],
+                "verification_refs": {
+                    "last_verification_result": "unverified",
+                    "last_verified_commit": None,
+                    "test_ref": None,
+                },
+                "health_probe": {
+                    "module_paths": ["core.services.v4.planning_service"],
+                    "tool_name": None,
+                },
+            }
+        ],
+    }
+
+
 class CapabilityRegistryContractTests(unittest.TestCase):
     def test_capability_record_schema_validates_required_fields(self):
         with self.assertRaises(ValueError):
@@ -106,10 +143,17 @@ class CapabilityRegistryContractTests(unittest.TestCase):
 
 
 class CapabilityRegistryLoaderTests(unittest.TestCase):
-    def test_registry_loads_records(self):
+    def test_registry_loads_records_from_external_file(self):
+        path = default_capability_registry_path()
+        self.assertTrue(path.is_file())
+        specs = load_capability_record_specs(path)
+        self.assertGreaterEqual(len(specs), 8)
+
         bundle = load_capability_fact_bundle(load_config_from_env=False)
-        self.assertGreaterEqual(len(bundle.records), 8)
-        self.assertEqual(bundle.registry_source, "core.services.v4.capability_registry")
+        self.assertIn("default_capabilities.json", bundle.registry_source)
+
+    def test_python_registry_service_does_not_contain_capability_record_definitions(self):
+        self.assertFalse(hasattr(capability_registry_module, "CAPABILITY_RECORD_DEFINITIONS"))
 
     def test_registry_includes_expected_capability_ids(self):
         bundle = load_capability_fact_bundle(load_config_from_env=False)
@@ -133,32 +177,44 @@ class CapabilityRegistryLoaderTests(unittest.TestCase):
         self.assertEqual(provider_record.health_status, "provider_unavailable")
         self.assertFalse(bundle.provider_available)
 
+    def test_invalid_registry_file_fails_safely(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            bad_path = Path(tmp_dir) / "bad_capabilities.json"
+            bad_path.write_text("{not-json", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_capability_record_specs(bad_path)
+
+            invalid_path = Path(tmp_dir) / "invalid_capabilities.json"
+            invalid_path.write_text(
+                json.dumps({"records": [{"capability_id": "only_id"}]}),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                load_capability_record_specs(invalid_path)
+
     def test_disabled_capability_is_not_active(self):
-        definition = CapabilityRecordDefinition(
-            capability_id="disabled_capability",
-            display_label="disabled capability",
-            source_subsystem="tests.disabled",
-            enabled=False,
-            mode="inspect_read_only",
-            requires_provider=False,
-            requires_tool=False,
-            requires_approval=False,
-            last_verification_result="unverified",
-            last_verified_commit=None,
-            limitations=(),
-            owner_visible=True,
-            module_paths=("core.services.v4.planning_service",),
-        )
-        registry = CapabilityRegistryService(definitions=(definition,))
-        bundle = registry.load_fact_bundle(load_config_from_env=False)
-        record = bundle.records[0]
-        self.assertEqual(record.health_status, "unavailable")
-        composed = compose_owner_response(
-            _capabilities_result(),
-            load_config_from_env=False,
-            capability_fact_bundle=bundle,
-        )
-        self.assertIn("not active", composed.body)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            fixture_path = Path(tmp_dir) / "disabled_capabilities.json"
+            fixture_path.write_text(
+                json.dumps(
+                    _minimal_registry_payload(
+                        capability_id="disabled_capability",
+                        display_label="disabled capability",
+                        enabled=False,
+                    )
+                ),
+                encoding="utf-8",
+            )
+            registry = CapabilityRegistryService(registry_path=fixture_path)
+            bundle = registry.load_fact_bundle(load_config_from_env=False)
+            record = bundle.records[0]
+            self.assertEqual(record.health_status, "unavailable")
+            composed = compose_owner_response(
+                _capabilities_result(),
+                load_config_from_env=False,
+                capability_fact_bundle=bundle,
+            )
+            self.assertIn("not active", composed.body)
 
 
 class CapabilityComposerTests(unittest.TestCase):
@@ -176,36 +232,50 @@ class CapabilityComposerTests(unittest.TestCase):
         self.assertIn("v4 planning and plan preparation", composed.body)
         self.assertNotIn("I can help with project planning", composed.body)
 
-    def test_changing_registry_facts_changes_answer_without_changing_composer_code(self):
-        bundle_a = CapabilityFactBundle(
-            records=(_sample_record(display_label="alpha capability"),),
-            provider_status="unconfigured",
-            provider_available=False,
-            approval_boundary_note="approval boundary alpha",
-            registry_source="tests.alpha",
-        )
-        bundle_b = CapabilityFactBundle(
-            records=(_sample_record(display_label="beta capability"),),
-            provider_status="unconfigured",
-            provider_available=False,
-            approval_boundary_note="approval boundary beta",
-            registry_source="tests.beta",
-        )
-        result = _capabilities_result()
-        out_a = compose_owner_response(
-            result,
-            load_config_from_env=False,
-            capability_fact_bundle=bundle_a,
-        ).body
-        out_b = compose_owner_response(
-            result,
-            load_config_from_env=False,
-            capability_fact_bundle=bundle_b,
-        ).body
-        self.assertIn("alpha capability", out_a)
-        self.assertNotIn("beta capability", out_a)
-        self.assertIn("beta capability", out_b)
-        self.assertNotIn("alpha capability", out_b)
+    def test_changing_registry_fixture_changes_answer_without_changing_composer_code(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            alpha_path = Path(tmp_dir) / "alpha_capabilities.json"
+            beta_path = Path(tmp_dir) / "beta_capabilities.json"
+            alpha_path.write_text(
+                json.dumps(
+                    _minimal_registry_payload(
+                        capability_id="alpha_capability",
+                        display_label="alpha capability",
+                    )
+                ),
+                encoding="utf-8",
+            )
+            beta_path.write_text(
+                json.dumps(
+                    _minimal_registry_payload(
+                        capability_id="beta_capability",
+                        display_label="beta capability",
+                    )
+                ),
+                encoding="utf-8",
+            )
+
+            bundle_a = CapabilityRegistryService(registry_path=alpha_path).load_fact_bundle(
+                load_config_from_env=False,
+            )
+            bundle_b = CapabilityRegistryService(registry_path=beta_path).load_fact_bundle(
+                load_config_from_env=False,
+            )
+            result = _capabilities_result()
+            out_a = compose_owner_response(
+                result,
+                load_config_from_env=False,
+                capability_fact_bundle=bundle_a,
+            ).body
+            out_b = compose_owner_response(
+                result,
+                load_config_from_env=False,
+                capability_fact_bundle=bundle_b,
+            ).body
+            self.assertIn("alpha capability", out_a)
+            self.assertNotIn("beta capability", out_a)
+            self.assertIn("beta capability", out_b)
+            self.assertNotIn("alpha capability", out_b)
 
     def test_empty_registry_returns_honest_limitation(self):
         bundle = CapabilityFactBundle(
@@ -229,6 +299,7 @@ class CapabilityCliTests(unittest.TestCase):
         self.assertIn("Goal type: capabilities", out)
         self.assertIn(CAPABILITY_ANSWER_SOURCE_LABEL, out)
         self.assertIn("Capability summary from registry records", out)
+        self.assertIn("default_capabilities.json", out)
         self.assertNotIn("I can help with project planning", out)
         self.assertIn("Runtime called: no", out)
 
@@ -244,11 +315,12 @@ class CapabilityCliTests(unittest.TestCase):
         self.assertNotIn(CAPABILITY_ANSWER_SOURCE_LABEL, out)
 
 
-class CapabilityRegistryDefinitionTests(unittest.TestCase):
-    def test_declarative_definitions_are_not_answer_paragraphs(self):
-        for definition in CAPABILITY_RECORD_DEFINITIONS:
-            self.assertLessEqual(len(definition.display_label.split()), 8)
-            joined = " ".join(definition.limitations).lower()
+class CapabilityRegistryDataTests(unittest.TestCase):
+    def test_external_registry_records_are_structured_facts_not_answer_paragraphs(self):
+        payload = json.loads(default_capability_registry_path().read_text(encoding="utf-8"))
+        for record in payload["records"]:
+            self.assertLessEqual(len(record["display_label"].split()), 8)
+            joined = " ".join(record.get("limitations", [])).lower()
             self.assertNotIn("i can help with", joined)
             self.assertNotIn("i am jarvis", joined)
 

@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based repository audit. Last updated: 2026-06-11 (Learning Brain Checkpoint 2 — capability registry implemented; owner-ready intelligence blocked; tag blocked).
+Evidence-based repository audit. Last updated: 2026-06-11 (Learning Brain Checkpoint 2.1 — capability facts moved to external registry; owner-ready intelligence blocked; tag blocked).
 
 Sources: git history, committed files, test modules, service inspection, certification bundle. No assumptions beyond observable evidence.
 
@@ -83,13 +83,13 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Current Checkpoint
 
-**Checkpoint ID:** Learning Brain Checkpoint 2 — Capability Registry
+**Checkpoint ID:** Learning Brain Checkpoint 2.1 — Capability Registry Source Separation
 
-**Checkpoint Name:** Evidence-based capability answers from registry and health facts
+**Checkpoint Name:** Capability facts in external state/config, not Python code
 
-**Status:** **Checkpoint 2 complete — capability answers use registry/health facts; identity/status state pending Checkpoint 3. Owner-ready intelligence blocked. v5.0.0 tag blocked. Stage 3 not started.**
+**Status:** **Checkpoint 2.1 complete — capability registry facts moved to `core/storage/default_capabilities.json`; loader/health/formatting remain in Python. Capability answer path remains registry/health backed. Identity/status state pending Checkpoint 3. Owner-ready intelligence blocked. v5.0.0 tag blocked. Stage 3 not started.**
 
-**Owner selection:** Learning Brain docs (`docs/JARVIS_LEARNING_BRAIN_IMPLEMENTATION_PLAN.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`) are the forward path. Capability questions (`what can you do`, `tum kya kar sakte ho`) render from `core/services/v4/capability_registry.py` facts via response composer formatting. Identity/status answers remain degraded until Checkpoint 3. Do not mark owner accepted. Do not tag v5.0.0. Do not start Stage 3.
+**Owner selection:** Learning Brain docs (`docs/JARVIS_LEARNING_BRAIN_IMPLEMENTATION_PLAN.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`) are the forward path. Capability questions render from external registry state via `core/services/v4/capability_registry.py` loader + health probes + response composer formatting. Identity/status answers remain degraded until Checkpoint 3. Do not mark owner accepted. Do not tag v5.0.0. Do not start Stage 3.
 
 **Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
 
@@ -97,16 +97,16 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** Learning Brain Checkpoint 2 — Capability Registry
+**Checkpoint ID:** Learning Brain Checkpoint 2.1 — Capability Registry Source Separation
 
 **Verification Evidence:**
 
-- Added `core/contracts/v4/capability_registry.py` — typed capability records and fact bundles
-- Added `core/services/v4/capability_registry.py` and `core/services/v4/capability_health.py` — declarative records, health probes, read API
-- Updated `core/services/v4/response_composer.py` — capability answers render supplied registry facts; no fixed capability speech
-- Added `tests/test_v4_capability_registry.py`; updated semantic intake, eval, and composer tests
+- Added `core/storage/default_capabilities.json` — external capability state/config records (not Python-owned facts)
+- Refactored `core/services/v4/capability_registry.py` — loader/validator only; removed `CAPABILITY_RECORD_DEFINITIONS`
+- Preserved `core/services/v4/capability_health.py` and response composer registry-backed rendering
+- Updated `tests/test_v4_capability_registry.py` — external file load, invalid file handling, fixture mutation tests
 
-**Result:** full unittest discovery OK; replay gate pass; v4 eval suite 47/47; v5 eval suite 29/29 — Checkpoint 2 run 2026-06-11
+**Result:** full unittest discovery OK; replay gate pass; v4 eval suite 47/47; v5 eval suite 29/29 — Checkpoint 2.1 run 2026-06-11
 
 **Tests:**
 
@@ -126,9 +126,9 @@ python main.py v4 "tum kya kar sakte ho"
 
 **Date:** 2026-06-11
 
-**Status:** **Checkpoint 2 COMPLETE — capability answers use registry/health facts; next: Learning Brain Checkpoint 3 — Identity and Status State**
+**Status:** **Checkpoint 2.1 COMPLETE — capability facts externalized; next: Learning Brain Checkpoint 3 — Identity and Status State**
 
-**Note:** Capability answers are evidence-based from registry records. Identity/status remain blocked pending Checkpoint 3. Owner-ready intelligence remains blocked. Do not mark owner accepted. Do not tag v5.0.0.
+**Note:** Capability facts live in `core/storage/default_capabilities.json`; Python provides loader, health probes, and formatting only. Identity/status remain blocked pending Checkpoint 3. Owner-ready intelligence remains blocked. Do not mark owner accepted. Do not tag v5.0.0.
 
 ---
 
