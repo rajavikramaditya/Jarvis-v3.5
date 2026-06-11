@@ -93,6 +93,8 @@ Sources: git history, committed files, test modules, service inspection, certifi
 
 **Governance:** `AGENTS.md`, `PROJECT_STATUS.md`, `docs/JARVIS_LEARNING_BRAIN_EXECUTION_ROADMAP.md`, `docs/v4/V4_EXECUTION_ORDER_AMENDMENT.md`, `docs/v4/V4_ARCHITECTURE_BLUEPRINT_AMENDMENT.md`
 
+**Layer naming clarification:** v4 and v5 are internal historical layer names, not separate products. JARVIS is one project. Current owner-facing path is: `main.py` → v5 shell → v4 learning/answer pipeline → v3.5 approval-gated runtime when execution is explicitly requested.
+
 ---
 
 ## Last Verified Checkpoint
