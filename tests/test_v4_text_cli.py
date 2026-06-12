@@ -168,6 +168,50 @@ class V4TextInterfaceTests(unittest.TestCase):
         self.assertIn("Direct answer requested.", out)
         self.assertIn("Runtime called: no", out)
 
+    def test_next_allowed_checkpoint_uses_local_evidence_without_provider(self):
+        out = self._run_v4(
+            "Next allowed checkpoint kya hai aur kis evidence par based hai?",
+        )
+        self.assertIn("Status summary from project and health facts:", out)
+        self.assertIn("Next allowed checkpoint:", out)
+        self.assertIn("Evidence bundle", out)
+        self.assertNotIn("provider unavailable", out.lower())
+        self.assertNotIn("Research status:", out)
+
+    def test_v5_tag_status_from_project_status_without_provider(self):
+        out = self._run_v4(
+            "Kya v5.0.0 tag create ho chuka hai? source ke sath jawab do.",
+        )
+        self.assertIn("v5.0.0 tag status:", out)
+        self.assertIn("BLOCKED", out)
+        self.assertIn("not created", out.lower())
+        self.assertNotIn("Plan:", out)
+
+    def test_graph_memory_status_not_clarification(self):
+        out = self._run_v4("Kya graph memory implement ho chuki hai?")
+        self.assertIn("Status summary from project and health facts:", out)
+        self.assertIn("Feature checkpoint row:", out)
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_current_checkpoint_question_not_project_plan(self):
+        out = self._run_v4(
+            "Jarvis, mere project ka current checkpoint kya hai? "
+            "evidence/source ke sath batao.",
+        )
+        self.assertIn("Current checkpoint:", out)
+        self.assertIn("Goal type: status_request", out)
+        self.assertNotIn("Goal type: project_planning", out)
+        self.assertNotIn("Plan: Identify the next safe", out)
+
+    def test_capability_answer_without_research_noise(self):
+        out = self._run_v4(
+            "Tumhari capability kya hai? registry/status evidence ke basis par batao.",
+        )
+        self.assertIn("Capability summary from registry records:", out)
+        self.assertIn("Goal type: capabilities", out)
+        self.assertNotIn("Research status:", out)
+        self.assertNotIn("provider strategy", out.lower())
+
     def test_approval_visible_for_coding_goal(self):
         out = self._run_v4("Code me issue dhundo aur fix proposal do.")
         self.assertIn("Approval required: yes", out)

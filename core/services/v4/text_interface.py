@@ -24,6 +24,18 @@ from core.services.v4.response_composer import (
 )
 from core.services.v4.tool_selection_service import format_tool_decision_summary
 
+def _should_append_research_summary(
+    result: V4RuntimeBridgeResult,
+    research_result: ResearchWorkflowResult | None,
+) -> bool:
+    if research_result is None:
+        return False
+    goal_type = result.goal_intake_summary.get("goal_type")
+    if goal_type in {"status_request", "capabilities", "identity", "greeting"}:
+        return False
+    return True
+
+
 PROVIDER_UNAVAILABLE_MESSAGE = (
     "v4 intelligence provider unavailable.\n"
     "No action was executed.\n"
@@ -54,7 +66,7 @@ def render_user_response(
 
     if tool_result is not None:
         body = body + "\n" + format_tool_decision_summary(tool_result)
-    if research_result is not None:
+    if _should_append_research_summary(result, research_result):
         body = body + "\n" + format_research_summary(research_result)
     if coding_result is not None:
         body = body + "\n" + format_coding_summary(coding_result)

@@ -120,6 +120,82 @@ BASELINE_PREEMPTED_ANALYZER_GOAL_TYPES = frozenset(
 )
 
 
+def resolve_evidence_answer_goal_type(raw_input: str) -> str | None:
+    """Route project/status/capability evidence questions to local answer paths."""
+    text = normalize_text(raw_input).lower()
+    if _is_capability_evidence_query(text):
+        return "capabilities"
+    if _is_project_status_evidence_query(text):
+        return "status_request"
+    return None
+
+
+def _is_capability_evidence_query(text: str) -> bool:
+    if not any(
+        marker in text
+        for marker in ("capability", "capabilities", "kar sakte", "kar sakta")
+    ):
+        return False
+    return any(
+        marker in text
+        for marker in (
+            "registry",
+            "status evidence",
+            "evidence",
+            "basis",
+            "tumhari",
+            "your",
+            "jarvis",
+            "assistant",
+        )
+    )
+
+
+def _is_project_status_evidence_query(text: str) -> bool:
+    if any(
+        marker in text
+        for marker in ("help me plan", "plan the", "next best step", "safe plan", "plan do")
+    ):
+        return False
+    if "next allowed" in text:
+        return True
+    if "checkpoint" in text and any(
+        marker in text
+        for marker in (
+            "current",
+            "latest verified",
+            "evidence",
+            "source",
+            "based",
+            "kya hai",
+            "kya h",
+            "implement",
+            "ho chuki",
+            "ho chuka",
+            "tag",
+            "status",
+            "sath",
+            "ke sath",
+        )
+    ):
+        return True
+    if "v5.0.0" in text or ("tag" in text and "v5" in text):
+        return True
+    if "graph memory" in text or "knowledge graph" in text:
+        return True
+    if "owner acceptance" in text or "manual acceptance" in text:
+        return True
+    if "evidence" in text and any(
+        marker in text for marker in ("source", "based", "sath", "ke sath")
+    ):
+        if any(
+            marker in text
+            for marker in ("checkpoint", "project", "tag", "status", "jarvis", "graph")
+        ):
+            return True
+    return False
+
+
 def apply_semantic_intake(
     raw_input: str,
     intake: GoalIntakeResult,
@@ -179,6 +255,10 @@ def apply_baseline_semantic_intake(
             config=config,
             http_post=http_post,
         )
+
+    evidence_goal = resolve_evidence_answer_goal_type(raw_input)
+    if evidence_goal is not None and not has_strong_owner_confirmed_lesson(lesson_lookup):
+        return build_baseline_intake(raw_input, evidence_goal, fallback=intake)
 
     baseline_type = resolve_baseline_intent(raw_input)
     if (

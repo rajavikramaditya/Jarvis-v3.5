@@ -26,7 +26,14 @@ from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.services.v4.capability_registry import load_capability_fact_bundle
 from core.services.v4.identity_state import try_load_identity_state
 from core.services.v4.semantic_intake import provider_teacher_metadata_from_context
-from core.services.v4.status_aggregator import aggregate_status_facts
+from core.services.v4.status_aggregator import (
+    aggregate_status_facts,
+    build_status_evidence_bundle,
+    classify_status_query_focus,
+    extract_feature_query,
+    find_feature_checkpoint_row,
+    load_project_status_snapshot,
+)
 from core.services.v4.provider_config import check_provider_availability, load_provider_config
 from core.services.v4.reasoning_provider import (
     FakeReasoningProvider,
@@ -387,23 +394,40 @@ def _render_status_answer(
     bundle: StatusFactBundle,
 ) -> str:
     intake = result.goal_intake_summary
+    snapshot = load_project_status_snapshot()
+    focus = classify_status_query_focus(result.raw_user_goal)
+    evidence_bundle = build_status_evidence_bundle(query=result.raw_user_goal)
+
     lines = [
         "Status summary from project and health facts:",
         "",
         f"I understood: {result.raw_user_goal}",
         "",
-        f"Active checkpoint: {bundle.active_checkpoint}",
-        f"Owner-ready status: {bundle.owner_ready_status}",
-        f"Tag status: {bundle.tag_status}",
-        f"Stage 3 status: {bundle.stage3_status}",
-        f"Provider status: {bundle.provider_status}",
-        f"Memory/storage status: {bundle.memory_storage_status}",
-        f"Capability health summary: {bundle.capability_health_summary}",
-        f"Latest verification summary: {bundle.latest_verification_summary}",
-        f"Working tree status: {bundle.working_tree_status}",
     ]
+    lines.extend(_focused_status_lines(result.raw_user_goal, snapshot, focus))
+    if focus == "general":
+        lines.extend(
+            [
+                f"Active checkpoint: {bundle.active_checkpoint}",
+                f"Owner-ready status: {bundle.owner_ready_status}",
+                f"Tag status: {bundle.tag_status}",
+                f"Stage 3 status: {bundle.stage3_status}",
+            ]
+        )
+    lines.extend(
+        [
+            f"Provider status: {bundle.provider_status}",
+            f"Memory/storage status: {bundle.memory_storage_status}",
+            f"Capability health summary: {bundle.capability_health_summary}",
+            f"Latest verification summary: {bundle.latest_verification_summary}",
+            f"Working tree status: {bundle.working_tree_status}",
+        ]
+    )
     if bundle.limitations:
         lines.append(f"Limitations: {'; '.join(bundle.limitations)}")
+    evidence_summary = render_evidence_bundle_summary(evidence_bundle)
+    if evidence_summary:
+        lines.extend(["", evidence_summary])
     lines.extend(
         [
             "",
@@ -417,6 +441,50 @@ def _render_status_answer(
         ]
     )
     return "\n".join(lines)
+
+
+def _focused_status_lines(
+    raw_goal: str,
+    snapshot: dict[str, str],
+    focus: str,
+) -> list[str]:
+    lines: list[str] = []
+    if focus == "current_checkpoint":
+        lines.append(f"Current checkpoint: {snapshot.get('current_checkpoint_id', 'unknown')}")
+        lines.append(
+            f"Current checkpoint status: {snapshot.get('current_checkpoint_status', 'unknown')}"
+        )
+    elif focus == "next_checkpoint":
+        lines.append(
+            f"Next allowed checkpoint: {snapshot.get('next_allowed_checkpoint', 'unknown')}"
+        )
+    elif focus == "tag_status":
+        lines.append(f"v5.0.0 tag status: {snapshot.get('tag_status', 'unknown')}")
+        lines.append(
+            f"Owner manual acceptance: {snapshot.get('owner_manual_acceptance', 'unknown')}"
+        )
+    elif focus == "owner_acceptance":
+        lines.append(
+            f"Owner manual acceptance: {snapshot.get('owner_manual_acceptance', 'unknown')}"
+        )
+    elif focus == "feature_implementation":
+        feature_query = extract_feature_query(raw_goal)
+        if feature_query is None:
+            lines.append("Feature status: unknown (feature not identified in query)")
+        else:
+            row = find_feature_checkpoint_row(feature_query=feature_query)
+            if row is None:
+                lines.append(
+                    f"Feature status for '{feature_query}': not found in PROJECT_STATUS checkpoint table"
+                )
+            else:
+                lines.append(
+                    f"Feature checkpoint row: {row['checkpoint']} — {row['status']}"
+                )
+                lines.append(f"Feature evidence source: {row['source_path']}")
+    if snapshot.get("source_path"):
+        lines.append(f"PROJECT_STATUS source: {snapshot['source_path']}")
+    return lines
 
 
 def _render_capability_answer(

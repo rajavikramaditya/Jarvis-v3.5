@@ -52,6 +52,16 @@ PROJECT_EVIDENCE_MARKERS = (
 
 def requires_current_facts(question: str) -> bool:
     text = question.lower()
+    if requires_project_evidence(question):
+        pricing_markers = (
+            "cheapest",
+            "pricing",
+            "price",
+            "provider state",
+            "live price",
+            "pricing now",
+        )
+        return any(marker in text for marker in pricing_markers)
     return any(marker in text for marker in CURRENT_FACT_MARKERS)
 
 
@@ -60,6 +70,10 @@ def should_run_research(
     *,
     goal_type: str | None = None,
 ) -> bool:
+    if goal_type in {"status_request", "capabilities", "identity", "greeting"}:
+        return False
+    if requires_project_evidence(question) and not _explicit_research_request(question):
+        return False
     if requires_current_facts(question):
         return True
     if goal_type == "casual_answer":
@@ -67,6 +81,14 @@ def should_run_research(
     if goal_type == "research":
         return True
     return is_research_goal(question, goal_type=goal_type)
+
+
+def _explicit_research_request(question: str) -> bool:
+    text = question.lower()
+    return any(
+        marker in text
+        for marker in ("research", "compare", "strategy", "provider strategy", "tradeoff")
+    )
 
 def requires_project_evidence(question: str) -> bool:
     text = question.lower()
@@ -78,10 +100,14 @@ def is_research_goal(
     *,
     goal_type: str | None = None,
 ) -> bool:
+    if goal_type in {"status_request", "capabilities", "identity", "greeting"}:
+        return False
     if goal_type == "casual_answer":
         return False
     if goal_type == "research":
         return True
+    if requires_project_evidence(question) and not _explicit_research_request(question):
+        return False
     text = question.lower()
     return any(marker in text for marker in RESEARCH_MARKERS)
 

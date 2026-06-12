@@ -190,7 +190,7 @@ def _field_value(section: str, label: str) -> str | None:
     if match is None:
         return None
     value = match.group(1).strip()
-    value = re.sub(r"^\*\*|\*\*$", "", value).strip()
+    value = re.sub(r"\*+", "", value).strip()
     return value or None
 
 
@@ -270,3 +270,99 @@ def _working_tree_status(repo_root: Path) -> str:
         return "clean"
     line_count = len(output.splitlines())
     return f"dirty ({line_count} changed path{'s' if line_count != 1 else ''})"
+
+
+def load_project_status_snapshot(
+    *,
+    project_status_path: Path | str | None = None,
+) -> dict[str, str]:
+    path = (
+        Path(project_status_path)
+        if project_status_path is not None
+        else default_project_status_path()
+    )
+    if not path.is_file():
+        return {}
+
+    text = path.read_text(encoding="utf-8")
+    current_section = _extract_section(text, "## Current Checkpoint")
+    v5_section = _extract_section(text, "## v5 Certification")
+    return {
+        "next_allowed_checkpoint": _snapshot_table_field(text, "Next allowed checkpoint")
+        or "unknown",
+        "current_checkpoint_id": _field_value(current_section, "Checkpoint ID") or "unknown",
+        "current_checkpoint_status": _field_value(current_section, "Status") or "unknown",
+        "tag_status": _field_value(v5_section, "Tag `v5.0.0`") or "unknown",
+        "owner_manual_acceptance": _snapshot_table_field(text, "Owner manual acceptance")
+        or _snapshot_table_field(text, "Owner acceptance")
+        or "unknown",
+        "source_path": str(path),
+    }
+
+
+def classify_status_query_focus(raw_goal: str) -> str:
+    text = " ".join(raw_goal.strip().lower().split())
+    if "graph memory" in text or "knowledge graph" in text:
+        return "feature_implementation"
+    if "next allowed" in text or ("next" in text and "checkpoint" in text):
+        return "next_checkpoint"
+    if "v5.0.0" in text or ("tag" in text and "v5" in text):
+        return "tag_status"
+    if "owner acceptance" in text or "manual acceptance" in text:
+        return "owner_acceptance"
+    if "current checkpoint" in text or ("checkpoint" in text and "current" in text):
+        return "current_checkpoint"
+    return "general"
+
+
+def extract_feature_query(raw_goal: str) -> str | None:
+    text = " ".join(raw_goal.strip().lower().split())
+    for marker in ("graph memory", "knowledge graph", "vector memory", "rag evidence"):
+        if marker in text:
+            return marker
+    return None
+
+
+def find_feature_checkpoint_row(
+    *,
+    feature_query: str,
+    project_status_path: Path | str | None = None,
+) -> dict[str, str] | None:
+    path = (
+        Path(project_status_path)
+        if project_status_path is not None
+        else default_project_status_path()
+    )
+    if not path.is_file():
+        return None
+
+    text = path.read_text(encoding="utf-8")
+    needle = feature_query.lower()
+    for line in text.splitlines():
+        if not line.strip().startswith("|"):
+            continue
+        if needle not in line.lower():
+            continue
+        cells = [cell.strip() for cell in line.split("|") if cell.strip()]
+        if len(cells) < 3:
+            continue
+        return {
+            "checkpoint": cells[0].strip("*"),
+            "commit": cells[1].strip("`"),
+            "status": cells[2].strip("*"),
+            "source_path": str(path),
+        }
+    return None
+
+
+def _snapshot_table_field(text: str, label: str) -> str | None:
+    pattern = re.compile(
+        rf"\|\s*\*\*{re.escape(label)}\*\*\s*\|\s*([^|]+)\|",
+        re.MULTILINE,
+    )
+    match = pattern.search(text)
+    if match is None:
+        return None
+    value = match.group(1).strip()
+    value = re.sub(r"\*+", "", value).strip()
+    return value or None
