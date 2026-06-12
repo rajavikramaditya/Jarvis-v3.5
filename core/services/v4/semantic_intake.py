@@ -317,9 +317,19 @@ def apply_lesson_lookup(
     context_entry = (
         f"semantic_lesson_match:lesson_id={match.lesson_id};"
         f"strength={match.match_strength};score={match.score:.3f};"
-        f"lexical={lookup.lexical_match_used};embedding={lookup.embedding_match_used}"
+        f"lexical={lookup.lexical_match_used};embedding={lookup.embedding_match_used};"
+        f"vector={lookup.vector_match_used}"
     )
     known_context = list(intake.known_context) + [context_entry]
+    if lookup.vector_memory is not None:
+        vector_meta = lookup.vector_memory
+        known_context.append(
+            "vector_memory:"
+            f"score={vector_meta.score:.3f};"
+            f"backend={vector_meta.embedding_backend};"
+            f"fallback={vector_meta.fallback_used};"
+            f"threshold={vector_meta.threshold_used:.2f}"
+        )
 
     if (
         match.match_strength == "strong"
@@ -500,7 +510,7 @@ def provider_teacher_metadata_from_context(known_context: list[str]) -> dict | N
 def lesson_lookup_metadata(lookup: LessonLookupResult | None) -> dict | None:
     if lookup is None or not lookup.has_match or lookup.match is None:
         return None
-    return {
+    metadata = {
         "lesson_id": lookup.match.lesson_id,
         "match_strength": lookup.match.match_strength,
         "score": lookup.match.score,
@@ -508,6 +518,9 @@ def lesson_lookup_metadata(lookup: LessonLookupResult | None) -> dict | None:
         "embedding_match_used": lookup.embedding_match_used,
         "vector_match_used": lookup.vector_match_used,
     }
+    if lookup.vector_memory is not None:
+        metadata["vector_memory"] = lookup.vector_memory.to_dict()
+    return metadata
 
 
 def semantic_intake_source_label(

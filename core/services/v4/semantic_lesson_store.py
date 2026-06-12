@@ -5,7 +5,7 @@
 #
 # CONTRACT:
 # - Store owner corrections and verified examples as semantic lessons
-# - Lexical + optional deterministic embedding scoring; no vector DB
+# - Lexical + local vector index + deterministic embedding scoring; no vector DB
 # - In-memory default; optional JSONL persistence via injected path
 # =========================================================
 
@@ -28,6 +28,12 @@ from core.services.embedding_adapter import (
     EmbeddingAdapter,
 )
 from core.services.v4.goal_intake_analyzer import normalize_text
+from core.services.v4.semantic_vector_index import (
+    STRONG_MATCH_THRESHOLD as VECTOR_STRONG_THRESHOLD,
+    WEAK_MATCH_THRESHOLD as VECTOR_WEAK_THRESHOLD,
+    SemanticVectorIndex,
+    VectorMemoryResult,
+)
 
 STRONG_MATCH_THRESHOLD = 0.78
 WEAK_MATCH_THRESHOLD = 0.55
@@ -42,6 +48,7 @@ class LessonLookupResult:
     lexical_match_used: bool
     embedding_match_used: bool
     vector_match_used: bool
+    vector_memory: VectorMemoryResult | None = None
 
     @property
     def has_match(self) -> bool:
@@ -59,9 +66,15 @@ class SemanticLessonStore:
     ):
         self.jsonl_path = Path(jsonl_path) if jsonl_path is not None else None
         self.embedding_adapter = embedding_adapter
+        self.vector_index = (
+            SemanticVectorIndex(embedding_adapter)
+            if embedding_adapter is not None
+            else None
+        )
         self._lessons: dict[str, SemanticLesson] = {}
         if self.jsonl_path is not None and self.jsonl_path.is_file():
             self._load_jsonl(self.jsonl_path)
+        self._rebuild_vector_index()
 
     def create_lesson(
         self,
@@ -112,6 +125,7 @@ class SemanticLessonStore:
         self._lessons[lesson.lesson_id] = lesson
         if supersedes_lesson_id:
             self._mark_superseded(supersedes_lesson_id, lesson.lesson_id)
+        self._sync_vector_index(lesson)
         self._persist(lesson)
         return lesson
 
@@ -162,6 +176,7 @@ class SemanticLessonStore:
             }
         )
         self._lessons[updated.lesson_id] = updated
+        self._sync_vector_index(updated)
         self._persist(updated)
         return updated
 
@@ -179,6 +194,7 @@ class SemanticLessonStore:
             }
         )
         self._lessons[lesson_id] = updated
+        self._sync_vector_index(updated)
         self._persist(updated)
         return updated
 
@@ -195,7 +211,7 @@ class SemanticLessonStore:
     def lookup(self, query: str) -> LessonLookupResult:
         normalized_query = _normalize_text(query)
         if not normalized_query:
-            return LessonLookupResult(None, False, False, False)
+            return LessonLookupResult(None, False, False, False, None)
 
         best_score = 0.0
         best_lesson: SemanticLesson | None = None
@@ -203,6 +219,8 @@ class SemanticLessonStore:
         best_lexical = 0.0
         best_embedding = 0.0
         best_reason = "no_match"
+        vector_match_used = False
+        vector_memory: VectorMemoryResult | None = None
 
         query_embedding = None
         if self.embedding_adapter is not None:
@@ -226,9 +244,43 @@ class SemanticLessonStore:
                 best_lexical = lexical
                 best_embedding = embedding
                 best_reason = reason
+                vector_match_used = False
+
+        if self.vector_index is not None:
+            vector_memory = self.vector_index.search(
+                normalized_query,
+                threshold=VECTOR_WEAK_THRESHOLD,
+            )
+            if vector_memory.best_lesson_id and vector_memory.score >= VECTOR_WEAK_THRESHOLD:
+                vector_lesson = self._lessons.get(vector_memory.best_lesson_id)
+                if (
+                    vector_lesson is not None
+                    and vector_lesson.status not in {"superseded", "rejected"}
+                ):
+                    vector_score = vector_memory.score
+                    if vector_lesson.owner_confirmed and vector_lesson.status == "active":
+                        vector_score = min(1.0, vector_score * 1.05)
+                    if vector_score > best_score:
+                        best_score = vector_score
+                        best_lesson = vector_lesson
+                        best_exact = vector_memory.exact_match_used
+                        best_lexical = 0.0
+                        best_embedding = vector_score
+                        best_reason = (
+                            "vector_strong_match"
+                            if vector_score >= VECTOR_STRONG_THRESHOLD
+                            else "vector_weak_match"
+                        )
+                        vector_match_used = True
 
         if best_lesson is None or best_score < WEAK_MATCH_THRESHOLD:
-            return LessonLookupResult(None, False, False, False)
+            return LessonLookupResult(
+                None,
+                False,
+                False,
+                False,
+                vector_memory,
+            )
 
         match = LessonMatch(
             schema_version=LESSON_MATCH_SCHEMA_VERSION,
@@ -237,7 +289,9 @@ class SemanticLessonStore:
             confidence=best_score,
             match_reason=best_reason,
             exact_match_used=best_exact,
-            semantic_match_used=best_embedding > best_lexical,
+            semantic_match_used=(
+                best_embedding > best_lexical or vector_match_used
+            ),
             lesson_summary=best_lesson.meaning_summary,
             provenance={
                 "lesson_status": best_lesson.status,
@@ -245,13 +299,18 @@ class SemanticLessonStore:
                 "lexical_score": best_lexical,
                 "embedding_score": best_embedding,
                 "lookup_query": query.strip(),
+                "vector_match_used": vector_match_used,
+                "vector_memory": (
+                    vector_memory.to_dict() if vector_memory is not None else None
+                ),
             },
         )
         return LessonLookupResult(
             match,
             lexical_match_used=best_lexical >= WEAK_MATCH_THRESHOLD,
             embedding_match_used=best_embedding >= WEAK_MATCH_THRESHOLD,
-            vector_match_used=False,
+            vector_match_used=vector_match_used,
+            vector_memory=vector_memory,
         )
 
     def _detect_supersession_target(self, text: str) -> str | None:
@@ -283,7 +342,18 @@ class SemanticLessonStore:
             }
         )
         self._lessons[old_lesson_id] = updated
+        self._sync_vector_index(updated)
         self._persist(updated)
+
+    def _sync_vector_index(self, lesson: SemanticLesson) -> None:
+        if self.vector_index is None:
+            return
+        self.vector_index.upsert_lesson(lesson)
+
+    def _rebuild_vector_index(self) -> None:
+        if self.vector_index is None:
+            return
+        self.vector_index.rebuild_from_lessons(list(self._lessons.values()))
 
     def _require_lesson(self, lesson_id: str) -> SemanticLesson:
         lesson = self._lessons.get(lesson_id)
