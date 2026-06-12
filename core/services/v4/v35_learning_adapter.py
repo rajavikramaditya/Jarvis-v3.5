@@ -20,6 +20,7 @@ SOURCE_FAILURE_LESSON = "v4_failure_lesson"
 SOURCE_SUCCESS_LESSON = "v4_success_lesson"
 SOURCE_REPLAY_CASE = "v4_replay_case_candidate"
 SOURCE_SKILL_CANDIDATE = "v4_skill_candidate"
+SOURCE_SEMANTIC_LESSON = "v4_semantic_lesson_candidate"
 
 
 class V35LearningFoundationAdapter:
@@ -114,6 +115,37 @@ class V35LearningFoundationAdapter:
         )
         record["memory_id"] = memory_id
         return record
+
+    def build_semantic_lesson_candidate(
+        self,
+        *,
+        text: str,
+        correction_type: str,
+        correction_id: str,
+        repo_note: str | None = None,
+    ) -> dict:
+        meaning = (
+            f"Owner correction ({correction_type}): verify against repository evidence. "
+            f"{text.strip()}"
+        )
+        if repo_note:
+            meaning = f"{meaning} {repo_note}"
+        return {
+            "source_type": SOURCE_SEMANTIC_LESSON,
+            "source_id": correction_id,
+            "input_examples": [text.strip()],
+            "meaning_summary": meaning,
+            "intent_label": correction_type,
+            "goal_type": "project_planning",
+            "response_policy_hint": "render_from_evidence_not_fixed_answer",
+            "risk_hint": "read",
+            "confidence": 0.85,
+            "provenance": {
+                "adapter": self.SERVICE_NAME,
+                "correction_id": correction_id,
+                "repo_note": repo_note,
+            },
+        }
 
     def store_skill_candidate(self, *, pattern: str, skill_summary: str) -> dict:
         record_id = _record_id("skill", pattern)

@@ -21,8 +21,20 @@ from core.services.v4.reasoning_provider import (
     invoke_reasoning_provider,
 )
 from core.services.v4.reasoning_provider_runtime import invoke_configured_reasoning_provider
+from core.services.v4.semantic_lesson_store import LessonLookupResult, SemanticLessonStore
 
 SEMANTIC_INTAKE_OUTPUT_CONTRACT = "GoalIntakeResult"
+
+_OPTIONAL_LESSON_STORE: SemanticLessonStore | None = None
+
+
+def configure_semantic_lesson_store(store: SemanticLessonStore | None) -> None:
+    global _OPTIONAL_LESSON_STORE
+    _OPTIONAL_LESSON_STORE = store
+
+
+def get_configured_semantic_lesson_store() -> SemanticLessonStore | None:
+    return _OPTIONAL_LESSON_STORE
 
 BASELINE_INTAKE_METADATA: dict[str, dict[str, object]] = {
     "greeting": {
@@ -110,6 +122,7 @@ def apply_semantic_intake(
     provider: ReasoningProviderBase | None = None,
     config: ProviderConfig | None = None,
     http_post=None,
+    lesson_store: SemanticLessonStore | None = None,
 ) -> GoalIntakeResult:
     if not isinstance(intake, GoalIntakeResult):
         raise ValueError("intake_must_be_goal_intake_result")
@@ -124,13 +137,24 @@ def apply_semantic_intake(
     if provider_intake is not None:
         return provider_intake
 
-    return apply_baseline_semantic_intake(raw_input, intake)
+    return apply_baseline_semantic_intake(
+        raw_input,
+        intake,
+        lesson_store=lesson_store,
+    )
 
 
 def apply_baseline_semantic_intake(
     raw_input: str,
     intake: GoalIntakeResult,
+    *,
+    lesson_store: SemanticLessonStore | None = None,
 ) -> GoalIntakeResult:
+    intake = apply_lesson_lookup(
+        raw_input,
+        intake,
+        lesson_store=lesson_store,
+    )
     baseline_type = resolve_baseline_intent(raw_input)
     if (
         baseline_type in BASELINE_CONVERSATIONAL_INTENT_TYPES
@@ -248,6 +272,91 @@ def _profile_id(
     if capability.model_profiles:
         return capability.model_profiles[0].profile_id
     return "fake-default"
+
+
+def apply_lesson_lookup(
+    raw_input: str,
+    intake: GoalIntakeResult,
+    *,
+    lesson_store: SemanticLessonStore | None = None,
+) -> GoalIntakeResult:
+    store = lesson_store or _OPTIONAL_LESSON_STORE
+    if store is None:
+        return intake
+
+    lookup = store.lookup(raw_input)
+    if not lookup.has_match or lookup.match is None:
+        return intake
+
+    match = lookup.match
+    context_entry = (
+        f"semantic_lesson_match:lesson_id={match.lesson_id};"
+        f"strength={match.match_strength};score={match.score:.3f};"
+        f"lexical={lookup.lexical_match_used};embedding={lookup.embedding_match_used}"
+    )
+    known_context = list(intake.known_context) + [context_entry]
+
+    if (
+        match.match_strength == "strong"
+        and match.provenance.get("owner_confirmed") is True
+    ):
+        lesson = store.get_lesson(match.lesson_id)
+        if lesson is None:
+            return intake
+        goal_type = lesson.goal_type if lesson.goal_type in V4_GOAL_TYPES else intake.goal_type
+        return GoalIntakeResult(
+            raw_input=intake.raw_input,
+            interpreted_goal=(
+                f"Lesson-informed meaning pending evidence check: {lesson.meaning_summary}"
+            ),
+            goal_type=goal_type,
+            domain=intake.domain,
+            expected_output=intake.expected_output,
+            intake_id=intake.intake_id,
+            created_at=intake.created_at,
+            constraints=list(intake.constraints),
+            known_context=known_context,
+            missing_information=list(intake.missing_information),
+            risk_hint=lesson.risk_hint if lesson.risk_hint else intake.risk_hint,
+            memory_need=intake.memory_need,
+            tool_need=intake.tool_need,
+            clarification_required=False,
+        )
+
+    if match.match_strength == "weak":
+        return GoalIntakeResult(
+            raw_input=intake.raw_input,
+            interpreted_goal=intake.interpreted_goal,
+            goal_type=intake.goal_type,
+            domain=intake.domain,
+            expected_output=intake.expected_output,
+            intake_id=intake.intake_id,
+            created_at=intake.created_at,
+            constraints=list(intake.constraints),
+            known_context=known_context,
+            missing_information=list(intake.missing_information) + [
+                "weak_semantic_lesson_match_requires_verification",
+            ],
+            risk_hint=intake.risk_hint,
+            memory_need=intake.memory_need,
+            tool_need=intake.tool_need,
+            clarification_required=True,
+        )
+
+    return intake
+
+
+def lesson_lookup_metadata(lookup: LessonLookupResult | None) -> dict | None:
+    if lookup is None or not lookup.has_match or lookup.match is None:
+        return None
+    return {
+        "lesson_id": lookup.match.lesson_id,
+        "match_strength": lookup.match.match_strength,
+        "score": lookup.match.score,
+        "lexical_match_used": lookup.lexical_match_used,
+        "embedding_match_used": lookup.embedding_match_used,
+        "vector_match_used": lookup.vector_match_used,
+    }
 
 
 def semantic_intake_source_label(*, used_fallback: bool, provider_status: str) -> str:

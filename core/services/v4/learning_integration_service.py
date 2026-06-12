@@ -21,6 +21,8 @@ from core.services.v4.learning_correction_classifier import (
     is_user_correction,
 )
 from core.services.v4.learning_value_evaluator import evaluate_learning_value
+from core.services.v4.semantic_intake import configure_semantic_lesson_store
+from core.services.v4.semantic_lesson_store import SemanticLessonStore, default_semantic_lesson_store
 from core.services.v4.v35_learning_adapter import V35LearningFoundationAdapter
 
 FAILURE_MARKERS = (
@@ -46,19 +48,28 @@ REPEATED_PATTERN_MARKERS = (
 )
 
 SKILL_PATTERN_FIXTURE = (
-    "Generate phase implementation prompt bundle using PROJECT_STATUS "
-    "+ active execution order + evidence rules"
+    "Generate checkpoint implementation prompt bundle using PROJECT_STATUS.md "
+    "+ AGENTS.md + docs/master/JARVIS_MASTER_ROADMAP.md + evidence rules; "
+    "use docs/master/JARVIS_MASTER_BLUEPRINT.md as architecture reference only."
 )
 
 
 class LearningIntegrationService:
     SERVICE_NAME = "v4_learning_integration"
 
-    def __init__(self, *, memory_path: str | None = None, adapter=None):
+    def __init__(
+        self,
+        *,
+        memory_path: str | None = None,
+        adapter=None,
+        semantic_lesson_store: SemanticLessonStore | None = None,
+    ):
         memory_service = None
         if memory_path:
             memory_service = MemoryService(memory_path)
         self.adapter = adapter or V35LearningFoundationAdapter(memory_service)
+        self.semantic_lesson_store = semantic_lesson_store or default_semantic_lesson_store()
+        configure_semantic_lesson_store(self.semantic_lesson_store)
 
     def run(
         self,
@@ -145,8 +156,16 @@ class LearningIntegrationService:
             correction_type=correction_type,
             lesson=lesson,
         )
+        semantic_lesson = self.semantic_lesson_store.create_from_owner_correction(
+            text=text,
+            correction_type=correction_type,
+            source_id=record["correction_id"],
+            repo_note=repo_note,
+            owner_confirmed=True,
+        )
         summary = (
             f"Stored correction candidate {record['correction_id']} as procedural memory. "
+            f"Stored semantic lesson {semantic_lesson.lesson_id}. "
             f"{lesson} "
             f"{repo_note or 'Repository evidence wins over memory.'}"
         )
@@ -162,6 +181,8 @@ class LearningIntegrationService:
             memory_update_candidate={"kind": "procedural", "source": record["source"]},
             correction_record=record,
             storage_reference=record["memory_id"],
+            semantic_lesson_id=semantic_lesson.lesson_id,
+            semantic_lesson_record=semantic_lesson.to_dict(),
         )
 
     def _learn_failure(self, text: str, reason: str) -> V4LearningIntegrationResult:
@@ -351,6 +372,11 @@ def _future_effect(result: V4LearningIntegrationResult) -> str:
     if result.status == "pending_approval":
         return "Candidate recorded for review; rerun with --learn-approve to store when appropriate."
     if result.status == "learned" and result.learning_type == "user_correction":
+        if result.semantic_lesson_id:
+            return (
+                "Semantic lesson stored; may influence future intake after repository "
+                "evidence check."
+            )
         return "May influence future planning candidates after repository evidence check."
     if result.status == "learned" and result.learning_type == "skill_candidate":
         return "Skill candidate stored for eval; not auto-promoted."

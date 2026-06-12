@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (A2 — runtime reference realignment + early anti-hardcode baseline).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L5 — Semantic Lesson Store).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,20 +10,20 @@ Repository evidence wins over documentation when they disagree.
 
 | Field | Value |
 |-------|-------|
-| **Project** | JARVIS (one project; v3.5 / v4 / v5 are internal layer names) |
+| **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | *(pending A2 commit)* |
-| **Working tree** | Dirty during A2 edit; clean after commit |
-| **Latest verified checkpoint** | A2 complete (this commit) |
-| **Next allowed checkpoint** | L5 — Semantic Lesson Store |
-| **Owner acceptance** | **Not accepted** — manual acceptance pending |
-| **v5.0.0 tag** | **Blocked** — not created, not pushed |
+| **HEAD** | *(pending L5 commit)* |
+| **Working tree** | Dirty during L5 edit; clean after commit |
+| **Latest verified checkpoint** | L5 complete (this commit) |
+| **Next allowed checkpoint** | L6 — Provider as Teacher |
+| **Owner acceptance** | **Not accepted** |
+| **v5.0.0 tag** | **Blocked** |
 
 ## v5 Certification
 
 **Tag `v5.0.0`:** **BLOCKED** — not created, not pushed.
 
-**Owner manual acceptance:** **Pending** — see `docs/v5/certification/V5_OWNER_EXPERIENCE_GAP_AUDIT.md`
+**Owner manual acceptance:** **Pending**
 
 ---
 
@@ -33,10 +33,8 @@ Repository evidence wins over documentation when they disagree.
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, last verified state |
-| `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term north-star architecture |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Dependency-aware checkpoint order |
-
-Routine coding agents prefer `PROJECT_STATUS.md`, `AGENTS.md`, and master roadmap. Blueprint is architecture reference only. `docs/v4/PROVIDER_SETUP.md` remains optional technical setup reference when configuring provider env vars — not active roadmap authority.
+| `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture reference |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order |
 
 ---
 
@@ -44,21 +42,19 @@ Routine coding agents prefer `PROJECT_STATUS.md`, `AGENTS.md`, and master roadma
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
-| **A0** | `9df32f1` | Complete |
-| **A1** | `a48dfef` | Complete |
-| **A1-C** | `9c7d7c0` / snapshot `6150e61` | Complete |
-| **A2** | *(this commit)* | **Complete** |
-| **L5** | — | **Next** — Semantic Lesson Store |
+| **A0–A2** | `9df32f1` … `760852a` | Complete |
+| **L5** | *(this commit)* | **Complete** |
+| **L6** | — | **Next** — Provider as Teacher |
 
-**A2 scope:** Realign runtime/coding workflow doc references from historical `docs/v4/V4_EXECUTION_ORDER.md` to active master authority docs. First early anti-hardcode baseline review. No new files. No L5 work.
+**L5 scope:** Semantic lesson store for owner corrections; optional lesson lookup in semantic intake; A2-deferred doc wording fixed in learning integration. No provider teacher, vector DB, RAG, graph, or local model.
 
 ### Runtime parser fields (status aggregator)
 
 ## Current Checkpoint
 
-**Checkpoint ID:** A2 — Runtime Reference Realignment + Early Anti-Hardcode Baseline (Learning Brain pre-L5)
+**Checkpoint ID:** L5 — Semantic Lesson Store (Learning Brain)
 
-**Status:** **A2 COMPLETE — runtime authority references realigned; early anti-hardcode baseline recorded. Owner-ready intelligence blocked. Stage 3 not started. Do not start L5 until owner authorizes L5 checkpoint. Do not mark manual acceptance. Do not tag v5.0.0.**
+**Status:** **L5 COMPLETE — semantic lesson store and correction integration active. Owner-ready intelligence blocked. Stage 3 not started. Do not start L6 until owner authorizes. Do not mark manual acceptance. Do not tag v5.0.0.**
 
 ---
 
@@ -66,22 +62,22 @@ Routine coding agents prefer `PROJECT_STATUS.md`, `AGENTS.md`, and master roadma
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** A2 — Runtime Reference Realignment + Early Anti-Hardcode Baseline
+**Checkpoint ID:** L5 — Semantic Lesson Store
 
-**Result:** 2436 tests OK (1 skipped); replay gate 4/4 pass; v4 eval suite 47/47; v5 eval suite 29/29 — A2 run 2026-06-12
+**Result:** 2446 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L5 run 2026-06-12
 
-**Status:** **A2 COMPLETE — next allowed: L5 — Semantic Lesson Store**
+**Status:** **L5 COMPLETE — next allowed: L6 — Provider as Teacher**
 
-**Focused tests:**
+**Focused:**
 
 ```bash
-python -m unittest tests.test_v4_coding_workflow
+python -m unittest tests.test_v4_semantic_lesson_store
+python -m unittest tests.test_v4_learning_integration
+python -m unittest tests.test_v4_semantic_intake
 python -m unittest tests.test_v4_response_composer
-python -m unittest tests.test_v4_text_cli
-python -m unittest tests.test_v5_chat_shell
 ```
 
-**Global gates:**
+**Global:**
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
@@ -90,16 +86,17 @@ python scripts/v5_eval_suite.py
 python scripts/ci_replay_gate.py
 ```
 
-**A2 files changed (7 source/test + this file; 0 new files):**
+**L5 files changed:**
 
-- `core/services/v4/coding_repo_inspector.py`
-- `core/services/v4/coding_workflow.py`
-- `core/services/v4/planning_builder.py`
-- `core/services/v4/response_composer.py`
-- `core/services/v4/tool_metadata.py`
-- `tests/test_v4_coding_workflow.py`
-- `tests/test_v4_text_cli.py` (related doc-reference expectation)
-- `tests/test_v5_chat_shell.py` (related doc-reference expectation)
+- `core/contracts/v4/learning.py` (SemanticLesson, LessonMatch contracts)
+- `core/services/v4/semantic_lesson_store.py` **(new)**
+- `core/services/v4/semantic_intake.py` (optional lesson lookup hook)
+- `core/services/v4/learning_integration_service.py` (correction → lesson store; A2 doc fix)
+- `core/services/v4/v35_learning_adapter.py` (semantic lesson candidate builder)
+- `tests/test_v4_semantic_lesson_store.py` **(new)**
+- `PROJECT_STATUS.md`
+
+**New files:** exactly 2. **embedding_adapter.py:** unchanged (existing deterministic seam sufficient).
 
 ---
 
@@ -107,80 +104,76 @@ python scripts/ci_replay_gate.py
 
 | Blocker | Detail |
 |---------|--------|
-| **Owner-ready intelligence** | Blocked — deterministic fallback must not be certified as owner-ready |
+| **Owner-ready intelligence** | Blocked — lessons inform intake; do not certify as owner-ready |
 | **Owner manual acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **L5** | Next allowed checkpoint — not started until explicitly authorized |
-| **A2 deferred** | `core/services/v4/learning_integration_service.py` still mentions "active execution order" in prompt text — outside A2 allowed edit set; fix deferred to L5 or later |
+| **L6** | Next allowed — not started |
+| **User-visible learning** | Lesson records exist behind pipeline; dramatic UX change deferred to L6–L15/O1 |
 
 ---
 
 ## 6. Current Active Work Path
 
 ```
-L5 → L6 → L7 → L8 → L9 → L10 → L11 → L12 → L13 → L14 → L15 → O1
+L6 → L7 → L8 → L9 → L10 → L11 → L12 → L13 → L14 → L15 → O1
 ```
-
-A2 complete. L5 is next.
 
 ---
 
 ## 7. Frozen / Historical Summary
 
-| Layer | Status |
-|-------|--------|
-| **v3.5** | Certified, frozen |
-| **v4.0** | Certified, historical (`docs/v4/V4_EXECUTION_ORDER.md` is historical, not active authority) |
-| **v5.0** | Certified, owner acceptance blocked |
+v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### A2 — What changed
+### L5 — What changed
 
-- Coding workflow, planning, tool metadata, and response composer now cite `PROJECT_STATUS.md`, `AGENTS.md`, and `docs/master/JARVIS_MASTER_ROADMAP.md` instead of `docs/v4/V4_EXECUTION_ORDER.md` as active authority
-- Blueprint listed as long-term architecture reference only in coding workflow guidance
-- Project planning verification line now shows `master roadmap` instead of `active execution order`
+- Semantic lessons store owner corrections with provenance and `schema_version`
+- Similar-meaning retrieval (lexical + optional deterministic embedding); superseded/rejected excluded
+- Approved corrections create both v3.5 procedural memory and semantic lesson records
+- Semantic intake can apply strong owner-confirmed lesson influence; weak matches require verification
+- A2-deferred `learning_integration_service` skill prompt now cites master authority docs
 
 ### How owner can verify
 
 ```bash
-python main.py v4 "Jarvis, mere project ka next best step batao."
-python main.py v4 "Code me issue dhundo aur fix proposal do."
-python -m unittest tests.test_v4_coding_workflow
+python -m unittest tests.test_v4_semantic_lesson_store
+python -m unittest tests.test_v4_learning_integration
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Visible results:**
-
-- Project planning output includes `Verification needed: PROJECT_STATUS.md + master roadmap + memory provenance`
-- Coding workflow inspects `PROJECT_STATUS.md`, `AGENTS.md`, `docs/master/JARVIS_MASTER_ROADMAP.md`, `docs/master/JARVIS_MASTER_BLUEPRINT.md`
-- Proposed change plan cites master roadmap, not v4 execution order
+**Visible results:** 10 lesson-store tests pass; learning integration still stores corrections; full suite 2446 OK.
 
 ### Limitation remaining
 
-- Owner manual acceptance pending; v5.0.0 tag blocked
-- L5 not started
-- `learning_integration_service.py` doc-reference deferral remains
+- Owner-facing behavior may not look dramatically different until L6–L15/O1
+- No provider teacher, vector DB, or RAG yet
+- Owner acceptance and v5.0.0 tag still blocked
 
-### ANTI_HARDCODE_BASELINE
+### SEMANTIC_LESSON_STORE summary
 
-**Files reviewed:** `response_composer.py`, `semantic_intake.py`, `baseline_intent_resolver.py`, `capability_registry.py`, `status_aggregator.py`, `planning_builder.py`, `tool_selection_service.py`, `runtime_bridge.py`
+In-memory default; optional JSONL via injected path. Thresholds: strong ≥0.78, weak 0.55–0.78. Vector seam via optional `embedding_vector` and embedding adapter; `vector_match_used` always false in L5.
 
-**Issues fixed:** None required in allowed edit files — doc-reference realignment only in `planning_builder.py` and `response_composer.py`
+### OWNER_CORRECTION_INTEGRATION summary
 
-**Issues deferred:** `learning_integration_service.py` prompt still references "active execution order" (not in A2 edit set). `baseline_intent_resolver.py` marker tables remain degraded routing heuristics only — acceptable per roadmap.
+`LearningIntegrationService._learn_correction` creates semantic lesson after v3.5 procedural store. Supersession when correction contradicts prior lesson. `semantic_lesson_id` on integration result.
 
-**Baseline resolver:** Confirmed degraded fallback routing only; not owner-ready intelligence
+### ANTI_HARDCODE_REVIEW
 
-**Response composer:** Confirmed renderer-only — renders identity/status/capability from supplied bundles; degraded limitation paths when facts unavailable
+**Reviewed:** response_composer, semantic_intake, baseline_intent_resolver, capability_registry, status_aggregator, planning_builder, tool_selection_service, runtime_bridge, learning_integration_service, semantic_lesson_store
+
+**Fixed:** A2-deferred active-doc wording in learning integration skill fixture
+
+**No new hardcoded intelligence:** lesson influence uses stored meaning + evidence-check wording; weak matches force clarification; composer unchanged (renderer-only)
+
+### SCHEMA_VERSION_CHECK
+
+`SemanticLesson.schema_version` = `1.0`; `LessonMatch.schema_version` = `1.0`; JSONL records include `schema_version`; all lessons carry `provenance` dict.
 
 ---
 
 ## 9. Status File Rules
 
-1. Stay concise (150–250 lines).
-2. Replace sections per checkpoint; do not append long history.
-3. Record tests, blockers, next checkpoint, and `OWNER_VISIBLE_PROOF` each checkpoint.
-4. Never mark owner accepted, tagged, or L5 started without explicit authorization.
+Stay concise; replace per checkpoint; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L6 started without authorization.
