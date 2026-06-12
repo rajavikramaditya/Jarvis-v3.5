@@ -322,3 +322,104 @@ class EvidenceBundle:
             provenance=payload.get("provenance") or {},
             bundle_id=payload.get("bundle_id", _new_id()),
         )
+
+
+EVIDENCE_RERANK_SCHEMA_VERSION = "1.0"
+EVIDENCE_RERANK_FORMULA_VERSION = "1.0"
+
+
+@dataclass(frozen=True)
+class EvidenceRankingReason:
+    schema_version: str
+    chunk_id: str
+    factor: str
+    contribution: float
+    detail: str
+    provenance: dict
+
+    def __post_init__(self):
+        if self.schema_version != EVIDENCE_RERANK_SCHEMA_VERSION:
+            raise ValueError("unsupported_evidence_ranking_reason_schema_version")
+        object.__setattr__(self, "chunk_id", _require_text(self.chunk_id, "chunk_id"))
+        object.__setattr__(self, "factor", _require_text(self.factor, "factor"))
+        object.__setattr__(self, "contribution", _require_float(self.contribution, "contribution"))
+        object.__setattr__(self, "detail", _require_text(self.detail, "detail"))
+        object.__setattr__(self, "provenance", _require_dict(self.provenance, "provenance"))
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": self.schema_version,
+            "chunk_id": self.chunk_id,
+            "factor": self.factor,
+            "contribution": self.contribution,
+            "detail": self.detail,
+            "provenance": dict(self.provenance),
+        }
+
+
+@dataclass(frozen=True)
+class EvidenceRankedItem:
+    schema_version: str
+    chunk_id: str
+    total_score: float
+    ranking_reasons: tuple[str, ...]
+    factor_scores: dict
+    provenance: dict
+
+    def __post_init__(self):
+        if self.schema_version != EVIDENCE_RERANK_SCHEMA_VERSION:
+            raise ValueError("unsupported_evidence_ranked_item_schema_version")
+        object.__setattr__(self, "chunk_id", _require_text(self.chunk_id, "chunk_id"))
+        object.__setattr__(self, "total_score", _require_float(self.total_score, "total_score"))
+        object.__setattr__(self, "provenance", _require_dict(self.provenance, "provenance"))
+        if not isinstance(self.ranking_reasons, tuple):
+            raise ValueError("ranking_reasons_must_be_tuple")
+        if not isinstance(self.factor_scores, dict):
+            raise ValueError("factor_scores_must_be_dict")
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": self.schema_version,
+            "chunk_id": self.chunk_id,
+            "total_score": self.total_score,
+            "ranking_reasons": list(self.ranking_reasons),
+            "factor_scores": dict(self.factor_scores),
+            "provenance": dict(self.provenance),
+        }
+
+
+@dataclass(frozen=True)
+class EvidenceRerankResult:
+    schema_version: str
+    formula_version: str
+    query: str
+    ranked_items: tuple[EvidenceRankedItem, ...]
+    selected_chunk_ids: tuple[str, ...]
+    ranking_reasons: tuple[str, ...]
+    conflicts: tuple[str, ...]
+    limitations: tuple[str, ...]
+    provenance: dict
+
+    def __post_init__(self):
+        if self.schema_version != EVIDENCE_RERANK_SCHEMA_VERSION:
+            raise ValueError("unsupported_evidence_rerank_schema_version")
+        object.__setattr__(self, "formula_version", _require_text(self.formula_version, "formula_version"))
+        object.__setattr__(self, "query", _require_text(self.query, "query"))
+        object.__setattr__(self, "provenance", _require_dict(self.provenance, "provenance"))
+        for field_name in ("ranked_items", "selected_chunk_ids", "ranking_reasons", "conflicts", "limitations"):
+            value = getattr(self, field_name)
+            if not isinstance(value, tuple):
+                raise ValueError(f"{field_name}_must_be_tuple")
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": self.schema_version,
+            "formula_version": self.formula_version,
+            "query": self.query,
+            "ranked_items": [item.to_dict() for item in self.ranked_items],
+            "selected_chunk_ids": list(self.selected_chunk_ids),
+            "ranking_reasons": list(self.ranking_reasons),
+            "conflicts": list(self.conflicts),
+            "limitations": list(self.limitations),
+            "provenance": dict(self.provenance),
+        }

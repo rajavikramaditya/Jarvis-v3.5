@@ -867,6 +867,57 @@ def _format_evidence_relationships_for_owner(
     return lines
 
 
+def graph_evidence_relevance_hints(
+    query: str,
+    chunks: dict[str, object],
+    match_chunk_ids: list[str],
+    *,
+    repo_root: Path | str | None = None,
+):
+    """Graph relevance signals for reranker (signal only; not truth authority)."""
+    from core.services.v4.evidence_reranker import GraphRelevanceHint
+
+    root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parents[3]
+    graph = build_default_knowledge_graph(repo_root=root)
+    hints: list[GraphRelevanceHint] = []
+    normalized = _normalize_query_text(query)
+
+    evidence_nodes = {
+        node.label: node.node_id
+        for node in graph._nodes.values()
+        if node.node_type in {"evidence_source", "document", "test"}
+    }
+
+    for chunk_id in match_chunk_ids:
+        chunk = chunks.get(chunk_id)
+        if chunk is None:
+            continue
+        source_path = getattr(chunk, "source_path", None) or ""
+        if not source_path:
+            continue
+        bonus = 0.0
+        reason = "no_graph_link"
+        if source_path in evidence_nodes:
+            bonus = 0.85
+            reason = f"graph_evidence_source:{source_path}"
+        elif source_path == PROJECT_STATUS_RELATIVE:
+            bonus = 1.0
+            reason = "graph_source_of_truth_for:PROJECT_STATUS.md"
+        elif "checkpoint" in normalized or "depend" in normalized:
+            bonus = 0.4
+            reason = f"graph_context_query_match:{source_path}"
+
+        if bonus > 0:
+            hints.append(
+                GraphRelevanceHint(
+                    chunk_id=chunk_id,
+                    bonus=bonus,
+                    reason=reason,
+                )
+            )
+    return tuple(hints)
+
+
 def enrich_plan_with_graph_context(
     plan: PlanDraft,
     verification: VerificationStrategy,

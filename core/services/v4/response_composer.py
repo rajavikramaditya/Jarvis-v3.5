@@ -116,14 +116,58 @@ class ComposedResponse:
 def determine_response_mode(result: V4RuntimeBridgeResult) -> str:
     if provider_unavailable_without_fallback(result):
         return RESPONSE_MODE_PROVIDER_UNAVAILABLE
-    if result.status == "blocked":
+    if result.status == "blocked" and not _should_render_evidence_priority_answer(result):
         return RESPONSE_MODE_CLARIFICATION
     if result.status in {"rejected", "failed"}:
         return RESPONSE_MODE_ERROR
     goal_type = result.goal_intake_summary.get("goal_type")
+    if _should_render_evidence_priority_answer(result):
+        return RESPONSE_MODE_ANSWER
     if goal_type in ANSWER_GOAL_TYPES and result.status in {"ready", "submitted"}:
         return RESPONSE_MODE_ANSWER
     return RESPONSE_MODE_PLAN
+
+
+def _should_render_evidence_priority_answer(result: V4RuntimeBridgeResult) -> bool:
+    text = " ".join((result.raw_user_goal or "").strip().lower().split())
+    if not text:
+        return False
+    evidence_markers = (
+        "evidence",
+        "reliable evidence",
+        "best evidence",
+        "ranking",
+        "priority",
+        "disagree",
+        "purana doc",
+        "project_status",
+    )
+    if not any(marker in text for marker in evidence_markers):
+        return False
+    status_markers = (
+        "checkpoint",
+        "project_status",
+        "tag",
+        "v5.0.0",
+        "graph memory",
+        "next",
+        "purana",
+        "disagree",
+        "priority",
+    )
+    if not any(marker in text for marker in status_markers):
+        return False
+    if result.status in {"ready", "submitted"}:
+        return True
+    if result.status == "blocked":
+        blocked_decision = str(result.intent_decision_summary.get("blocked_decision") or "")
+        failure = str(result.failure_reason or "")
+        if blocked_decision == "intent_unclear" or failure in {
+            "clarification_required",
+            "intent_unclear",
+        }:
+            return True
+    return False
 
 
 def compose_owner_response(
@@ -206,7 +250,7 @@ def _compose_answer_body(
             return _render_identity_answer(result, state), False
         return _render_degraded_system_limitation(result), False
 
-    if goal_type == "status_request":
+    if goal_type == "status_request" or _should_render_evidence_priority_answer(result):
         bundle = status_fact_bundle
         if bundle is None:
             bundle = aggregate_status_facts(
@@ -831,6 +875,16 @@ def render_evidence_bundle_summary(bundle: EvidenceBundle | dict | None) -> str:
         lines.append(f"Limitations: {'; '.join(bundle.limitations[:2])}")
     if bundle.conflicts:
         lines.append(f"Conflicts: {bundle.conflicts[0]}")
+    rerank_payload = (bundle.provenance or {}).get("rerank")
+    if isinstance(rerank_payload, dict):
+        ranking_reasons = rerank_payload.get("ranking_reasons") or []
+        if ranking_reasons:
+            lines.append("Evidence ranking (deterministic):")
+            for reason in ranking_reasons[:3]:
+                lines.append(f"  - {reason}")
+        formula_version = rerank_payload.get("formula_version")
+        if formula_version:
+            lines.append(f"Ranking formula: {formula_version} (no provider/model reranker)")
     lines.append("Evidence supports claims only; not final truth.")
     return "\n".join(lines)
 

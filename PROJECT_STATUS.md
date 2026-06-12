@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L9-HV — Graph Dependency Answer Repair).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L10 — Evidence Reranking).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -12,11 +12,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `9228074` — `feat: add local knowledge graph` |
-| **Final HEAD** | `fix: surface graph dependency answers` (verify: `git log -1`) |
+| **Start HEAD** | `ac9734f` — `fix: surface graph dependency answers` |
+| **Final HEAD** | `feat: add evidence reranking` (verify: `git log -1`) |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | L9 — Graph Memory (+ L9-HV repair) |
-| **Next allowed checkpoint** | L10 — Evidence Reranking |
+| **Latest verified checkpoint** | L10 — Evidence Reranking |
+| **Next allowed checkpoint** | L11 — Policy Engine Integration |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -34,7 +34,6 @@ Repository evidence wins over documentation when they disagree.
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, last verified state |
-| `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture reference |
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order |
 
 ---
@@ -43,41 +42,40 @@ Repository evidence wins over documentation when they disagree.
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
-| **L8** | `ff8a763` | Complete |
-| **L8-HV** | `e210abd` | Complete — owner-visible evidence answers |
-| **L9** | `9228074` | **Complete** — Graph Memory (local knowledge graph) |
-| **L9-HV** | see `git log -1` | **Complete** — owner-visible graph dependency answers |
-| **L10** | — | **Next** — Evidence Reranking |
+| **L9** | `9228074` | Complete — Graph Memory |
+| **L9-HV** | `ac9734f` | Complete — graph dependency answers |
+| **L10** | see `git log -1` | **Complete** — Evidence Reranking |
+| **L11** | — | **Next** — Policy Engine Integration |
 
-**L9 scope:** In-memory knowledge graph for dependency/blocker/conflict explanation. No graph DB. No provider. Graph does not override PROJECT_STATUS.
-
-**L9-HV scope:** Route Hindi/English dependency and graph-relation read-only questions to status/graph explanation paths; surface graph dependency chains with authority limitation in terminal answers.
+**L10 scope:** Deterministic evidence reranking from keyword, semantic-style, and graph signals. No provider/model reranker. PROJECT_STATUS current evidence outranks stale historical docs.
 
 ## Current Checkpoint
 
-**Checkpoint ID:** L9 — Graph Memory (Learning Brain) + L9-HV repair
+**Checkpoint ID:** L10 — Evidence Reranking
 
-**Status:** **L9 COMPLETE. L9-HV owner-visible dependency proof repaired. Owner-ready intelligence blocked. Stage 3 not started. Do not start L10 until authorized. Do not mark manual acceptance. Do not tag v5.0.0.**
+**Status:** **L10 COMPLETE. Owner-ready intelligence blocked. Stage 3 not started. Do not start L11 until authorized. Do not mark manual acceptance. Do not tag v5.0.0.**
 
 ---
 
 ## 4. Last Verified Test Evidence
 
-**Checkpoint ID:** L9-HV — Graph Dependency Answer Repair
+**Checkpoint ID:** L10 — Evidence Reranking
 
-**Result:** 2510 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L9-HV run 2026-06-12
+**Result:** 2525 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L10 run 2026-06-12
 
-**Status:** **L9-HV COMPLETE — next allowed: L10 — Evidence Reranking**
+**Status:** **L10 COMPLETE — next allowed: L11 — Policy Engine Integration**
 
-**Hash conflict resolved:** PROJECT_STATUS previously cited L9 as `ccf3822`; repository HEAD was `9228074`. Repository evidence wins.
+**Hash note:** L9-HV recorded as `ac9734f` per repository evidence at L10 start.
 
 **Focused:**
 
 ```bash
+python -m unittest tests.test_v4_evidence_reranker
+python -m unittest tests.test_v4_evidence_index
+python -m unittest tests.test_v4_research_workflow
+python -m unittest tests.test_v4_response_composer
 python -m unittest tests.test_v4_knowledge_graph
-python -m unittest tests.test_v4_text_cli
 python -m unittest tests.test_v4_identity_status_state
-python -m unittest tests.test_v4_planning
 ```
 
 **Global:**
@@ -89,18 +87,24 @@ python scripts/v5_eval_suite.py
 python scripts/ci_replay_gate.py
 ```
 
-**L9-HV files changed:**
+**L10 files changed:**
 
-- `core/services/v4/semantic_intake.py`
-- `core/services/v4/status_aggregator.py`
+- `core/contracts/v4/evidence.py`
+- `core/services/v4/evidence_reranker.py` (new)
+- `core/services/v4/evidence_index.py`
 - `core/services/v4/knowledge_graph.py`
+- `core/services/v4/research_workflow.py`
 - `core/services/v4/response_composer.py`
-- `tests/test_v4_knowledge_graph.py`
-- `tests/test_v4_text_cli.py`
-- `tests/test_v4_identity_status_state.py`
+- `tests/test_v4_evidence_reranker.py` (new)
 - `PROJECT_STATUS.md`
 
-**New files:** 0
+**New files:** 2
+
+**Reranker summary:** `rerank_evidence()` scores keyword, semantic-style, and graph-hint candidates deterministically; returns ranked items, ranking reasons, conflicts, and limitations with `formula_version` 1.0.
+
+**Scoring factors:** source_priority, relevance, recency, verification_status, owner_confirmed_status, exact_current_status_bonus, graph_dependency_bonus (signal only), conflict_penalty, stale_penalty.
+
+**Integration:** evidence_index builds bundles via reranker; knowledge_graph supplies graph relevance hints; research_workflow surfaces ranked local evidence; response_composer renders ranking reasons from supplied bundle only.
 
 ---
 
@@ -110,14 +114,14 @@ python scripts/ci_replay_gate.py
 |---------|--------|
 | **Owner manual acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **L10** | Next allowed — not started |
+| **L11** | Next allowed — not started |
 
 ---
 
 ## 6. Current Active Work Path
 
 ```
-L10 → L11 → L12 → L13 → L14 → L15 → O1
+L11 → L12 → L13 → L14 → L15 → O1
 ```
 
 ---
@@ -130,53 +134,52 @@ v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ## 8. Owner-Visible Proof
 
-### L9-HV — What changed
+### L10 — What changed
 
-- Dependency questions (`L9 kis cheez par depend karta hai?`) route to `status_request` instead of clarification
-- Status answers render graph dependency chains from seeded knowledge graph + PROJECT_STATUS/roadmap evidence
-- Graph relation questions include file/test/evidence links from graph memory
-- Next-checkpoint “why” answers derive from PROJECT_STATUS + roadmap (not hardcoded)
+- Evidence bundles now include deterministic reranking with visible score reasons
+- PROJECT_STATUS current chunks outrank stale/historical docs and vector-only similarity
+- Disagreement/priority questions render ranked evidence without provider reranker
+- Graph bonus is ranking signal only; conflicts and limitations stay visible
 
-### Owner smoke (before → after)
+### Owner smoke results
 
-| Query | Before | After |
-|-------|--------|-------|
-| L9 dependency | **FAIL** (clarification) | **PASS** (graph chain + limitation) |
-| Graph relation files/tests/evidence | PASS | **PASS** (richer graph links) |
-| Graph memory implemented + evidence | PASS | PASS |
-| Next checkpoint + why after L9 | PASS (weak on why) | **PASS** (Why next from PROJECT_STATUS) |
+| Query | Result |
+|-------|--------|
+| Next checkpoint + best evidence | PASS — PROJECT_STATUS ranked first with reasons |
+| PROJECT_STATUS vs purana doc priority | PASS — status answer + ranking (no clarification-only block) |
+| v5.0.0 tag + reliable evidence | PASS — tag status + ranked PROJECT_STATUS evidence |
+| Graph memory + L10/L11 order + ranking | PASS — ranked evidence from PROJECT_STATUS |
 
 ### How owner can verify
 
 ```bash
-python main.py v4 "Mere project me L9 kis cheez par depend karta hai?"
-python main.py v4 "L9 Graph Memory ka relation kis files/tests/evidence se hai?"
-python main.py v4 "Graph memory implement ho chuki hai? evidence ke sath batao."
-python main.py v4 "Ab next checkpoint kya hai aur L9 ke baad kyun?"
+python -m unittest tests.test_v4_evidence_reranker
+python main.py v4 "Agar PROJECT_STATUS aur purana doc disagree kare to kisko priority milegi?"
+python main.py v4 "v5.0.0 tag ka status kya hai aur sabse reliable evidence kya hai?"
 ```
 
 ### Visible result
 
-- Dependency answer shows `Graph dependency (L9): depends_on: ...` from graph seeded from PROJECT_STATUS/roadmap
-- Every graph answer includes `Knowledge graph is explanation support only` limitation
-- Provider unconfigured does not block dependency/status answers
+- Answers include `Evidence ranking (deterministic):` with `#1 chunk score=... reason`
+- Line `Ranking formula: 1.0 (no provider/model reranker)`
+- Top source is `PROJECT_STATUS.md` for checkpoint/tag/disagreement queries
 
 ### Limitation remaining
 
-- Graph dependency chains reflect roadmap order seeding; incomplete graph context reports honest limitation
-- Graph does not certify completion by itself; PROJECT_STATUS/repo evidence required
-- L10 reranking not implemented
+- Semantic-style candidates use deterministic token overlap, not external vector DB
+- Graph ranking bonus does not certify truth; conflicts may still require owner review
+- L11 policy engine not implemented
 
 ### ANTI_HARDCODE_REVIEW
 
-Files reviewed: semantic_intake, status_aggregator, knowledge_graph, response_composer, planning_service, text_interface. No hardcoded L9/L10 dependency strings in response logic; graph nodes/chains from PROJECT_STATUS/roadmap/evidence seeding; composer renderer-only; provider not authority. PASS.
+Files reviewed: evidence_reranker, evidence_index, knowledge_graph, research_workflow, response_composer. No fixed checkpoint/tag/status strings in reranker; ranking from chunk metadata and query; composer renderer-only. PASS.
 
 ### SOURCE_OF_TRUTH_REVIEW
 
-PROJECT_STATUS remains current truth; roadmap remains work-order authority; evidence index remains grounding; graph is explanation support only; provider not authority. PASS.
+PROJECT_STATUS/repo evidence remains current truth; roadmap work-order authority unchanged; graph is ranking signal only; provider not authority; conflicts surfaced. PASS.
 
 ---
 
 ## 9. Status File Rules
 
-Stay concise; replace per checkpoint; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L10 started without authorization.
+Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L11 started without authorization.

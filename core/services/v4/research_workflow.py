@@ -229,6 +229,12 @@ class ResearchWorkflowService:
                 "Prefer local deterministic fallback for tests and offline work; "
                 "enable configured HTTP provider only with approval and verification gates."
             )
+        if local_bundle is not None:
+            rerank_payload = (local_bundle.provenance or {}).get("rerank")
+            if isinstance(rerank_payload, dict):
+                reasons = rerank_payload.get("ranking_reasons") or []
+                if reasons and synthesis:
+                    synthesis = f"{synthesis} Top ranked local evidence: {reasons[0]}"
 
         return ResearchWorkflowResult(
             status=status,
@@ -272,6 +278,11 @@ def _research_limitations(local_bundle) -> list[str]:
     ]
     if local_bundle is not None:
         limitations.extend(list(local_bundle.limitations))
+        rerank_payload = (local_bundle.provenance or {}).get("rerank")
+        if isinstance(rerank_payload, dict):
+            ranking_reasons = rerank_payload.get("ranking_reasons") or []
+            for reason in ranking_reasons[:3]:
+                limitations.append(f"Evidence ranking: {reason}")
     return limitations
 
 

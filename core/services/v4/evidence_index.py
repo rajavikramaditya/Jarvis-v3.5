@@ -25,7 +25,10 @@ from core.contracts.v4.evidence import (
     EvidenceSearchResult,
 )
 
+from core.services.v4.evidence_reranker import rerank_evidence
+
 MATCH_THRESHOLD = 0.2
+MAX_BUNDLE_CHUNKS = 5
 
 APPROVED_RELATIVE_SOURCES: tuple[tuple[str, str, int, str, str], ...] = (
     ("PROJECT_STATUS.md", "project_status", 1, "owner", "current"),
@@ -230,7 +233,13 @@ class LocalEvidenceIndex:
             },
         )
 
-    def build_bundle(self, query: str, *, threshold: float = MATCH_THRESHOLD) -> EvidenceBundle:
+    def build_bundle(
+        self,
+        query: str,
+        *,
+        threshold: float = MATCH_THRESHOLD,
+        graph_hints=None,
+    ) -> EvidenceBundle:
         search_result = self.search(query, threshold=threshold)
         if not search_result.matches:
             return EvidenceBundle(
@@ -251,24 +260,36 @@ class LocalEvidenceIndex:
                 },
             )
 
-        selected_ids = [match.chunk_id for match in search_result.matches[:5]]
+        vector_candidates = _semantic_vector_candidates(
+            self._chunks,
+            search_result.matches,
+            query,
+        )
+        hints = graph_hints
+        if hints is None:
+            hints = _default_graph_hints(query, self._chunks, search_result.matches, self.repo_root)
+
+        rerank_result = rerank_evidence(
+            query,
+            chunks=self._chunks,
+            keyword_matches=search_result.matches,
+            vector_candidates=vector_candidates,
+            graph_hints=hints,
+            max_selected=MAX_BUNDLE_CHUNKS,
+        )
+
+        selected_ids = list(rerank_result.selected_chunk_ids)
         chunks = tuple(
             self._chunks[chunk_id]
             for chunk_id in selected_ids
             if chunk_id in self._chunks
         )
-        conflicts = _detect_conflicts(chunks)
-        limitations: list[str] = []
-        if len(chunks) < 2:
-            limitations.append("Evidence set is small; conclusions remain provisional.")
-        if any(chunk.current_or_historical == "historical" for chunk in chunks):
-            limitations.append(
-                "Historical evidence included; current PROJECT_STATUS/repo evidence outranks stale docs."
-            )
+        conflicts = list(rerank_result.conflicts) or _detect_conflicts(chunks)
+        limitations = list(rerank_result.limitations)
         if not limitations:
             limitations.append("Evidence supports claims only; verify against repository state.")
 
-        highest = chunks[0].source_path or chunks[0].source_id or "unknown"
+        highest = chunks[0].source_path or chunks[0].source_id or "unknown" if chunks else "none"
         source_types = {chunk.source_type for chunk in chunks}
 
         return EvidenceBundle(
@@ -283,6 +304,7 @@ class LocalEvidenceIndex:
             provenance={
                 "source": "local_evidence_index",
                 "search": search_result.to_dict(),
+                "rerank": rerank_result.to_dict(),
                 "indexed_sources": [item[0] for item in APPROVED_RELATIVE_SOURCES],
             },
         )
@@ -521,3 +543,64 @@ def _detect_conflicts(chunks: tuple[EvidenceChunk, ...]) -> list[str]:
                     )
                     break
     return conflicts
+
+
+def _semantic_vector_candidates(
+    chunks: dict[str, EvidenceChunk],
+    keyword_matches: tuple[EvidenceMatch, ...],
+    query: str,
+) -> tuple[tuple[str, float], ...]:
+    """Deterministic semantic-style candidates from token overlap (no external vector DB)."""
+    normalized = _normalize_query(query)
+    query_tokens = _token_set(normalized)
+    if not query_tokens:
+        return ()
+
+    keyword_ids = {match.chunk_id for match in keyword_matches}
+    candidates: list[tuple[str, float]] = []
+
+    for chunk_id, chunk in chunks.items():
+        haystack = " ".join(
+            part
+            for part in (
+                chunk.content_summary,
+                chunk.content_text or "",
+                chunk.source_path or "",
+            )
+            if part
+        ).lower()
+        chunk_tokens = _token_set(haystack)
+        if not chunk_tokens:
+            continue
+        intersection = len(query_tokens & chunk_tokens)
+        union = len(query_tokens | chunk_tokens)
+        jaccard = intersection / union if union else 0.0
+        recall = intersection / len(query_tokens)
+        semantic_score = max(jaccard, recall * 0.9)
+        if chunk_id in keyword_ids:
+            semantic_score = max(semantic_score, 0.55)
+        if semantic_score >= 0.35:
+            candidates.append((chunk_id, round(semantic_score, 6)))
+
+    candidates.sort(key=lambda item: (-item[1], item[0]))
+    return tuple(candidates[:12])
+
+
+def _default_graph_hints(
+    query: str,
+    chunks: dict[str, EvidenceChunk],
+    keyword_matches: tuple[EvidenceMatch, ...],
+    repo_root: Path,
+):
+    try:
+        from core.services.v4.knowledge_graph import graph_evidence_relevance_hints
+
+        match_ids = [match.chunk_id for match in keyword_matches]
+        return graph_evidence_relevance_hints(
+            query,
+            chunks,
+            match_ids,
+            repo_root=repo_root,
+        )
+    except (OSError, ValueError, TypeError, ImportError):
+        return ()
