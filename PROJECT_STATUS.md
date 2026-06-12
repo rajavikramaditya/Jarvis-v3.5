@@ -1,6 +1,4 @@
-# PROJECT_STATUS
-
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L15 — Eval and Certification Hardening).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (PRE-O1-FIX — restore status graph seed and smoke routing).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -12,10 +10,10 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `9223866` — `feat: add semantic model router` |
+| **Start HEAD** | `8eaa817` — `test: add learning brain certification gates` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | L15 — Eval and Certification Hardening |
+| **Latest verified checkpoint** | L15 — Eval and Certification Hardening (+ PRE-O1-FIX) |
 | **Next allowed checkpoint** | O1 — Owner-Visible Acceptance Demo |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
@@ -42,59 +40,46 @@ Repository evidence wins over documentation when they disagree.
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
+| **L8** | `ff8a763` | Complete — RAG Evidence System |
+| **L8-HV** | `e210abd` | Complete — owner-visible evidence answers |
+| **L9** | `9228074` | Complete — Graph Memory |
+| **L9-HV** | `ac9734f` | Complete — graph dependency answers |
 | **L14** | `9223866` | Complete — Local Model / Adapter Integration |
-| **L15** | see `git log -1` | **Complete** — Eval and Certification Hardening |
+| **L15** | `8eaa817` | **Complete** — Eval and Certification Hardening |
 
-**L15 scope:** Learning Brain eval suite (19 deterministic cases), certification guard tests (24), CLI certification renderer for evidence-backed Learning Brain limits. No owner acceptance, no v5.0.0 tag, no O1 UI, no model training, no real local model enablement.
+**L15 scope:** Learning Brain eval suite (19 cases), certification guard tests (24), CLI certification renderer. Weak semantic lesson match requires clarification; does not force answer. No owner acceptance, no v5.0.0 tag, no O1 UI, no model training, no real local model enablement.
 
 ## Current Checkpoint
 
 **Checkpoint ID:** L15 — Eval and Certification Hardening (Learning Brain L15)
 
-**Status:** **L15 COMPLETE. Technical Learning Brain certification gates pass. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: O1 owner-visible acceptance demo only.**
+**Status:** **L15 COMPLETE. Technical Learning Brain certification gates pass. Weak semantic lesson match requires clarification; does not force answer. Stage 3 not started. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: O1 owner-visible acceptance demo only.**
 
 ---
 
 ## 4. Last Verified Test Evidence
 
-**Checkpoint ID:** L15 — Eval and Certification Hardening
+**Checkpoint ID:** PRE-O1-FIX — restore status graph seed and smoke routing
 
-**Result:** 2635 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29; Learning Brain eval 19/19 — L15 run 2026-06-12
+**Result:** 2635 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29; Learning Brain eval 19/19 — PRE-O1-FIX run 2026-06-12
 
-**Status:** **L15 COMPLETE — next allowed: O1 — Owner-Visible Acceptance Demo**
+**Status:** **PRE-O1-FIX complete — next allowed: O1 — Owner-Visible Acceptance Demo**
 
-**Focused:**
+**PRE-O1-FIX files changed:**
 
-```bash
-python scripts/learning_brain_eval_suite.py
-python -m unittest tests.test_v4_learning_brain_certification
-```
-
-**Global:**
-
-```bash
-python -m unittest discover -s tests -p "test_*.py"
-python scripts/v4_eval_suite.py
-python scripts/v5_eval_suite.py
-python scripts/ci_replay_gate.py
-```
-
-**L15 files changed:**
-
-- `scripts/learning_brain_eval_suite.py` (new)
-- `tests/test_v4_learning_brain_certification.py` (new)
-- `core/services/v4/semantic_intake.py`
-- `core/services/v4/response_composer.py`
-- `README.md`
 - `PROJECT_STATUS.md`
+- `tests/test_v4_text_cli.py`
+- `core/services/v4/semantic_intake.py`
 
-**New files:** 2
+**New files:** 0
 
-**Learning Brain eval:** 19/19 PASS — composer boundary, registry/state/status sources, provider teacher scope, policy authority blocks, vector lesson retrieval, weak-match clarification, feedback learning, evidence stale marking, graph limitations, approval gate, dataset provenance, degraded fallback, anti-hardcode, schema/provenance, owner-visible proof section.
+**O1 smoke before fix:** weak-lesson and graph-L9 queries clarified or lacked dependency lines; full unittest 6 failures.
 
-**Certification guards:** 24 tests PASS — eval suite import/run, composer truth boundaries, provider/local model non-authority, policy blocks, weak retrieval, graph limits, runtime approval gate, schema/provenance on feedback/dataset/routing, training not invoked, real model disabled, acceptance pending, tag blocked, README eval command, no provider/network.
+**O1 smoke after fix:** weak-lesson shows status/certification + weak-match policy from PROJECT_STATUS; graph L9 shows `depends_on: L9 -> L8`; next step O1; acceptance Pending; tag BLOCKED.
 
-**v4/v5 eval integration:** left unchanged (Learning Brain eval runs separately via `scripts/learning_brain_eval_suite.py` to avoid slowing/flaking existing suites).
+**ANTI_HARDCODE_REVIEW:** semantic_intake routing only; PROJECT_STATUS evidence restoration; no Python hardcoded answers. PASS.
+
+**SOURCE_OF_TRUTH_REVIEW:** PROJECT_STATUS/graph/status paths unchanged in authority model; weak match still non-forcing at runtime. PASS.
 
 ---
 
@@ -126,56 +111,22 @@ v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ## 8. Owner-Visible Proof
 
-### L15 — What changed
+### PRE-O1-FIX — What changed
 
-- Added deterministic Learning Brain eval suite with 19 certification cases (no provider/network/API key)
-- Added certification guard unittest module (24 tests)
-- Wired Learning Brain certification CLI answers from eval payload (evidence-backed limits, not hardcoded intelligence)
-- README lists Learning Brain eval command
-
-### Owner smoke results
-
-| Query | Result |
-|-------|--------|
-| Learning Brain fake vs evidence-backed? | PASS — certification block 19/19; not hardcoded intelligence |
-| Provider/local model project truth? | PASS — both marked non-authority; PROJECT_STATUS cited |
-| Owner acceptance complete? | PASS — Pending |
-| v5.0.0 tag created? | PASS — BLOCKED |
-| Risky action approval gate? | PASS — certification approval-gated yes |
-| Next step O1? | PASS — next after L15 is O1 demo; not release tag |
-
-### How owner can verify
-
-```bash
-python scripts/learning_brain_eval_suite.py
-python -m unittest tests.test_v4_learning_brain_certification
-python main.py v4 "Kya Learning Brain fake hardcoded intelligence hai ya evidence-backed hai?"
-```
-
-### Visible result
-
-- Console shows `learning_brain_eval_suite: PASS` with 19 case lines
-- Certification tests OK
-- CLI renders Learning Brain certification section with eval pass count and explicit non-authority limits
+- Restored L8/L9 checkpoint table rows for graph seeding
+- Restored Stage 3 not started phrasing for status parser
+- Routed weak-lesson and graph-dependency read-only queries to status/evidence paths
+- Updated stale CLI next-checkpoint test expectation to O1
 
 ### Limitation remaining
 
-- Technical certification only; not owner manual acceptance
-- Real local model/TinyLlama still disabled
-- v5.0.0 tag still blocked
-- O1 owner-visible acceptance demo still required before acceptance/release path
+- O1 owner-visible acceptance demo not started
+- Owner manual acceptance pending; v5.0.0 tag blocked
+- Real local model/TinyLlama disabled
 
 ### ANTI_HARDCODE_REVIEW
 
-Files reviewed: learning_brain_eval_suite, test_v4_learning_brain_certification, semantic_intake, response_composer (renderer-only certification payload), provider_teacher, intelligence_policy, local_semantic_model, semantic_model_router, feedback_learner, training_dataset_exporter, evidence_index, knowledge_graph, status_aggregator, capability_registry. No fixed owner-facing project truth; no owner acceptance claim; no v5.0.0 tag claim; composer remains renderer-only. PASS.
-
-### SOURCE_OF_TRUTH_REVIEW
-
-PROJECT_STATUS/repo evidence remain current truth; owner-confirmed lesson > provider/local model; provider teacher only; local model suggestion only; policy gate only; dataset training/eval material only; v3.5 approval/verification unchanged; owner manual acceptance separate. PASS.
-
-### SCHEMA_PROVENANCE_CHECK
-
-Feedback, dataset export, and semantic routing eval cases verify schema_version and provenance on records/decisions. PASS.
+PRE-O1-FIX: semantic_intake routing only; PROJECT_STATUS evidence restoration; no hardcoded owner-facing answers. PASS.
 
 ---
 

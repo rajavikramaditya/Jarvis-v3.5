@@ -307,7 +307,8 @@ class V4TextInterfaceTests(unittest.TestCase):
     def test_next_checkpoint_after_dataset_prep_in_cli(self):
         out = self._run_v4("Next checkpoint kya hai aur dataset prep ke baad kyun?")
         self.assertIn("Next allowed checkpoint:", out)
-        self.assertIn("L14", out)
+        self.assertIn("O1", out)
+        self.assertIn("Owner-Visible Acceptance Demo", out)
         self.assertNotIn("Clarification needed.", out)
 
     def test_priority_disagreement_footer_not_intent_unclear(self):

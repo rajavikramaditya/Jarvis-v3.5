@@ -127,6 +127,10 @@ def resolve_evidence_answer_goal_type(raw_input: str) -> str | None:
     text = normalize_text(raw_input).lower()
     if _is_capability_evidence_query(text):
         return "capabilities"
+    if _is_graph_dependency_evidence_query(text):
+        return "status_request"
+    if _is_semantic_lesson_evidence_query(text):
+        return "status_request"
     if _is_feedback_learner_evidence_query(text):
         return "status_request"
     if _is_learning_brain_certification_evidence_query(text):
@@ -165,6 +169,29 @@ def _is_feedback_learner_evidence_query(text: str) -> bool:
         marker in text for marker in ("seekhega", "automatic", "code", "test file")
     ):
         return True
+    if "lesson" in text and any(
+        marker in text for marker in ("weak", "confidence", "forced answer", "forced")
+    ):
+        return True
+    return False
+
+
+def _is_semantic_lesson_evidence_query(text: str) -> bool:
+    if "lesson" not in text and "semantic lesson" not in text:
+        return False
+    if any(
+        marker in text
+        for marker in (
+            "weak",
+            "confidence",
+            "forced answer",
+            "forced",
+            "superseded",
+            "supersede",
+            "retrieval",
+        )
+    ):
+        return True
     return False
 
 
@@ -187,6 +214,15 @@ def _is_learning_brain_certification_evidence_query(text: str) -> bool:
         return True
     if "approval" in text and any(
         marker in text for marker in ("risky", "runtime", "file", "gate", "lagega")
+    ):
+        return True
+    if "lesson" in text and any(
+        marker in text for marker in ("weak", "confidence", "forced answer", "forced")
+    ):
+        return True
+    if ("graph memory" in text or "knowledge graph" in text) and any(
+        marker in text
+        for marker in ("depend", "dependency", "par depend", "pe depend", "depends on")
     ):
         return True
     return False
