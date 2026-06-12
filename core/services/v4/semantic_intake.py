@@ -129,6 +129,8 @@ def resolve_evidence_answer_goal_type(raw_input: str) -> str | None:
         return "capabilities"
     if _is_feedback_learner_evidence_query(text):
         return "status_request"
+    if _is_training_dataset_evidence_query(text):
+        return "status_request"
     if _is_policy_engine_evidence_query(text):
         return "status_request"
     if _is_project_status_evidence_query(text):
@@ -157,6 +159,40 @@ def _is_feedback_learner_evidence_query(text: str) -> bool:
         return True
     if "feedback" in text and any(
         marker in text for marker in ("seekhega", "automatic", "code", "test file")
+    ):
+        return True
+    return False
+
+
+def _is_training_dataset_evidence_query(text: str) -> bool:
+    if any(
+        marker in text
+        for marker in (
+            "training dataset",
+            "dataset prep",
+            "fine-tuning prep",
+            "fine tuning prep",
+            "teacher_labeled",
+            "teacher labeled",
+            "provider-labeled",
+            "provider labeled",
+        )
+    ):
+        return True
+    if "dataset" in text and any(
+        marker in text for marker in ("training", "fine-tuning", "fine tuning", "l13", "prep")
+    ):
+        return True
+    if "feedback" in text and "dataset" in text:
+        return True
+    if "provider" in text and any(
+        marker in text for marker in ("owner-confirmed", "owner confirmed", "owner_confirmed")
+    ):
+        return True
+    if "model training" in text or ("l13" in text and "training" in text):
+        return True
+    if "dataset" in text and any(
+        marker in text for marker in ("unsafe", "uncertain", "rejected", "excluded")
     ):
         return True
     return False

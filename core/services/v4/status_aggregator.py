@@ -158,6 +158,15 @@ def _parse_project_status(text: str) -> dict[str, str]:
             owner_ready_status = "blocked"
         elif "accepted" in current_section.lower():
             owner_ready_status = "not_blocked"
+    owner_acceptance_field = _snapshot_table_field(text, "Owner acceptance") or _snapshot_table_field(
+        text, "Owner manual acceptance"
+    )
+    if owner_acceptance_field:
+        lowered_acceptance = owner_acceptance_field.lower()
+        if any(marker in lowered_acceptance for marker in ("not accepted", "pending", "blocked")):
+            owner_ready_status = "blocked"
+        elif "accepted" in lowered_acceptance and "not accepted" not in lowered_acceptance:
+            owner_ready_status = "not_blocked"
 
     stage3_status = "unknown"
     if "stage 3 not started" in checkpoint_status.lower():
@@ -322,6 +331,8 @@ def classify_status_query_focus(raw_goal: str) -> str:
         return "feature_implementation"
     if "next allowed" in text or ("next" in text and "checkpoint" in text):
         return "next_checkpoint"
+    if "dataset prep" in text or ("dataset" in text and "prep" in text):
+        return "dataset_prep"
     if "v5.0.0" in text or ("tag" in text and "v5" in text):
         return "tag_status"
     if "owner acceptance" in text or "manual acceptance" in text:
@@ -331,6 +342,39 @@ def classify_status_query_focus(raw_goal: str) -> str:
     if _is_evidence_priority_focus(text):
         return "evidence_priority"
     return "general"
+
+
+def classify_training_dataset_query_focus(raw_goal: str) -> str:
+    text = " ".join(raw_goal.strip().lower().split())
+    if any(
+        marker in text
+        for marker in (
+            "provider-labeled",
+            "provider labeled",
+            "teacher_labeled",
+            "teacher labeled",
+        )
+    ) or (
+        "provider" in text
+        and any(
+            marker in text
+            for marker in ("owner-confirmed", "owner confirmed", "owner_confirmed")
+        )
+    ):
+        return "provider_label_rule"
+    if "model training" in text or ("l13" in text and "training" in text):
+        return "model_training_status"
+    if "dataset" in text and any(
+        marker in text for marker in ("unsafe", "uncertain", "rejected", "excluded")
+    ):
+        return "unsafe_sample_handling"
+    if "feedback" in text and "dataset" in text:
+        return "feedback_to_dataset"
+    if "dataset prep" in text or ("dataset" in text and "prep" in text):
+        return "dataset_prep_status"
+    if "training dataset" in text or "fine-tuning" in text or "fine tuning" in text:
+        return "general_dataset_prep"
+    return "general_dataset_prep"
 
 
 def _is_evidence_priority_focus(text: str) -> bool:

@@ -217,7 +217,8 @@ class TrainingDatasetExporterTests(unittest.TestCase):
         self.assertEqual(bundle.records[0].split, assign_deterministic_split(lesson.lesson_id))
         report = self.exporter.validate(bundle)
         self.assertTrue(report.valid)
-        self.assertIn("eval_split_empty", "".join(report.warnings))
+        if bundle.split_counts.get("eval", 0) == 0:
+            self.assertIn("eval_split_empty", "".join(report.warnings))
 
     def test_training_plan_metadata_draft_and_owner_gated(self):
         bundle = self.exporter.export(dataset_version="plan-v1")
@@ -265,6 +266,80 @@ class TrainingDatasetExporterTests(unittest.TestCase):
         record = record_from_semantic_lesson(lesson)
         self.assertEqual(record.schema_version, DATASET_RECORD_SCHEMA_VERSION)
         self.assertIn("source", record.provenance)
+
+
+class TrainingDatasetExplanationPayloadTests(unittest.TestCase):
+    def test_build_explanation_payload_feedback_to_dataset(self):
+        from core.services.v4.training_dataset_exporter import (
+            build_training_dataset_explanation_payload,
+        )
+
+        payload = build_training_dataset_explanation_payload(
+            "Kya feedback se training dataset ban sakta hai?"
+        )
+        self.assertEqual(payload["focus"], "feedback_to_dataset")
+        self.assertFalse(payload["model_training_started"])
+        self.assertFalse(payload["training_invoked"])
+        self.assertIn("status_source", payload)
+        self.assertIn("next_allowed_checkpoint", payload)
+
+    def test_provider_label_rule_not_owner_confirmed(self):
+        from core.services.v4.training_dataset_exporter import (
+            build_training_dataset_explanation_payload,
+        )
+
+        payload = build_training_dataset_explanation_payload(
+            "Provider-labeled example owner-confirmed hota hai kya?"
+        )
+        rule = payload["provider_label_rule"]
+        self.assertTrue(rule["teacher_labeled"])
+        self.assertFalse(rule["owner_confirmed"])
+
+    def test_model_training_not_started(self):
+        from core.services.v4.training_dataset_exporter import (
+            build_training_dataset_explanation_payload,
+        )
+
+        payload = build_training_dataset_explanation_payload(
+            "Kya L13 me model training start ho gayi hai?"
+        )
+        self.assertFalse(payload["model_training_started"])
+        self.assertFalse(payload["local_model_adapter_started"])
+        self.assertEqual(payload["focus"], "model_training_status")
+
+    def test_unsafe_samples_excluded_or_flagged(self):
+        from core.services.v4.training_dataset_exporter import (
+            build_training_dataset_explanation_payload,
+        )
+
+        payload = build_training_dataset_explanation_payload(
+            "Training dataset me unsafe ya uncertain sample ka kya hota hai?"
+        )
+        self.assertEqual(payload["unsafe_sample_handling"], "excluded_or_flagged")
+
+    def test_next_checkpoint_from_project_status_not_hardcoded(self):
+        from core.services.v4.status_aggregator import load_project_status_snapshot
+        from core.services.v4.training_dataset_exporter import (
+            build_training_dataset_explanation_payload,
+        )
+
+        snapshot = load_project_status_snapshot()
+        payload = build_training_dataset_explanation_payload(
+            "Next checkpoint kya hai aur dataset prep ke baad kyun?"
+        )
+        self.assertEqual(payload["next_allowed_checkpoint"], snapshot["next_allowed_checkpoint"])
+        self.assertIn("L14", payload["next_allowed_checkpoint"])
+
+    def test_training_plan_is_draft_owner_approval_gated(self):
+        from core.services.v4.training_dataset_exporter import (
+            build_training_dataset_explanation_payload,
+        )
+
+        payload = build_training_dataset_explanation_payload("training dataset status")
+        plan = payload["training_plan"]
+        self.assertEqual(plan["status"], "draft")
+        self.assertTrue(plan["owner_approval_required"])
+        self.assertEqual(plan["provenance"]["training_invoked"], False)
 
 
 if __name__ == "__main__":

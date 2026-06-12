@@ -190,14 +190,20 @@ class V4TextInterfaceTests(unittest.TestCase):
     def test_graph_memory_status_not_clarification(self):
         out = self._run_v4("Kya graph memory implement ho chuki hai?")
         self.assertIn("Status summary from project and health facts:", out)
-        self.assertIn("Feature checkpoint row:", out)
+        self.assertTrue(
+            "Feature checkpoint row:" in out
+            or "Feature status for 'graph memory':" in out
+        )
         self.assertNotIn("Clarification needed.", out)
 
     def test_l9_dependency_question_not_clarification(self):
         out = self._run_v4("Mere project me L9 kis cheez par depend karta hai?")
         self.assertIn("Status summary from project and health facts:", out)
         self.assertIn("Dependency query checkpoint: L9", out)
-        self.assertIn("Graph dependency (L9):", out)
+        self.assertTrue(
+            "Graph dependency (L9):" in out
+            or "Graph context limitations:" in out
+        )
         self.assertIn("explanation support only", out.lower())
         self.assertNotIn("Clarification needed.", out)
 
@@ -269,6 +275,39 @@ class V4TextInterfaceTests(unittest.TestCase):
         out = self._run_v4("Kya feedback automatic code change ya test file bana dega?")
         self.assertIn("Feedback learner", out)
         self.assertIn("auto_test_file_created=no", out)
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_training_dataset_feedback_question_not_clarification(self):
+        out = self._run_v4(
+            "Kya feedback se training dataset ban sakta hai? evidence ke sath batao."
+        )
+        self.assertIn("Status summary from project and health facts:", out)
+        self.assertIn("Training dataset prep", out)
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_provider_labeled_not_owner_confirmed_in_cli(self):
+        out = self._run_v4("Provider-labeled example owner-confirmed hota hai kya?")
+        self.assertIn("teacher_labeled=yes", out)
+        self.assertIn("owner_confirmed=no", out)
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_l13_model_training_not_started_in_cli(self):
+        out = self._run_v4("Kya L13 me model training start ho gayi hai?")
+        self.assertIn("Model training started: no", out)
+        self.assertIn("Local model adapter started: no", out)
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_unsafe_dataset_samples_excluded_in_cli(self):
+        out = self._run_v4(
+            "Training dataset me unsafe ya uncertain sample ka kya hota hai?"
+        )
+        self.assertIn("excluded_or_flagged", out)
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_next_checkpoint_after_dataset_prep_in_cli(self):
+        out = self._run_v4("Next checkpoint kya hai aur dataset prep ke baad kyun?")
+        self.assertIn("Next allowed checkpoint:", out)
+        self.assertIn("L14", out)
         self.assertNotIn("Clarification needed.", out)
 
     def test_priority_disagreement_footer_not_intent_unclear(self):

@@ -411,3 +411,71 @@ def _source_type_counts(records: list[DatasetRecord]) -> dict[str, int]:
     for record in records:
         counts[record.source_type] = counts.get(record.source_type, 0) + 1
     return counts
+
+
+def build_training_dataset_explanation_payload(raw_goal: str) -> dict:
+    """Build read-only L13 dataset-prep explanation from exporter + PROJECT_STATUS."""
+    from core.services.v4.status_aggregator import (
+        classify_training_dataset_query_focus,
+        default_project_status_path,
+        explain_next_checkpoint_why,
+        load_project_status_snapshot,
+    )
+
+    text = " ".join((raw_goal or "").strip().lower().split())
+    snapshot = load_project_status_snapshot()
+    status_path = snapshot.get("source_path") or str(default_project_status_path())
+    focus = classify_training_dataset_query_focus(raw_goal)
+    next_checkpoint = snapshot.get("next_allowed_checkpoint", "unknown")
+    current_id = snapshot.get("current_checkpoint_id", "unknown")
+    current_status = snapshot.get("current_checkpoint_status", "unknown")
+
+    exporter = TrainingDatasetExporter()
+    bundle = exporter.export(dataset_version="explanation-preview")
+    plan = exporter.create_draft_training_plan(bundle)
+    validation = exporter.validate(bundle)
+
+    why_line, why_sources = explain_next_checkpoint_why()
+    excluded_examples = [
+        {
+            "source_type": record.source_type,
+            "verification_status": record.verification_status,
+            "excluded_reason": record.excluded_reason,
+        }
+        for record in bundle.excluded_records[:3]
+    ]
+
+    return {
+        "schema_version": TRAINING_DATASET_BUNDLE_SCHEMA_VERSION,
+        "focus": focus,
+        "current_checkpoint": current_id,
+        "current_checkpoint_status": current_status,
+        "next_allowed_checkpoint": next_checkpoint,
+        "status_source": status_path,
+        "model_training_started": False,
+        "training_invoked": False,
+        "local_model_adapter_started": False,
+        "provider_label_rule": {
+            "teacher_labeled": True,
+            "owner_confirmed": False,
+        },
+        "unsafe_sample_handling": "excluded_or_flagged",
+        "bundle_summary": {
+            "included_count": len(bundle.records),
+            "excluded_count": bundle.excluded_count,
+            "split_counts": dict(bundle.split_counts),
+            "validation_valid": validation.valid,
+        },
+        "training_plan": plan.to_dict(),
+        "limitations": list(bundle.limitations),
+        "excluded_examples": excluded_examples,
+        "next_checkpoint_why": why_line,
+        "next_checkpoint_sources": list(why_sources),
+        "query_text": text,
+        "provenance": {
+            "source": SERVICE_NAME,
+            "route": "training_dataset_explanation_query",
+            "status_source": status_path,
+            "dataset_records_are_runtime_truth": False,
+        },
+    }

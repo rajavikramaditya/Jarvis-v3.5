@@ -304,6 +304,63 @@ class V4ResponseComposerTests(unittest.TestCase):
         self.assertIn("limitation rendered", composed.body)
         self.assertNotIn("Hello. I am JARVIS", composed.body)
 
+    def test_training_dataset_answer_uses_supplied_payload_only(self):
+        from core.services.v4.response_composer import render_training_dataset_summary
+
+        payload = {
+            "schema_version": "1.0",
+            "focus": "unsafe_sample_handling",
+            "current_checkpoint": "L13 — fixture checkpoint",
+            "current_checkpoint_status": "fixture complete",
+            "next_allowed_checkpoint": "L14 — fixture next",
+            "status_source": "tests/fixture/PROJECT_STATUS.md",
+            "model_training_started": False,
+            "local_model_adapter_started": False,
+            "provider_label_rule": {"teacher_labeled": True, "owner_confirmed": False},
+            "unsafe_sample_handling": "excluded_or_flagged",
+            "bundle_summary": {
+                "included_count": 2,
+                "excluded_count": 1,
+                "validation_valid": True,
+                "split_counts": {"train": 1, "dev": 1, "eval": 0, "holdout": 0},
+            },
+            "training_plan": {
+                "status": "draft",
+                "owner_approval_required": True,
+                "training_method_candidate": "none",
+            },
+            "limitations": ["fixture limitation"],
+        }
+        summary = render_training_dataset_summary(payload)
+        self.assertIn("fixture checkpoint", summary)
+        self.assertIn("Model training started: no", summary)
+        self.assertIn("excluded_or_flagged", summary)
+        self.assertIn("status=draft", summary)
+
+    def test_training_dataset_status_request_answer_mode_without_provider(self):
+        result = V4RuntimeBridgeResult(
+            status="ready",
+            raw_user_goal="Kya L13 me model training start ho gayi hai?",
+            goal_intake_summary={
+                "interpreted_goal": "Handle status inquiry pending verified status state.",
+                "goal_type": "status_request",
+            },
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary={"goal_summary": "status", "task_count": 1, "evidence_required": []},
+            v35_payload=_minimal_payload(planning_context={"goal_type": "status_request"}),
+            approval_required=False,
+            verification_required=False,
+            runtime_called=False,
+            evidence_debug_summary={"provider_status": "unconfigured", "used_fallback": True},
+        )
+        composed = compose_owner_response(result, load_config_from_env=False)
+        self.assertEqual(composed.mode, RESPONSE_MODE_ANSWER)
+        self.assertFalse(composed.provider_used)
+        self.assertIn("Training dataset prep", composed.body)
+        self.assertIn("Model training started: no", composed.body)
+        self.assertNotIn("Clarification needed.", composed.body)
+
 
 if __name__ == "__main__":
     unittest.main()

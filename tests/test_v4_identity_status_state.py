@@ -340,6 +340,15 @@ class IdentityStatusCliTests(unittest.TestCase):
         self.assertIn("capability registry facts", out)
         self.assertIn("default_capabilities.json", out)
 
+    def test_dataset_prep_status_cli_uses_project_status(self):
+        _, out = run_v4_cli(
+            "Next checkpoint kya hai aur dataset prep ke baad kyun?"
+        )
+        self.assertIn("Goal type: status_request", out)
+        self.assertIn("Next allowed checkpoint:", out)
+        self.assertIn("Training dataset prep", out)
+        self.assertNotIn("Clarification needed.", out)
+
 
 class ComposerKnowledgeBoundaryTests(unittest.TestCase):
     def test_composer_contains_no_fixed_identity_or_status_answer_tables(self):

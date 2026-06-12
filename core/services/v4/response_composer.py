@@ -117,7 +117,12 @@ class ComposedResponse:
 def determine_response_mode(result: V4RuntimeBridgeResult) -> str:
     if provider_unavailable_without_fallback(result):
         return RESPONSE_MODE_PROVIDER_UNAVAILABLE
-    if result.status == "blocked" and not _should_render_evidence_priority_answer(result):
+    if result.status == "blocked" and not (
+        _should_render_evidence_priority_answer(result)
+        or _should_render_policy_answer(result)
+        or _should_render_feedback_answer(result)
+        or _should_render_training_dataset_answer(result)
+    ):
         return RESPONSE_MODE_CLARIFICATION
     if result.status in {"rejected", "failed"}:
         return RESPONSE_MODE_ERROR
@@ -127,6 +132,8 @@ def determine_response_mode(result: V4RuntimeBridgeResult) -> str:
     if _should_render_policy_answer(result):
         return RESPONSE_MODE_ANSWER
     if _should_render_feedback_answer(result):
+        return RESPONSE_MODE_ANSWER
+    if _should_render_training_dataset_answer(result):
         return RESPONSE_MODE_ANSWER
     if goal_type in ANSWER_GOAL_TYPES and result.status in {"ready", "submitted"}:
         return RESPONSE_MODE_ANSWER
@@ -226,6 +233,62 @@ def _should_render_feedback_answer(result: V4RuntimeBridgeResult) -> bool:
     return False
 
 
+def _should_render_training_dataset_answer(result: V4RuntimeBridgeResult) -> bool:
+    text = " ".join((result.raw_user_goal or "").strip().lower().split())
+    if not text:
+        return False
+    markers = (
+        "training dataset",
+        "dataset prep",
+        "fine-tuning prep",
+        "fine tuning prep",
+        "teacher_labeled",
+        "teacher labeled",
+        "provider-labeled",
+        "provider labeled",
+        "model training",
+        "dataset ban",
+    )
+    if any(marker in text for marker in markers):
+        if result.status in {"ready", "submitted", "blocked", "rejected"}:
+            return True
+    if "feedback" in text and "dataset" in text:
+        if result.status in {"ready", "submitted", "blocked", "rejected"}:
+            return True
+    if "provider" in text and any(
+        marker in text for marker in ("owner-confirmed", "owner confirmed", "owner_confirmed")
+    ):
+        if result.status in {"ready", "submitted", "blocked", "rejected"}:
+            return True
+    if "l13" in text and "training" in text:
+        if result.status in {"ready", "submitted", "blocked", "rejected"}:
+            return True
+    if "dataset" in text and any(
+        marker in text for marker in ("unsafe", "uncertain", "rejected", "excluded")
+    ):
+        if result.status in {"ready", "submitted", "blocked", "rejected"}:
+            return True
+    if result.status == "blocked":
+        blocked_decision = str(result.intent_decision_summary.get("blocked_decision") or "")
+        failure = str(result.failure_reason or "")
+        if blocked_decision == "intent_unclear" or failure in {
+            "clarification_required",
+            "intent_unclear",
+        }:
+            if any(
+                marker in text
+                for marker in (
+                    "training dataset",
+                    "dataset prep",
+                    "model training",
+                    "provider-labeled",
+                    "provider labeled",
+                )
+            ) or ("feedback" in text and "dataset" in text):
+                return True
+    return False
+
+
 def compose_owner_response(
     result: V4RuntimeBridgeResult,
     *,
@@ -306,7 +369,7 @@ def _compose_answer_body(
             return _render_identity_answer(result, state), False
         return _render_degraded_system_limitation(result), False
 
-    if goal_type == "status_request" or _should_render_evidence_priority_answer(result) or _should_render_policy_answer(result) or _should_render_feedback_answer(result):
+    if goal_type == "status_request" or _should_render_evidence_priority_answer(result) or _should_render_policy_answer(result) or _should_render_training_dataset_answer(result) or _should_render_feedback_answer(result):
         bundle = status_fact_bundle
         if bundle is None:
             bundle = aggregate_status_facts(
@@ -537,7 +600,22 @@ def _render_status_answer(
         )
         if policy_summary:
             lines.extend(["", policy_summary])
-    if _should_render_feedback_answer(result):
+    if _should_render_training_dataset_answer(result):
+        dataset_payload = (result.evidence_debug_summary or {}).get(
+            "training_dataset_status"
+        )
+        if not dataset_payload:
+            from core.services.v4.training_dataset_exporter import (
+                build_training_dataset_explanation_payload,
+            )
+
+            dataset_payload = build_training_dataset_explanation_payload(
+                result.raw_user_goal
+            )
+        dataset_summary = render_training_dataset_summary(dataset_payload)
+        if dataset_summary:
+            lines.extend(["", dataset_summary])
+    elif _should_render_feedback_answer(result):
         feedback_payload = (result.evidence_debug_summary or {}).get("feedback_result")
         if not feedback_payload:
             from core.services.v4.feedback_learner import build_feedback_explanation_payload
@@ -580,6 +658,20 @@ def _focused_status_lines(
             why_line, _why_sources = explain_next_checkpoint_why()
             if why_line:
                 lines.append(f"Why next: {why_line}")
+    elif focus == "dataset_prep":
+        lines.append(
+            f"Dataset prep checkpoint: {snapshot.get('current_checkpoint_id', 'unknown')}"
+        )
+        lines.append(
+            f"Dataset prep status: {snapshot.get('current_checkpoint_status', 'unknown')}"
+        )
+        lines.append(
+            f"Next allowed checkpoint: {snapshot.get('next_allowed_checkpoint', 'unknown')}"
+        )
+        if query_asks_why(raw_goal):
+            why_line, _why_sources = explain_next_checkpoint_why()
+            if why_line:
+                lines.append(f"Why next after dataset prep: {why_line}")
     elif focus == "graph_dependency":
         bundle = build_graph_dependency_bundle(raw_goal)
         label = bundle.get("checkpoint_label")
@@ -1032,6 +1124,91 @@ def render_feedback_summary(feedback_payload: dict | None) -> str:
     export_status = (feedback.get("provenance") or {}).get("export_status")
     if export_status:
         lines.append(f"L13 dataset export: {export_status}")
+    return "\n".join(lines)
+
+
+def render_training_dataset_summary(dataset_payload: dict | None) -> str:
+    if not dataset_payload or not isinstance(dataset_payload, dict):
+        return ""
+
+    focus = dataset_payload.get("focus", "general_dataset_prep")
+    lines = [
+        f"Training dataset prep ({dataset_payload.get('schema_version', 'unknown')}): "
+        f"focus={focus}",
+        f"Current checkpoint: {dataset_payload.get('current_checkpoint', 'unknown')}",
+        f"Current checkpoint status: {dataset_payload.get('current_checkpoint_status', 'unknown')}",
+        f"Next allowed checkpoint: {dataset_payload.get('next_allowed_checkpoint', 'unknown')}",
+        f"Status source: {dataset_payload.get('status_source', 'unknown')}",
+        f"Model training started: {'yes' if dataset_payload.get('model_training_started') else 'no'}",
+        f"Local model adapter started: {'yes' if dataset_payload.get('local_model_adapter_started') else 'no'}",
+    ]
+
+    provider_rule = dataset_payload.get("provider_label_rule") or {}
+    if isinstance(provider_rule, dict) and focus == "provider_label_rule":
+        lines.append(
+            "Provider-labeled records: "
+            f"teacher_labeled={'yes' if provider_rule.get('teacher_labeled') else 'no'}; "
+            f"owner_confirmed={'yes' if provider_rule.get('owner_confirmed') else 'no'}"
+        )
+
+    if focus in {"unsafe_sample_handling", "general_dataset_prep", "feedback_to_dataset"}:
+        handling = dataset_payload.get("unsafe_sample_handling", "unknown")
+        lines.append(f"Unsafe/uncertain/rejected samples: {handling}")
+        excluded_examples = dataset_payload.get("excluded_examples") or []
+        for example in excluded_examples[:2]:
+            if isinstance(example, dict) and example.get("excluded_reason"):
+                lines.append(
+                    f"Excluded example: source_type={example.get('source_type', 'unknown')}; "
+                    f"reason={example.get('excluded_reason')}"
+                )
+
+    bundle_summary = dataset_payload.get("bundle_summary") or {}
+    if isinstance(bundle_summary, dict):
+        lines.append(
+            "Dataset bundle preview: "
+            f"included={bundle_summary.get('included_count', 0)}; "
+            f"excluded={bundle_summary.get('excluded_count', 0)}; "
+            f"validation_valid={'yes' if bundle_summary.get('validation_valid') else 'no'}"
+        )
+        split_counts = bundle_summary.get("split_counts") or {}
+        if split_counts:
+            split_text = ", ".join(f"{name}={count}" for name, count in sorted(split_counts.items()))
+            lines.append(f"Split counts: {split_text}")
+
+    training_plan = dataset_payload.get("training_plan") or {}
+    if isinstance(training_plan, dict):
+        lines.append(
+            "Training plan metadata: "
+            f"status={training_plan.get('status', 'unknown')}; "
+            f"owner_approval_required={'yes' if training_plan.get('owner_approval_required') else 'no'}; "
+            f"training_method_candidate={training_plan.get('training_method_candidate', 'unknown')}"
+        )
+
+    if focus == "feedback_to_dataset":
+        lines.append(
+            "Feedback and accepted training candidates can be exported as dataset records; "
+            "export is preparation only and does not start model training."
+        )
+
+    if focus == "model_training_status":
+        lines.append(
+            "L13 prepares dataset records and draft training-plan metadata only; "
+            "no model training or local model adapter has started."
+        )
+
+    if focus in {"dataset_prep_status", "general_dataset_prep"} and dataset_payload.get(
+        "next_checkpoint_why"
+    ):
+        lines.append(f"Next checkpoint rationale: {dataset_payload.get('next_checkpoint_why')}")
+
+    limitations = dataset_payload.get("limitations") or []
+    if limitations:
+        lines.append(f"Dataset limitations: {'; '.join(limitations[:3])}")
+
+    lines.append(
+        "Dataset records are training/eval candidates only; not runtime truth. "
+        "Provider labels are teacher input, not owner-confirmed truth."
+    )
     return "\n".join(lines)
 
 
