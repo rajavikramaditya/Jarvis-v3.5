@@ -18,6 +18,10 @@ from core.services.v4.evidence_index import (
     default_evidence_index,
     evidence_references_from_bundle,
 )
+from core.services.v4.knowledge_graph import (
+    build_default_knowledge_graph,
+    graph_status_explanations,
+)
 from core.services.v4.provider_config import check_provider_availability, load_provider_config
 
 DEFAULT_PROJECT_STATUS_RELATIVE_PATH = "PROJECT_STATUS.md"
@@ -84,6 +88,14 @@ def aggregate_status_facts(
     )
     if evidence_refs:
         source_paths.extend(evidence_refs)
+
+    try:
+        graph = build_default_knowledge_graph(repo_root=root)
+        graph_limits, graph_refs = graph_status_explanations(graph)
+        limitations.extend(graph_limits)
+        source_paths.extend(graph_refs)
+    except (OSError, ValueError, TypeError):
+        limitations.append("Knowledge graph explanation context unavailable")
 
     return StatusFactBundle(
         active_checkpoint=parsed.get("active_checkpoint", "unknown"),

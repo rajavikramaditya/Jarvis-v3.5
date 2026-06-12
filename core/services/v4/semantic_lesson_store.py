@@ -208,6 +208,78 @@ class SemanticLessonStore:
             if lesson.status == "active"
         ]
 
+    def link_lessons_to_graph(self, graph) -> list[str]:
+        from core.contracts.v4.knowledge_graph import (
+            KNOWLEDGE_GRAPH_SCHEMA_VERSION,
+            KnowledgeGraphEdge,
+            KnowledgeGraphNode,
+        )
+
+        created: list[str] = []
+        for lesson in self.list_active_lessons():
+            node_id = f"lesson:{lesson.lesson_id}"
+            freshness = "current" if lesson.status == "active" else "historical"
+            node = KnowledgeGraphNode(
+                schema_version=KNOWLEDGE_GRAPH_SCHEMA_VERSION,
+                record_version=lesson.record_version,
+                node_id=node_id,
+                node_type="lesson",
+                label=lesson.meaning_summary[:120],
+                attributes={
+                    "lesson_id": lesson.lesson_id,
+                    "goal_type": lesson.goal_type,
+                    "source_type": lesson.source_type,
+                },
+                source_ids=(lesson.source_id,),
+                confidence=lesson.confidence,
+                current_or_historical=freshness,
+                provenance={
+                    "linked_by": self.SERVICE_NAME,
+                    **lesson.provenance,
+                },
+                created_at_or_observed_at=lesson.created_at,
+            )
+            graph.add_node(node)
+            created.append(node_id)
+
+            source_node_id = f"evidence_source:{lesson.source_id}"
+            if graph.get_node(source_node_id) is not None:
+                edge = KnowledgeGraphEdge(
+                    schema_version=KNOWLEDGE_GRAPH_SCHEMA_VERSION,
+                    record_version=1,
+                    edge_id=f"edge:historical_reference_to:{node_id}:{source_node_id}",
+                    source_node_id=node_id,
+                    target_node_id=source_node_id,
+                    edge_type="historical_reference_to",
+                    attributes={"lesson_link": True},
+                    confidence=min(lesson.confidence, 0.8),
+                    current_or_historical=freshness,
+                    provenance={"linked_by": self.SERVICE_NAME},
+                )
+                graph.add_edge(edge)
+                created.append(edge.edge_id)
+
+            checkpoint_label = lesson.provenance.get("checkpoint_label")
+            if isinstance(checkpoint_label, str) and checkpoint_label.strip():
+                checkpoint_id = f"checkpoint:{checkpoint_label.strip().upper()}"
+                if graph.get_node(checkpoint_id) is not None:
+                    depends_edge = KnowledgeGraphEdge(
+                        schema_version=KNOWLEDGE_GRAPH_SCHEMA_VERSION,
+                        record_version=1,
+                        edge_id=f"edge:depends_on:{node_id}:{checkpoint_id}",
+                        source_node_id=node_id,
+                        target_node_id=checkpoint_id,
+                        edge_type="depends_on",
+                        attributes={"lesson_context": True},
+                        confidence=0.6,
+                        current_or_historical=freshness,
+                        provenance={"linked_by": self.SERVICE_NAME},
+                    )
+                    graph.add_edge(depends_edge)
+                    created.append(depends_edge.edge_id)
+
+        return created
+
     def lookup(self, query: str) -> LessonLookupResult:
         normalized_query = _normalize_text(query)
         if not normalized_query:

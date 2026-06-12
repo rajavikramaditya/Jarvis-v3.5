@@ -25,6 +25,10 @@ from core.services.v4.clarification_decision import decide_clarification
 from core.services.v4.intent_clarification import IntentClarificationServiceResult
 from core.services.v4.memory_conflict import MemoryContextFixture, MemoryEvidenceSnapshot
 from core.services.v4.memory_reasoning import MemoryReasoningService, MemoryReasoningServiceResult
+from core.services.v4.knowledge_graph import (
+    build_default_knowledge_graph,
+    enrich_plan_with_graph_context,
+)
 from core.services.v4.planning_builder import build_plan_and_verification, clarification_blocks_planning
 from core.services.v4.planning_validator import validate_plan_bundle
 from core.services.v4.reasoning_provider import ReasoningProviderBase, invoke_reasoning_provider
@@ -120,6 +124,14 @@ class PlanningService:
             plan, verification = provider_plan
         else:
             plan, verification = build_plan_and_verification(context)
+
+        graph = build_default_knowledge_graph()
+        plan, verification = enrich_plan_with_graph_context(
+            plan,
+            verification,
+            context.intake,
+            graph,
+        )
 
         validate_plan_bundle(plan, verification)
         return PlanningServiceResult(

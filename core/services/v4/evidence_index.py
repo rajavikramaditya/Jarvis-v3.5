@@ -88,6 +88,91 @@ class LocalEvidenceIndex:
         )
         return paths
 
+    def emit_graph_nodes(self, graph) -> list[str]:
+        from core.contracts.v4.knowledge_graph import (
+            KNOWLEDGE_GRAPH_SCHEMA_VERSION,
+            KnowledgeGraphEdge,
+            KnowledgeGraphNode,
+        )
+
+        created: list[str] = []
+        for relative_path, source_type, priority, _permission, freshness in APPROVED_RELATIVE_SOURCES:
+            path = self.repo_root / relative_path
+            if not path.is_file() or self.is_path_denied(str(path)):
+                continue
+            node_id = f"evidence_source:{relative_path}"
+            node = KnowledgeGraphNode(
+                schema_version=KNOWLEDGE_GRAPH_SCHEMA_VERSION,
+                record_version=1,
+                node_id=node_id,
+                node_type="evidence_source",
+                label=relative_path,
+                attributes={
+                    "source_type": source_type,
+                    "source_priority": priority,
+                },
+                source_ids=(relative_path,),
+                confidence=0.85 if freshness == "current" else 0.45,
+                current_or_historical=freshness,
+                provenance={
+                    "indexed_by": self.SERVICE_NAME,
+                    "source_path": relative_path,
+                },
+            )
+            graph.add_node(node)
+            created.append(node_id)
+
+            if source_type == "project_status":
+                document_id = f"document:{relative_path}"
+                if graph.get_node(document_id) is not None:
+                    edge = KnowledgeGraphEdge(
+                        schema_version=KNOWLEDGE_GRAPH_SCHEMA_VERSION,
+                        record_version=1,
+                        edge_id=f"edge:source_of_truth_for:{node_id}:{document_id}",
+                        source_node_id=node_id,
+                        target_node_id=document_id,
+                        edge_type="source_of_truth_for",
+                        attributes={"indexed_evidence": True},
+                        confidence=0.9,
+                        current_or_historical="current",
+                        provenance={"indexed_by": self.SERVICE_NAME},
+                    )
+                    graph.add_edge(edge)
+                    created.append(edge.edge_id)
+
+            test_node_id = f"test:evidence_index:{relative_path}"
+            if graph.get_node(test_node_id) is None:
+                test_node = KnowledgeGraphNode(
+                    schema_version=KNOWLEDGE_GRAPH_SCHEMA_VERSION,
+                    record_version=1,
+                    node_id=test_node_id,
+                    node_type="test",
+                    label=f"evidence_index:{relative_path}",
+                    attributes={"indexed_source": relative_path},
+                    source_ids=(relative_path,),
+                    confidence=0.7,
+                    current_or_historical="current",
+                    provenance={"indexed_by": self.SERVICE_NAME},
+                )
+                graph.add_node(test_node)
+                created.append(test_node_id)
+                verify_edge = KnowledgeGraphEdge(
+                    schema_version=KNOWLEDGE_GRAPH_SCHEMA_VERSION,
+                    record_version=1,
+                    edge_id=f"edge:verified_by:{test_node_id}:{node_id}",
+                    source_node_id=node_id,
+                    target_node_id=test_node_id,
+                    edge_type="verified_by",
+                    attributes={"verification": "indexed_chunks_present"},
+                    confidence=0.65,
+                    current_or_historical="current",
+                    provenance={"indexed_by": self.SERVICE_NAME},
+                )
+                graph.add_edge(verify_edge)
+                created.append(verify_edge.edge_id)
+
+        return created
+
     def is_path_denied(self, path: str) -> bool:
         normalized = path.replace("\\", "/").lower()
         return any(marker in normalized for marker in DENIED_PATH_MARKERS)
