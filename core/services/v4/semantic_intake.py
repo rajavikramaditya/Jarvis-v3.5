@@ -127,9 +127,32 @@ def resolve_evidence_answer_goal_type(raw_input: str) -> str | None:
     text = normalize_text(raw_input).lower()
     if _is_capability_evidence_query(text):
         return "capabilities"
+    if _is_policy_engine_evidence_query(text):
+        return "status_request"
     if _is_project_status_evidence_query(text):
         return "status_request"
     return None
+
+
+def _is_policy_engine_evidence_query(text: str) -> bool:
+    return any(
+        marker in text
+        for marker in (
+            "policy",
+            "provider final",
+            "final decision",
+            "final authority",
+            "approval lagega",
+            "approval chahiye",
+            "runtime execution",
+            "kis gate",
+            "file change",
+            "file change karne",
+            "insufficient evidence",
+            "evidence insufficient",
+            "policy engine",
+        )
+    )
 
 
 def _is_capability_evidence_query(text: str) -> bool:
@@ -633,6 +656,45 @@ def lesson_lookup_metadata(lookup: LessonLookupResult | None) -> dict | None:
     if lookup.vector_memory is not None:
         metadata["vector_memory"] = lookup.vector_memory.to_dict()
     return metadata
+
+
+def policy_context_from_intake(intake: GoalIntakeResult) -> dict[str, object]:
+    """Structured policy context from intake; intake remains interpretation only."""
+    return {
+        "goal_type": intake.goal_type,
+        "risk_hint": intake.risk_hint,
+        "tool_need": intake.tool_need,
+        "clarification_required": intake.clarification_required,
+        "known_context": list(intake.known_context),
+    }
+
+
+def attach_policy_context(intake: GoalIntakeResult) -> GoalIntakeResult:
+    """Attach policy context marker without changing semantic goal classification."""
+    ctx = policy_context_from_intake(intake)
+    marker = (
+        f"policy_context:goal_type={ctx['goal_type']};"
+        f"risk={ctx['risk_hint']};tool_need={ctx['tool_need']}"
+    )
+    known_context = list(intake.known_context)
+    if marker not in known_context:
+        known_context.append(marker)
+    return GoalIntakeResult(
+        raw_input=intake.raw_input,
+        interpreted_goal=intake.interpreted_goal,
+        goal_type=intake.goal_type,
+        domain=intake.domain,
+        expected_output=intake.expected_output,
+        intake_id=intake.intake_id,
+        created_at=intake.created_at,
+        constraints=list(intake.constraints),
+        known_context=known_context,
+        missing_information=list(intake.missing_information),
+        risk_hint=intake.risk_hint,
+        memory_need=intake.memory_need,
+        tool_need=intake.tool_need,
+        clarification_required=intake.clarification_required,
+    )
 
 
 def semantic_intake_source_label(

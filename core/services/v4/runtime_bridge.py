@@ -12,6 +12,11 @@
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgePayload, V4RuntimeBridgeResult
 from core.services.v4.planning_service import PlanningService, PlanningServiceResult
 from core.services.v4.runtime_request_mapper import AUTHORITATIVE_ENTRY, map_planning_to_v35_payload
+from core.services.v4.intelligence_policy import (
+    build_policy_input_from_bridge_context,
+    evaluate_intelligence_policy,
+)
+from core.services.v4.semantic_intake import provider_teacher_metadata_from_context
 
 DEFAULT_STORE_PATH = "data/runtime/lifecycle_store.json"
 DEFAULT_MEMORY_PATH = "data/runtime/memory_store.json"
@@ -46,6 +51,12 @@ class V4RuntimeBridgeService:
 
         planning_result = self.planning.plan(raw_goal.strip())
         summaries = _summaries_from_planning(planning_result, raw_goal.strip())
+        policy_output = _evaluate_bridge_policy(
+            planning_result,
+            raw_goal.strip(),
+            execute_runtime=execute_runtime,
+        )
+        summaries["debug"]["intelligence_policy"] = policy_output.to_dict()
 
         if planning_result.status == "blocked":
             return V4RuntimeBridgeResult(
@@ -95,7 +106,32 @@ class V4RuntimeBridgeService:
             plan.verification_approach.strip() and verification.evidence_required
         )
 
-        if not payload.runtime_eligible or approval_required:
+        if policy_output.decision == "blocked":
+            return V4RuntimeBridgeResult(
+                status="rejected",
+                raw_user_goal=raw_goal.strip(),
+                goal_intake_summary=summaries["intake"],
+                intent_decision_summary=summaries["intent"],
+                memory_decision_summary=summaries["memory"],
+                plan_summary=summaries["plan"],
+                v35_payload=payload,
+                approval_required=True,
+                verification_required=True,
+                runtime_called=False,
+                authoritative_entry=self.AUTHORITATIVE_ENTRY,
+                failure_reason=policy_output.reason,
+                evidence_debug_summary=_debug_with_payload(summaries["debug"], payload),
+            )
+
+        if (
+            not payload.runtime_eligible
+            or approval_required
+            or policy_output.decision == "needs_approval"
+        ):
+            failure = payload.runtime_block_reason
+            if policy_output.decision == "needs_approval":
+                failure = policy_output.reason
+                approval_required = True
             return V4RuntimeBridgeResult(
                 status="ready",
                 raw_user_goal=raw_goal.strip(),
@@ -105,10 +141,10 @@ class V4RuntimeBridgeService:
                 plan_summary=summaries["plan"],
                 v35_payload=payload,
                 approval_required=approval_required,
-                verification_required=verification_required,
+                verification_required=verification_required or policy_output.verification_required,
                 runtime_called=False,
                 authoritative_entry=self.AUTHORITATIVE_ENTRY,
-                failure_reason=payload.runtime_block_reason,
+                failure_reason=failure,
                 evidence_debug_summary=_debug_with_payload(summaries["debug"], payload),
             )
 
@@ -121,10 +157,27 @@ class V4RuntimeBridgeService:
                 memory_decision_summary=summaries["memory"],
                 plan_summary=summaries["plan"],
                 v35_payload=payload,
-                approval_required=False,
-                verification_required=verification_required,
+                approval_required=approval_required or policy_output.decision == "needs_approval",
+                verification_required=verification_required or policy_output.verification_required,
                 runtime_called=False,
                 authoritative_entry=self.AUTHORITATIVE_ENTRY,
+                evidence_debug_summary=_debug_with_payload(summaries["debug"], payload),
+            )
+
+        if policy_output.decision in {"needs_approval", "blocked"}:
+            return V4RuntimeBridgeResult(
+                status="ready",
+                raw_user_goal=raw_goal.strip(),
+                goal_intake_summary=summaries["intake"],
+                intent_decision_summary=summaries["intent"],
+                memory_decision_summary=summaries["memory"],
+                plan_summary=summaries["plan"],
+                v35_payload=payload,
+                approval_required=True,
+                verification_required=True,
+                runtime_called=False,
+                authoritative_entry=self.AUTHORITATIVE_ENTRY,
+                failure_reason=policy_output.reason,
                 evidence_debug_summary=_debug_with_payload(summaries["debug"], payload),
             )
 
@@ -312,3 +365,65 @@ def _runtime_summary(runtime_result: dict) -> dict:
         "verified": runtime_result.get("verified"),
         "run_status": run.get("status"),
     }
+
+
+def _evaluate_bridge_policy(
+    planning_result: PlanningServiceResult,
+    raw_goal: str,
+    *,
+    execute_runtime: bool,
+):
+    from core.services.v4.capability_registry import load_capability_fact_bundle
+    from core.services.v4.status_aggregator import build_status_evidence_bundle
+
+    intake = planning_result.intake
+    plan = planning_result.plan
+    known_context = list(intake.known_context)
+
+    evidence_bundle = None
+    try:
+        evidence_bundle = build_status_evidence_bundle(query=raw_goal)
+    except ValueError:
+        evidence_bundle = None
+
+    cap_bundle = load_capability_fact_bundle(load_config_from_env=False)
+    available = sum(
+        1 for record in cap_bundle.records if record.health_status == "available"
+    )
+    provider_unavailable = sum(
+        1
+        for record in cap_bundle.records
+        if record.requires_provider and record.health_status != "available"
+    )
+    capability_state = {
+        "available_count": available,
+        "required_provider_unavailable": provider_unavailable > 0,
+    }
+
+    runtime_eligible = False
+    if plan is not None:
+        runtime_eligible = not bool(plan.approval_required)
+
+    policy_input = build_policy_input_from_bridge_context(
+        raw_goal=raw_goal,
+        goal_type=intake.goal_type,
+        risk_level=plan.risk_level if plan is not None else intake.risk_hint,
+        tool_need=intake.tool_need,
+        clarification_required=intake.clarification_required
+        or planning_result.status == "blocked",
+        known_context=known_context,
+        provider_teacher_result=provider_teacher_metadata_from_context(known_context),
+        lesson_matches=[
+            {"match": entry}
+            for entry in known_context
+            if entry.startswith("semantic_lesson_match:")
+        ],
+        evidence_bundle=evidence_bundle,
+        capability_state=capability_state,
+        identity_status_state=None,
+        runtime_eligibility=runtime_eligible,
+        approval_state="none",
+        owner_confirmation_state="none",
+        execute_runtime_requested=execute_runtime,
+    )
+    return evaluate_intelligence_policy(policy_input)

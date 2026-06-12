@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L10 — Evidence Reranking).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L11 — Policy Engine Integration).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -12,11 +12,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `ac9734f` — `fix: surface graph dependency answers` |
-| **Final HEAD** | `feat: add evidence reranking` (verify: `git log -1`) |
+| **Start HEAD** | `57ad7c0` — `feat: add evidence reranking` |
+| **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | L10 — Evidence Reranking |
-| **Next allowed checkpoint** | L11 — Policy Engine Integration |
+| **Latest verified checkpoint** | L11 — Policy Engine Integration |
+| **Next allowed checkpoint** | L12 — Feedback Learner |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -42,40 +42,41 @@ Repository evidence wins over documentation when they disagree.
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
+| **L8** | historical | Complete — prior Learning Brain stage |
 | **L9** | `9228074` | Complete — Graph Memory |
 | **L9-HV** | `ac9734f` | Complete — graph dependency answers |
-| **L10** | see `git log -1` | **Complete** — Evidence Reranking |
-| **L11** | — | **Next** — Policy Engine Integration |
+| **L10** | `57ad7c0` | Complete — Evidence Reranking |
+| **L11** | see `git log -1` | **Complete** — Policy Engine Integration |
 
-**L10 scope:** Deterministic evidence reranking from keyword, semantic-style, and graph signals. No provider/model reranker. PROJECT_STATUS current evidence outranks stale historical docs.
+**L11 scope:** JARVIS-owned intelligence policy gate after semantic intake, lessons, evidence, provider teacher, capabilities, graph/reranking signals, approval state, and runtime eligibility. Provider/graph/vector/evidence cannot set final allow. v3.5 approval/verification boundary preserved.
 
 ## Current Checkpoint
 
-**Checkpoint ID:** L10 — Evidence Reranking
+**Checkpoint ID:** L11 — Policy Engine Integration (Learning Brain L11)
 
-**Status:** **L10 COMPLETE. Owner-ready intelligence blocked. Stage 3 not started. Do not start L11 until authorized. Do not mark manual acceptance. Do not tag v5.0.0.**
+**Status:** **L11 COMPLETE. Owner-ready intelligence blocked. Stage 3 not started. Do not mark manual acceptance. Do not tag v5.0.0.**
 
 ---
 
 ## 4. Last Verified Test Evidence
 
-**Checkpoint ID:** L10 — Evidence Reranking
+**Checkpoint ID:** L11 — Policy Engine Integration (Learning Brain L11)
 
-**Result:** 2525 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L10 run 2026-06-12
+**Result:** 2541 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L11 run 2026-06-12
 
-**Status:** **L10 COMPLETE — next allowed: L11 — Policy Engine Integration**
-
-**Hash note:** L9-HV recorded as `ac9734f` per repository evidence at L10 start.
+**Status:** **L11 COMPLETE — next allowed: L12 — Feedback Learner**
 
 **Focused:**
 
 ```bash
-python -m unittest tests.test_v4_evidence_reranker
-python -m unittest tests.test_v4_evidence_index
-python -m unittest tests.test_v4_research_workflow
+python -m unittest tests.test_v4_intelligence_policy
 python -m unittest tests.test_v4_response_composer
-python -m unittest tests.test_v4_knowledge_graph
+python -m unittest tests.test_v4_tool_selection
+python -m unittest tests.test_v4_runtime_bridge
+python -m unittest tests.test_v4_semantic_intake
 python -m unittest tests.test_v4_identity_status_state
+python -m unittest tests.test_v4_evidence_index
+python -m unittest tests.test_v4_evidence_reranker
 ```
 
 **Global:**
@@ -87,24 +88,24 @@ python scripts/v5_eval_suite.py
 python scripts/ci_replay_gate.py
 ```
 
-**L10 files changed:**
+**L11 files changed:**
 
-- `core/contracts/v4/evidence.py`
-- `core/services/v4/evidence_reranker.py` (new)
-- `core/services/v4/evidence_index.py`
-- `core/services/v4/knowledge_graph.py`
-- `core/services/v4/research_workflow.py`
+- `core/services/v4/intelligence_policy.py` (new)
+- `tests/test_v4_intelligence_policy.py` (new)
+- `core/services/v4/semantic_intake.py`
+- `core/services/v4/tool_selection_service.py`
+- `core/services/v4/runtime_bridge.py`
 - `core/services/v4/response_composer.py`
-- `tests/test_v4_evidence_reranker.py` (new)
+- `core/services/policy_execution_bridge.py`
 - `PROJECT_STATUS.md`
 
 **New files:** 2
 
-**Reranker summary:** `rerank_evidence()` scores keyword, semantic-style, and graph-hint candidates deterministically; returns ranked items, ranking reasons, conflicts, and limitations with `formula_version` 1.0.
+**Policy summary:** `evaluate_intelligence_policy()` returns allowed/blocked/needs_clarification/needs_approval/degraded from supplied context only. Provider cannot set allowed. Tool selection and runtime bridge respect policy. Composer renders supplied policy output only.
 
-**Scoring factors:** source_priority, relevance, recency, verification_status, owner_confirmed_status, exact_current_status_bonus, graph_dependency_bonus (signal only), conflict_penalty, stale_penalty.
+**Decisions supported:** allowed, blocked, needs_clarification, needs_approval, degraded
 
-**Integration:** evidence_index builds bundles via reranker; knowledge_graph supplies graph relevance hints; research_workflow surfaces ranked local evidence; response_composer renders ranking reasons from supplied bundle only.
+**Integration:** semantic intake exposes policy context; tool selection honors blocked_tools; runtime bridge gates on policy + v3.5; composer renders policy block for policy questions.
 
 ---
 
@@ -114,14 +115,14 @@ python scripts/ci_replay_gate.py
 |---------|--------|
 | **Owner manual acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **L11** | Next allowed — not started |
+| **L12** | Next allowed — not started |
 
 ---
 
 ## 6. Current Active Work Path
 
 ```
-L11 → L12 → L13 → L14 → L15 → O1
+L12 → L13 → L14 → L15 → O1
 ```
 
 ---
@@ -134,52 +135,53 @@ v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ## 8. Owner-Visible Proof
 
-### L10 — What changed
+### L11 — What changed
 
-- Evidence bundles now include deterministic reranking with visible score reasons
-- PROJECT_STATUS current chunks outrank stale/historical docs and vector-only similarity
-- Disagreement/priority questions render ranked evidence without provider reranker
-- Graph bonus is ranking signal only; conflicts and limitations stay visible
+- Intelligence policy gate added as JARVIS-owned final decision after intake/evidence/provider signals
+- Provider/graph/vector/evidence inform policy but cannot directly allow unsafe execution
+- File/runtime/write paths surface needs_approval and v3.5 verification requirements
+- Insufficient evidence routes to degraded/limitation, not fake certainty
 
 ### Owner smoke results
 
 | Query | Result |
 |-------|--------|
-| Next checkpoint + best evidence | PASS — PROJECT_STATUS ranked first with reasons |
-| PROJECT_STATUS vs purana doc priority | PASS — status answer + ranking (no clarification-only block) |
-| v5.0.0 tag + reliable evidence | PASS — tag status + ranked PROJECT_STATUS evidence |
-| Graph memory + L10/L11 order + ranking | PASS — ranked evidence from PROJECT_STATUS |
+| Provider final decision + policy evidence | PASS — policy shows provider cannot set allowed |
+| File change approval | PASS — decision=needs_approval, v3.5 gate visible |
+| Runtime execution gate | PASS — status answer with policy/runtime gate lines |
+| Insufficient evidence behavior | PASS — degraded/limitation policy path |
+| Next checkpoint after policy engine | PASS — L12 next from PROJECT_STATUS |
 
 ### How owner can verify
 
 ```bash
-python -m unittest tests.test_v4_evidence_reranker
-python main.py v4 "Agar PROJECT_STATUS aur purana doc disagree kare to kisko priority milegi?"
-python main.py v4 "v5.0.0 tag ka status kya hai aur sabse reliable evidence kya hai?"
+python -m unittest tests.test_v4_intelligence_policy
+python main.py v4 "Kya provider final decision allow kar sakta hai? policy evidence ke sath batao."
+python main.py v4 "Agar main file change karne ko bolu to kya approval lagega?"
 ```
 
 ### Visible result
 
-- Answers include `Evidence ranking (deterministic):` with `#1 chunk score=... reason`
-- Line `Ranking formula: 1.0 (no provider/model reranker)`
-- Top source is `PROJECT_STATUS.md` for checkpoint/tag/disagreement queries
+- Answers include `Intelligence policy (1.0): decision=...`
+- Line `Policy is decision gate only; not fact source. Provider cannot set allowed.`
+- File-change questions show `decision=needs_approval` and v3.5 gate limitation
 
 ### Limitation remaining
 
-- Semantic-style candidates use deterministic token overlap, not external vector DB
-- Graph ranking bonus does not certify truth; conflicts may still require owner review
-- L11 policy engine not implemented
+- Policy is decision gate only; not fact source
+- L12 feedback learner not implemented
+- Provider teacher remains advisory; local policy answers work without API key
 
 ### ANTI_HARDCODE_REVIEW
 
-Files reviewed: evidence_reranker, evidence_index, knowledge_graph, research_workflow, response_composer. No fixed checkpoint/tag/status strings in reranker; ranking from chunk metadata and query; composer renderer-only. PASS.
+Files reviewed: intelligence_policy, semantic_intake, tool_selection_service, runtime_bridge, response_composer, provider_teacher, evidence_reranker, evidence_index, status_aggregator, capability_registry, policy_execution_bridge. No fixed owner-facing knowledge in policy gate; composer renderer-only; policy from supplied context. PASS.
 
 ### SOURCE_OF_TRUTH_REVIEW
 
-PROJECT_STATUS/repo evidence remains current truth; roadmap work-order authority unchanged; graph is ranking signal only; provider not authority; conflicts surfaced. PASS.
+PROJECT_STATUS/repo evidence remains current truth; roadmap work-order authority unchanged; provider teacher not authority; graph/vector/reranking signals only; policy is final decision gate not fact source; v3.5 approval/verification owns execution boundary. PASS.
 
 ---
 
 ## 9. Status File Rules
 
-Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L11 started without authorization.
+Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L12 started without authorization.

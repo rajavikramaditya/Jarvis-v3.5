@@ -37,6 +37,35 @@ class ToolSelectionService:
         if bridge_result.status == "blocked":
             return self._blocked_result(bridge_result, safety_notes)
 
+        policy = (bridge_result.evidence_debug_summary or {}).get("intelligence_policy") or {}
+        if not isinstance(policy, dict):
+            policy = {}
+        if policy:
+            policy_decision = policy.get("decision")
+            blocked_tools = set(policy.get("blocked_tools") or [])
+            if policy_decision == "blocked":
+                return ToolSelectionResult(
+                    status="blocked",
+                    reason=str(policy.get("reason") or "Policy blocked tool use."),
+                    risk_level="high",
+                    approval_required=True,
+                    side_effect_type="none",
+                    blocked_reason="policy_blocked",
+                    safety_notes=safety_notes,
+                    verification_hint="Policy gate blocked this action.",
+                )
+            if requested_tool and requested_tool in blocked_tools:
+                return ToolSelectionResult(
+                    status="blocked",
+                    reason=str(policy.get("reason") or "Policy blocked the requested tool."),
+                    risk_level="high",
+                    approval_required=True,
+                    side_effect_type="none",
+                    blocked_reason="policy_blocked_tool",
+                    safety_notes=safety_notes,
+                    verification_hint="Tool blocked by intelligence policy.",
+                )
+
         goal_type = bridge_result.goal_intake_summary.get("goal_type", "uncertain")
         if goal_type in {"uncertain"}:
             return ToolSelectionResult(
@@ -101,6 +130,24 @@ class ToolSelectionService:
             )
 
         primary = candidates[0]
+        if isinstance(policy, dict):
+            blocked_tools = set(policy.get("blocked_tools") or [])
+            if primary["tool_name"] in blocked_tools:
+                return ToolSelectionResult(
+                    status="blocked",
+                    reason=str(policy.get("reason") or "Policy blocked primary tool."),
+                    risk_level="high",
+                    approval_required=True,
+                    side_effect_type=primary.get("side_effect_type", "none"),
+                    blocked_reason="policy_blocked_tool",
+                    candidate_tools=[item["tool_name"] for item in candidates],
+                    safety_notes=safety_notes,
+                    verification_hint="Tool blocked by intelligence policy.",
+                )
+            if policy.get("decision") == "needs_approval":
+                safety_notes.append(
+                    f"Policy requires approval: {policy.get('reason', 'approval required')}"
+                )
         return self._selected_from_metadata(
             bridge_result,
             primary,

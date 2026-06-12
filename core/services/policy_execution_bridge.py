@@ -155,3 +155,17 @@ class PolicyExecutionBridge:
             "safe": True,
             "reason": "read_safe",
         }
+
+
+def v35_runtime_gate_summary(risk_level: str, *, approval_granted: bool = False) -> dict:
+    """Read-only v3.5 approval/verification alignment for v4 intelligence policy."""
+    normalized = str(risk_level or "medium").strip().lower()
+    if normalized in {"read", "low"}:
+        if approval_granted:
+            return {"allowed": True, "reason": "read_safe_with_approval"}
+        return {"allowed": False, "reason": "approval_required_for_runtime"}
+    if normalized in {"high", "critical"}:
+        return {"allowed": False, "reason": "high_risk_requires_approval_and_verification"}
+    if approval_granted:
+        return {"allowed": True, "reason": "approval_granted"}
+    return {"allowed": False, "reason": "approval_required"}

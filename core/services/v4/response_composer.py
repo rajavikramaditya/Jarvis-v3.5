@@ -123,6 +123,8 @@ def determine_response_mode(result: V4RuntimeBridgeResult) -> str:
     goal_type = result.goal_intake_summary.get("goal_type")
     if _should_render_evidence_priority_answer(result):
         return RESPONSE_MODE_ANSWER
+    if _should_render_policy_answer(result):
+        return RESPONSE_MODE_ANSWER
     if goal_type in ANSWER_GOAL_TYPES and result.status in {"ready", "submitted"}:
         return RESPONSE_MODE_ANSWER
     return RESPONSE_MODE_PLAN
@@ -167,6 +169,33 @@ def _should_render_evidence_priority_answer(result: V4RuntimeBridgeResult) -> bo
             "intent_unclear",
         }:
             return True
+    return False
+
+
+def _should_render_policy_answer(result: V4RuntimeBridgeResult) -> bool:
+    text = " ".join((result.raw_user_goal or "").strip().lower().split())
+    if not text:
+        return False
+    policy_markers = (
+        "policy",
+        "provider final",
+        "final decision",
+        "final authority",
+        "approval lagega",
+        "approval chahiye",
+        "file change",
+        "file change karne",
+        "file mutation",
+        "runtime execution",
+        "kis gate",
+        "insufficient evidence",
+        "evidence insufficient",
+        "policy engine",
+    )
+    if not any(marker in text for marker in policy_markers):
+        return False
+    if result.status in {"ready", "submitted", "blocked", "rejected"}:
+        return True
     return False
 
 
@@ -250,7 +279,7 @@ def _compose_answer_body(
             return _render_identity_answer(result, state), False
         return _render_degraded_system_limitation(result), False
 
-    if goal_type == "status_request" or _should_render_evidence_priority_answer(result):
+    if goal_type == "status_request" or _should_render_evidence_priority_answer(result) or _should_render_policy_answer(result):
         bundle = status_fact_bundle
         if bundle is None:
             bundle = aggregate_status_facts(
@@ -475,6 +504,12 @@ def _render_status_answer(
     evidence_summary = render_evidence_bundle_summary(evidence_bundle)
     if evidence_summary:
         lines.extend(["", evidence_summary])
+    if _should_render_policy_answer(result):
+        policy_summary = render_intelligence_policy_summary(
+            (result.evidence_debug_summary or {}).get("intelligence_policy")
+        )
+        if policy_summary:
+            lines.extend(["", policy_summary])
     lines.extend(
         [
             "",
@@ -889,6 +924,31 @@ def render_evidence_bundle_summary(bundle: EvidenceBundle | dict | None) -> str:
     return "\n".join(lines)
 
 
+def render_intelligence_policy_summary(policy_payload: dict | None) -> str:
+    if not policy_payload or not isinstance(policy_payload, dict):
+        return ""
+    decision = policy_payload.get("decision", "unknown")
+    reason = policy_payload.get("reason", "unknown")
+    lines = [
+        f"Intelligence policy ({policy_payload.get('schema_version', 'unknown')}): decision={decision}",
+        f"Policy reason: {reason}",
+        f"Required approval level: {policy_payload.get('required_approval_level', 'unknown')}",
+        f"Verification required: {'yes' if policy_payload.get('verification_required') else 'no'}",
+        f"Safe response mode: {policy_payload.get('safe_response_mode', 'unknown')}",
+    ]
+    allowed = policy_payload.get("allowed_tools") or []
+    blocked = policy_payload.get("blocked_tools") or []
+    if allowed:
+        lines.append(f"Allowed tools: {', '.join(allowed[:5])}")
+    if blocked:
+        lines.append(f"Blocked tools: {', '.join(blocked[:5])}")
+    limitations = policy_payload.get("limitations") or []
+    if limitations:
+        lines.append(f"Policy limitations: {'; '.join(limitations[:3])}")
+    lines.append("Policy is decision gate only; not fact source. Provider cannot set allowed.")
+    return "\n".join(lines)
+
+
 def _supplied_evidence_lines(result: V4RuntimeBridgeResult) -> list[str]:
     debug = result.evidence_debug_summary or {}
     bundle_payload = debug.get("local_evidence_bundle")
@@ -897,7 +957,13 @@ def _supplied_evidence_lines(result: V4RuntimeBridgeResult) -> list[str]:
     summary = render_evidence_bundle_summary(bundle_payload)
     if not summary:
         return []
-    return [summary]
+    lines = [summary]
+    policy_summary = render_intelligence_policy_summary(
+        (result.evidence_debug_summary or {}).get("intelligence_policy")
+    )
+    if policy_summary:
+        lines.append(policy_summary)
+    return lines
 
 
 def _humanize_evidence_token(token: str) -> str:
