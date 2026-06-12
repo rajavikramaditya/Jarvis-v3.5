@@ -12,9 +12,9 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS (one project; v3.5 / v4 / v5 are internal layer names) |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `a48dfef` — pending A1-C commit |
-| **Working tree** | Dirty during A1-C edit; clean after commit |
-| **Latest verified checkpoint** | A1-C complete (this commit) |
+| **HEAD** | `9c7d7c0` — `docs: compress project status authority` |
+| **Working tree** | Clean after A1-C |
+| **Latest verified checkpoint** | A1-C complete at `9c7d7c0` |
 | **Next allowed checkpoint** | A2 — Runtime Reference Realignment + Early Anti-Hardcode Baseline |
 | **Owner acceptance** | **Not accepted** — manual acceptance pending; product experience gap documented |
 | **v5.0.0 tag** | **Blocked** — not created, not pushed |
@@ -48,7 +48,7 @@ Agents and contributors must treat only these four files as live project authori
 |------------|--------|--------|
 | **A0** — Repository Operability Cleanup | `9df32f1` | **Complete** |
 | **A1** — Documentation Authority Consolidation | `a48dfef` | **Complete** (verify-only; owner-provided governance docs) |
-| **A1-C** — Status compression + human control cleanup | *(this commit)* | **Complete** |
+| **A1-C** — Status compression + human control cleanup | `9c7d7c0` | **Complete** |
 | **A2** — Runtime Reference Realignment + Early Anti-Hardcode Baseline | — | **Next** — only after A1-C gates pass |
 
 **A1 scope (verified, not rewritten by agent):**
