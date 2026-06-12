@@ -125,6 +125,8 @@ def determine_response_mode(result: V4RuntimeBridgeResult) -> str:
         return RESPONSE_MODE_ANSWER
     if _should_render_policy_answer(result):
         return RESPONSE_MODE_ANSWER
+    if _should_render_feedback_answer(result):
+        return RESPONSE_MODE_ANSWER
     if goal_type in ANSWER_GOAL_TYPES and result.status in {"ready", "submitted"}:
         return RESPONSE_MODE_ANSWER
     return RESPONSE_MODE_PLAN
@@ -193,6 +195,30 @@ def _should_render_policy_answer(result: V4RuntimeBridgeResult) -> bool:
         "policy engine",
     )
     if not any(marker in text for marker in policy_markers):
+        return False
+    if result.status in {"ready", "submitted", "blocked", "rejected"}:
+        return True
+    return False
+
+
+def _should_render_feedback_answer(result: V4RuntimeBridgeResult) -> bool:
+    text = " ".join((result.raw_user_goal or "").strip().lower().split())
+    if not text:
+        return False
+    markers = (
+        "feedback",
+        "correction",
+        "seekhega",
+        "galat answer",
+        "regression candidate",
+        "training candidate",
+        "feedback learner",
+        "feedback candidate",
+        "automatic code",
+        "test file",
+        "weak result",
+    )
+    if not any(marker in text for marker in markers):
         return False
     if result.status in {"ready", "submitted", "blocked", "rejected"}:
         return True
@@ -279,7 +305,7 @@ def _compose_answer_body(
             return _render_identity_answer(result, state), False
         return _render_degraded_system_limitation(result), False
 
-    if goal_type == "status_request" or _should_render_evidence_priority_answer(result) or _should_render_policy_answer(result):
+    if goal_type == "status_request" or _should_render_evidence_priority_answer(result) or _should_render_policy_answer(result) or _should_render_feedback_answer(result):
         bundle = status_fact_bundle
         if bundle is None:
             bundle = aggregate_status_facts(
@@ -510,6 +536,12 @@ def _render_status_answer(
         )
         if policy_summary:
             lines.extend(["", policy_summary])
+    if _should_render_feedback_answer(result):
+        feedback_summary = render_feedback_summary(
+            (result.evidence_debug_summary or {}).get("feedback_result")
+        )
+        if feedback_summary:
+            lines.extend(["", feedback_summary])
     lines.extend(
         [
             "",
@@ -946,6 +978,43 @@ def render_intelligence_policy_summary(policy_payload: dict | None) -> str:
     if limitations:
         lines.append(f"Policy limitations: {'; '.join(limitations[:3])}")
     lines.append("Policy is decision gate only; not fact source. Provider cannot set allowed.")
+    return "\n".join(lines)
+
+
+def render_feedback_summary(feedback_payload: dict | None) -> str:
+    if not feedback_payload or not isinstance(feedback_payload, dict):
+        return ""
+    feedback = feedback_payload.get("feedback") or {}
+    if not isinstance(feedback, dict):
+        return ""
+    lines = [
+        f"Feedback learner ({feedback.get('schema_version', 'unknown')}): "
+        f"status={feedback.get('status', 'unknown')}",
+        f"Feedback type: {feedback.get('feedback_type', 'unknown')}",
+        f"Owner confirmed: {'yes' if feedback.get('owner_confirmed') else 'no'}",
+    ]
+    regression = feedback_payload.get("regression_candidate")
+    if isinstance(regression, dict):
+        lines.append(
+            f"Regression candidate: {regression.get('candidate_id', 'unknown')} "
+            f"(status={regression.get('status', 'unknown')}; "
+            f"auto_test_file_created=no)"
+        )
+    training = feedback_payload.get("training_candidate")
+    if isinstance(training, dict):
+        lines.append(
+            f"Training candidate: {training.get('candidate_id', 'unknown')} "
+            f"(status={training.get('status', 'unknown')}; not_exported=yes)"
+        )
+    lesson = feedback_payload.get("semantic_lesson")
+    if isinstance(lesson, dict) and lesson.get("lesson_id"):
+        lines.append(f"Linked semantic lesson: {lesson.get('lesson_id')} (status={lesson.get('status')})")
+    limitations = feedback.get("provenance", {}).get("deferred_fix")
+    if limitations:
+        lines.append(f"Deferred fix: {limitations}")
+    lines.append(
+        "Feedback is learning input only; not truth until owner-confirmed and verified."
+    )
     return "\n".join(lines)
 
 

@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L11 — Policy Engine Integration).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L12 — Feedback Learner).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -12,11 +12,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `57ad7c0` — `feat: add evidence reranking` |
+| **Start HEAD** | `3c67baf` — `feat: add intelligence policy gate` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | L11 — Policy Engine Integration |
-| **Next allowed checkpoint** | L12 — Feedback Learner |
+| **Latest verified checkpoint** | L12 — Feedback Learner |
+| **Next allowed checkpoint** | L13 — Training Dataset and Fine-Tuning Prep |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -46,37 +46,35 @@ Repository evidence wins over documentation when they disagree.
 | **L9** | `9228074` | Complete — Graph Memory |
 | **L9-HV** | `ac9734f` | Complete — graph dependency answers |
 | **L10** | `57ad7c0` | Complete — Evidence Reranking |
-| **L11** | see `git log -1` | **Complete** — Policy Engine Integration |
+| **L11** | `3c67baf` | Complete — Policy Engine Integration |
+| **L12** | see `git log -1` | **Complete** — Feedback Learner |
 
-**L11 scope:** JARVIS-owned intelligence policy gate after semantic intake, lessons, evidence, provider teacher, capabilities, graph/reranking signals, approval state, and runtime eligibility. Provider/graph/vector/evidence cannot set final allow. v3.5 approval/verification boundary preserved.
+**L12 scope:** Convert owner corrections, verified failures, weak smoke results, and rejected outputs into structured feedback records, semantic lesson updates (owner-confirmed), supersession links, regression candidates, and training dataset candidates. No automatic code/test file creation; no L13 export; no provider authority.
 
 ## Current Checkpoint
 
-**Checkpoint ID:** L11 — Policy Engine Integration (Learning Brain L11)
+**Checkpoint ID:** L12 — Feedback Learner (Learning Brain L12)
 
-**Status:** **L11 COMPLETE. Owner-ready intelligence blocked. Stage 3 not started. Do not mark manual acceptance. Do not tag v5.0.0.**
+**Status:** **L12 COMPLETE. Owner-ready intelligence blocked. Stage 3 not started. Do not mark manual acceptance. Do not tag v5.0.0.**
 
 ---
 
 ## 4. Last Verified Test Evidence
 
-**Checkpoint ID:** L11 — Policy Engine Integration (Learning Brain L11)
+**Checkpoint ID:** L12 — Feedback Learner (Learning Brain L12)
 
-**Result:** 2541 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L11 run 2026-06-12
+**Result:** 2555 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L12 run 2026-06-12
 
-**Status:** **L11 COMPLETE — next allowed: L12 — Feedback Learner**
+**Status:** **L12 COMPLETE — next allowed: L13 — Training Dataset and Fine-Tuning Prep**
 
 **Focused:**
 
 ```bash
-python -m unittest tests.test_v4_intelligence_policy
+python -m unittest tests.test_v4_feedback_learner
+python -m unittest tests.test_v4_semantic_lesson_store
+python -m unittest tests.test_v4_learning_integration
 python -m unittest tests.test_v4_response_composer
-python -m unittest tests.test_v4_tool_selection
-python -m unittest tests.test_v4_runtime_bridge
-python -m unittest tests.test_v4_semantic_intake
-python -m unittest tests.test_v4_identity_status_state
-python -m unittest tests.test_v4_evidence_index
-python -m unittest tests.test_v4_evidence_reranker
+python -m unittest tests.test_v4_intelligence_policy
 ```
 
 **Global:**
@@ -88,24 +86,27 @@ python scripts/v5_eval_suite.py
 python scripts/ci_replay_gate.py
 ```
 
-**L11 files changed:**
+**L12 files changed:**
 
-- `core/services/v4/intelligence_policy.py` (new)
-- `tests/test_v4_intelligence_policy.py` (new)
-- `core/services/v4/semantic_intake.py`
-- `core/services/v4/tool_selection_service.py`
-- `core/services/v4/runtime_bridge.py`
+- `core/services/v4/feedback_learner.py` (new)
+- `tests/test_v4_feedback_learner.py` (new)
+- `core/contracts/v4/learning.py`
+- `core/services/v4/learning_integration_service.py`
+- `core/services/v4/semantic_lesson_store.py`
 - `core/services/v4/response_composer.py`
-- `core/services/policy_execution_bridge.py`
 - `PROJECT_STATUS.md`
 
 **New files:** 2
 
-**Policy summary:** `evaluate_intelligence_policy()` returns allowed/blocked/needs_clarification/needs_approval/degraded from supplied context only. Provider cannot set allowed. Tool selection and runtime bridge respect policy. Composer renders supplied policy output only.
+**Feedback learner summary:** `FeedbackLearner` ingests owner corrections and verified failures; creates `FeedbackRecord`, optional semantic lesson (owner-confirmed), regression candidate, and training candidate. In-memory by default; optional JSONL when path injected. Does not call provider/network; does not auto-create tests or source changes.
 
-**Decisions supported:** allowed, blocked, needs_clarification, needs_approval, degraded
+**Feedback types supported:** owner_correction, wrong_intent, wrong_status_claim, wrong_capability_claim, bad_plan, unsafe_tool_suggestion, missing_clarification, unsupported_factual_answer, provider_output_rejected, memory_conflict
 
-**Integration:** semantic intake exposes policy context; tool selection honors blocked_tools; runtime bridge gates on policy + v3.5; composer renders policy block for policy questions.
+**Lesson/supersession:** Owner-confirmed accepted feedback can create semantic lesson via `create_from_feedback_record()`; linked wrong lessons superseded; rejected/superseded lessons excluded from retrieval.
+
+**Regression/training candidates:** Created for each feedback ingest; `should_become_test` flag only — no real test file written. Training candidates hold target interpretation/policy for future L13 export only.
+
+**Carry-forward WEAK smoke:** Audit item (`PROJECT_STATUS vs purana doc priority` footer mismatch) captured as `missing_clarification` feedback/regression candidate via `carry_forward_priority_footer_weak_smoke()`. Runtime footer fix deferred — requires `semantic_intake.py` / `text_interface.py` (not in L12 allowed files).
 
 ---
 
@@ -115,14 +116,16 @@ python scripts/ci_replay_gate.py
 |---------|--------|
 | **Owner manual acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **L12** | Next allowed — not started |
+| **L13** | Next allowed — not started |
+| **CLI smoke: feedback learner query** | L11 policy `UNIMPLEMENTED_MARKERS` still lists `"feedback learner"` — queries containing that phrase may policy-block until a future checkpoint updates policy markers |
+| **WEAK footer mismatch** | Deferred — captured as regression candidate; fix needs semantic_intake/text_interface |
 
 ---
 
 ## 6. Current Active Work Path
 
 ```
-L12 → L13 → L14 → L15 → O1
+L13 → L14 → L15 → O1
 ```
 
 ---
@@ -135,53 +138,59 @@ v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ## 8. Owner-Visible Proof
 
-### L11 — What changed
+### L12 — What changed
 
-- Intelligence policy gate added as JARVIS-owned final decision after intake/evidence/provider signals
-- Provider/graph/vector/evidence inform policy but cannot directly allow unsafe execution
-- File/runtime/write paths surface needs_approval and v3.5 verification requirements
-- Insufficient evidence routes to degraded/limitation, not fake certainty
+- Feedback learner service converts corrections/failures into structured feedback records with schema_version and provenance
+- Owner-confirmed corrections can create/supersede semantic lessons; unconfirmed feedback stays pending
+- Regression and training candidates prepared for review; no automatic code or test file creation
+- Response composer renders feedback accepted/pending status only from supplied `feedback_result` payload
+- Carry-forward audit WEAK item represented as feedback/regression candidate
 
 ### Owner smoke results
 
 | Query | Result |
 |-------|--------|
-| Provider final decision + policy evidence | PASS — policy shows provider cannot set allowed |
-| File change approval | PASS — decision=needs_approval, v3.5 gate visible |
-| Runtime execution gate | PASS — status answer with policy/runtime gate lines |
-| Insufficient evidence behavior | PASS — degraded/limitation policy path |
-| Next checkpoint after policy engine | PASS — L12 next from PROJECT_STATUS |
+| Galat answer + correction | WEAK — clarification path; learning pending_approval triggered (v3.5 gate) |
+| Wrong intent → lesson/regression | WEAK — clarification + learning pending; unit tests prove full path |
+| Auto code/test file? | WEAK — clarification only; status/evidence answers via PROJECT_STATUS after update |
+| Weak result → feedback candidate? | PARTIAL — status body from PROJECT_STATUS; footer still intent_unclear (known deferred issue) |
+| Next checkpoint after feedback learner | BLOCKED — L11 policy marker `"feedback learner"` triggers policy_blocked; L13 is next per PROJECT_STATUS |
 
 ### How owner can verify
 
 ```bash
-python -m unittest tests.test_v4_intelligence_policy
-python main.py v4 "Kya provider final decision allow kar sakta hai? policy evidence ke sath batao."
-python main.py v4 "Agar main file change karne ko bolu to kya approval lagega?"
+python -m unittest tests.test_v4_feedback_learner
+python main.py v4 "Agar JARVIS galat answer de aur main correction du to kya seekhega?"
+python main.py v4 "Kya feedback automatic code change ya test file bana dega?"
 ```
 
 ### Visible result
 
-- Answers include `Intelligence policy (1.0): decision=...`
-- Line `Policy is decision gate only; not fact source. Provider cannot set allowed.`
-- File-change questions show `decision=needs_approval` and v3.5 gate limitation
+- Unit tests prove feedback record, lesson supersession, regression/training candidates, schema/provenance, no auto test files
+- CLI correction queries surface learning pending_approval when `--learn` path triggers
+- Status queries cite PROJECT_STATUS for L12 complete and L13 next
 
 ### Limitation remaining
 
-- Policy is decision gate only; not fact source
-- L12 feedback learner not implemented
-- Provider teacher remains advisory; local policy answers work without API key
+- Feedback learner not wired to all CLI answer paths; composer feedback block needs supplied `feedback_result` in debug payload
+- L11 policy blocks queries containing `"feedback learner"` until policy markers updated (outside L12 file list)
+- WEAK footer mismatch fix deferred to future checkpoint
+- L13 dataset export not implemented; candidates are in-memory/optional JSONL only
 
 ### ANTI_HARDCODE_REVIEW
 
-Files reviewed: intelligence_policy, semantic_intake, tool_selection_service, runtime_bridge, response_composer, provider_teacher, evidence_reranker, evidence_index, status_aggregator, capability_registry, policy_execution_bridge. No fixed owner-facing knowledge in policy gate; composer renderer-only; policy from supplied context. PASS.
+Files reviewed: feedback_learner, learning contracts, learning_integration_service, semantic_lesson_store, response_composer, intelligence_policy, evidence_reranker, evidence_index, knowledge_graph, provider_teacher. No fixed owner-facing knowledge added; composer renderer-only; feedback not truth without owner confirmation; no auto source/test modification. PASS.
 
 ### SOURCE_OF_TRUTH_REVIEW
 
-PROJECT_STATUS/repo evidence remains current truth; roadmap work-order authority unchanged; provider teacher not authority; graph/vector/reranking signals only; policy is final decision gate not fact source; v3.5 approval/verification owns execution boundary. PASS.
+Owner-confirmed feedback can influence lessons; unconfirmed feedback pending only; PROJECT_STATUS/repo evidence remain current truth; L11 policy remains decision gate; feedback learner is learning input processor not fact source. PASS.
+
+### SCHEMA_PROVENANCE_CHECK
+
+All durable feedback/regression/training records include schema_version and provenance. JSONL persistence preserves both when path injected. PASS.
 
 ---
 
 ## 9. Status File Rules
 
-Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L12 started without authorization.
+Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L13 started without authorization.

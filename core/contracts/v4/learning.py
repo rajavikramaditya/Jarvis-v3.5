@@ -29,12 +29,47 @@ V4_LEARNING_TYPES = {
 
 SEMANTIC_LESSON_SCHEMA_VERSION = "1.0"
 LESSON_MATCH_SCHEMA_VERSION = "1.0"
+FEEDBACK_SCHEMA_VERSION = "1.0"
+REGRESSION_CANDIDATE_SCHEMA_VERSION = "1.0"
+TRAINING_CANDIDATE_SCHEMA_VERSION = "1.0"
 
 SEMANTIC_LESSON_STATUSES = {
     "active",
     "superseded",
     "rejected",
     "pending",
+}
+
+FEEDBACK_TYPES = {
+    "owner_correction",
+    "wrong_intent",
+    "wrong_status_claim",
+    "wrong_capability_claim",
+    "bad_plan",
+    "unsafe_tool_suggestion",
+    "missing_clarification",
+    "unsupported_factual_answer",
+    "provider_output_rejected",
+    "memory_conflict",
+}
+
+FEEDBACK_STATUSES = {
+    "pending",
+    "accepted",
+    "rejected",
+    "superseded",
+}
+
+REGRESSION_CANDIDATE_STATUSES = {
+    "pending",
+    "accepted",
+    "rejected",
+}
+
+TRAINING_CANDIDATE_STATUSES = {
+    "pending",
+    "accepted",
+    "rejected",
 }
 
 
@@ -121,6 +156,9 @@ class V4LearningIntegrationResult:
     skipped_reason: str | None = None
     semantic_lesson_id: str | None = None
     semantic_lesson_record: dict | None = None
+    feedback_record: dict | None = None
+    regression_candidate: dict | None = None
+    training_candidate: dict | None = None
 
     def __post_init__(self):
         _validate_choice(self.status, V4_LEARNING_STATUSES, "status")
@@ -159,6 +197,9 @@ class V4LearningIntegrationResult:
             "skipped_reason": self.skipped_reason,
             "semantic_lesson_id": self.semantic_lesson_id,
             "semantic_lesson_record": self.semantic_lesson_record,
+            "feedback_record": self.feedback_record,
+            "regression_candidate": self.regression_candidate,
+            "training_candidate": self.training_candidate,
         }
 
 
@@ -273,6 +314,247 @@ class SemanticLesson:
             supersedes_lesson_id=payload.get("supersedes_lesson_id"),
             superseded_by_lesson_id=payload.get("superseded_by_lesson_id"),
         )
+
+
+@dataclass
+class FeedbackRecord:
+    schema_version: str
+    record_version: int
+    feedback_id: str
+    created_at: str
+    feedback_type: str
+    original_input: str
+    previous_interpretation_summary: str
+    previous_output_summary: str
+    owner_confirmed: bool
+    status: str
+    risk_hint: str
+    provenance: dict
+    updated_at: str | None = None
+    corrected_interpretation: str | None = None
+    corrected_output_summary: str | None = None
+    source_event_id: str | None = None
+    linked_lesson_id: str | None = None
+    supersedes_lesson_id: str | None = None
+    regression_candidate_id: str | None = None
+    training_candidate_id: str | None = None
+
+    def __post_init__(self):
+        self.schema_version = _require_text(self.schema_version, "schema_version")
+        if self.schema_version != FEEDBACK_SCHEMA_VERSION:
+            raise ValueError("unsupported_feedback_schema_version")
+        if not isinstance(self.record_version, int) or self.record_version < 1:
+            raise ValueError("invalid_record_version")
+        self.feedback_id = _require_text(self.feedback_id, "feedback_id")
+        self.created_at = _require_text(self.created_at, "created_at")
+        self.updated_at = _optional_text(self.updated_at)
+        _validate_choice(self.feedback_type, FEEDBACK_TYPES, "feedback_type")
+        self.original_input = _require_text(self.original_input, "original_input")
+        self.previous_interpretation_summary = _require_text(
+            self.previous_interpretation_summary,
+            "previous_interpretation_summary",
+        )
+        self.previous_output_summary = _require_text(
+            self.previous_output_summary,
+            "previous_output_summary",
+        )
+        self.corrected_interpretation = _optional_text(self.corrected_interpretation)
+        self.corrected_output_summary = _optional_text(self.corrected_output_summary)
+        _require_bool(self.owner_confirmed, "owner_confirmed")
+        self.source_event_id = _optional_text(self.source_event_id)
+        self.linked_lesson_id = _optional_text(self.linked_lesson_id)
+        self.supersedes_lesson_id = _optional_text(self.supersedes_lesson_id)
+        self.regression_candidate_id = _optional_text(self.regression_candidate_id)
+        self.training_candidate_id = _optional_text(self.training_candidate_id)
+        _validate_choice(self.status, FEEDBACK_STATUSES, "status")
+        self.risk_hint = _require_text(self.risk_hint, "risk_hint")
+        self.provenance = _require_dict(self.provenance, "provenance")
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": self.schema_version,
+            "record_version": self.record_version,
+            "feedback_id": self.feedback_id,
+            "created_at": self.created_at,
+            "updated_at": self.updated_at,
+            "feedback_type": self.feedback_type,
+            "original_input": self.original_input,
+            "previous_interpretation_summary": self.previous_interpretation_summary,
+            "previous_output_summary": self.previous_output_summary,
+            "corrected_interpretation": self.corrected_interpretation,
+            "corrected_output_summary": self.corrected_output_summary,
+            "owner_confirmed": self.owner_confirmed,
+            "source_event_id": self.source_event_id,
+            "linked_lesson_id": self.linked_lesson_id,
+            "supersedes_lesson_id": self.supersedes_lesson_id,
+            "regression_candidate_id": self.regression_candidate_id,
+            "training_candidate_id": self.training_candidate_id,
+            "status": self.status,
+            "risk_hint": self.risk_hint,
+            "provenance": dict(self.provenance),
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict) -> FeedbackRecord:
+        if not isinstance(payload, dict):
+            raise ValueError("feedback_record_payload_must_be_dict")
+        return cls(
+            schema_version=payload.get("schema_version", FEEDBACK_SCHEMA_VERSION),
+            record_version=int(payload.get("record_version", 1)),
+            feedback_id=payload.get("feedback_id", _new_id()),
+            created_at=payload.get("created_at", _now()),
+            updated_at=payload.get("updated_at"),
+            feedback_type=payload.get("feedback_type", "owner_correction"),
+            original_input=payload.get("original_input", ""),
+            previous_interpretation_summary=payload.get(
+                "previous_interpretation_summary",
+                "",
+            ),
+            previous_output_summary=payload.get("previous_output_summary", ""),
+            corrected_interpretation=payload.get("corrected_interpretation"),
+            corrected_output_summary=payload.get("corrected_output_summary"),
+            owner_confirmed=bool(payload.get("owner_confirmed", False)),
+            source_event_id=payload.get("source_event_id"),
+            linked_lesson_id=payload.get("linked_lesson_id"),
+            supersedes_lesson_id=payload.get("supersedes_lesson_id"),
+            regression_candidate_id=payload.get("regression_candidate_id"),
+            training_candidate_id=payload.get("training_candidate_id"),
+            status=payload.get("status", "pending"),
+            risk_hint=payload.get("risk_hint", "read"),
+            provenance=payload.get("provenance", {}),
+        )
+
+
+@dataclass
+class RegressionCandidate:
+    schema_version: str
+    record_version: int
+    candidate_id: str
+    source_feedback_id: str
+    input_text: str
+    expected_behavior_summary: str
+    failure_type: str
+    should_become_test: bool
+    owner_confirmed: bool
+    status: str
+    provenance: dict
+    test_file_suggestion: str | None = None
+
+    def __post_init__(self):
+        self.schema_version = _require_text(self.schema_version, "schema_version")
+        if self.schema_version != REGRESSION_CANDIDATE_SCHEMA_VERSION:
+            raise ValueError("unsupported_regression_candidate_schema_version")
+        if not isinstance(self.record_version, int) or self.record_version < 1:
+            raise ValueError("invalid_record_version")
+        self.candidate_id = _require_text(self.candidate_id, "candidate_id")
+        self.source_feedback_id = _require_text(self.source_feedback_id, "source_feedback_id")
+        self.input_text = _require_text(self.input_text, "input_text")
+        self.expected_behavior_summary = _require_text(
+            self.expected_behavior_summary,
+            "expected_behavior_summary",
+        )
+        self.failure_type = _require_text(self.failure_type, "failure_type")
+        _require_bool(self.should_become_test, "should_become_test")
+        self.test_file_suggestion = _optional_text(self.test_file_suggestion)
+        _require_bool(self.owner_confirmed, "owner_confirmed")
+        _validate_choice(self.status, REGRESSION_CANDIDATE_STATUSES, "status")
+        self.provenance = _require_dict(self.provenance, "provenance")
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": self.schema_version,
+            "record_version": self.record_version,
+            "candidate_id": self.candidate_id,
+            "source_feedback_id": self.source_feedback_id,
+            "input_text": self.input_text,
+            "expected_behavior_summary": self.expected_behavior_summary,
+            "failure_type": self.failure_type,
+            "should_become_test": self.should_become_test,
+            "test_file_suggestion": self.test_file_suggestion,
+            "owner_confirmed": self.owner_confirmed,
+            "status": self.status,
+            "provenance": dict(self.provenance),
+        }
+
+
+@dataclass
+class TrainingCandidate:
+    schema_version: str
+    record_version: int
+    candidate_id: str
+    source_feedback_id: str
+    input_text: str
+    target_interpretation: str
+    target_response_policy: str
+    source_quality: str
+    owner_confirmed: bool
+    status: str
+    provenance: dict
+
+    def __post_init__(self):
+        self.schema_version = _require_text(self.schema_version, "schema_version")
+        if self.schema_version != TRAINING_CANDIDATE_SCHEMA_VERSION:
+            raise ValueError("unsupported_training_candidate_schema_version")
+        if not isinstance(self.record_version, int) or self.record_version < 1:
+            raise ValueError("invalid_record_version")
+        self.candidate_id = _require_text(self.candidate_id, "candidate_id")
+        self.source_feedback_id = _require_text(self.source_feedback_id, "source_feedback_id")
+        self.input_text = _require_text(self.input_text, "input_text")
+        self.target_interpretation = _require_text(
+            self.target_interpretation,
+            "target_interpretation",
+        )
+        self.target_response_policy = _require_text(
+            self.target_response_policy,
+            "target_response_policy",
+        )
+        self.source_quality = _require_text(self.source_quality, "source_quality")
+        _require_bool(self.owner_confirmed, "owner_confirmed")
+        _validate_choice(self.status, TRAINING_CANDIDATE_STATUSES, "status")
+        self.provenance = _require_dict(self.provenance, "provenance")
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": self.schema_version,
+            "record_version": self.record_version,
+            "candidate_id": self.candidate_id,
+            "source_feedback_id": self.source_feedback_id,
+            "input_text": self.input_text,
+            "target_interpretation": self.target_interpretation,
+            "target_response_policy": self.target_response_policy,
+            "source_quality": self.source_quality,
+            "owner_confirmed": self.owner_confirmed,
+            "status": self.status,
+            "provenance": dict(self.provenance),
+        }
+
+
+@dataclass
+class FeedbackLearnerResult:
+    feedback: FeedbackRecord
+    semantic_lesson: dict | None = None
+    superseded_lesson_id: str | None = None
+    regression_candidate: RegressionCandidate | None = None
+    training_candidate: TrainingCandidate | None = None
+    auto_test_file_created: bool = False
+
+    def to_dict(self) -> dict:
+        return {
+            "feedback": self.feedback.to_dict(),
+            "semantic_lesson": self.semantic_lesson,
+            "superseded_lesson_id": self.superseded_lesson_id,
+            "regression_candidate": (
+                self.regression_candidate.to_dict()
+                if self.regression_candidate is not None
+                else None
+            ),
+            "training_candidate": (
+                self.training_candidate.to_dict()
+                if self.training_candidate is not None
+                else None
+            ),
+            "auto_test_file_created": self.auto_test_file_created,
+        }
 
 
 @dataclass

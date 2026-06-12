@@ -166,6 +166,48 @@ class SemanticLessonStore:
             status="active" if owner_confirmed else "pending",
         )
 
+    def create_from_feedback_record(
+        self,
+        *,
+        feedback,
+        meaning_summary: str,
+        supersedes_lesson_id: str | None = None,
+    ) -> SemanticLesson:
+        from core.contracts.v4.learning import FeedbackRecord
+
+        if hasattr(feedback, "to_dict"):
+            record = FeedbackRecord.from_dict(feedback.to_dict())
+        elif isinstance(feedback, dict):
+            record = FeedbackRecord.from_dict(feedback)
+        else:
+            raise ValueError("feedback_must_be_record_or_dict")
+        provenance = {
+            "source": "v4_feedback_learner",
+            "feedback_id": record.feedback_id,
+            "feedback_type": record.feedback_type,
+            **record.provenance,
+        }
+        goal_type = "status_request" if record.feedback_type in {
+            "wrong_intent",
+            "missing_clarification",
+            "wrong_status_claim",
+        } else "project_planning"
+        return self.create_lesson(
+            input_examples=[record.original_input],
+            meaning_summary=meaning_summary,
+            source_type="feedback_learner",
+            source_id=record.feedback_id,
+            owner_confirmed=record.owner_confirmed,
+            intent_label=record.feedback_type,
+            goal_type=goal_type,
+            response_policy_hint="render_from_evidence_not_fixed_answer",
+            risk_hint=record.risk_hint,
+            provenance=provenance,
+            supersedes_lesson_id=supersedes_lesson_id or record.supersedes_lesson_id,
+            confidence=0.9 if record.owner_confirmed else 0.55,
+            status="active" if record.status == "accepted" else "pending",
+        )
+
     def supersede_lesson(self, old_lesson_id: str, new_lesson: SemanticLesson) -> SemanticLesson:
         self._mark_superseded(old_lesson_id, new_lesson.lesson_id)
         updated = SemanticLesson.from_dict(

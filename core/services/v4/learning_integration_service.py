@@ -21,6 +21,7 @@ from core.services.v4.learning_correction_classifier import (
     is_user_correction,
 )
 from core.services.v4.learning_value_evaluator import evaluate_learning_value
+from core.services.v4.feedback_learner import FeedbackLearner
 from core.services.v4.semantic_intake import configure_semantic_lesson_store
 from core.services.v4.semantic_lesson_store import SemanticLessonStore, default_semantic_lesson_store
 from core.services.v4.v35_learning_adapter import V35LearningFoundationAdapter
@@ -63,12 +64,16 @@ class LearningIntegrationService:
         memory_path: str | None = None,
         adapter=None,
         semantic_lesson_store: SemanticLessonStore | None = None,
+        feedback_learner: FeedbackLearner | None = None,
     ):
         memory_service = None
         if memory_path:
             memory_service = MemoryService(memory_path)
         self.adapter = adapter or V35LearningFoundationAdapter(memory_service)
         self.semantic_lesson_store = semantic_lesson_store or default_semantic_lesson_store()
+        self.feedback_learner = feedback_learner or FeedbackLearner(
+            lesson_store=self.semantic_lesson_store,
+        )
         configure_semantic_lesson_store(self.semantic_lesson_store)
 
     def run(
@@ -156,16 +161,29 @@ class LearningIntegrationService:
             correction_type=correction_type,
             lesson=lesson,
         )
-        semantic_lesson = self.semantic_lesson_store.create_from_owner_correction(
-            text=text,
-            correction_type=correction_type,
-            source_id=record["correction_id"],
-            repo_note=repo_note,
+        feedback_result = self.feedback_learner.ingest_owner_correction(
+            original_input=text,
+            previous_interpretation_summary=f"Prior routing/classification: {correction_type}",
+            previous_output_summary="Prior assistant output required owner correction.",
+            corrected_interpretation=text.strip(),
+            corrected_output_summary=lesson,
             owner_confirmed=True,
+            source_event_id=record["correction_id"],
+            repo_note=repo_note,
         )
+        semantic_lesson_dict = feedback_result.semantic_lesson
+        semantic_lesson_id = None
+        if semantic_lesson_dict is not None:
+            semantic_lesson_id = semantic_lesson_dict.get("lesson_id")
         summary = (
             f"Stored correction candidate {record['correction_id']} as procedural memory. "
-            f"Stored semantic lesson {semantic_lesson.lesson_id}. "
+            f"Feedback {feedback_result.feedback.feedback_id} status={feedback_result.feedback.status}. "
+        )
+        if semantic_lesson_id:
+            summary += f"Stored semantic lesson {semantic_lesson_id}. "
+        summary += (
+            f"Regression candidate {feedback_result.regression_candidate.candidate_id}. "
+            f"Training candidate {feedback_result.training_candidate.candidate_id}. "
             f"{lesson} "
             f"{repo_note or 'Repository evidence wins over memory.'}"
         )
@@ -181,8 +199,11 @@ class LearningIntegrationService:
             memory_update_candidate={"kind": "procedural", "source": record["source"]},
             correction_record=record,
             storage_reference=record["memory_id"],
-            semantic_lesson_id=semantic_lesson.lesson_id,
-            semantic_lesson_record=semantic_lesson.to_dict(),
+            semantic_lesson_id=semantic_lesson_id,
+            semantic_lesson_record=semantic_lesson_dict,
+            feedback_record=feedback_result.to_dict(),
+            regression_candidate=feedback_result.regression_candidate.to_dict(),
+            training_candidate=feedback_result.training_candidate.to_dict(),
         )
 
     def _learn_failure(self, text: str, reason: str) -> V4LearningIntegrationResult:
@@ -197,9 +218,19 @@ class LearningIntegrationService:
             text=text,
             reason="Replay behavior after failure to prevent regression.",
         )
+        feedback_result = self.feedback_learner.ingest_verified_failure(
+            original_input=text,
+            previous_interpretation_summary="Verified failure observed in workflow/runtime.",
+            previous_output_summary=text.strip(),
+            failure_type="bad_plan",
+            corrected_output_summary=prevention,
+            owner_confirmed=False,
+            source_event_id=failure["failure_lesson_id"],
+        )
         summary = (
             f"Stored failure lesson {failure['failure_lesson_id']} and replay candidate "
-            f"{replay['replay_case_id']}."
+            f"{replay['replay_case_id']}. "
+            f"Feedback {feedback_result.feedback.feedback_id} status={feedback_result.feedback.status}."
         )
         return V4LearningIntegrationResult(
             status="learned",
@@ -213,6 +244,9 @@ class LearningIntegrationService:
             failure_lesson=failure,
             replay_case_candidate=replay,
             storage_reference=failure["memory_id"],
+            feedback_record=feedback_result.to_dict(),
+            regression_candidate=feedback_result.regression_candidate.to_dict(),
+            training_candidate=feedback_result.training_candidate.to_dict(),
         )
 
     def _learn_success(self, text: str, reason: str) -> V4LearningIntegrationResult:
