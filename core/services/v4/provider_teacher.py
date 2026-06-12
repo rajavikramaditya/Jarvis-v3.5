@@ -371,3 +371,39 @@ def provider_teacher_export_metadata(result: ProviderTeacherResult) -> dict:
         "verification_status": "teacher_labeled",
         "note": "Provider teacher output is advisory only; not owner-confirmed truth.",
     }
+
+
+def compare_provider_with_local_model(
+    provider_result: dict,
+    local_model_result: dict | None,
+) -> dict:
+    """Compare provider teacher output with local model suggestion; advisory only."""
+    local = local_model_result or {}
+    provider_intent = provider_result.get("intent")
+    local_intent = local.get("predicted_intent")
+    agreement = (
+        provider_intent is not None
+        and local_intent is not None
+        and str(provider_intent) == str(local_intent)
+    )
+    return {
+        "schema_version": PROVIDER_TEACHER_SCHEMA_VERSION,
+        "provider_name": provider_result.get("provider_name", "unknown"),
+        "provider_intent": provider_intent,
+        "local_model_intent": local_intent,
+        "provider_confidence": provider_result.get("confidence"),
+        "local_model_confidence": local.get("confidence"),
+        "agreement": agreement,
+        "provider_is_authority": False,
+        "local_model_is_authority": False,
+        "local_model_can_be_approved_by_provider": False,
+        "limitations": (
+            "Comparison is advisory only.",
+            "Provider cannot approve local model as authority.",
+            "Neither output is PROJECT_STATUS or owner-confirmed truth.",
+        ),
+        "provenance": {
+            "source": "v4_provider_teacher",
+            "comparison_only": True,
+        },
+    }

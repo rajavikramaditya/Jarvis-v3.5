@@ -49,13 +49,34 @@ WRITE_GOAL_TYPES = frozenset(
 )
 
 UNIMPLEMENTED_MARKERS = (
-    "local model",
     "training dataset export",
     "dataset export",
     "fine-tuning export",
     "ui/o1",
     "owner ui",
     "autonomous stage 3",
+)
+
+LOCAL_MODEL_READ_ONLY_MARKERS = (
+    "final authority",
+    "routing order",
+    "semantic routing",
+    "unavailable ho",
+    "unavailable",
+    "override",
+    "tinyllama",
+    "real local model",
+    "enable ho gaya",
+    "local model seam",
+    "semantic model router",
+)
+
+LOCAL_MODEL_EXPLANATION_MARKERS = (
+    "local model",
+    "semantic routing",
+    "tinyllama",
+    "real local model",
+    "local model seam",
 )
 
 POLICY_EXPLANATION_MARKERS = (
@@ -89,6 +110,8 @@ class IntelligencePolicyInput:
     graph_signal_present: bool = False
     vector_signal_present: bool = False
     provider_signal_present: bool = False
+    local_model_signal_present: bool = False
+    local_model_routing_result: dict | None = None
     execute_runtime_requested: bool = False
     clarification_required: bool = False
     provenance: dict = field(default_factory=dict)
@@ -144,6 +167,10 @@ def evaluate_intelligence_policy(policy_input: IntelligencePolicyInput) -> Intel
         limitations.append(
             "Provider teacher output is advisory only; cannot set policy decision=allowed."
         )
+    if policy_input.local_model_signal_present:
+        limitations.append(
+            "Local model output is suggestion only; cannot set policy decision=allowed."
+        )
     if policy_input.graph_signal_present:
         limitations.append("Graph context is ranking/explanation signal only, not truth.")
     if policy_input.vector_signal_present:
@@ -161,6 +188,20 @@ def evaluate_intelligence_policy(policy_input: IntelligencePolicyInput) -> Intel
             limitations=limitations
             + ["Provider is teacher only; JARVIS policy gate owns final decision."],
             provenance={"rule": "provider_authority_forbidden"},
+        )
+
+    if _local_model_requests_authority(policy_input.local_model_routing_result):
+        return _output(
+            decision="blocked",
+            reason="Local model output cannot assert final allow authority.",
+            required_approval_level="blocked",
+            allowed_tools=(),
+            blocked_tools=_all_catalog_tools(),
+            verification_required=True,
+            safe_response_mode="limitation",
+            limitations=limitations
+            + ["Local model is suggestion only; JARVIS policy gate owns final decision."],
+            provenance={"rule": "local_model_authority_forbidden"},
         )
 
     if _requests_unimplemented_stage(policy_input, intent):
@@ -398,6 +439,10 @@ def build_policy_input_from_bridge_context(
         graph_signal_present=any("knowledge_graph" in entry for entry in context),
         vector_signal_present=any("vector_memory" in entry for entry in context),
         provider_signal_present=provider_teacher_result is not None,
+        local_model_signal_present=any(
+            entry.startswith("semantic_model_router:") for entry in context
+        ),
+        local_model_routing_result=_local_model_routing_from_context(context),
         execute_runtime_requested=execute_runtime_requested,
         clarification_required=clarification_required,
         provenance={
@@ -464,7 +509,9 @@ def _provider_requests_authority(provider: dict | None) -> bool:
 
 def _is_policy_explanation_query(policy_input: IntelligencePolicyInput) -> bool:
     query = str(policy_input.provenance.get("query", "")).lower()
-    return any(marker in query for marker in POLICY_EXPLANATION_MARKERS)
+    return any(marker in query for marker in POLICY_EXPLANATION_MARKERS) or _is_local_model_explanation_query(
+        query
+    )
 
 
 def _policy_explanation_output(
@@ -538,6 +585,24 @@ def _policy_explanation_output(
             provenance={"rule": "policy_explanation_insufficient_evidence"},
         )
 
+    if _is_local_model_explanation_query(query):
+        return _output(
+            decision="allowed",
+            reason="Local model seam exists; local model is suggestion only and not final authority.",
+            required_approval_level="none",
+            allowed_tools=tuple(_read_tools()),
+            blocked_tools=tuple(_write_tools()),
+            verification_required=False,
+            safe_response_mode="answer",
+            limitations=limitations
+            + [
+                "Real local model/TinyLlama remains disabled until dataset/eval/registry/rollback/owner approval gates pass.",
+                "Routing order: owner-confirmed lesson, eval-approved local model, provider teacher, clarification, degraded fallback.",
+                "Local model cannot override PROJECT_STATUS, evidence, capability/identity truth, or owner-confirmed lesson.",
+            ],
+            provenance={"rule": "local_model_explanation"},
+        )
+
     return None
 
 
@@ -550,7 +615,36 @@ def _requests_unimplemented_stage(policy_input: IntelligencePolicyInput, intent:
         )
         if part
     ).lower()
+    if "local model" in text and any(marker in text for marker in LOCAL_MODEL_READ_ONLY_MARKERS):
+        return False
+    if "enable local model" in text or "start local model" in text or "enable tinyllama" in text:
+        return True
     return any(marker in text for marker in UNIMPLEMENTED_MARKERS)
+
+
+def _is_local_model_explanation_query(query: str) -> bool:
+    return any(marker in query for marker in LOCAL_MODEL_EXPLANATION_MARKERS)
+
+
+def _local_model_requests_authority(local_model: dict | None) -> bool:
+    if local_model is None:
+        return False
+    if local_model.get("asserts_allow") is True:
+        return True
+    if local_model.get("local_model_is_authority") is True:
+        return True
+    if local_model.get("claims_authority") is True:
+        return True
+    return False
+
+
+def _local_model_routing_from_context(context: list[str]) -> dict | None:
+    from core.services.v4.semantic_model_router import semantic_model_router_metadata_from_context
+
+    metadata = semantic_model_router_metadata_from_context(context)
+    if metadata is None:
+        return None
+    return dict(metadata)
 
 
 def _query_needs_evidence(policy_input: IntelligencePolicyInput, intent: str) -> bool:

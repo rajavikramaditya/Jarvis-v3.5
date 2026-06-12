@@ -328,7 +328,6 @@ class TrainingDatasetExplanationPayloadTests(unittest.TestCase):
             "Next checkpoint kya hai aur dataset prep ke baad kyun?"
         )
         self.assertEqual(payload["next_allowed_checkpoint"], snapshot["next_allowed_checkpoint"])
-        self.assertIn("L14", payload["next_allowed_checkpoint"])
 
     def test_training_plan_is_draft_owner_approval_gated(self):
         from core.services.v4.training_dataset_exporter import (

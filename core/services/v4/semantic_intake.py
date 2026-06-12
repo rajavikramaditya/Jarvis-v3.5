@@ -131,6 +131,8 @@ def resolve_evidence_answer_goal_type(raw_input: str) -> str | None:
         return "status_request"
     if _is_training_dataset_evidence_query(text):
         return "status_request"
+    if _is_local_model_seam_evidence_query(text):
+        return "status_request"
     if _is_policy_engine_evidence_query(text):
         return "status_request"
     if _is_project_status_evidence_query(text):
@@ -193,6 +195,26 @@ def _is_training_dataset_evidence_query(text: str) -> bool:
         return True
     if "dataset" in text and any(
         marker in text for marker in ("unsafe", "uncertain", "rejected", "excluded")
+    ):
+        return True
+    return False
+
+
+def _is_local_model_seam_evidence_query(text: str) -> bool:
+    if any(
+        marker in text
+        for marker in (
+            "local model",
+            "semantic routing",
+            "semantic model router",
+            "tinyllama",
+            "real local model",
+            "local model seam",
+        )
+    ):
+        return True
+    if "routing order" in text and any(
+        marker in text for marker in ("lesson", "provider", "clarification", "local model")
     ):
         return True
     return False
@@ -379,14 +401,22 @@ def apply_baseline_semantic_intake(
     )
 
     if not has_strong_owner_confirmed_lesson(lesson_lookup):
-        intake = apply_provider_teacher_lookup(
+        intake = apply_semantic_model_routing(
             raw_input,
             intake,
             lesson_lookup=lesson_lookup,
-            provider=provider,
-            config=config,
-            http_post=http_post,
         )
+        routing_meta = semantic_model_router_metadata_from_context(intake.known_context)
+        route = (routing_meta or {}).get("route")
+        if route != "local_model_suggestion":
+            intake = apply_provider_teacher_lookup(
+                raw_input,
+                intake,
+                lesson_lookup=lesson_lookup,
+                provider=provider,
+                config=config,
+                http_post=http_post,
+            )
 
     evidence_goal = resolve_evidence_answer_goal_type(raw_input)
     if evidence_goal is not None and not has_strong_owner_confirmed_lesson(lesson_lookup):
@@ -591,6 +621,84 @@ def apply_lesson_lookup(
         )
 
     return intake
+
+
+def apply_semantic_model_routing(
+    raw_input: str,
+    intake: GoalIntakeResult,
+    *,
+    lesson_lookup: LessonLookupResult | None = None,
+    provider_teacher_result: dict | None = None,
+    status_evidence_conflict: bool = False,
+) -> GoalIntakeResult:
+    from core.services.v4.semantic_model_router import (
+        route_semantic_interpretation,
+        routing_context_marker,
+    )
+
+    decision = route_semantic_interpretation(
+        raw_input=raw_input,
+        lesson_lookup=lesson_lookup,
+        provider_teacher_result=provider_teacher_result,
+        status_evidence_conflict=status_evidence_conflict,
+        high_risk=intake.risk_hint in {"high", "critical"},
+    )
+    known_context = list(intake.known_context) + [routing_context_marker(decision)]
+    missing_information = list(intake.missing_information)
+    clarification_required = intake.clarification_required
+
+    if decision.route == "local_model_suggestion" and decision.local_model_result:
+        local_payload = decision.local_model_result
+        missing_information.append("local_model_suggestion_requires_policy_review")
+        return GoalIntakeResult(
+            raw_input=intake.raw_input,
+            interpreted_goal=(
+                "Local model suggestion pending verification: "
+                f"{local_payload.get('meaning_summary', 'routing suggestion only')}"
+            ),
+            goal_type=local_payload.get("predicted_intent", intake.goal_type),
+            domain=intake.domain,
+            expected_output=intake.expected_output,
+            intake_id=intake.intake_id,
+            created_at=intake.created_at,
+            constraints=list(intake.constraints),
+            known_context=known_context,
+            missing_information=missing_information,
+            risk_hint=local_payload.get("risk_hint", intake.risk_hint),
+            memory_need=intake.memory_need,
+            tool_need=intake.tool_need,
+            clarification_required=False,
+        )
+
+    if decision.route == "clarification" or decision.clarification_required:
+        missing_information.append("semantic_model_router_clarification_required")
+        clarification_required = True
+
+    if decision.route == "degraded_fallback":
+        missing_information.append("semantic_model_router_degraded_fallback_only")
+
+    return GoalIntakeResult(
+        raw_input=intake.raw_input,
+        interpreted_goal=intake.interpreted_goal,
+        goal_type=intake.goal_type,
+        domain=intake.domain,
+        expected_output=intake.expected_output,
+        intake_id=intake.intake_id,
+        created_at=intake.created_at,
+        constraints=list(intake.constraints),
+        known_context=known_context,
+        missing_information=missing_information,
+        risk_hint=intake.risk_hint,
+        memory_need=intake.memory_need,
+        tool_need=intake.tool_need,
+        clarification_required=clarification_required,
+    )
+
+
+def semantic_model_router_metadata_from_context(known_context: list[str]) -> dict | None:
+    from core.services.v4.semantic_model_router import semantic_model_router_metadata_from_context as _parse
+
+    return _parse(known_context)
 
 
 def apply_provider_teacher_lookup(

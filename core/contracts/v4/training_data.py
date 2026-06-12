@@ -58,6 +58,9 @@ TRAINING_PLAN_STATUSES = frozenset(
     {"draft", "blocked", "approved_for_experiment", "rejected"}
 )
 
+MODEL_EVALUATION_SCHEMA_VERSION = "1.0"
+MODEL_EVALUATION_STATUSES = frozenset({"draft", "blocked", "approved", "failed"})
+
 
 def _new_id() -> str:
     return str(uuid4())
@@ -326,3 +329,95 @@ class TrainingPlanMetadata:
             "status": self.status,
             "provenance": dict(self.provenance),
         }
+
+
+@dataclass
+class ModelEvaluationReference:
+    schema_version: str
+    record_version: int
+    evaluation_id: str
+    dataset_version: str
+    eval_split_reference: str
+    holdout_reference: str
+    baseline_comparison_summary: str
+    minimum_threshold: float
+    passed: bool
+    owner_approval_required: bool
+    status: str
+    provenance: dict
+    observed_score: float | None = None
+    rollback_reference: str | None = None
+
+    def __post_init__(self):
+        self.schema_version = _require_text(self.schema_version, "schema_version")
+        if self.schema_version != MODEL_EVALUATION_SCHEMA_VERSION:
+            raise ValueError("unsupported_model_evaluation_schema_version")
+        if not isinstance(self.record_version, int) or self.record_version < 1:
+            raise ValueError("invalid_record_version")
+        self.evaluation_id = _require_text(self.evaluation_id, "evaluation_id")
+        self.dataset_version = _require_text(self.dataset_version, "dataset_version")
+        self.eval_split_reference = _require_text(
+            self.eval_split_reference,
+            "eval_split_reference",
+        )
+        self.holdout_reference = _require_text(self.holdout_reference, "holdout_reference")
+        self.baseline_comparison_summary = _require_text(
+            self.baseline_comparison_summary,
+            "baseline_comparison_summary",
+        )
+        if not isinstance(self.minimum_threshold, (int, float)):
+            raise ValueError("minimum_threshold_must_be_number")
+        threshold = float(self.minimum_threshold)
+        if threshold < 0.0 or threshold > 1.0:
+            raise ValueError("invalid_minimum_threshold")
+        self.minimum_threshold = threshold
+        if self.observed_score is not None:
+            score = float(self.observed_score)
+            if score < 0.0 or score > 1.0:
+                raise ValueError("invalid_observed_score")
+            self.observed_score = score
+        _require_bool(self.passed, "passed")
+        if self.owner_approval_required is not True:
+            raise ValueError("model_evaluation_owner_approval_required_must_be_true")
+        _validate_choice(self.status, MODEL_EVALUATION_STATUSES, "status")
+        self.rollback_reference = _optional_text(self.rollback_reference)
+        self.provenance = _require_dict(self.provenance, "provenance")
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": self.schema_version,
+            "record_version": self.record_version,
+            "evaluation_id": self.evaluation_id,
+            "dataset_version": self.dataset_version,
+            "eval_split_reference": self.eval_split_reference,
+            "holdout_reference": self.holdout_reference,
+            "baseline_comparison_summary": self.baseline_comparison_summary,
+            "minimum_threshold": self.minimum_threshold,
+            "observed_score": self.observed_score,
+            "passed": self.passed,
+            "rollback_reference": self.rollback_reference,
+            "owner_approval_required": self.owner_approval_required,
+            "status": self.status,
+            "provenance": dict(self.provenance),
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict) -> ModelEvaluationReference:
+        if not isinstance(payload, dict):
+            raise ValueError("model_evaluation_payload_must_be_dict")
+        return cls(
+            schema_version=payload.get("schema_version", MODEL_EVALUATION_SCHEMA_VERSION),
+            record_version=int(payload.get("record_version", 1)),
+            evaluation_id=payload.get("evaluation_id", _new_id()),
+            dataset_version=payload.get("dataset_version", ""),
+            eval_split_reference=payload.get("eval_split_reference", "eval"),
+            holdout_reference=payload.get("holdout_reference", "holdout"),
+            baseline_comparison_summary=payload.get("baseline_comparison_summary", ""),
+            minimum_threshold=float(payload.get("minimum_threshold", 0.0)),
+            observed_score=payload.get("observed_score"),
+            passed=bool(payload.get("passed", False)),
+            rollback_reference=payload.get("rollback_reference"),
+            owner_approval_required=bool(payload.get("owner_approval_required", True)),
+            status=payload.get("status", "draft"),
+            provenance=payload.get("provenance", {}),
+        )
