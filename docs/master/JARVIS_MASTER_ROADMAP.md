@@ -385,7 +385,7 @@ The master blueprint defines long-term stages. This roadmap gives the execution 
 |---:|---|---|
 | 0 | Certified Assistant Kernel | Complete. Preserve. Do not redesign. |
 | 1 | User-Ready Intelligence Layer | Active corrective work through Learning Brain checkpoints. |
-| 2 | Practical Daily Assistant Layer | Partially implemented historically as v5, but owner acceptance not passed. Resume only after Stage 1 intelligence is corrected. |
+| 2 | Memory Organization System / Blank-Brain Learning Substrate (Stage 2A) then Practical Daily Assistant Layer | Owner rejected chatbot-style phrase-table understanding. Stage 2A (Memory OS) must complete before daily-use repair or release acceptance. |
 | 3 | Voice and Owner Identity | Blocked until Stage 2 owner-accepted and identity/approval model is ready. |
 | 4 | Vision and Multimodal | Future only. |
 | 5 | Real-Time Awareness and Multitasking | Future only. |
@@ -418,8 +418,16 @@ A0 Operability Cleanup
 → L13 Training Dataset and Fine-Tuning Prep
 → L14 Local Model / Adapter Integration
 → L15 Eval and Certification Hardening
-→ O1 Owner-Visible Acceptance Demo
-→ Stage 2 Daily Assistant Repair / Acceptance
+→ O1 Owner-Visible Acceptance Demo (technical Learning Brain evidence path)
+→ S2-M0 Memory OS Roadmap Amendment + Reflex Purity Gate (governance only)
+→ Stage 2A — Memory Organization System / Blank-Brain Learning Substrate
+   → S2-M1 Memory Taxonomy and Blank-Brain Contracts
+   → S2-M2 Observation and Teaching Candidate Store
+   → S2-M3 Memory Confirmation and Promotion Gate
+   → S2-M4 Pattern Builder / Generalization Engine
+   → S2-M5 Reflex Purity and Semantic Intake Demotion
+   → S2-M6 Memory OS Owner-Visible Demo
+→ Stage 2B — Practical Daily Assistant Repair / Acceptance (blocked until Stage 2A owner-visible demo accepted)
 ```
 
 Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
@@ -1986,27 +1994,408 @@ O1 is complete only when the owner manually accepts the experience or gives spec
 
 If owner rejects it, create no new roadmap. Record the rejection in `PROJECT_STATUS.md` and continue with a targeted fix card inside this roadmap.
 
+Owner note (2026-06-12): O1 technical Learning Brain demo reviewed as close/acceptable for evidence path. Owner rejected chatbot-style shell UX that depends on greeting/name/remember phrase tables. Owner explicitly chose Stage 2A Memory Organization System before daily-use acceptance or release.
+
 ---
 
-# Stage 2 Repair — Practical Daily Assistant Acceptance
+# S2-M0 — Memory OS Roadmap Amendment + Reflex Purity Gate
+
+## S2-M0.1 Purpose
+
+Governance-only checkpoint. Record owner decision, inspect reflex purity gaps, and amend this roadmap with exact Stage 2A checkpoints and file budgets. **No Memory OS runtime implementation.**
+
+## S2-M0.2 New files allowed
+
+New files allowed total: **0**
+
+## S2-M0.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Add Stage 2A subsection, file budgets, active path update |
+| `PROJECT_STATUS.md` | Record owner decision, S2-M0 proof, next checkpoint S2-M1 |
+
+## S2-M0.4 Forbidden actions
+
+- implement Memory OS runtime
+- change `semantic_intake.py`, `baseline_intent_resolver.py`, or other source behavior
+- add greeting/identity/remember phrase examples or tables
+- mark owner release accepted or create `v5.0.0` tag
+- start S2-M1 code
+
+## S2-M0.5 Required verification
+
+- reflex source inspection report (10 owner purity smokes)
+- full unittest, v4 eval, v5 eval, replay gate, Learning Brain eval
+- working tree clean after commit
+
+## S2-M0.6 Exit criteria
+
+- roadmap amended with Stage 2A checkpoints and exact file budgets
+- `PROJECT_STATUS.md` updated with owner decision and reflex purity gaps
+- no source/test files changed
+- owner acceptance and tag remain blocked
+
+---
+
+# Stage 2A — Memory Organization System / Blank-Brain Learning Substrate
+
+## Stage 2A.1 Purpose
+
+Replace chatbot-style preloaded natural-language understanding with a blank-but-functional learning brain where meaning comes from memory, owner teaching, evidence, corrections, repetition, and provenance — not from hello/hi/namaste/risk/identity keyword blocks.
+
+Mechanism is allowed. Preloaded meaning is not allowed.
+
+## Stage 2A.2 Core principles (mandatory)
+
+1. No preloaded natural-language meaning.
+2. No regex/keyword table as intelligence.
+3. No hello/hi/namaste/ramram examples added as shortcuts.
+4. Baseline reflex may only: record input; classify safety/risk at structural level; ask clarification; create pending teaching/memory candidate; preserve provenance; require approval for risky actions.
+5. All learned meaning must come from: owner-confirmed memory; semantic lesson; evidence/source; registry/state; provider teacher as advisory only; local model suggestion only after gates.
+6. Every memory record must include: `schema_version`, `record_version`, `memory_id`, `memory_type`, `source_event_id`, `owner_confirmation_status`, `confidence`, `use_policy`, `provenance`.
+7. Memory lifecycle: observe → candidate → confirm/reject → store → link → generalize → retrieve → apply.
+8. Unconfirmed memory cannot become truth.
+9. Baseline-intent labels must be visible as unlearned/reflex-only when surfaced.
+10. Identity/status/capability still come from approved state/registry/status evidence, not memory guess.
+11. Sensitive social/cultural categories must not be inferred; only owner-taught context-bound norms may be stored.
+12. Risk knowledge must be learned/evidence-backed except hard approval boundaries for runtime/file mutation.
+
+## Stage 2A.3 Entry condition
+
+Do not start S2-M1 until:
+
+- L15 complete;
+- PRE-O1-FIX complete;
+- S2-M0 committed;
+- owner decision recorded in `PROJECT_STATUS.md`.
+
+## Stage 2A.4 Stop condition
+
+Stop and report conflict if:
+
+- documentation and repository evidence disagree on checkpoint order or file budgets;
+- an agent creates files outside the active checkpoint budget;
+- unconfirmed memory is used as runtime truth;
+- phrase-table intelligence is reintroduced as owner-facing knowledge.
+
+---
+
+# S2-M1 — Memory Taxonomy and Blank-Brain Contracts
+
+## S2-M1.1 Purpose
+
+Define unified memory record contracts and interpretation source metadata. No runtime behavior change except tests.
+
+## S2-M1.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2A section
+- `core/contracts/v4/learning.py`
+- `core/services/v4/memory_types.py`
+
+## S2-M1.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/contracts/v4/memory_organization.py` | yes | Memory OS record contracts, lifecycle enums, provenance fields |
+| `tests/test_v4_memory_organization_contracts.py` | yes | Contract validation tests |
+
+New files allowed total: **2**
+
+## S2-M1.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2-M1.5 Forbidden actions
+
+- runtime routing changes
+- greeting/name/remember phrase tables
+- memory store persistence beyond contract tests
+
+## S2-M1.6 Required tests
+
+- `python -m unittest tests.test_v4_memory_organization_contracts`
+- full unittest discover
+- Learning Brain eval suite
+
+## S2-M1.7 Exit criteria
+
+- contracts include all mandatory memory fields
+- schema_version + provenance enforced in tests
+- `PROJECT_STATUS.md` updated; next allowed: S2-M2
+
+---
+
+# S2-M2 — Observation and Teaching Candidate Store
+
+## S2-M2.1 Purpose
+
+Store raw interaction observations and owner teaching candidates without treating them as truth.
+
+## S2-M2.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2A section
+- `core/contracts/v4/memory_organization.py`
+- `core/services/v4/feedback_learner.py` (reference only)
+
+## S2-M2.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/memory_observation_store.py` | yes | Observe/record candidates with provenance |
+| `tests/test_v4_memory_observation_store.py` | yes | Store behavior tests |
+
+New files allowed total: **2**
+
+## S2-M2.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2-M2.5 Forbidden actions
+
+- promote candidates to truth without confirmation gate
+- regex extraction of owner meaning
+- phrase-table classification
+
+## S2-M2.6 Required tests
+
+- `python -m unittest tests.test_v4_memory_observation_store`
+- full unittest discover
+
+## S2-M2.7 Exit criteria
+
+- observations persist with `owner_confirmation_status=pending`
+- unconfirmed records cannot influence behavior
+- next allowed: S2-M3
+
+---
+
+# S2-M3 — Memory Confirmation and Promotion Gate
+
+## S2-M3.1 Purpose
+
+Confirm/reject/supersede memory candidates; only confirmed records can influence behavior.
+
+## S2-M3.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2A section
+- `core/contracts/v4/memory_organization.py`
+- `core/services/v4/memory_observation_store.py`
+
+## S2-M3.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/memory_confirmation_service.py` | yes | Confirm/reject/supersede gate |
+| `tests/test_v4_memory_confirmation_service.py` | yes | Gate tests |
+
+New files allowed total: **2**
+
+## S2-M3.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2-M3.5 Forbidden actions
+
+- auto-confirm without owner action
+- use rejected/superseded memory as truth
+
+## S2-M3.6 Required tests
+
+- `python -m unittest tests.test_v4_memory_confirmation_service`
+- full unittest discover
+
+## S2-M3.7 Exit criteria
+
+- confirmed vs pending vs rejected visible in tests
+- next allowed: S2-M4
+
+---
+
+# S2-M4 — Pattern Builder / Generalization Engine
+
+## S2-M4.1 Purpose
+
+Build patterns only from repeated owner-confirmed examples; no phrase-table intelligence.
+
+## S2-M4.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2A section
+- `core/contracts/v4/memory_organization.py`
+- `core/services/v4/memory_confirmation_service.py`
+- `core/services/v4/semantic_lesson_store.py` (reference only)
+
+## S2-M4.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/memory_pattern_builder.py` | yes | Generalize from confirmed memory only |
+| `tests/test_v4_memory_pattern_builder.py` | yes | Pattern builder tests |
+
+New files allowed total: **2**
+
+## S2-M4.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2-M4.5 Forbidden actions
+
+- seed greeting/name/cultural phrase patterns
+- treat unconfirmed observations as patterns
+
+## S2-M4.6 Required tests
+
+- `python -m unittest tests.test_v4_memory_pattern_builder`
+- full unittest discover
+
+## S2-M4.7 Exit criteria
+
+- patterns require owner-confirmed source records
+- next allowed: S2-M5
+
+---
+
+# S2-M5 — Reflex Purity and Semantic Intake Demotion
+
+## S2-M5.1 Purpose
+
+Demote baseline keyword/heuristic meanings to unlearned/reflex-only; route hello/name/remember/knowledge inputs to unknown or pending teaching unless backed by memory/evidence/registry/state.
+
+## S2-M5.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2A section
+- `core/services/v4/baseline_intent_resolver.py`
+- `core/services/v4/semantic_intake.py`
+- `core/services/v4/goal_intake_analyzer.py`
+- `core/services/v4/response_composer.py`
+- Memory OS stores from S2-M2..M4
+
+## S2-M5.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_reflex_purity.py` | yes | Blank-brain purity regression tests for 10 owner smokes |
+
+New files allowed total: **1**
+
+## S2-M5.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/baseline_intent_resolver.py` | Demote preloaded conversational meaning to reflex-only metadata |
+| `core/services/v4/semantic_intake.py` | Route unlearned social/knowledge inputs to unknown/teaching candidate paths |
+| `core/services/v4/goal_intake_analyzer.py` | Remove or gate casual_answer/greeting phrase-table preemption where authorized |
+| `core/services/v4/response_composer.py` | Surface unlearned/reflex-only labels honestly |
+| `tests/test_v4_semantic_intake.py` | Update expectations for demoted baseline routing |
+| `tests/test_v4_text_cli.py` | Purity smoke expectations only |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2-M5.5 Forbidden actions
+
+- add hello/hi/namaste/ramram/name/remember shortcut tables
+- add regex memory extraction
+- claim learned meaning without confirmed memory
+- remove identity/status/capability evidence paths from approved state/registry/PROJECT_STATUS
+
+## S2-M5.6 Required tests
+
+- `python -m unittest tests.test_v4_reflex_purity`
+- full unittest discover
+- v4 eval suite
+- Learning Brain eval suite
+- 10 owner purity smokes documented in checkpoint proof
+
+## S2-M5.7 Anti-hardcode review
+
+Required yes — result must be recorded in `PROJECT_STATUS.md`.
+
+## S2-M5.8 Exit criteria
+
+- greeting/name/knowledge smokes no longer show preloaded meaning without memory/evidence
+- identity/status/capability evidence paths preserved
+- next allowed: S2-M6
+
+---
+
+# S2-M6 — Memory OS Owner-Visible Demo
+
+## S2-M6.1 Purpose
+
+Show that JARVIS does not know hello/identity/risk/social norms until taught; then show owner-confirmed teaching changes future behavior.
+
+## S2-M6.2 New files allowed
+
+New files allowed total: **0** unless owner explicitly asks for a transcript file.
+
+## S2-M6.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `main.py` | Only if shell routing is broken |
+| `core/services/v4/text_cli.py` | Owner-readable output formatting only |
+| `core/services/v5/*` shell/view files | Display formatting only |
+| `PROJECT_STATUS.md` | Record owner manual demo result |
+
+## S2-M6.4 Required demo properties
+
+- blank brain on first contact for social/knowledge inputs
+- teaching candidate + confirmation visible
+- confirmed memory changes later behavior
+- no fake release/owner-ready claim
+- identity/status/capability still from state/registry/evidence when queried explicitly
+
+## S2-M6.5 Exit criteria
+
+Stage 2A complete only when owner manually accepts Memory OS demo or gives specific corrections.
+
+---
+
+# Stage 2B Repair — Practical Daily Assistant Acceptance
 
 ## Purpose
 
-Only after Learning Brain and O1, repair the daily assistant layer that was historically certified but owner-rejected due product experience.
+Only after Stage 2A Memory OS is owner-accepted, repair the daily assistant layer that was historically certified but owner-rejected due product experience.
 
 ## Entry condition
 
 Do not start until:
 
-- L15 complete;
-- O1 owner result recorded;
+- Stage 2A (S2-M6) owner result recorded;
 - owner explicitly chooses daily assistant repair.
 
 ## New files allowed
 
 Not authorized yet.
 
-When owner chooses this stage, this roadmap must be amended with exact file budgets before coding starts.
+When owner chooses Stage 2B, this roadmap must be amended with exact file budgets before coding starts.
 
 ## Expected feature areas
 
@@ -2074,8 +2463,17 @@ If any new file is created outside the checkpoint list, the checkpoint fails.
 | L14 | 2 | 1 | 0 | 3 |
 | L15 | 1 script | 1 | 0 | 2 |
 | O1 | 0 | 0 | 0 | 0 |
+| S2-M0 | 0 | 0 | 0 | 0 |
+| S2-M1 | 1 | 1 | 0 | 2 |
+| S2-M2 | 1 | 1 | 0 | 2 |
+| S2-M3 | 1 | 1 | 0 | 2 |
+| S2-M4 | 1 | 1 | 0 | 2 |
+| S2-M5 | 0 | 1 | 0 | 1 |
+| S2-M6 | 0 | 0 | 0 | 0 |
 
 Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
+
+Maximum new planned files through Stage 2A Memory OS: **9** (S2-M1..S2-M5 only; S2-M0/S2-M6 docs/demo only).
 
 Any additional file requires owner approval and roadmap amendment before coding.
 

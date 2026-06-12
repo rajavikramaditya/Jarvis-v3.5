@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (PRE-O1-FIX — restore status graph seed and smoke routing).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (S2-M0 — Memory OS Roadmap Amendment + Reflex Purity Gate).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,11 +10,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `8eaa817` — `test: add learning brain certification gates` |
+| **Start HEAD** | `baeeb3f` — `fix: restore pre-O1 status graph seed and smoke routing` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | L15 — Eval and Certification Hardening (+ PRE-O1-FIX) |
-| **Next allowed checkpoint** | O1 — Owner-Visible Acceptance Demo |
+| **Latest verified checkpoint** | S2-M0 — Memory OS Roadmap Amendment + Reflex Purity Gate |
+| **Next allowed checkpoint** | S2-M1 — Memory Taxonomy and Blank-Brain Contracts |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -32,7 +32,7 @@ Repository evidence wins over documentation when they disagree.
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, last verified state |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (includes Stage 2A Memory OS) |
 
 ---
 
@@ -45,91 +45,106 @@ Repository evidence wins over documentation when they disagree.
 | **L9** | `9228074` | Complete — Graph Memory |
 | **L9-HV** | `ac9734f` | Complete — graph dependency answers |
 | **L14** | `9223866` | Complete — Local Model / Adapter Integration |
-| **L15** | `8eaa817` | **Complete** — Eval and Certification Hardening |
-
-**L15 scope:** Learning Brain eval suite (19 cases), certification guard tests (24), CLI certification renderer. Weak semantic lesson match requires clarification; does not force answer. No owner acceptance, no v5.0.0 tag, no O1 UI, no model training, no real local model enablement.
+| **L15** | `8eaa817` | Complete — Eval and Certification Hardening |
+| **PRE-O1-FIX** | `baeeb3f` | Complete — status graph seed and smoke routing |
+| **S2-M0** | verify after commit | **Complete** — Memory OS roadmap amendment (governance only) |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** L15 — Eval and Certification Hardening (Learning Brain L15)
+**Checkpoint ID:** S2-M0 — Memory OS Roadmap Amendment + Reflex Purity Gate
 
-**Status:** **L15 COMPLETE. Technical Learning Brain certification gates pass. Weak semantic lesson match requires clarification; does not force answer. Stage 3 not started. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: O1 owner-visible acceptance demo only.**
+**Status:** **S2-M0 COMPLETE. Owner reviewed O1 technical Learning Brain demo as close/acceptable for evidence path. Owner rejected chatbot-style shell UX (greeting/name/remember phrase-table understanding). Owner explicitly chose Stage 2A Memory Organization System / Blank-Brain Learning Substrate before daily-use acceptance or release. Roadmap amended with S2-M1..S2-M6 file budgets. No runtime behavior changed. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M1 only.**
 
 ---
 
-## 4. Last Verified Test Evidence
+## 4. Owner Decision (S2-M0)
 
-**Checkpoint ID:** PRE-O1-FIX — restore status graph seed and smoke routing
+| Decision | Detail |
+|----------|--------|
+| O1 technical demo | Reviewed — Learning Brain evidence path close/acceptable |
+| Daily-use / shell UX | **Rejected** — do not proceed with chatbot-style phrase-table understanding |
+| Stage 2 direction | **Memory Organization System / Blank-Brain Learning Substrate (Stage 2A)** before daily-use or release |
+| Owner release acceptance | **Pending** — not marked accepted; `ACCEPT_O1` not recorded |
+| v5.0.0 tag | **Blocked** |
+| Real local model / production routing | **Not enabled** |
 
-**Result:** 2635 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29; Learning Brain eval 19/19 — PRE-O1-FIX run 2026-06-12
+---
 
-**Status:** **PRE-O1-FIX complete — next allowed: O1 — Owner-Visible Acceptance Demo**
+## 5. Last Verified Test Evidence
 
-**PRE-O1-FIX files changed:**
+**Checkpoint ID:** S2-M0 — Memory OS Roadmap Amendment + Reflex Purity Gate
 
+**Result:** 2635 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29; Learning Brain eval 19/19 — S2-M0 run 2026-06-12
+
+**S2-M0 files changed:**
+
+- `docs/master/JARVIS_MASTER_ROADMAP.md`
 - `PROJECT_STATUS.md`
-- `tests/test_v4_text_cli.py`
-- `core/services/v4/semantic_intake.py`
 
 **New files:** 0
 
-**O1 smoke before fix:** weak-lesson and graph-L9 queries clarified or lacked dependency lines; full unittest 6 failures.
+**Reflex purity gaps documented (baseline evidence; fix deferred to S2-M5):**
 
-**O1 smoke after fix:** weak-lesson shows status/certification + weak-match policy from PROJECT_STATUS; graph L9 shows `depends_on: L9 -> L8`; next step O1; acceptance Pending; tag BLOCKED.
+| Input | Route | Blank-brain concern |
+|-------|-------|---------------------|
+| `hello jarvis` | `greeting` baseline | FAIL_PRELOADED_MEANING — GREETING_LEMMAS |
+| `good morning` | `greeting` baseline | FAIL_PRELOADED_MEANING — GREETING_PREFIXES |
+| `ram ram` | `uncertain` / clarification | OK_UNKNOWN |
+| `what is python` | `casual_answer` | FAIL_PRELOADED_MEANING — GOAL_SIGNALS `what is ` |
+| `quantam physics kya hai...` | `casual_answer` | FAIL_PRELOADED_MEANING — GOAL_SIGNALS `kya hai` |
+| `what is your name` | `identity` + state | OK_VERIFIED — `default_identity_state.json` |
+| `tumhara nam kya hai` | `casual_answer` | FAIL_PRELOADED_MEANING — `kya hai` not identity evidence |
+| `remember you are...` | `uncertain` / clarification | OK_UNKNOWN |
+| `mera nam vikram hai` | `uncertain` / clarification | OK_UNKNOWN |
+| `tum kya kar sakte ho` | `capabilities` registry | OK_VERIFIED — capability registry evidence |
 
-**ANTI_HARDCODE_REVIEW:** semantic_intake routing only; PROJECT_STATUS evidence restoration; no Python hardcoded answers. PASS.
+**ANTI_HARDCODE_REVIEW:** docs-only checkpoint; no Python changes. Roadmap forbids phrase-table intelligence in Stage 2A. PASS.
 
-**SOURCE_OF_TRUTH_REVIEW:** PROJECT_STATUS/graph/status paths unchanged in authority model; weak match still non-forcing at runtime. PASS.
+**BLANK_BRAIN_REVIEW:** reflex gaps documented; S2-M5 authorized to demote baseline preloads. PASS for S2-M0 scope.
 
 ---
 
-## 5. Blockers
+## 6. Blockers
 
 | Blocker | Detail |
 |---------|--------|
-| **Owner manual acceptance** | Pending |
+| **Owner manual acceptance** | Pending — release not accepted |
 | **v5.0.0 tag** | Blocked |
+| **Daily-use acceptance** | Deferred until Stage 2A Memory OS complete |
 | **Real local model / TinyLlama** | Disabled until all enablement gates pass |
-| **O1** | Next allowed — owner-visible acceptance demo not started |
 | **Production model routing** | Not enabled |
+| **Reflex purity** | Greeting/casual_answer phrase tables remain until S2-M5 |
 
 ---
 
-## 6. Current Active Work Path
+## 7. Current Active Work Path
 
 ```
-O1 (next)
+S2-M1 (next) → S2-M2 → S2-M3 → S2-M4 → S2-M5 → S2-M6 → Stage 2B (blocked)
 ```
-
----
-
-## 7. Frozen / Historical Summary
-
-v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### PRE-O1-FIX — What changed
+### S2-M0 — What changed
 
-- Restored L8/L9 checkpoint table rows for graph seeding
-- Restored Stage 3 not started phrasing for status parser
-- Routed weak-lesson and graph-dependency read-only queries to status/evidence paths
-- Updated stale CLI next-checkpoint test expectation to O1
+- Roadmap now authorizes **Stage 2A — Memory Organization System / Blank-Brain Learning Substrate** with checkpoints S2-M1..S2-M6 and exact file budgets
+- Owner decision recorded: Memory OS before daily-use/release; chatbot-style shell UX rejected
+- Reflex purity gaps documented from 10 owner smokes (no code fix in S2-M0)
 
 ### Limitation remaining
 
-- O1 owner-visible acceptance demo not started
+- **No runtime behavior changed** — implementation begins in **S2-M1**
+- Greeting/casual_answer baseline routing still present until S2-M5
 - Owner manual acceptance pending; v5.0.0 tag blocked
-- Real local model/TinyLlama disabled
 
 ### ANTI_HARDCODE_REVIEW
 
-PRE-O1-FIX: semantic_intake routing only; PROJECT_STATUS evidence restoration; no hardcoded owner-facing answers. PASS.
+S2-M0: docs-only; roadmap forbids preloaded NL meaning and phrase-table intelligence in Stage 2A. PASS.
 
 ---
 
 ## 9. Status File Rules
 
-Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or O1 complete without authorization.
+Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or Stage 2A complete without authorization.
