@@ -218,18 +218,23 @@ python scripts/v4_eval_suite.py
 
 ## Documentation
 
-Long-term direction (above v4):
+### Active authority (read these first)
 
-- `docs/master/JARVIS_MASTER_BLUEPRINT.md` — master north-star blueprint
-- `docs/master/JARVIS_MASTER_ROADMAP.md` — dependency-aware stage roadmap
+Agents and contributors must use **only** these four live authority documents:
+
+| Document | Role |
+|----------|------|
+| `AGENTS.md` | Agent execution rules |
+| `PROJECT_STATUS.md` | Current checkpoint, blockers, last verified state |
+| `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term north-star architecture |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Dependency-aware checkpoint order |
+
+Repository evidence wins over docs. All other documentation below is historical or reference unless the master roadmap marks it active for the current checkpoint.
 
 Current v4 implementation follows `docs/v4/V4_EXECUTION_ORDER.md`.
 
 | Document | Role |
 |----------|------|
-| `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term master north-star blueprint |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Dependency-aware stage roadmap |
-| `PROJECT_STATUS.md` | Current repository reality |
 | `ARCHITECTURE_EXECUTION_ORDER.md` | Build order |
 | `docs/architecture/` | Architecture and implementation blueprints |
 | `docs/certification/` | UAT plan, certification, and release notes |
@@ -247,7 +252,6 @@ Current v4 implementation follows `docs/v4/V4_EXECUTION_ORDER.md`.
 | `docs/v4/MEMORY_REASONING.md` | v4 memory-aware reasoning (developer demo) |
 | `docs/v4/TEXT_INTERFACE.md` | v4 natural-language CLI (`python main.py v4 ...`) |
 | `docs/v4/TOOL_SELECTION.md` | v4 tool selection and risk intelligence (Phase 10) |
-| `AGENTS.md` | Agent execution rules |
 
 ---
 
