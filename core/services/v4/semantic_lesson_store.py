@@ -250,6 +250,23 @@ class SemanticLessonStore:
             if lesson.status == "active"
         ]
 
+    def list_exportable_owner_confirmed_lessons(self) -> list[SemanticLesson]:
+        return [
+            lesson
+            for lesson in self._lessons.values()
+            if lesson.status == "active" and lesson.owner_confirmed is True
+        ]
+
+    def list_non_exportable_lessons(self) -> list[SemanticLesson]:
+        exportable_ids = {
+            lesson.lesson_id for lesson in self.list_exportable_owner_confirmed_lessons()
+        }
+        return [
+            lesson
+            for lesson in self._lessons.values()
+            if lesson.lesson_id not in exportable_ids
+        ]
+
     def link_lessons_to_graph(self, graph) -> list[str]:
         from core.contracts.v4.knowledge_graph import (
             KNOWLEDGE_GRAPH_SCHEMA_VERSION,

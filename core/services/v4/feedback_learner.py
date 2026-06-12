@@ -271,6 +271,24 @@ class FeedbackLearner:
     def list_feedback(self) -> list[FeedbackRecord]:
         return list(self._feedback.values())
 
+    def list_training_candidates(self) -> list[TrainingCandidate]:
+        return list(self._training.values())
+
+    def get_training_candidate(self, candidate_id: str) -> TrainingCandidate | None:
+        return self._training.get(candidate_id)
+
+    def exportable_training_candidates(self) -> list[TrainingCandidate]:
+        """Return training candidates eligible for L13 dataset export review."""
+        exportable: list[TrainingCandidate] = []
+        for candidate in self._training.values():
+            feedback = self._feedback.get(candidate.source_feedback_id)
+            if feedback is None:
+                continue
+            if feedback.feedback_type in UNSAFE_FEEDBACK_TYPES:
+                continue
+            exportable.append(candidate)
+        return exportable
+
     def _maybe_create_lesson(
         self,
         feedback: FeedbackRecord,

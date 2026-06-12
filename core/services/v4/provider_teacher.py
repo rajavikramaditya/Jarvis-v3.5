@@ -349,3 +349,25 @@ def contains_forbidden_truth_claim(text: str) -> bool:
         return False
     except ValueError:
         return True
+
+
+def provider_teacher_export_metadata(result: ProviderTeacherResult) -> dict:
+    """Dataset export metadata: provider labels are teacher_labeled, never owner-confirmed."""
+    candidate = result.lesson_candidate or {}
+    source_id = str(
+        candidate.get("provenance", {}).get("request_id")
+        or result.provenance.get("request_id")
+        or result.intent
+    )
+    exclude = contains_forbidden_truth_claim(result.meaning_summary)
+    excluded_reason = "forbidden_truth_claim_in_teacher_label" if exclude else None
+    return {
+        "teacher_labeled": True,
+        "owner_confirmed": False,
+        "source_id": source_id,
+        "provider_name": result.provider_name,
+        "exclude_from_training": exclude,
+        "excluded_reason": excluded_reason,
+        "verification_status": "teacher_labeled",
+        "note": "Provider teacher output is advisory only; not owner-confirmed truth.",
+    }

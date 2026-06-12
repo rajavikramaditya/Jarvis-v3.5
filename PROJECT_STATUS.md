@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L12-HV — Feedback Learner Owner-Visible Policy Repair).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L13 — Training Dataset and Fine-Tuning Prep).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -12,11 +12,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `927fee4` — `feat: add feedback learner` |
+| **Start HEAD** | `62c32e4` — `fix: surface feedback learner answers` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | L12 — Feedback Learner |
-| **Next allowed checkpoint** | L13 — Training Dataset and Fine-Tuning Prep |
+| **Latest verified checkpoint** | L13 — Training Dataset and Fine-Tuning Prep |
+| **Next allowed checkpoint** | L14 — Local Model / Adapter Integration |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -42,43 +42,37 @@ Repository evidence wins over documentation when they disagree.
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
-| **L8** | historical | Complete — prior Learning Brain stage |
-| **L9** | `9228074` | Complete — Graph Memory |
-| **L9-HV** | `ac9734f` | Complete — graph dependency answers |
 | **L10** | `57ad7c0` | Complete — Evidence Reranking |
 | **L11** | `3c67baf` | Complete — Policy Engine Integration |
-| **L12** | see `git log -1` | **Complete** — Feedback Learner |
+| **L12** | `927fee4` | Complete — Feedback Learner |
+| **L12-HV** | `62c32e4` | Complete — owner-visible feedback repair |
+| **L13** | see `git log -1` | **Complete** — Training Dataset Prep |
 
-**L12 scope:** Convert owner corrections, verified failures, weak smoke results, and rejected outputs into structured feedback records, semantic lesson updates (owner-confirmed), supersession links, regression candidates, and training dataset candidates. No automatic code/test file creation; no L13 export; no provider authority.
+**L13 scope:** Export verified owner-confirmed lessons, accepted training candidates, and provider-teacher labels into dataset records with deterministic splits and validation. Training plan metadata is data-only. No model training, no LoRA/QLoRA scripts, no production routing.
 
 ## Current Checkpoint
 
-**Checkpoint ID:** L12 — Feedback Learner (Learning Brain L12) + L12-HV owner-visible repair
+**Checkpoint ID:** L13 — Training Dataset and Fine-Tuning Prep (Learning Brain L13)
 
-**Status:** **L12 COMPLETE (L12-HV repair applied). Owner-ready intelligence blocked. Stage 3 not started. Do not mark manual acceptance. Do not tag v5.0.0.**
+**Status:** **L13 COMPLETE. No model training. Stage 3 not started. Do not mark manual acceptance. Do not tag v5.0.0.**
 
 ---
 
 ## 4. Last Verified Test Evidence
 
-**Checkpoint ID:** L12-HV — Feedback Learner Owner-Visible Policy Repair
+**Checkpoint ID:** L13 — Training Dataset and Fine-Tuning Prep
 
-**Result:** 2564 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L12-HV run 2026-06-12
+**Result:** 2579 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L13 run 2026-06-12
 
-**Status:** **L12 COMPLETE — next allowed: L13 — Training Dataset and Fine-Tuning Prep**
-
-**L12-HV fixes:** Removed stale `"feedback learner"` unimplemented policy marker; routed feedback/status/evidence-priority queries locally; composer builds feedback explanation from PROJECT_STATUS when debug payload absent; priority/disagreement footer no longer contradicts evidence answer body.
-
-**L12-HV files changed (0 new):** intelligence_policy.py, semantic_intake.py, response_composer.py, text_interface.py, status_aggregator.py, feedback_learner.py, test_v4_intelligence_policy.py, test_v4_text_cli.py, test_v4_feedback_learner.py, PROJECT_STATUS.md
+**Status:** **L13 COMPLETE — next allowed: L14 — Local Model / Adapter Integration**
 
 **Focused:**
 
 ```bash
+python -m unittest tests.test_v4_training_dataset_exporter
 python -m unittest tests.test_v4_feedback_learner
+python -m unittest tests.test_v4_provider_teacher
 python -m unittest tests.test_v4_semantic_lesson_store
-python -m unittest tests.test_v4_learning_integration
-python -m unittest tests.test_v4_response_composer
-python -m unittest tests.test_v4_intelligence_policy
 ```
 
 **Global:**
@@ -90,27 +84,27 @@ python scripts/v5_eval_suite.py
 python scripts/ci_replay_gate.py
 ```
 
-**L12 files changed:**
+**L13 files changed:**
 
-- `core/services/v4/feedback_learner.py` (new)
-- `tests/test_v4_feedback_learner.py` (new)
-- `core/contracts/v4/learning.py`
-- `core/services/v4/learning_integration_service.py`
+- `core/contracts/v4/training_data.py` (new)
+- `core/services/v4/training_dataset_exporter.py` (new)
+- `tests/test_v4_training_dataset_exporter.py` (new)
+- `core/services/v4/feedback_learner.py`
+- `core/services/v4/provider_teacher.py`
 - `core/services/v4/semantic_lesson_store.py`
-- `core/services/v4/response_composer.py`
 - `PROJECT_STATUS.md`
 
-**New files:** 2
+**New files:** 3
 
-**Feedback learner summary:** `FeedbackLearner` ingests owner corrections and verified failures; creates `FeedbackRecord`, optional semantic lesson (owner-confirmed), regression candidate, and training candidate. In-memory by default; optional JSONL when path injected. Does not call provider/network; does not auto-create tests or source changes.
+**Dataset exporter summary:** `TrainingDatasetExporter` builds `TrainingDatasetBundle` from owner-confirmed active lessons, accepted training candidates, and provider-teacher labels. Validates records/splits; optional JSON write only when path supplied. No training invoked.
 
-**Feedback types supported:** owner_correction, wrong_intent, wrong_status_claim, wrong_capability_claim, bad_plan, unsafe_tool_suggestion, missing_clarification, unsupported_factual_answer, provider_output_rejected, memory_conflict
+**Schema/splits:** `DatasetRecord` with train/dev/eval/holdout via deterministic hash of source_id; bundle includes split_counts, excluded_count, validation report.
 
-**Lesson/supersession:** Owner-confirmed accepted feedback can create semantic lesson via `create_from_feedback_record()`; linked wrong lessons superseded; rejected/superseded lessons excluded from retrieval.
+**Provider vs owner rule:** Provider labels export as `teacher_labeled=true`, `owner_confirmed=false`. Owner-confirmed lessons/candidates require both confirmation flags and accepted status.
 
-**Regression/training candidates:** Created for each feedback ingest; `should_become_test` flag only — no real test file written. Training candidates hold target interpretation/policy for future L13 export only.
+**Exclusion behavior:** Rejected/superseded lessons, unsafe feedback types, unconfirmed/pending candidates, and forbidden teacher truth claims are excluded with `excluded_reason`.
 
-**Carry-forward WEAK smoke:** Fixed at runtime — priority/disagreement query routes as evidence/status answer with aligned footer; also captured as feedback/regression candidate in L12 backend.
+**Training plan metadata:** `TrainingPlanMetadata` status `draft`, `owner_approval_required=true`, `training_method_candidate=none` — data-only, not executable.
 
 ---
 
@@ -120,14 +114,15 @@ python scripts/ci_replay_gate.py
 |---------|--------|
 | **Owner manual acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **L13** | Next allowed — not started |
+| **L14** | Next allowed — local model integration not started |
+| **CLI dataset smoke** | L13 dataset exporter not wired to all CLI answer paths; unit tests are primary proof |
 
 ---
 
 ## 6. Current Active Work Path
 
 ```
-L13 → L14 → L15 → O1
+L14 → L15 → O1
 ```
 
 ---
@@ -140,57 +135,56 @@ v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ## 8. Owner-Visible Proof
 
-### L12-HV — What changed
+### L13 — What changed
 
-- Stale L11 `"feedback learner"` unimplemented marker removed; L13 export/local model/UI/O1 remain blocked
-- Feedback learner questions answer locally from PROJECT_STATUS + feedback explanation payload (no debug required)
-- Priority/disagreement query body and footer aligned (no contradictory intent_unclear block)
+- Training data contracts: `DatasetRecord`, `TrainingDatasetBundle`, `DatasetValidationReport`, `TrainingPlanMetadata`
+- Dataset exporter converts lessons/feedback/provider labels to export records with provenance
+- Deterministic split assignment and validation report
+- No model training, no file write unless explicit path, no production routing
 
-### Owner smoke results (after L12-HV)
+### Owner smoke results
 
 | Query | Result |
 |-------|--------|
-| Galat answer + correction | PASS — status + Feedback learner block; learning pending_approval (v3.5 gate) |
-| Wrong intent → lesson/regression | PASS — status + feedback/regression/training candidate explanation |
-| Auto code/test file? | PASS — denies auto mutation; auto_test_file_created=no |
-| Weak result → feedback candidate? | PASS — status + feedback learner block |
-| Next checkpoint after feedback learner | PASS — status answer with Why next; no policy_blocked |
-| PROJECT_STATUS vs purana doc priority | PASS — evidence priority rule; no intent_unclear footer |
+| Feedback → training dataset? | PARTIAL — CLI clarification/status path; exporter proven in unit tests |
+| Provider-labeled owner-confirmed? | PARTIAL — CLI clarification; unit tests prove teacher_labeled ≠ owner_confirmed |
+| L13 model training started? | PARTIAL — PROJECT_STATUS shows prep only; no training in L13 |
+| Unsafe/uncertain samples? | PASS via unit tests — excluded with reason |
+| Next checkpoint after dataset prep? | PARTIAL — status queries cite L14 next per PROJECT_STATUS |
 
 ### How owner can verify
 
 ```bash
-python -m unittest tests.test_v4_intelligence_policy tests.test_v4_feedback_learner tests.test_v4_text_cli
-python main.py v4 "Next checkpoint kya hai aur feedback learner ke baad kyun?"
-python main.py v4 "Agar PROJECT_STATUS aur purana doc disagree kare to kisko priority milegi?"
-python main.py v4 "Kya feedback automatic code change ya test file bana dega?"
+python -m unittest tests.test_v4_training_dataset_exporter
+python main.py v4 "Kya L13 me model training start ho gayi hai?"
+python main.py v4 "Provider-labeled example owner-confirmed hota hai kya?"
 ```
 
 ### Visible result
 
-- Feedback learner block in status answers with pending/accepted status, regression/training candidates, L13 export not started
-- Priority/disagreement answers cite PROJECT_STATUS evidence priority rule without blocked footer
-- No provider required for feedback/status answers
+- Unit tests prove export, exclusion, splits, validation, draft training plan, no auto file write
+- PROJECT_STATUS cites L13 complete and L14 next
 
 ### Limitation remaining
 
-- L13 dataset export not implemented; training candidates remain in-memory/optional JSONL only
-- Owner manual acceptance pending; v5.0.0 tag blocked
+- No model training or L14 local model adapter
+- CLI does not invoke exporter directly on all dataset questions
+- Dataset records are candidates only; not runtime truth
 
 ### ANTI_HARDCODE_REVIEW
 
-Files reviewed: intelligence_policy, semantic_intake, response_composer, text_interface, status_aggregator, feedback_learner. No hardcoded checkpoint/feedback answers; values from PROJECT_STATUS/status metadata; composer renderer-only. PASS.
+Files reviewed: training_data, training_dataset_exporter, feedback_learner, provider_teacher, semantic_lesson_store, intelligence_policy, evidence_reranker, evidence_index, knowledge_graph, response_composer. No hardcoded answers; dataset not runtime truth; no training scripts. PASS.
 
 ### SOURCE_OF_TRUTH_REVIEW
 
-Owner-confirmed feedback can influence lessons; unconfirmed feedback pending only; PROJECT_STATUS/repo evidence remain current truth; L11 policy remains decision gate; feedback learner is learning input processor not fact source. PASS.
+Dataset is future training/eval material only; owner-confirmed > provider labels; PROJECT_STATUS/repo evidence remain truth; policy remains decision gate; provider teacher only. PASS.
 
 ### SCHEMA_PROVENANCE_CHECK
 
-All durable feedback/regression/training records include schema_version and provenance. JSONL persistence preserves both when path injected. PASS.
+All dataset/training plan records include schema_version and provenance. PASS.
 
 ---
 
 ## 9. Status File Rules
 
-Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L13 started without authorization.
+Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L14 started without authorization.
