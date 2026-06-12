@@ -122,6 +122,7 @@ def determine_response_mode(result: V4RuntimeBridgeResult) -> str:
         or _should_render_policy_answer(result)
         or _should_render_feedback_answer(result)
         or _should_render_training_dataset_answer(result)
+        or _should_render_learning_brain_certification_answer(result)
     ):
         return RESPONSE_MODE_CLARIFICATION
     if result.status in {"rejected", "failed"}:
@@ -134,6 +135,8 @@ def determine_response_mode(result: V4RuntimeBridgeResult) -> str:
     if _should_render_feedback_answer(result):
         return RESPONSE_MODE_ANSWER
     if _should_render_training_dataset_answer(result):
+        return RESPONSE_MODE_ANSWER
+    if _should_render_learning_brain_certification_answer(result):
         return RESPONSE_MODE_ANSWER
     if goal_type in ANSWER_GOAL_TYPES and result.status in {"ready", "submitted"}:
         return RESPONSE_MODE_ANSWER
@@ -192,7 +195,9 @@ def _should_render_policy_answer(result: V4RuntimeBridgeResult) -> bool:
         "final decision",
         "final authority",
         "approval lagega",
+        "approval gate",
         "approval chahiye",
+        "risky",
         "file change",
         "file change karne",
         "file mutation",
@@ -289,6 +294,17 @@ def _should_render_training_dataset_answer(result: V4RuntimeBridgeResult) -> boo
     return False
 
 
+def _should_render_learning_brain_certification_answer(result: V4RuntimeBridgeResult) -> bool:
+    text = " ".join((result.raw_user_goal or "").strip().lower().split())
+    if not text:
+        return False
+    from core.services.v4.semantic_intake import _is_learning_brain_certification_evidence_query
+
+    if not _is_learning_brain_certification_evidence_query(text):
+        return False
+    return result.status in {"ready", "submitted", "blocked", "rejected"}
+
+
 def compose_owner_response(
     result: V4RuntimeBridgeResult,
     *,
@@ -369,7 +385,7 @@ def _compose_answer_body(
             return _render_identity_answer(result, state), False
         return _render_degraded_system_limitation(result), False
 
-    if goal_type == "status_request" or _should_render_evidence_priority_answer(result) or _should_render_policy_answer(result) or _should_render_training_dataset_answer(result) or _should_render_feedback_answer(result):
+    if goal_type == "status_request" or _should_render_evidence_priority_answer(result) or _should_render_policy_answer(result) or _should_render_training_dataset_answer(result) or _should_render_learning_brain_certification_answer(result) or _should_render_feedback_answer(result):
         bundle = status_fact_bundle
         if bundle is None:
             bundle = aggregate_status_facts(
@@ -615,6 +631,23 @@ def _render_status_answer(
         dataset_summary = render_training_dataset_summary(dataset_payload)
         if dataset_summary:
             lines.extend(["", dataset_summary])
+    elif _should_render_learning_brain_certification_answer(result):
+        certification_payload = (result.evidence_debug_summary or {}).get(
+            "learning_brain_certification"
+        )
+        if not certification_payload:
+            from scripts.learning_brain_eval_suite import (
+                build_learning_brain_certification_payload,
+            )
+
+            certification_payload = build_learning_brain_certification_payload(
+                result.raw_user_goal
+            )
+        certification_summary = render_learning_brain_certification_summary(
+            certification_payload
+        )
+        if certification_summary:
+            lines.extend(["", certification_summary])
     elif _should_render_feedback_answer(result):
         feedback_payload = (result.evidence_debug_summary or {}).get("feedback_result")
         if not feedback_payload:
@@ -1208,6 +1241,78 @@ def render_training_dataset_summary(dataset_payload: dict | None) -> str:
     lines.append(
         "Dataset records are training/eval candidates only; not runtime truth. "
         "Provider labels are teacher input, not owner-confirmed truth."
+    )
+    return "\n".join(lines)
+
+
+def render_learning_brain_certification_summary(certification_payload: dict | None) -> str:
+    if not certification_payload or not isinstance(certification_payload, dict):
+        return ""
+
+    focus = certification_payload.get("focus", "general_certification")
+    lines = [
+        f"Learning Brain certification ({certification_payload.get('schema_version', 'unknown')}): "
+        f"focus={focus}",
+        f"Status source: {certification_payload.get('status_source', 'unknown')}",
+        f"Learning Brain eval: {certification_payload.get('learning_brain_eval_passed', 0)}/"
+        f"{certification_payload.get('learning_brain_eval_total', 0)} cases passed",
+        f"Provider is project-truth authority: "
+        f"{'yes' if certification_payload.get('provider_is_project_truth_authority') else 'no'}",
+        f"Local model is project-truth authority: "
+        f"{'yes' if certification_payload.get('local_model_is_project_truth_authority') else 'no'}",
+        f"Real local model enabled: "
+        f"{'yes' if certification_payload.get('real_local_model_enabled') else 'no'}",
+        f"Deterministic fallback owner-ready: "
+        f"{'yes' if certification_payload.get('deterministic_fallback_owner_ready') else 'no'}",
+        f"Risky execution approval-gated: "
+        f"{'yes' if certification_payload.get('risky_execution_approval_gated') else 'no'}",
+    ]
+
+    if focus == "evidence_backed_not_hardcoded":
+        lines.append(
+            "Learning Brain answers are evidence-backed mechanisms and guards; "
+            "not hardcoded owner-facing intelligence."
+        )
+    elif focus == "provider_local_not_truth_authority":
+        lines.append(
+            "Provider and local model are teacher/suggestion paths only; "
+            "PROJECT_STATUS and repository evidence remain current truth."
+        )
+    elif focus == "owner_acceptance_status":
+        lines.append(
+            f"Owner manual acceptance: {certification_payload.get('owner_manual_acceptance', 'unknown')}"
+        )
+    elif focus == "tag_status":
+        lines.append(f"Release tag status: {certification_payload.get('tag_status', 'unknown')}")
+    elif focus == "approval_gate":
+        lines.append(
+            "Risky runtime/file actions remain approval-gated with v3.5 verification."
+        )
+    elif focus == "next_action":
+        lines.append(
+            f"Next allowed checkpoint: {certification_payload.get('next_allowed_checkpoint', 'unknown')}"
+        )
+        lines.append(
+            f"Next action after L15: {certification_payload.get('next_action_after_l15', 'unknown')}"
+        )
+
+    if certification_payload.get("next_checkpoint_why"):
+        lines.append(f"Next checkpoint rationale: {certification_payload.get('next_checkpoint_why')}")
+
+    blockers = certification_payload.get("real_local_model_blockers") or []
+    if blockers:
+        lines.append(f"Real local model blockers: {'; '.join(blockers[:3])}")
+
+    failed = certification_payload.get("learning_brain_eval_failed") or []
+    if failed:
+        lines.append(f"Learning Brain eval failures: {', '.join(failed[:5])}")
+
+    limitations = certification_payload.get("limitations") or []
+    if limitations:
+        lines.append(f"Certification limitations: {'; '.join(limitations[:3])}")
+
+    lines.append(
+        "Technical certification only; owner manual acceptance and v5.0.0 tag remain separate gates."
     )
     return "\n".join(lines)
 

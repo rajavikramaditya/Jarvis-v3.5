@@ -129,6 +129,8 @@ def resolve_evidence_answer_goal_type(raw_input: str) -> str | None:
         return "capabilities"
     if _is_feedback_learner_evidence_query(text):
         return "status_request"
+    if _is_learning_brain_certification_evidence_query(text):
+        return "status_request"
     if _is_training_dataset_evidence_query(text):
         return "status_request"
     if _is_local_model_seam_evidence_query(text):
@@ -161,6 +163,30 @@ def _is_feedback_learner_evidence_query(text: str) -> bool:
         return True
     if "feedback" in text and any(
         marker in text for marker in ("seekhega", "automatic", "code", "test file")
+    ):
+        return True
+    return False
+
+
+def _is_learning_brain_certification_evidence_query(text: str) -> bool:
+    if "learning brain" in text:
+        return True
+    if "provider" in text and "local model" in text and "project truth" in text:
+        return True
+    if "project truth" in text and any(
+        marker in text for marker in ("provider", "local model", "decide")
+    ):
+        return True
+    if "next step" in text and any(marker in text for marker in ("o1", "checkpoint", "kya hai")):
+        return True
+    if "fake" in text and any(marker in text for marker in ("hardcoded", "intelligence", "evidence")):
+        return True
+    if any(marker in text for marker in ("evidence-backed", "evidence backed")) and any(
+        marker in text for marker in ("learning brain", "intelligence", "fake", "hardcoded")
+    ):
+        return True
+    if "approval" in text and any(
+        marker in text for marker in ("risky", "runtime", "file", "gate", "lagega")
     ):
         return True
     return False
@@ -229,7 +255,9 @@ def _is_policy_engine_evidence_query(text: str) -> bool:
             "final decision",
             "final authority",
             "approval lagega",
+            "approval gate",
             "approval chahiye",
+            "risky",
             "runtime execution",
             "kis gate",
             "file change",

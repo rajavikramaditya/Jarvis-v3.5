@@ -212,6 +212,7 @@ python main.py run-goal read_file sample.txt \
 python -m unittest discover -s tests -p "test_*.py"
 python scripts/ci_replay_gate.py
 python scripts/v4_eval_suite.py
+python scripts/learning_brain_eval_suite.py
 ```
 
 ---
