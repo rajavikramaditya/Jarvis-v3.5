@@ -412,6 +412,95 @@ class FeedbackLearner:
                 self._training[candidate.candidate_id] = candidate
 
 
+def build_feedback_explanation_payload(raw_goal: str) -> dict:
+    """Build informational feedback learner preview from query + PROJECT_STATUS."""
+    from core.services.v4.status_aggregator import (
+        default_project_status_path,
+        load_project_status_snapshot,
+    )
+
+    text = " ".join((raw_goal or "").strip().lower().split())
+    snapshot = load_project_status_snapshot()
+    status_path = snapshot.get("source_path") or str(default_project_status_path())
+    next_checkpoint = snapshot.get("next_allowed_checkpoint", "unknown")
+    current_id = snapshot.get("current_checkpoint_id", "unknown")
+
+    if (
+        "weak result" in text
+        and "feedback candidate" in text
+    ) or (
+        "project_status" in text
+        and "purana" in text
+        and "feedback candidate" in text
+    ):
+        return FeedbackLearner.carry_forward_priority_footer_weak_smoke().to_dict()
+
+    learner = FeedbackLearner()
+
+    if "automatic code" in text or "test file" in text:
+        result = learner.ingest(
+            feedback_type="owner_correction",
+            original_input=raw_goal.strip(),
+            previous_interpretation_summary="informational query about feedback safety",
+            previous_output_summary="N/A",
+            corrected_output_summary=(
+                "Feedback learner records regression candidates with should_become_test only; "
+                "auto_test_file_created remains false; no source or test file mutation."
+            ),
+            owner_confirmed=False,
+            provenance={
+                "route": "feedback_explanation_query",
+                "status_source": status_path,
+                "next_allowed_checkpoint": next_checkpoint,
+                "export_status": "not_started",
+            },
+        )
+        return result.to_dict()
+
+    if "wrong intent" in text or (
+        "regression candidate" in text and "lesson" in text
+    ):
+        result = learner.ingest(
+            feedback_type="wrong_intent",
+            original_input=raw_goal.strip(),
+            previous_interpretation_summary="wrong intent or routing",
+            previous_output_summary="prior blocked or unclear routing",
+            corrected_interpretation="status_request with feedback/regression/training candidates",
+            corrected_output_summary=(
+                "Owner-confirmed wrong-intent correction can create feedback record, "
+                "semantic lesson, regression candidate, and training candidate."
+            ),
+            owner_confirmed=False,
+            provenance={
+                "route": "feedback_explanation_query",
+                "status_source": status_path,
+                "next_allowed_checkpoint": next_checkpoint,
+            },
+        )
+        return result.to_dict()
+
+    result = learner.ingest(
+        feedback_type="owner_correction",
+        original_input=raw_goal.strip(),
+        previous_interpretation_summary="prior assistant output",
+        previous_output_summary="incorrect or incomplete answer",
+        corrected_output_summary=(
+            f"Feedback learner can record owner correction as pending/accepted feedback, "
+            f"optional semantic lesson when owner-confirmed, regression candidate, and "
+            f"training candidate. Current checkpoint from PROJECT_STATUS: {current_id}. "
+            f"Next allowed checkpoint: {next_checkpoint}. Dataset export not started."
+        ),
+        owner_confirmed=False,
+        provenance={
+            "route": "feedback_explanation_query",
+            "status_source": status_path,
+            "next_allowed_checkpoint": next_checkpoint,
+            "export_status": "not_started",
+        },
+    )
+    return result.to_dict()
+
+
 def _initial_feedback_status(*, feedback_type: str, owner_confirmed: bool) -> str:
     if feedback_type == "provider_output_rejected":
         return "rejected" if not owner_confirmed else "accepted"

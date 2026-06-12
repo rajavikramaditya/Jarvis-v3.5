@@ -251,6 +251,35 @@ class V4TextInterfaceTests(unittest.TestCase):
             for token in forbidden:
                 self.assertNotIn(token, source, msg=f"{token} in {name}")
 
+    def test_feedback_learner_phrase_not_policy_blocked(self):
+        out = self._run_v4("Next checkpoint kya hai aur feedback learner ke baad kyun?")
+        self.assertIn("Status summary from project and health facts:", out)
+        self.assertNotIn("could not prepare a safe plan", out.lower())
+        self.assertNotIn("Blocked reason: policy_blocked", out)
+
+    def test_feedback_correction_explains_learning_locally(self):
+        out = self._run_v4(
+            "Agar JARVIS galat answer de aur main correction du to kya seekhega?"
+        )
+        self.assertIn("Status summary from project and health facts:", out)
+        self.assertIn("Feedback learner", out)
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_auto_code_test_denied_in_feedback_answer(self):
+        out = self._run_v4("Kya feedback automatic code change ya test file bana dega?")
+        self.assertIn("Feedback learner", out)
+        self.assertIn("auto_test_file_created=no", out)
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_priority_disagreement_footer_not_intent_unclear(self):
+        out = self._run_v4(
+            "Agar PROJECT_STATUS aur purana doc disagree kare to kisko priority milegi?"
+        )
+        self.assertIn("Status summary from project and health facts:", out)
+        self.assertIn("Evidence priority rule:", out)
+        self.assertNotIn("Blocked reason: intent_unclear", out)
+        self.assertNotIn("Clarification needed.", out)
+
     def test_no_memory_writes(self):
         module_path = self._v4_service_path()
         for name in ("text_cli.py", "text_interface.py"):

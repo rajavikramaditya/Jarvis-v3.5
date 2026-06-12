@@ -50,7 +50,9 @@ WRITE_GOAL_TYPES = frozenset(
 
 UNIMPLEMENTED_MARKERS = (
     "local model",
-    "feedback learner",
+    "training dataset export",
+    "dataset export",
+    "fine-tuning export",
     "ui/o1",
     "owner ui",
     "autonomous stage 3",

@@ -127,11 +127,39 @@ def resolve_evidence_answer_goal_type(raw_input: str) -> str | None:
     text = normalize_text(raw_input).lower()
     if _is_capability_evidence_query(text):
         return "capabilities"
+    if _is_feedback_learner_evidence_query(text):
+        return "status_request"
     if _is_policy_engine_evidence_query(text):
         return "status_request"
     if _is_project_status_evidence_query(text):
         return "status_request"
     return None
+
+
+def _is_feedback_learner_evidence_query(text: str) -> bool:
+    if any(
+        marker in text
+        for marker in (
+            "feedback learner",
+            "feedback candidate",
+            "regression candidate",
+            "training candidate",
+            "galat answer",
+            "wrong intent correction",
+            "automatic code change",
+            "test file bana",
+        )
+    ):
+        return True
+    if "correction" in text and any(
+        marker in text for marker in ("seekhega", "lesson", "feedback", "regression")
+    ):
+        return True
+    if "feedback" in text and any(
+        marker in text for marker in ("seekhega", "automatic", "code", "test file")
+    ):
+        return True
+    return False
 
 
 def _is_policy_engine_evidence_query(text: str) -> bool:
@@ -220,7 +248,20 @@ def _is_project_status_evidence_query(text: str) -> bool:
             return True
     if _is_graph_dependency_evidence_query(text):
         return True
+    if _is_evidence_priority_query(text):
+        return True
     return False
+
+
+def _is_evidence_priority_query(text: str) -> bool:
+    has_priority_signal = any(
+        marker in text for marker in ("disagree", "priority", "purana", "purana doc")
+    )
+    has_status_signal = any(
+        marker in text
+        for marker in ("project_status", "project status", "doc", "documentation", "purana")
+    )
+    return has_priority_signal and has_status_signal
 
 
 def _is_graph_dependency_evidence_query(text: str) -> bool:

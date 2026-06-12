@@ -328,7 +328,38 @@ def classify_status_query_focus(raw_goal: str) -> str:
         return "owner_acceptance"
     if "current checkpoint" in text or ("checkpoint" in text and "current" in text):
         return "current_checkpoint"
+    if _is_evidence_priority_focus(text):
+        return "evidence_priority"
     return "general"
+
+
+def _is_evidence_priority_focus(text: str) -> bool:
+    has_priority_signal = any(
+        marker in text for marker in ("disagree", "priority", "purana", "purana doc")
+    )
+    has_status_signal = any(
+        marker in text
+        for marker in ("project_status", "project status", "doc", "documentation", "purana")
+    )
+    return has_priority_signal and has_status_signal
+
+
+def load_evidence_priority_rule(
+    *,
+    project_status_path: Path | str | None = None,
+) -> str | None:
+    path = (
+        Path(project_status_path)
+        if project_status_path is not None
+        else default_project_status_path()
+    )
+    if not path.is_file():
+        return None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        lowered = line.strip().lower()
+        if "repository evidence wins" in lowered or "evidence wins over" in lowered:
+            return line.strip().lstrip("#").strip()
+    return None
 
 
 def extract_feature_query(raw_goal: str) -> str | None:

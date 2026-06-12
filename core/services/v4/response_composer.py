@@ -33,6 +33,7 @@ from core.services.v4.status_aggregator import (
     explain_next_checkpoint_why,
     extract_feature_query,
     find_feature_checkpoint_row,
+    load_evidence_priority_rule,
     load_project_status_snapshot,
     query_asks_why,
 )
@@ -537,9 +538,12 @@ def _render_status_answer(
         if policy_summary:
             lines.extend(["", policy_summary])
     if _should_render_feedback_answer(result):
-        feedback_summary = render_feedback_summary(
-            (result.evidence_debug_summary or {}).get("feedback_result")
-        )
+        feedback_payload = (result.evidence_debug_summary or {}).get("feedback_result")
+        if not feedback_payload:
+            from core.services.v4.feedback_learner import build_feedback_explanation_payload
+
+            feedback_payload = build_feedback_explanation_payload(result.raw_user_goal)
+        feedback_summary = render_feedback_summary(feedback_payload)
         if feedback_summary:
             lines.extend(["", feedback_summary])
     lines.extend(
@@ -610,6 +614,11 @@ def _focused_status_lines(
         lines.append(
             f"Owner manual acceptance: {snapshot.get('owner_manual_acceptance', 'unknown')}"
         )
+    elif focus == "evidence_priority":
+        rule = load_evidence_priority_rule()
+        if rule:
+            lines.append(f"Evidence priority rule: {rule}")
+        lines.append(f"Status source: {snapshot.get('source_path', 'PROJECT_STATUS.md')}")
     elif focus == "feature_implementation":
         feature_query = extract_feature_query(raw_goal)
         if feature_query is None:
@@ -864,6 +873,11 @@ def default_next_action(result: V4RuntimeBridgeResult) -> str:
     if provider_unavailable_without_fallback(result):
         return "Configure provider per docs/v4/PROVIDER_SETUP.md or rely on deterministic fallback."
     if result.status == "blocked":
+        if determine_response_mode(result) == RESPONSE_MODE_ANSWER:
+            return (
+                "Review status facts from PROJECT_STATUS.md and v5 status view "
+                "for live persisted details."
+            )
         return "Answer the clarification question, then rerun the v4 command."
     if result.status == "rejected":
         return "Rephrase the goal or inspect with --debug."
@@ -1015,6 +1029,9 @@ def render_feedback_summary(feedback_payload: dict | None) -> str:
     lines.append(
         "Feedback is learning input only; not truth until owner-confirmed and verified."
     )
+    export_status = (feedback.get("provenance") or {}).get("export_status")
+    if export_status:
+        lines.append(f"L13 dataset export: {export_status}")
     return "\n".join(lines)
 
 

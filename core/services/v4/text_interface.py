@@ -18,11 +18,24 @@ from core.services.v4.coding_workflow import format_coding_summary
 from core.services.v4.learning_integration_service import format_learning_summary
 from core.services.v4.research_workflow import format_research_summary
 from core.services.v4.response_composer import (
+    RESPONSE_MODE_ANSWER,
     compose_owner_response,
     default_next_action,
+    determine_response_mode,
     provider_unavailable_without_fallback,
 )
 from core.services.v4.tool_selection_service import format_tool_decision_summary
+
+def _should_append_tool_summary(
+    result: V4RuntimeBridgeResult,
+    tool_result: ToolSelectionResult | None,
+) -> bool:
+    if tool_result is None:
+        return False
+    if determine_response_mode(result) == RESPONSE_MODE_ANSWER:
+        return False
+    return True
+
 
 def _should_append_research_summary(
     result: V4RuntimeBridgeResult,
@@ -64,7 +77,7 @@ def render_user_response(
     composed = compose_owner_response(result)
     body = composed.body
 
-    if tool_result is not None:
+    if _should_append_tool_summary(result, tool_result):
         body = body + "\n" + format_tool_decision_summary(tool_result)
     if _should_append_research_summary(result, research_result):
         body = body + "\n" + format_research_summary(research_result)

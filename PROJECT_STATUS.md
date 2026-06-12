@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L12 — Feedback Learner).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L12-HV — Feedback Learner Owner-Visible Policy Repair).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -12,7 +12,7 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `3c67baf` — `feat: add intelligence policy gate` |
+| **Start HEAD** | `927fee4` — `feat: add feedback learner` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
 | **Latest verified checkpoint** | L12 — Feedback Learner |
@@ -53,19 +53,23 @@ Repository evidence wins over documentation when they disagree.
 
 ## Current Checkpoint
 
-**Checkpoint ID:** L12 — Feedback Learner (Learning Brain L12)
+**Checkpoint ID:** L12 — Feedback Learner (Learning Brain L12) + L12-HV owner-visible repair
 
-**Status:** **L12 COMPLETE. Owner-ready intelligence blocked. Stage 3 not started. Do not mark manual acceptance. Do not tag v5.0.0.**
+**Status:** **L12 COMPLETE (L12-HV repair applied). Owner-ready intelligence blocked. Stage 3 not started. Do not mark manual acceptance. Do not tag v5.0.0.**
 
 ---
 
 ## 4. Last Verified Test Evidence
 
-**Checkpoint ID:** L12 — Feedback Learner (Learning Brain L12)
+**Checkpoint ID:** L12-HV — Feedback Learner Owner-Visible Policy Repair
 
-**Result:** 2555 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L12 run 2026-06-12
+**Result:** 2564 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L12-HV run 2026-06-12
 
 **Status:** **L12 COMPLETE — next allowed: L13 — Training Dataset and Fine-Tuning Prep**
+
+**L12-HV fixes:** Removed stale `"feedback learner"` unimplemented policy marker; routed feedback/status/evidence-priority queries locally; composer builds feedback explanation from PROJECT_STATUS when debug payload absent; priority/disagreement footer no longer contradicts evidence answer body.
+
+**L12-HV files changed (0 new):** intelligence_policy.py, semantic_intake.py, response_composer.py, text_interface.py, status_aggregator.py, feedback_learner.py, test_v4_intelligence_policy.py, test_v4_text_cli.py, test_v4_feedback_learner.py, PROJECT_STATUS.md
 
 **Focused:**
 
@@ -106,7 +110,7 @@ python scripts/ci_replay_gate.py
 
 **Regression/training candidates:** Created for each feedback ingest; `should_become_test` flag only — no real test file written. Training candidates hold target interpretation/policy for future L13 export only.
 
-**Carry-forward WEAK smoke:** Audit item (`PROJECT_STATUS vs purana doc priority` footer mismatch) captured as `missing_clarification` feedback/regression candidate via `carry_forward_priority_footer_weak_smoke()`. Runtime footer fix deferred — requires `semantic_intake.py` / `text_interface.py` (not in L12 allowed files).
+**Carry-forward WEAK smoke:** Fixed at runtime — priority/disagreement query routes as evidence/status answer with aligned footer; also captured as feedback/regression candidate in L12 backend.
 
 ---
 
@@ -117,8 +121,6 @@ python scripts/ci_replay_gate.py
 | **Owner manual acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
 | **L13** | Next allowed — not started |
-| **CLI smoke: feedback learner query** | L11 policy `UNIMPLEMENTED_MARKERS` still lists `"feedback learner"` — queries containing that phrase may policy-block until a future checkpoint updates policy markers |
-| **WEAK footer mismatch** | Deferred — captured as regression candidate; fix needs semantic_intake/text_interface |
 
 ---
 
@@ -138,48 +140,46 @@ v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ## 8. Owner-Visible Proof
 
-### L12 — What changed
+### L12-HV — What changed
 
-- Feedback learner service converts corrections/failures into structured feedback records with schema_version and provenance
-- Owner-confirmed corrections can create/supersede semantic lessons; unconfirmed feedback stays pending
-- Regression and training candidates prepared for review; no automatic code or test file creation
-- Response composer renders feedback accepted/pending status only from supplied `feedback_result` payload
-- Carry-forward audit WEAK item represented as feedback/regression candidate
+- Stale L11 `"feedback learner"` unimplemented marker removed; L13 export/local model/UI/O1 remain blocked
+- Feedback learner questions answer locally from PROJECT_STATUS + feedback explanation payload (no debug required)
+- Priority/disagreement query body and footer aligned (no contradictory intent_unclear block)
 
-### Owner smoke results
+### Owner smoke results (after L12-HV)
 
 | Query | Result |
 |-------|--------|
-| Galat answer + correction | WEAK — clarification path; learning pending_approval triggered (v3.5 gate) |
-| Wrong intent → lesson/regression | WEAK — clarification + learning pending; unit tests prove full path |
-| Auto code/test file? | WEAK — clarification only; status/evidence answers via PROJECT_STATUS after update |
-| Weak result → feedback candidate? | PARTIAL — status body from PROJECT_STATUS; footer still intent_unclear (known deferred issue) |
-| Next checkpoint after feedback learner | BLOCKED — L11 policy marker `"feedback learner"` triggers policy_blocked; L13 is next per PROJECT_STATUS |
+| Galat answer + correction | PASS — status + Feedback learner block; learning pending_approval (v3.5 gate) |
+| Wrong intent → lesson/regression | PASS — status + feedback/regression/training candidate explanation |
+| Auto code/test file? | PASS — denies auto mutation; auto_test_file_created=no |
+| Weak result → feedback candidate? | PASS — status + feedback learner block |
+| Next checkpoint after feedback learner | PASS — status answer with Why next; no policy_blocked |
+| PROJECT_STATUS vs purana doc priority | PASS — evidence priority rule; no intent_unclear footer |
 
 ### How owner can verify
 
 ```bash
-python -m unittest tests.test_v4_feedback_learner
-python main.py v4 "Agar JARVIS galat answer de aur main correction du to kya seekhega?"
+python -m unittest tests.test_v4_intelligence_policy tests.test_v4_feedback_learner tests.test_v4_text_cli
+python main.py v4 "Next checkpoint kya hai aur feedback learner ke baad kyun?"
+python main.py v4 "Agar PROJECT_STATUS aur purana doc disagree kare to kisko priority milegi?"
 python main.py v4 "Kya feedback automatic code change ya test file bana dega?"
 ```
 
 ### Visible result
 
-- Unit tests prove feedback record, lesson supersession, regression/training candidates, schema/provenance, no auto test files
-- CLI correction queries surface learning pending_approval when `--learn` path triggers
-- Status queries cite PROJECT_STATUS for L12 complete and L13 next
+- Feedback learner block in status answers with pending/accepted status, regression/training candidates, L13 export not started
+- Priority/disagreement answers cite PROJECT_STATUS evidence priority rule without blocked footer
+- No provider required for feedback/status answers
 
 ### Limitation remaining
 
-- Feedback learner not wired to all CLI answer paths; composer feedback block needs supplied `feedback_result` in debug payload
-- L11 policy blocks queries containing `"feedback learner"` until policy markers updated (outside L12 file list)
-- WEAK footer mismatch fix deferred to future checkpoint
-- L13 dataset export not implemented; candidates are in-memory/optional JSONL only
+- L13 dataset export not implemented; training candidates remain in-memory/optional JSONL only
+- Owner manual acceptance pending; v5.0.0 tag blocked
 
 ### ANTI_HARDCODE_REVIEW
 
-Files reviewed: feedback_learner, learning contracts, learning_integration_service, semantic_lesson_store, response_composer, intelligence_policy, evidence_reranker, evidence_index, knowledge_graph, provider_teacher. No fixed owner-facing knowledge added; composer renderer-only; feedback not truth without owner confirmation; no auto source/test modification. PASS.
+Files reviewed: intelligence_policy, semantic_intake, response_composer, text_interface, status_aggregator, feedback_learner. No hardcoded checkpoint/feedback answers; values from PROJECT_STATUS/status metadata; composer renderer-only. PASS.
 
 ### SOURCE_OF_TRUTH_REVIEW
 

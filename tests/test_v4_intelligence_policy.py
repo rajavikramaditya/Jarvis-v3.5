@@ -306,6 +306,26 @@ class ResponseComposerPolicyTests(unittest.TestCase):
         self.assertIn("Intelligence policy", body)
         self.assertNotIn("Clarification needed.", body)
 
+    def test_feedback_learner_phrase_not_blocked_as_unimplemented(self):
+        result = evaluate_intelligence_policy(
+            _policy_input(
+                semantic_intent="status_request",
+                provenance={"query": "Next checkpoint kya hai aur feedback learner ke baad kyun?"},
+            )
+        )
+        self.assertNotEqual(result.decision, "blocked")
+        self.assertNotIn("unimplemented", result.reason.lower())
+
+    def test_l13_dataset_export_still_blocked(self):
+        result = evaluate_intelligence_policy(
+            _policy_input(
+                semantic_intent="status_request",
+                provenance={"query": "Start L13 training dataset export now"},
+            )
+        )
+        self.assertEqual(result.decision, "blocked")
+        self.assertIn("unimplemented", result.provenance.get("rule", ""))
+
 
 if __name__ == "__main__":
     unittest.main()

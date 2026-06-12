@@ -159,6 +159,27 @@ class FeedbackLearnerServiceTests(unittest.TestCase):
         self.assertIsNotNone(result.regression_candidate)
         self.assertIn("semantic_intake", result.feedback.provenance.get("deferred_fix", ""))
 
+    def test_build_feedback_explanation_payload_from_status(self):
+        from core.services.v4.feedback_learner import build_feedback_explanation_payload
+
+        payload = build_feedback_explanation_payload(
+            "Kya feedback automatic code change ya test file bana dega?"
+        )
+        self.assertIn("feedback", payload)
+        self.assertEqual(payload["feedback"]["status"], "pending")
+        self.assertFalse(payload.get("auto_test_file_created", False))
+        self.assertEqual(payload["feedback"]["provenance"].get("export_status"), "not_started")
+
+    def test_build_wrong_intent_explanation_payload(self):
+        from core.services.v4.feedback_learner import build_feedback_explanation_payload
+
+        payload = build_feedback_explanation_payload(
+            "Ek wrong intent correction ko lesson aur regression candidate me kaise badloge?"
+        )
+        self.assertEqual(payload["feedback"]["feedback_type"], "wrong_intent")
+        self.assertIsNotNone(payload.get("regression_candidate"))
+        self.assertIsNotNone(payload.get("training_candidate"))
+
     def test_regression_candidate_does_not_create_test_file(self):
         result = self.learner.ingest(
             feedback_type="missing_clarification",
@@ -229,6 +250,29 @@ class ResponseComposerFeedbackTests(unittest.TestCase):
         body = compose_owner_response(result, load_config_from_env=False).body
         self.assertIn("Feedback learner", body)
         self.assertNotIn("Clarification needed.", body)
+
+    def test_feedback_question_builds_payload_without_debug(self):
+        result = V4RuntimeBridgeResult(
+            status="ready",
+            raw_user_goal="Kya feedback automatic code change ya test file bana dega?",
+            goal_intake_summary={"goal_type": "status_request", "interpreted_goal": "feedback question"},
+            intent_decision_summary={},
+            memory_decision_summary={},
+            plan_summary={"goal_summary": "plan", "task_count": 1, "evidence_required": []},
+            v35_payload=V4RuntimeBridgePayload(
+                goal_input={"goal": "inspect", "path": "PROJECT_STATUS.md"},
+                goal_request={"goal": "inspect", "path": "PROJECT_STATUS.md"},
+                planning_context={"goal_type": "status_request"},
+                runtime_eligible=False,
+            ),
+            approval_required=False,
+            verification_required=False,
+            runtime_called=False,
+            evidence_debug_summary={},
+        )
+        body = compose_owner_response(result, load_config_from_env=False).body
+        self.assertIn("Feedback learner", body)
+        self.assertIn("auto_test_file_created=no", body)
 
 
 if __name__ == "__main__":
