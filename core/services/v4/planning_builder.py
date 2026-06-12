@@ -80,8 +80,8 @@ def _build_project_planning_plan(
 ) -> PlanDraft:
     tasks = [
         _task("task-1", "Inspect PROJECT_STATUS", "Read current repository status evidence."),
-        _task("task-2", "Verify execution order", "Confirm active checkpoint order from V4_EXECUTION_ORDER.", ["task-1"]),
-        _task("task-3", "Identify next checkpoint", "Compare status against execution order.", ["task-2"]),
+        _task("task-2", "Verify master roadmap", "Confirm active checkpoint order from JARVIS_MASTER_ROADMAP.", ["task-1"]),
+        _task("task-3", "Identify next checkpoint", "Compare status against master roadmap checkpoint order.", ["task-2"]),
         _task("task-4", "Recommend next action", "Propose the next safe checkpoint action only.", ["task-3"]),
     ]
     return PlanDraft(
@@ -93,12 +93,12 @@ def _build_project_planning_plan(
             "No checkpoint is skipped or reordered",
         ],
         tasks=tasks,
-        dependencies=["PROJECT_STATUS.md", "docs/v4/V4_EXECUTION_ORDER.md"],
+        dependencies=["PROJECT_STATUS.md", "AGENTS.md", "docs/master/JARVIS_MASTER_ROADMAP.md"],
         tool_needs=["read_only_status_inspection"],
         memory_needs=_memory_needs(memory),
         risk_level="read",
         approval_required=False,
-        verification_approach="Cite PROJECT_STATUS and V4_EXECUTION_ORDER evidence before recommendation.",
+        verification_approach="Cite PROJECT_STATUS, AGENTS.md, and master roadmap evidence before recommendation.",
         expected_output="structured_next_step_recommendation",
     )
 
@@ -286,7 +286,7 @@ def _memory_needs(memory: MemoryUseDecision) -> list[str]:
 
 def _evidence_for_goal_type(goal_type: str) -> list[str]:
     mapping = {
-        "project_planning": ["PROJECT_STATUS.md", "docs/v4/V4_EXECUTION_ORDER.md"],
+        "project_planning": ["PROJECT_STATUS.md", "docs/master/JARVIS_MASTER_ROADMAP.md"],
         "coding": ["repository_evidence", "tests", "diff_evidence"],
         "research": ["citations", "source_tradeoffs"],
         "memory_recall": ["memory_provenance", "PROJECT_STATUS.md"],
@@ -305,7 +305,7 @@ def _checks_for_goal_type(goal_type: str) -> tuple[str, ...]:
     mapping = {
         "project_planning": (
             "status_evidence_present",
-            "execution_order_aligned",
+            "roadmap_checkpoint_aligned",
         ),
         "coding": (
             "repo_evidence_reviewed",

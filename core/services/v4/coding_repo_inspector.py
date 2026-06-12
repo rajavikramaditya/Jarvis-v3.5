@@ -13,7 +13,8 @@ from pathlib import Path
 RULE_FILES = (
     "PROJECT_STATUS.md",
     "AGENTS.md",
-    "docs/v4/V4_EXECUTION_ORDER.md",
+    "docs/master/JARVIS_MASTER_ROADMAP.md",
+    "docs/master/JARVIS_MASTER_BLUEPRINT.md",
 )
 
 

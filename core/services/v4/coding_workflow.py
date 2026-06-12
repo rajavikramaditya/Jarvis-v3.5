@@ -108,7 +108,8 @@ def build_proposed_change_plan(
     target_files: list[str],
 ) -> list[str]:
     steps = [
-        "Read PROJECT_STATUS.md, AGENTS.md, and docs/v4/V4_EXECUTION_ORDER.md for active checkpoint boundaries.",
+        "Read PROJECT_STATUS.md, AGENTS.md, and docs/master/JARVIS_MASTER_ROADMAP.md for active checkpoint boundaries.",
+        "Use docs/master/JARVIS_MASTER_BLUEPRINT.md only as long-term architecture reference, not routine checkpoint instruction.",
         f"Repo evidence: {inspection.get('repo_evidence_summary', 'UNKNOWN')}",
         "Inspect target code paths read-only before proposing any edit.",
     ]

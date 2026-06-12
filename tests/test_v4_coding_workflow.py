@@ -35,7 +35,8 @@ class V4CodingWorkflowTests(unittest.TestCase):
         inspected = result.files_rules_status_inspected
         self.assertIn("PROJECT_STATUS.md", inspected)
         self.assertIn("AGENTS.md", inspected)
-        self.assertIn("docs/v4/V4_EXECUTION_ORDER.md", inspected)
+        self.assertIn("docs/master/JARVIS_MASTER_ROADMAP.md", inspected)
+        self.assertIn("docs/master/JARVIS_MASTER_BLUEPRINT.md", inspected)
         self.assertIn("PROJECT_STATUS.md", result.repo_evidence_summary)
 
     def test_inspect_only_plan_does_not_write_files(self):

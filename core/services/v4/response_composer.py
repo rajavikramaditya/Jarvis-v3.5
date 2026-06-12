@@ -59,7 +59,7 @@ SYSTEM_ANSWER_GOAL_TYPES = frozenset(
 
 _VERIFICATION_EVIDENCE_LABELS = {
     "PROJECT_STATUS.md": "PROJECT_STATUS.md",
-    "docs/v4/V4_EXECUTION_ORDER.md": "active execution order",
+    "docs/master/JARVIS_MASTER_ROADMAP.md": "master roadmap",
     "memory_provenance": "memory provenance",
     "repository_evidence": "repository evidence",
     "repository_evidence_over_memory": "repository evidence over memory",

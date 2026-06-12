@@ -117,7 +117,7 @@ class V5ChatShellTests(unittest.TestCase):
             ["Jarvis, mere project ka next best step batao.", "exit"],
         )
         self.assertIn(
-            "Verification needed: PROJECT_STATUS.md + active execution order + memory provenance",
+            "Verification needed: PROJECT_STATUS.md + master roadmap + memory provenance",
             output,
         )
         self.assertNotIn("memormd", output.lower())

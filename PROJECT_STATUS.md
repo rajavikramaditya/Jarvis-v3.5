@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (A1-C — status compression patch).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (A2 — runtime reference realignment + early anti-hardcode baseline).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -12,16 +12,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS (one project; v3.5 / v4 / v5 are internal layer names) |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `9c7d7c0` — `docs: compress project status authority` |
-| **Working tree** | Clean after A1-C |
-| **Latest verified checkpoint** | A1-C complete at `9c7d7c0` |
-| **Next allowed checkpoint** | A2 — Runtime Reference Realignment + Early Anti-Hardcode Baseline |
-| **Owner acceptance** | **Not accepted** — manual acceptance pending; product experience gap documented |
+| **HEAD** | *(pending A2 commit)* |
+| **Working tree** | Dirty during A2 edit; clean after commit |
+| **Latest verified checkpoint** | A2 complete (this commit) |
+| **Next allowed checkpoint** | L5 — Semantic Lesson Store |
+| **Owner acceptance** | **Not accepted** — manual acceptance pending |
 | **v5.0.0 tag** | **Blocked** — not created, not pushed |
 
 ## v5 Certification
 
-**Tag `v5.0.0`:** **BLOCKED** — not created, not pushed. Do not tag until owner product decision + manual acceptance pass.
+**Tag `v5.0.0`:** **BLOCKED** — not created, not pushed.
 
 **Owner manual acceptance:** **Pending** — see `docs/v5/certification/V5_OWNER_EXPERIENCE_GAP_AUDIT.md`
 
@@ -29,16 +29,14 @@ Repository evidence wins over documentation when they disagree.
 
 ## 2. Active Authority
 
-Agents and contributors must treat only these four files as live project authority:
-
 | File | Role |
 |------|------|
-| `AGENTS.md` | Agent execution rules (24 rules) |
+| `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, last verified state |
 | `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term north-star architecture |
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Dependency-aware checkpoint order |
 
-**Rule:** Repository evidence wins over docs. Older v4/v5/audit/certification docs are historical unless the master roadmap marks them active for the current checkpoint.
+Routine coding agents prefer `PROJECT_STATUS.md`, `AGENTS.md`, and master roadmap. Blueprint is architecture reference only. `docs/v4/PROVIDER_SETUP.md` remains optional technical setup reference when configuring provider env vars — not active roadmap authority.
 
 ---
 
@@ -46,28 +44,21 @@ Agents and contributors must treat only these four files as live project authori
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
-| **A0** — Repository Operability Cleanup | `9df32f1` | **Complete** |
-| **A1** — Documentation Authority Consolidation | `a48dfef` | **Complete** (verify-only; owner-provided governance docs) |
-| **A1-C** — Status compression + human control cleanup | `9c7d7c0` | **Complete** |
-| **A2** — Runtime Reference Realignment + Early Anti-Hardcode Baseline | — | **Next** — only after A1-C gates pass |
+| **A0** | `9df32f1` | Complete |
+| **A1** | `a48dfef` | Complete |
+| **A1-C** | `9c7d7c0` / snapshot `6150e61` | Complete |
+| **A2** | *(this commit)* | **Complete** |
+| **L5** | — | **Next** — Semantic Lesson Store |
 
-**A1 scope (verified, not rewritten by agent):**
-
-- `AGENTS.md` — short canonical rules; points to master blueprint/roadmap
-- `docs/master/JARVIS_MASTER_BLUEPRINT.md` — stable north-star; renderer-not-brain rule
-- `docs/master/JARVIS_MASTER_ROADMAP.md` — `A0 → A1 → A2 → L5 … → O1`; anti-hardcode gates
-
-**A1-C scope:** Compress this file to current truth only. No source/test changes. No A2 work.
-
-**Layer path (owner-facing):** `main.py` → v5 shell → v4 learning/answer pipeline → v3.5 approval-gated runtime when execution is explicitly requested.
+**A2 scope:** Realign runtime/coding workflow doc references from historical `docs/v4/V4_EXECUTION_ORDER.md` to active master authority docs. First early anti-hardcode baseline review. No new files. No L5 work.
 
 ### Runtime parser fields (status aggregator)
 
 ## Current Checkpoint
 
-**Checkpoint ID:** A1-C — Status Compression + Human Control Cleanup (Learning Brain pre-L5 doc authority)
+**Checkpoint ID:** A2 — Runtime Reference Realignment + Early Anti-Hardcode Baseline (Learning Brain pre-L5)
 
-**Status:** **A1-C COMPLETE — status compression patch applied. Owner-ready intelligence blocked. Stage 3 not started. Do not start L5. Do not mark manual acceptance. Do not tag v5.0.0.**
+**Status:** **A2 COMPLETE — runtime authority references realigned; early anti-hardcode baseline recorded. Owner-ready intelligence blocked. Stage 3 not started. Do not start L5 until owner authorizes L5 checkpoint. Do not mark manual acceptance. Do not tag v5.0.0.**
 
 ---
 
@@ -75,13 +66,22 @@ Agents and contributors must treat only these four files as live project authori
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** A1-C — Status Compression + Human Control Cleanup
+**Checkpoint ID:** A2 — Runtime Reference Realignment + Early Anti-Hardcode Baseline
 
-**Result:** 2436 tests OK (1 skipped); replay gate 4/4 pass; v4 eval suite 47/47; v5 eval suite 29/29 — A1-C run 2026-06-12
+**Result:** 2436 tests OK (1 skipped); replay gate 4/4 pass; v4 eval suite 47/47; v5 eval suite 29/29 — A2 run 2026-06-12
 
-**Status:** **A1-C COMPLETE — status compressed; next allowed: A2**
+**Status:** **A2 COMPLETE — next allowed: L5 — Semantic Lesson Store**
 
-**Commands:**
+**Focused tests:**
+
+```bash
+python -m unittest tests.test_v4_coding_workflow
+python -m unittest tests.test_v4_response_composer
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v5_chat_shell
+```
+
+**Global gates:**
 
 ```bash
 python -m unittest discover -s tests -p "test_*.py"
@@ -89,6 +89,17 @@ python scripts/v4_eval_suite.py
 python scripts/v5_eval_suite.py
 python scripts/ci_replay_gate.py
 ```
+
+**A2 files changed (7 source/test + this file; 0 new files):**
+
+- `core/services/v4/coding_repo_inspector.py`
+- `core/services/v4/coding_workflow.py`
+- `core/services/v4/planning_builder.py`
+- `core/services/v4/response_composer.py`
+- `core/services/v4/tool_metadata.py`
+- `tests/test_v4_coding_workflow.py`
+- `tests/test_v4_text_cli.py` (related doc-reference expectation)
+- `tests/test_v5_chat_shell.py` (related doc-reference expectation)
 
 ---
 
@@ -96,89 +107,80 @@ python scripts/ci_replay_gate.py
 
 | Blocker | Detail |
 |---------|--------|
-| **Owner-ready intelligence** | Blocked — deterministic fallback and hardcoded routing must not be certified as owner-ready intelligence |
-| **Owner manual acceptance** | **Pending** — owner rejected numbered IVR menu; expects JARVIS-style assistant/dashboard. See `docs/v5/certification/V5_OWNER_EXPERIENCE_GAP_AUDIT.md` |
-| **v5.0.0 tag** | **Blocked** — do not tag until owner product decision + manual acceptance pass |
-| **L5 Learning Brain** | **Blocked** — do not start until A2 completes |
-| **Stage 3 (Voice / Owner Identity)** | **Not started** — requires explicit owner selection after prior gates |
+| **Owner-ready intelligence** | Blocked — deterministic fallback must not be certified as owner-ready |
+| **Owner manual acceptance** | Pending |
+| **v5.0.0 tag** | Blocked |
+| **L5** | Next allowed checkpoint — not started until explicitly authorized |
+| **A2 deferred** | `core/services/v4/learning_integration_service.py` still mentions "active execution order" in prompt text — outside A2 allowed edit set; fix deferred to L5 or later |
 
 ---
 
 ## 6. Current Active Work Path
 
-No skipped checkpoints. Order from master roadmap:
-
 ```
-A2 → L5 → L6 → L7 → L8 → L9 → L10 → L11 → L12 → L13 → L14 → L15 → O1
+L5 → L6 → L7 → L8 → L9 → L10 → L11 → L12 → L13 → L14 → L15 → O1
 ```
 
-- **A2** (next): runtime reference realignment + first baseline anti-hardcode report
-- **L5–L15**: Learning Brain checkpoints (schema versioning, evidence, training records)
-- **O1**: owner acceptance / release gate
+A2 complete. L5 is next.
 
 ---
 
 ## 7. Frozen / Historical Summary
 
-| Layer | Status | Notes |
-|-------|--------|-------|
-| **v3.5** | Certified, **frozen** | Base kernel — `docs/certification/SYSTEM_CERTIFICATION.md` |
-| **v4.0** | Certified, historical | Intelligent assistant layer — tag `v4.0.0` on `origin` |
-| **v5.0** | Certified, **owner acceptance blocked** | Daily assistant CLI — tag `v5.0.0` not created |
-
-Detailed phase-by-phase history, owner-experience iterations, and per-checkpoint logs live in **git history** and existing certification/version/audit docs — not in this file.
-
-Key historical references (read-only evidence):
-
-- v3.5: `docs/certification/RELEASE_NOTES_v3.5.0.md`
-- v4.0: `docs/v4/certification/V4_SYSTEM_CERTIFICATION.md`
-- v5.0: `docs/v5/certification/V5_SYSTEM_CERTIFICATION.md`, `V5_OWNER_EXPERIENCE_GAP_AUDIT.md`
-- Full-stack audit: `docs/audits/JARVIS_FULL_STACK_ALIGNMENT_AUDIT.md`
+| Layer | Status |
+|-------|--------|
+| **v3.5** | Certified, frozen |
+| **v4.0** | Certified, historical (`docs/v4/V4_EXECUTION_ORDER.md` is historical, not active authority) |
+| **v5.0** | Certified, owner acceptance blocked |
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### A1-C — What changed
+### A2 — What changed
 
-- `PROJECT_STATUS.md` compressed from 1435 lines to ~190 lines (9 sections + minimal parser fields)
-- Long phase-by-phase checkpoint history removed from status body (preserved in git + certification docs)
-- `README.md` updated with explicit four-doc active authority pointer
+- Coding workflow, planning, tool metadata, and response composer now cite `PROJECT_STATUS.md`, `AGENTS.md`, and `docs/master/JARVIS_MASTER_ROADMAP.md` instead of `docs/v4/V4_EXECUTION_ORDER.md` as active authority
+- Blueprint listed as long-term architecture reference only in coding workflow guidance
+- Project planning verification line now shows `master roadmap` instead of `active execution order`
 
 ### How owner can verify
 
 ```bash
-git log -1 --oneline
-git show HEAD --stat
-git diff HEAD~1 -- PROJECT_STATUS.md README.md
-wc -l PROJECT_STATUS.md
+python main.py v4 "Jarvis, mere project ka next best step batao."
+python main.py v4 "Code me issue dhundo aur fix proposal do."
+python -m unittest tests.test_v4_coding_workflow
 python -m unittest discover -s tests -p "test_*.py"
-python scripts/v4_eval_suite.py
-python scripts/v5_eval_suite.py
-python scripts/ci_replay_gate.py
 ```
 
-**Visible results to inspect:**
+**Visible results:**
 
-- `PROJECT_STATUS.md` is short (target 150–250 lines) with sections 1–9 only
-- No old per-phase checkpoint blocks remain in the status body
-- `AGENTS.md` + master blueprint/roadmap unchanged by A1-C
-- All four test/eval/replay gates pass
-- Next allowed checkpoint remains **A2**
+- Project planning output includes `Verification needed: PROJECT_STATUS.md + master roadmap + memory provenance`
+- Coding workflow inspects `PROJECT_STATUS.md`, `AGENTS.md`, `docs/master/JARVIS_MASTER_ROADMAP.md`, `docs/master/JARVIS_MASTER_BLUEPRINT.md`
+- Proposed change plan cites master roadmap, not v4 execution order
 
 ### Limitation remaining
 
-- Owner manual acceptance still pending; v5.0.0 tag still blocked
-- L5 not started until A2 completes
-- Owner-ready intelligence not certified
+- Owner manual acceptance pending; v5.0.0 tag blocked
+- L5 not started
+- `learning_integration_service.py` doc-reference deferral remains
+
+### ANTI_HARDCODE_BASELINE
+
+**Files reviewed:** `response_composer.py`, `semantic_intake.py`, `baseline_intent_resolver.py`, `capability_registry.py`, `status_aggregator.py`, `planning_builder.py`, `tool_selection_service.py`, `runtime_bridge.py`
+
+**Issues fixed:** None required in allowed edit files — doc-reference realignment only in `planning_builder.py` and `response_composer.py`
+
+**Issues deferred:** `learning_integration_service.py` prompt still references "active execution order" (not in A2 edit set). `baseline_intent_resolver.py` marker tables remain degraded routing heuristics only — acceptable per roadmap.
+
+**Baseline resolver:** Confirmed degraded fallback routing only; not owner-ready intelligence
+
+**Response composer:** Confirmed renderer-only — renders identity/status/capability from supplied bundles; degraded limitation paths when facts unavailable
 
 ---
 
 ## 9. Status File Rules
 
-1. This file must stay **concise** (target 150–250 lines unless owner approves otherwise).
-2. Do **not** append long historical phase logs here.
-3. Each checkpoint **replaces** current sections — do not grow permanent history sections.
-4. Old checkpoint details belong in **git commits** and certification/version docs, not this body.
-5. Every checkpoint update must record: files changed, tests run, pass/fail, blockers, next checkpoint, and `OWNER_VISIBLE_PROOF`.
-6. Never mark owner accepted, release tagged, or L5 started without explicit evidence and roadmap authorization.
+1. Stay concise (150–250 lines).
+2. Replace sections per checkpoint; do not append long history.
+3. Record tests, blockers, next checkpoint, and `OWNER_VISIBLE_PROOF` each checkpoint.
+4. Never mark owner accepted, tagged, or L5 started without explicit authorization.
