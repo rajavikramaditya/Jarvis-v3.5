@@ -21,6 +21,11 @@ from core.services.v4.reasoning_provider import (
     invoke_reasoning_provider,
 )
 from core.services.v4.reasoning_provider_runtime import invoke_configured_reasoning_provider
+from core.services.v4.provider_teacher import (
+    ProviderTeacherService,
+    has_strong_owner_confirmed_lesson,
+    may_use_provider_teacher,
+)
 from core.services.v4.semantic_lesson_store import LessonLookupResult, SemanticLessonStore
 
 SEMANTIC_INTAKE_OUTPUT_CONTRACT = "GoalIntakeResult"
@@ -141,6 +146,9 @@ def apply_semantic_intake(
         raw_input,
         intake,
         lesson_store=lesson_store,
+        provider=provider,
+        config=config,
+        http_post=http_post,
     )
 
 
@@ -149,12 +157,29 @@ def apply_baseline_semantic_intake(
     intake: GoalIntakeResult,
     *,
     lesson_store: SemanticLessonStore | None = None,
+    provider: ReasoningProviderBase | None = None,
+    config: ProviderConfig | None = None,
+    http_post=None,
 ) -> GoalIntakeResult:
+    store = lesson_store or _OPTIONAL_LESSON_STORE
+    lesson_lookup = store.lookup(raw_input) if store is not None else None
+
     intake = apply_lesson_lookup(
         raw_input,
         intake,
-        lesson_store=lesson_store,
+        lesson_store=store,
     )
+
+    if not has_strong_owner_confirmed_lesson(lesson_lookup):
+        intake = apply_provider_teacher_lookup(
+            raw_input,
+            intake,
+            lesson_lookup=lesson_lookup,
+            provider=provider,
+            config=config,
+            http_post=http_post,
+        )
+
     baseline_type = resolve_baseline_intent(raw_input)
     if (
         baseline_type in BASELINE_CONVERSATIONAL_INTENT_TYPES
@@ -346,6 +371,132 @@ def apply_lesson_lookup(
     return intake
 
 
+def apply_provider_teacher_lookup(
+    raw_input: str,
+    intake: GoalIntakeResult,
+    *,
+    lesson_lookup: LessonLookupResult | None = None,
+    provider: ReasoningProviderBase | None = None,
+    config: ProviderConfig | None = None,
+    http_post=None,
+) -> GoalIntakeResult:
+    if not may_use_provider_teacher(
+        raw_input,
+        goal_type=intake.goal_type,
+        lesson_lookup=lesson_lookup,
+    ):
+        return intake
+
+    outcome = ProviderTeacherService().teach(
+        raw_input,
+        lesson_lookup=lesson_lookup,
+        goal_type=intake.goal_type,
+        provider=provider,
+        config=config,
+        http_post=http_post,
+    )
+
+    known_context = list(intake.known_context)
+    missing_information = list(intake.missing_information)
+
+    if outcome.status == "success" and outcome.result is not None:
+        teacher = outcome.result
+        known_context.append(
+            f"provider_teacher:used;provider={teacher.provider_name};"
+            f"confidence={teacher.confidence:.3f}"
+        )
+        goal_type = (
+            teacher.intent if teacher.intent in V4_GOAL_TYPES else intake.goal_type
+        )
+        weak_lesson = (
+            lesson_lookup is not None
+            and lesson_lookup.has_match
+            and lesson_lookup.match is not None
+            and lesson_lookup.match.match_strength == "weak"
+        )
+        needs_verification = (
+            teacher.confidence < 0.78
+            or weak_lesson
+            or bool(teacher.missing_info)
+        )
+        if needs_verification:
+            missing_information.extend(list(teacher.missing_info))
+            if weak_lesson:
+                missing_information.append("weak_semantic_lesson_match_requires_verification")
+            missing_information.append("provider_teacher_pending_verification")
+        return GoalIntakeResult(
+            raw_input=intake.raw_input,
+            interpreted_goal=(
+                "Provider-taught meaning pending verification: "
+                f"{teacher.meaning_summary}"
+            ),
+            goal_type=goal_type,
+            domain=intake.domain,
+            expected_output=teacher.suggested_response_type,
+            intake_id=intake.intake_id,
+            created_at=intake.created_at,
+            constraints=list(intake.constraints),
+            known_context=known_context,
+            missing_information=missing_information,
+            risk_hint=teacher.risk,
+            memory_need=intake.memory_need,
+            tool_need=intake.tool_need,
+            clarification_required=needs_verification,
+        )
+
+    if outcome.status == "unavailable":
+        known_context.append(
+            f"provider_teacher:unavailable;reason={outcome.limitation or 'unknown'}"
+        )
+        missing_information.append("provider_teacher_unavailable")
+    elif outcome.status == "rejected":
+        known_context.append(
+            f"provider_teacher:rejected;reason={outcome.limitation or 'invalid_output'}"
+        )
+        missing_information.append("provider_teacher_rejected")
+    elif outcome.status == "blocked":
+        return intake
+
+    return GoalIntakeResult(
+        raw_input=intake.raw_input,
+        interpreted_goal=intake.interpreted_goal,
+        goal_type=intake.goal_type,
+        domain=intake.domain,
+        expected_output=intake.expected_output,
+        intake_id=intake.intake_id,
+        created_at=intake.created_at,
+        constraints=list(intake.constraints),
+        known_context=known_context,
+        missing_information=missing_information,
+        risk_hint=intake.risk_hint,
+        memory_need=intake.memory_need,
+        tool_need=intake.tool_need,
+        clarification_required=True if outcome.status != "blocked" else intake.clarification_required,
+    )
+
+
+def provider_teacher_metadata_from_context(known_context: list[str]) -> dict | None:
+    for entry in known_context:
+        if entry.startswith("provider_teacher:used;"):
+            parts = {}
+            for token in entry.split(";")[1:]:
+                if "=" in token:
+                    key, value = token.split("=", 1)
+                    parts[key] = value
+            return {
+                "status": "used",
+                "provider": parts.get("provider"),
+                "confidence": parts.get("confidence"),
+            }
+        if entry.startswith("provider_teacher:unavailable;"):
+            reason = entry.split("reason=", 1)[-1] if "reason=" in entry else "unknown"
+            return {"status": "unavailable", "reason": reason}
+        if entry.startswith("provider_teacher:rejected;"):
+            reason = entry.split("reason=", 1)[-1] if "reason=" in entry else "invalid_output"
+            return {"status": "rejected", "reason": reason}
+    return None
+
+
 def lesson_lookup_metadata(lookup: LessonLookupResult | None) -> dict | None:
     if lookup is None or not lookup.has_match or lookup.match is None:
         return None
@@ -359,7 +510,18 @@ def lesson_lookup_metadata(lookup: LessonLookupResult | None) -> dict | None:
     }
 
 
-def semantic_intake_source_label(*, used_fallback: bool, provider_status: str) -> str:
+def semantic_intake_source_label(
+    *,
+    used_fallback: bool,
+    provider_status: str,
+    known_context: list[str] | None = None,
+) -> str:
+    if known_context:
+        teacher_meta = provider_teacher_metadata_from_context(known_context)
+        if teacher_meta and teacher_meta.get("status") == "used":
+            return "provider teacher (pending verification)"
+        if teacher_meta and teacher_meta.get("status") == "unavailable":
+            return "provider teacher unavailable; degraded routing"
     if provider_status == "success" and not used_fallback:
         return "reasoning provider"
     return "structural baseline routing fallback"

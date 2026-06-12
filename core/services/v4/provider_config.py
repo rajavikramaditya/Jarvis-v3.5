@@ -96,3 +96,24 @@ def check_provider_availability(
         requires_api_key=True,
         missing_fields=[],
     )
+
+
+def describe_provider_teacher_availability(
+    config: ProviderConfig | None = None,
+    *,
+    load_from_env: bool = True,
+) -> ProviderAvailabilityCheck:
+    """Expose provider availability for provider-teacher routing without network."""
+    if config is None and load_from_env:
+        config = load_provider_config()
+    if config is None:
+        return ProviderAvailabilityCheck(
+            available=False,
+            configured=False,
+            enabled=False,
+            provider_name=PROVIDER_NAME_UNAVAILABLE,
+            reason="unconfigured",
+            requires_api_key=True,
+            missing_fields=[],
+        )
+    return check_provider_availability(config)

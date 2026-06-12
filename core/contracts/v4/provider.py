@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from uuid import uuid4
 
+from core.contracts.v4.reasoning import V4_GOAL_TYPES, V4_RISK_LEVELS
+
 
 V4_PROVIDER_KINDS = {
     "fake",
@@ -29,6 +31,10 @@ V4_PROVIDER_INVOKE_STATUSES = {
     "timeout",
     "fallback",
 }
+
+PROVIDER_TEACHER_SCHEMA_VERSION = "1.0"
+PROVIDER_TEACHER_CONTRACT_VERSION = "1.0"
+PROVIDER_TEACHER_OUTPUT_CONTRACT = "ProviderTeacherResult"
 
 V4_PROVIDER_ERROR_CODES = {
     "provider_unavailable",
@@ -111,6 +117,192 @@ def _validate_positive_int(value, field_name):
     if value <= 0:
         raise ValueError(f"invalid_{field_name}")
     return value
+
+
+def _validate_confidence(value, field_name: str = "confidence") -> float:
+    if not isinstance(value, (int, float)):
+        raise ValueError(f"{field_name}_must_be_number")
+    number = float(value)
+    if number < 0.0 or number > 1.0:
+        raise ValueError(f"invalid_{field_name}")
+    return number
+
+
+FORBIDDEN_PROVIDER_TRUTH_MARKERS = (
+    "owner accepted",
+    "owner-ready",
+    "certified",
+    "release tagged",
+    "capability truth",
+    "identity truth",
+    "status truth",
+    "project status is",
+    "you are jarvis",
+    "approval granted",
+    "execute without approval",
+)
+
+
+@dataclass
+class ProviderTeacherLessonCandidate:
+    status: str
+    input_examples: list[str]
+    meaning_summary: str
+    intent_label: str
+    goal_type: str
+    owner_confirmed: bool
+    provenance: dict
+
+    def __post_init__(self):
+        if self.status != "pending":
+            raise ValueError("provider_lesson_candidate_must_be_pending")
+        self.input_examples = _require_list(self.input_examples, "input_examples")
+        if not self.input_examples:
+            raise ValueError("input_examples_must_not_be_empty")
+        self.meaning_summary = _require_text(self.meaning_summary, "meaning_summary")
+        self.intent_label = _require_text(self.intent_label, "intent_label")
+        self.goal_type = _require_text(self.goal_type, "goal_type")
+        _require_bool(self.owner_confirmed, "owner_confirmed")
+        if self.owner_confirmed:
+            raise ValueError("provider_lesson_candidate_must_not_be_owner_confirmed")
+        self.provenance = _require_dict(self.provenance, "provenance")
+
+    def to_dict(self) -> dict:
+        return {
+            "status": self.status,
+            "input_examples": list(self.input_examples),
+            "meaning_summary": self.meaning_summary,
+            "intent_label": self.intent_label,
+            "goal_type": self.goal_type,
+            "owner_confirmed": self.owner_confirmed,
+            "provenance": dict(self.provenance),
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict | None) -> "ProviderTeacherLessonCandidate | None":
+        if payload is None:
+            return None
+        if not isinstance(payload, dict):
+            raise ValueError("lesson_candidate_must_be_dict")
+        return cls(
+            status=payload.get("status", "pending"),
+            input_examples=list(payload.get("input_examples", [])),
+            meaning_summary=payload.get("meaning_summary", ""),
+            intent_label=payload.get("intent_label", "provider_teaching"),
+            goal_type=payload.get("goal_type", "uncertain"),
+            owner_confirmed=bool(payload.get("owner_confirmed", False)),
+            provenance=payload.get("provenance", {}),
+        )
+
+
+@dataclass
+class ProviderTeacherResult:
+    schema_version: str
+    contract_version: str
+    intent: str
+    meaning_summary: str
+    confidence: float
+    risk: str
+    missing_info: list[str]
+    suggested_response_type: str
+    lesson_candidate: dict | None
+    provider_name: str
+    provider_used: bool
+    provenance: dict
+    provider_unavailable_reason: str | None = None
+    raw_output_reference: str | None = None
+
+    def __post_init__(self):
+        self.schema_version = _require_text(self.schema_version, "schema_version")
+        if self.schema_version != PROVIDER_TEACHER_SCHEMA_VERSION:
+            raise ValueError("unsupported_provider_teacher_schema_version")
+        self.contract_version = _require_text(self.contract_version, "contract_version")
+        if self.contract_version != PROVIDER_TEACHER_CONTRACT_VERSION:
+            raise ValueError("unsupported_provider_teacher_contract_version")
+        intent = _require_text(self.intent, "intent")
+        if intent not in V4_GOAL_TYPES:
+            raise ValueError("invalid_provider_teacher_intent")
+        if intent in {"identity", "capabilities", "status_request"}:
+            raise ValueError("provider_teacher_intent_truth_blocked")
+        self.intent = intent
+        self.meaning_summary = _require_text(self.meaning_summary, "meaning_summary")
+        _reject_forbidden_provider_truth_claims(self.meaning_summary)
+        self.confidence = _validate_confidence(self.confidence)
+        self.risk = _validate_choice(self.risk, V4_RISK_LEVELS, "risk")
+        self.missing_info = _require_list(self.missing_info, "missing_info")
+        self.suggested_response_type = _require_text(
+            self.suggested_response_type,
+            "suggested_response_type",
+        )
+        if self.lesson_candidate is not None:
+            if not isinstance(self.lesson_candidate, dict):
+                raise ValueError("lesson_candidate_must_be_dict")
+            candidate = ProviderTeacherLessonCandidate.from_dict(self.lesson_candidate)
+            if candidate is not None and candidate.owner_confirmed:
+                raise ValueError("provider_lesson_candidate_must_not_be_owner_confirmed")
+        self.provider_name = _require_text(self.provider_name, "provider_name")
+        _require_bool(self.provider_used, "provider_used")
+        self.provenance = _require_dict(self.provenance, "provenance")
+        self.provider_unavailable_reason = _validate_optional_text(
+            self.provider_unavailable_reason,
+            "provider_unavailable_reason",
+        )
+        self.raw_output_reference = _validate_optional_text(
+            self.raw_output_reference,
+            "raw_output_reference",
+        )
+
+    def to_dict(self) -> dict:
+        return {
+            "schema_version": self.schema_version,
+            "contract_version": self.contract_version,
+            "intent": self.intent,
+            "meaning_summary": self.meaning_summary,
+            "confidence": self.confidence,
+            "risk": self.risk,
+            "missing_info": list(self.missing_info),
+            "suggested_response_type": self.suggested_response_type,
+            "lesson_candidate": self.lesson_candidate,
+            "provider_name": self.provider_name,
+            "provider_used": self.provider_used,
+            "provider_unavailable_reason": self.provider_unavailable_reason,
+            "raw_output_reference": self.raw_output_reference,
+            "provenance": dict(self.provenance),
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict) -> "ProviderTeacherResult":
+        _require_payload(payload)
+        lesson_candidate = payload.get("lesson_candidate")
+        if lesson_candidate is not None:
+            normalized = ProviderTeacherLessonCandidate.from_dict(lesson_candidate)
+            lesson_candidate = None if normalized is None else normalized.to_dict()
+        return cls(
+            schema_version=payload.get("schema_version", PROVIDER_TEACHER_SCHEMA_VERSION),
+            contract_version=payload.get(
+                "contract_version",
+                PROVIDER_TEACHER_CONTRACT_VERSION,
+            ),
+            intent=payload.get("intent", "uncertain"),
+            meaning_summary=payload.get("meaning_summary", ""),
+            confidence=float(payload.get("confidence", 0.0)),
+            risk=payload.get("risk", "read"),
+            missing_info=list(payload.get("missing_info", [])),
+            suggested_response_type=payload.get("suggested_response_type", "clarification"),
+            lesson_candidate=lesson_candidate,
+            provider_name=payload.get("provider_name", "unknown"),
+            provider_used=bool(payload.get("provider_used", False)),
+            provenance=payload.get("provenance", {}),
+            provider_unavailable_reason=payload.get("provider_unavailable_reason"),
+            raw_output_reference=payload.get("raw_output_reference"),
+        )
+
+
+def _reject_forbidden_provider_truth_claims(text: str) -> None:
+    lowered = text.lower()
+    for marker in FORBIDDEN_PROVIDER_TRUTH_MARKERS:
+        if marker in lowered:
+            raise ValueError("provider_teacher_truth_claim_blocked")
 
 
 @dataclass

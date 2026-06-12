@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L5 — Semantic Lesson Store).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L6 — Provider as Teacher).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -12,10 +12,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | *(pending L5 commit)* |
-| **Working tree** | Dirty during L5 edit; clean after commit |
-| **Latest verified checkpoint** | L5 complete (this commit) |
-| **Next allowed checkpoint** | L6 — Provider as Teacher |
+| **Start HEAD** | `c1a285f` — `feat: add semantic lesson store` |
+| **Final HEAD** | `bc132c1` — `feat: add provider teacher` |
+| **Working tree** | Clean |
+| **Latest verified checkpoint** | L6 complete (this commit) |
+| **Next allowed checkpoint** | L7 — Vector Memory |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -42,19 +43,19 @@ Repository evidence wins over documentation when they disagree.
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
-| **A0–A2** | `9df32f1` … `760852a` | Complete |
-| **L5** | *(this commit)* | **Complete** |
-| **L6** | — | **Next** — Provider as Teacher |
+| **L5** | `c1a285f` | Complete |
+| **L6** | `bc132c1` | **Complete** |
+| **L7** | — | **Next** — Vector Memory |
 
-**L5 scope:** Semantic lesson store for owner corrections; optional lesson lookup in semantic intake; A2-deferred doc wording fixed in learning integration. No provider teacher, vector DB, RAG, graph, or local model.
+**L6 scope:** Provider-as-teacher for weak/no semantic lesson matches. Provider teaches interpretation only — not project/memory/policy/approval/execution/identity/capability/status truth. Optional; tests pass without network.
 
 ### Runtime parser fields (status aggregator)
 
 ## Current Checkpoint
 
-**Checkpoint ID:** L5 — Semantic Lesson Store (Learning Brain)
+**Checkpoint ID:** L6 — Provider as Teacher (Learning Brain)
 
-**Status:** **L5 COMPLETE — semantic lesson store and correction integration active. Owner-ready intelligence blocked. Stage 3 not started. Do not start L6 until owner authorizes. Do not mark manual acceptance. Do not tag v5.0.0.**
+**Status:** **L6 COMPLETE — provider teacher integrated behind semantic intake. Owner-ready intelligence blocked. Stage 3 not started. Do not start L7 until authorized. Do not mark manual acceptance. Do not tag v5.0.0.**
 
 ---
 
@@ -62,17 +63,18 @@ Repository evidence wins over documentation when they disagree.
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** L5 — Semantic Lesson Store
+**Checkpoint ID:** L6 — Provider as Teacher
 
-**Result:** 2446 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L5 run 2026-06-12
+**Result:** 2457 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L6 run 2026-06-12
 
-**Status:** **L5 COMPLETE — next allowed: L6 — Provider as Teacher**
+**Status:** **L6 COMPLETE — next allowed: L7 — Vector Memory**
 
 **Focused:**
 
 ```bash
-python -m unittest tests.test_v4_semantic_lesson_store
-python -m unittest tests.test_v4_learning_integration
+python -m unittest tests.test_v4_provider_teacher
+python -m unittest tests.test_v4_provider_config
+python -m unittest tests.test_v4_reasoning_provider
 python -m unittest tests.test_v4_semantic_intake
 python -m unittest tests.test_v4_response_composer
 ```
@@ -86,17 +88,18 @@ python scripts/v5_eval_suite.py
 python scripts/ci_replay_gate.py
 ```
 
-**L5 files changed:**
+**L6 files changed:**
 
-- `core/contracts/v4/learning.py` (SemanticLesson, LessonMatch contracts)
-- `core/services/v4/semantic_lesson_store.py` **(new)**
-- `core/services/v4/semantic_intake.py` (optional lesson lookup hook)
-- `core/services/v4/learning_integration_service.py` (correction → lesson store; A2 doc fix)
-- `core/services/v4/v35_learning_adapter.py` (semantic lesson candidate builder)
-- `tests/test_v4_semantic_lesson_store.py` **(new)**
+- `core/contracts/v4/provider.py` (ProviderTeacherResult contract)
+- `core/services/v4/provider_teacher.py` **(new)**
+- `core/services/v4/semantic_intake.py` (lesson-then-teacher routing)
+- `core/services/v4/provider_config.py` (teacher availability helper)
+- `core/services/v4/reasoning_provider_runtime.py` (teacher invoke wrapper)
+- `core/services/v4/response_composer.py` (render teacher status from facts)
+- `tests/test_v4_provider_teacher.py` **(new)**
 - `PROJECT_STATUS.md`
 
-**New files:** exactly 2. **embedding_adapter.py:** unchanged (existing deterministic seam sufficient).
+**New files:** exactly 2.
 
 ---
 
@@ -104,18 +107,18 @@ python scripts/ci_replay_gate.py
 
 | Blocker | Detail |
 |---------|--------|
-| **Owner-ready intelligence** | Blocked — lessons inform intake; do not certify as owner-ready |
+| **Owner-ready intelligence** | Blocked — provider is teacher only, not authority |
 | **Owner manual acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **L6** | Next allowed — not started |
-| **User-visible learning** | Lesson records exist behind pipeline; dramatic UX change deferred to L6–L15/O1 |
+| **L7** | Next allowed — not started |
+| **User-visible UX** | Provider teacher exists behind intake; dramatic UX change deferred to L7–L15/O1 |
 
 ---
 
 ## 6. Current Active Work Path
 
 ```
-L6 → L7 → L8 → L9 → L10 → L11 → L12 → L13 → L14 → L15 → O1
+L7 → L8 → L9 → L10 → L11 → L12 → L13 → L14 → L15 → O1
 ```
 
 ---
@@ -128,52 +131,52 @@ v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ## 8. Owner-Visible Proof
 
-### L5 — What changed
+### L6 — What changed
 
-- Semantic lessons store owner corrections with provenance and `schema_version`
-- Similar-meaning retrieval (lexical + optional deterministic embedding); superseded/rejected excluded
-- Approved corrections create both v3.5 procedural memory and semantic lesson records
-- Semantic intake can apply strong owner-confirmed lesson influence; weak matches require verification
-- A2-deferred `learning_integration_service` skill prompt now cites master authority docs
+- `ProviderTeacherService` validates provider teaching output into structured contract
+- Semantic intake calls provider teacher only when lesson match is absent/weak and truth/policy gates allow
+- Strong owner-confirmed semantic lessons beat provider teacher
+- Unavailable/malformed provider paths return honest limitations; no network required in tests
+- Response composer renders provider teacher used/unavailable from supplied intake facts
 
 ### How owner can verify
 
 ```bash
-python -m unittest tests.test_v4_semantic_lesson_store
-python -m unittest tests.test_v4_learning_integration
+python -m unittest tests.test_v4_provider_teacher
+python -m unittest tests.test_v4_semantic_intake
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Visible results:** 10 lesson-store tests pass; learning integration still stores corrections; full suite 2446 OK.
+**Visible results:** 11 provider-teacher tests pass; semantic intake tests unchanged; full suite 2457 OK.
 
 ### Limitation remaining
 
-- Owner-facing behavior may not look dramatically different until L6–L15/O1
-- No provider teacher, vector DB, or RAG yet
+- User-facing UX may not look dramatically different until L7–L15/O1
+- Real cloud provider optional via existing env vars; not required for tests or owner-ready behavior
 - Owner acceptance and v5.0.0 tag still blocked
 
-### SEMANTIC_LESSON_STORE summary
+### PROVIDER_TEACHER summary
 
-In-memory default; optional JSONL via injected path. Thresholds: strong ≥0.78, weak 0.55–0.78. Vector seam via optional `embedding_vector` and embedding adapter; `vector_match_used` always false in L5.
+Teacher contract: `schema_version` 1.0, `contract_version` 1.0. Blocks identity/status/capability/certification/approval truth claims. Lesson candidates always `pending` with `owner_confirmed=false`. Uses existing `reasoning_provider_runtime` boundaries.
 
-### OWNER_CORRECTION_INTEGRATION summary
+### PROVIDER_UNAVAILABLE behavior
 
-`LearningIntegrationService._learn_correction` creates semantic lesson after v3.5 procedural store. Supersession when correction contradicts prior lesson. `semantic_lesson_id` on integration result.
+Returns `ProviderTeacherOutcome(status=unavailable)` with honest reason; semantic intake records `provider_teacher:unavailable` in known_context and degraded routing continues.
 
 ### ANTI_HARDCODE_REVIEW
 
-**Reviewed:** response_composer, semantic_intake, baseline_intent_resolver, capability_registry, status_aggregator, planning_builder, tool_selection_service, runtime_bridge, learning_integration_service, semantic_lesson_store
+**Reviewed:** provider_teacher, semantic_intake, semantic_lesson_store, response_composer, baseline_intent_resolver, capability_registry, status_aggregator, planning_builder, tool_selection_service, runtime_bridge
 
-**Fixed:** A2-deferred active-doc wording in learning integration skill fixture
+**Fixed:** None required beyond teacher-not-authority enforcement in contract validation
 
-**No new hardcoded intelligence:** lesson influence uses stored meaning + evidence-check wording; weak matches force clarification; composer unchanged (renderer-only)
+**Confirmation:** No new hardcoded intelligence; provider is teacher not authority; composer renderer-only
 
-### SCHEMA_VERSION_CHECK
+### SCHEMA_CONTRACT_CHECK
 
-`SemanticLesson.schema_version` = `1.0`; `LessonMatch.schema_version` = `1.0`; JSONL records include `schema_version`; all lessons carry `provenance` dict.
+`ProviderTeacherResult.schema_version` = `1.0`; `contract_version` = `1.0`; provenance on all teacher results; lesson candidates forced pending.
 
 ---
 
 ## 9. Status File Rules
 
-Stay concise; replace per checkpoint; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L6 started without authorization.
+Stay concise; replace per checkpoint; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L7 started without authorization.

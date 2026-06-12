@@ -202,3 +202,19 @@ def invoke_configured_reasoning_provider(
 def unavailable_provider_result(request: ProviderRequest) -> ProviderInvokeResult:
     provider = UnavailableReasoningProvider(reason="configuration_missing")
     return provider.invoke(request)
+
+
+def invoke_provider_teacher_request(
+    config: ProviderConfig,
+    request: ProviderRequest,
+    *,
+    http_post=None,
+    fallback: ReasoningProviderBase | None = None,
+) -> ProviderInvokeResult:
+    """Invoke provider through configured runtime for teacher contracts only."""
+    return invoke_configured_reasoning_provider(
+        config,
+        request,
+        http_post=http_post,
+        fallback=fallback or FakeReasoningProvider(),
+    )

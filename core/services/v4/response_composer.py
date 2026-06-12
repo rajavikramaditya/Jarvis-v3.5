@@ -24,6 +24,7 @@ from core.contracts.v4.reasoning import FinalResponsePlan
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.services.v4.capability_registry import load_capability_fact_bundle
 from core.services.v4.identity_state import try_load_identity_state
+from core.services.v4.semantic_intake import provider_teacher_metadata_from_context
 from core.services.v4.status_aggregator import aggregate_status_facts
 from core.services.v4.provider_config import check_provider_availability, load_provider_config
 from core.services.v4.reasoning_provider import (
@@ -575,6 +576,7 @@ def _render_plan_body(result: V4RuntimeBridgeResult) -> str:
         f"Understood goal: {intake.get('interpreted_goal') or intake.get('raw_input')}",
         f"Goal type: {intake.get('goal_type', 'unknown')}",
     ]
+    lines.extend(_provider_teacher_status_lines(intake))
     if plan:
         task_count = plan.get("task_count", 0)
         lines.append(
@@ -601,6 +603,32 @@ def _render_plan_body(result: V4RuntimeBridgeResult) -> str:
         lines.append("Result: plan prepared only; execution not claimed.")
     lines.append(f"Next action: {default_next_action(result)}")
     return "\n".join(lines)
+
+
+def _provider_teacher_status_lines(intake: dict) -> list[str]:
+    interpreted = str(intake.get("interpreted_goal") or "")
+    if interpreted.startswith("Provider-taught meaning pending verification:"):
+        return [
+            "Provider teacher: used (interpretation pending verification; not project truth)"
+        ]
+    known_context = intake.get("known_context") or []
+    if isinstance(known_context, list):
+        metadata = provider_teacher_metadata_from_context(known_context)
+        if metadata:
+            status = metadata.get("status")
+            if status == "unavailable":
+                return [
+                    "Provider teacher: unavailable "
+                    f"({metadata.get('reason', 'degraded routing')})"
+                ]
+            if status == "rejected":
+                return [
+                    "Provider teacher: rejected output "
+                    f"({metadata.get('reason', 'malformed')})"
+                ]
+    if "provider_teacher_unavailable" in str(intake.get("missing_information", "")):
+        return ["Provider teacher: unavailable (honest limitation)"]
+    return []
 
 
 def _render_provider_unavailable_message() -> str:
