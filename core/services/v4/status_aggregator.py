@@ -314,6 +314,10 @@ def load_project_status_snapshot(
 
 def classify_status_query_focus(raw_goal: str) -> str:
     text = " ".join(raw_goal.strip().lower().split())
+    if _is_graph_dependency_focus(text):
+        return "graph_dependency"
+    if _is_graph_relation_focus(text):
+        return "graph_relation"
     if "graph memory" in text or "knowledge graph" in text:
         return "feature_implementation"
     if "next allowed" in text or ("next" in text and "checkpoint" in text):
@@ -365,6 +369,77 @@ def find_feature_checkpoint_row(
             "source_path": str(path),
         }
     return None
+
+
+def extract_checkpoint_label_from_query(raw_goal: str) -> str | None:
+    match = re.search(r"\bL(\d+)\b", raw_goal, re.IGNORECASE)
+    if match is None:
+        return None
+    return f"L{match.group(1)}"
+
+
+def explain_next_checkpoint_why(
+    *,
+    project_status_path: Path | str | None = None,
+) -> tuple[str | None, list[str]]:
+    path = (
+        Path(project_status_path)
+        if project_status_path is not None
+        else default_project_status_path()
+    )
+    if not path.is_file():
+        return None, []
+
+    snapshot = load_project_status_snapshot(project_status_path=path)
+    next_checkpoint = snapshot.get("next_allowed_checkpoint", "unknown")
+    current_id = snapshot.get("current_checkpoint_id", "unknown")
+    current_status = snapshot.get("current_checkpoint_status", "unknown")
+
+    parts: list[str] = []
+    if current_id != "unknown" and "complete" in current_status.lower():
+        parts.append(
+            f"PROJECT_STATUS marks {current_id} complete ({current_status.strip('*')})."
+        )
+    if next_checkpoint != "unknown":
+        parts.append(f"Next allowed checkpoint in PROJECT_STATUS is {next_checkpoint}.")
+    parts.append(
+        "Work order follows the active path recorded in PROJECT_STATUS and master roadmap."
+    )
+    source_paths = [str(path), "docs/master/JARVIS_MASTER_ROADMAP.md"]
+    return " ".join(parts), source_paths
+
+
+def query_asks_why(raw_goal: str) -> bool:
+    text = " ".join(raw_goal.strip().lower().split())
+    return any(
+        marker in text
+        for marker in (" kyun", " kyu ", " why", "baad kyun", "ke baad kyun", "after l")
+    )
+
+
+def _is_graph_dependency_focus(text: str) -> bool:
+    has_checkpoint = bool(re.search(r"\bl\d+\b", text)) or "checkpoint" in text
+    has_depend = any(
+        marker in text
+        for marker in (
+            "depend",
+            "dependency",
+            "depends on",
+            "par depend",
+            "pe depend",
+        )
+    )
+    return has_depend and (has_checkpoint or "project" in text)
+
+
+def _is_graph_relation_focus(text: str) -> bool:
+    if "relation" not in text:
+        return False
+    has_target = any(
+        marker in text for marker in ("file", "test", "tests", "evidence", "blocker")
+    )
+    has_scope = bool(re.search(r"\bl\d+\b", text)) or "graph" in text or "checkpoint" in text
+    return has_target and has_scope
 
 
 def _snapshot_table_field(text: str, label: str) -> str | None:

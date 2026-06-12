@@ -768,6 +768,105 @@ def graph_status_explanations(
     return limitations, source_paths
 
 
+def build_graph_dependency_bundle(
+    raw_goal: str,
+    *,
+    repo_root: Path | str | None = None,
+) -> dict[str, object]:
+    """Structured graph dependency context for status answers (explanation only)."""
+    text = _normalize_query_text(raw_goal)
+    label = _extract_checkpoint_label(text)
+    root = Path(repo_root) if repo_root is not None else Path(__file__).resolve().parents[3]
+    graph = build_default_knowledge_graph(repo_root=root)
+
+    explanation_lines: list[str] = []
+    limitations: list[str] = []
+    source_paths = [
+        "core/services/v4/knowledge_graph.py",
+        PROJECT_STATUS_RELATIVE,
+        ROADMAP_RELATIVE,
+    ]
+
+    if label is None:
+        limitations.append("Checkpoint label not identified; graph dependency chain unavailable.")
+    else:
+        dep_result = graph.query_dependency_chain(label=label)
+        formatted = _format_graph_paths_for_owner(dep_result)
+        if formatted:
+            for line in formatted:
+                explanation_lines.append(f"Graph dependency ({label}): {line}")
+        else:
+            related = [node.label for node in dep_result.nodes[:6]]
+            if related:
+                explanation_lines.append(
+                    f"Graph related nodes ({label}): {', '.join(related)}"
+                )
+            else:
+                limitations.append(
+                    f"No dependency chain found in graph memory for {label}."
+                )
+        for item in dep_result.limitations:
+            if item not in limitations:
+                limitations.append(item)
+
+        if _graph_relation_query(text):
+            ev_result = graph.query_evidence_relationships(query_text=raw_goal)
+            ev_lines = _format_evidence_relationships_for_owner(ev_result, label)
+            explanation_lines.extend(ev_lines)
+            for item in ev_result.limitations:
+                if item not in limitations:
+                    limitations.append(item)
+
+    if GRAPH_AUTHORITY_LIMITATION not in limitations:
+        limitations.append(GRAPH_AUTHORITY_LIMITATION)
+
+    return {
+        "checkpoint_label": label,
+        "explanation_lines": tuple(explanation_lines),
+        "limitations": tuple(limitations),
+        "source_paths": tuple(source_paths),
+    }
+
+
+def _graph_relation_query(text: str) -> bool:
+    if "relation" not in text:
+        return False
+    return any(
+        marker in text for marker in ("file", "test", "tests", "evidence", "blocker")
+    )
+
+
+def _format_evidence_relationships_for_owner(
+    result: KnowledgeGraphResult,
+    label: str,
+) -> list[str]:
+    lines: list[str] = []
+    evidence_labels: list[str] = []
+    test_labels: list[str] = []
+    file_labels: list[str] = []
+
+    for node in result.nodes:
+        if node.node_type == "test":
+            test_labels.append(node.label)
+        elif node.node_type == "evidence_source":
+            evidence_labels.append(node.label)
+        elif node.node_type in {"document", "file", "service"}:
+            file_labels.append(node.label)
+
+    if file_labels:
+        lines.append(f"Graph file/service links ({label}): {', '.join(file_labels[:6])}")
+    if test_labels:
+        lines.append(f"Graph test links ({label}): {', '.join(test_labels[:6])}")
+    if evidence_labels:
+        lines.append(
+            f"Graph evidence source links ({label}): {', '.join(evidence_labels[:6])}"
+        )
+    if not lines and result.nodes:
+        labels = [node.label for node in result.nodes[:6]]
+        lines.append(f"Graph evidence relations ({label}): {', '.join(labels)}")
+    return lines
+
+
 def enrich_plan_with_graph_context(
     plan: PlanDraft,
     verification: VerificationStrategy,

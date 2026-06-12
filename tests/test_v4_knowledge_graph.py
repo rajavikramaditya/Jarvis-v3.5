@@ -16,9 +16,11 @@ from core.services.v4.knowledge_graph import (
     GRAPH_AUTHORITY_LIMITATION,
     LocalKnowledgeGraphStore,
     build_default_knowledge_graph,
+    build_graph_dependency_bundle,
     enrich_plan_with_graph_context,
     seed_knowledge_graph_from_repo,
 )
+from core.services.v4.semantic_intake import resolve_evidence_answer_goal_type
 from core.services.v4.planning_service import PlanningService
 from core.services.v4.semantic_lesson_store import SemanticLessonStore
 from core.services.v4.status_aggregator import aggregate_status_facts
@@ -326,6 +328,30 @@ class KnowledgeGraphTests(unittest.TestCase):
 
         enriched_plan, _ = enrich_plan_with_graph_context(plan, verification, _Intake(), graph)
         self.assertIn("PROJECT_STATUS is authority", enriched_plan.goal_summary)
+
+    def test_build_graph_dependency_bundle_from_repo(self):
+        bundle = build_graph_dependency_bundle(
+            "Mere project me L9 kis cheez par depend karta hai?",
+            repo_root=self.repo_root,
+        )
+        self.assertEqual(bundle["checkpoint_label"], "L9")
+        lines = bundle["explanation_lines"]
+        self.assertTrue(lines)
+        self.assertIn(GRAPH_AUTHORITY_LIMITATION, bundle["limitations"])
+        combined = " ".join(lines)
+        self.assertIn("depends_on", combined)
+
+    def test_semantic_intake_routes_dependency_question_to_status(self):
+        goal_type = resolve_evidence_answer_goal_type(
+            "Mere project me L9 kis cheez par depend karta hai?",
+        )
+        self.assertEqual(goal_type, "status_request")
+
+    def test_graph_dependency_bundle_has_no_hardcoded_answer_table(self):
+        source = Path(__file__).resolve().parents[1] / "core" / "services" / "v4" / "knowledge_graph.py"
+        text = source.read_text(encoding="utf-8")
+        self.assertNotIn("_HARDCODED_DEPENDENCY", text)
+        self.assertNotIn("L9 depends on L8", text)
 
 
 if __name__ == "__main__":

@@ -10,6 +10,8 @@
 # - Does not override strong workflow signals from goal_intake_analyzer
 # =========================================================
 
+import re
+
 from core.contracts.v4.provider import ProviderRequest
 from core.contracts.v4.provider_config import ProviderConfig
 from core.contracts.v4.reasoning import GoalIntakeResult, V4_GOAL_TYPES
@@ -193,6 +195,36 @@ def _is_project_status_evidence_query(text: str) -> bool:
             for marker in ("checkpoint", "project", "tag", "status", "jarvis", "graph")
         ):
             return True
+    if _is_graph_dependency_evidence_query(text):
+        return True
+    return False
+
+
+def _is_graph_dependency_evidence_query(text: str) -> bool:
+    if any(
+        marker in text
+        for marker in ("help me plan", "plan the", "next best step", "safe plan", "plan do")
+    ):
+        return False
+    has_checkpoint = bool(re.search(r"\bl\d+\b", text)) or "checkpoint" in text
+    has_depend = any(
+        marker in text
+        for marker in (
+            "depend",
+            "dependency",
+            "depends on",
+            "par depend",
+            "pe depend",
+        )
+    )
+    has_relation = "relation" in text and any(
+        marker in text for marker in ("file", "test", "tests", "evidence", "blocker")
+    )
+    has_graph = "graph memory" in text or "knowledge graph" in text or " graph " in f" {text} "
+    if has_depend and (has_checkpoint or "project" in text or has_graph):
+        return True
+    if has_relation and (has_checkpoint or has_graph):
+        return True
     return False
 
 

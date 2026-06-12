@@ -20,6 +20,8 @@ from core.services.v4.response_composer import (
     compose_owner_response,
 )
 from core.services.v4.status_aggregator import aggregate_status_facts, default_project_status_path
+from core.services.v4.semantic_intake import resolve_evidence_answer_goal_type
+from core.services.v4.knowledge_graph import build_graph_dependency_bundle
 from tests.v4_eval_helpers import run_v4_cli
 
 
@@ -358,6 +360,24 @@ class ComposerKnowledgeBoundaryTests(unittest.TestCase):
         )
         for phrase in forbidden:
             self.assertNotIn(phrase, source, msg=phrase)
+
+    def test_l9_dependency_composer_includes_graph_limitation(self):
+        bundle = build_graph_dependency_bundle(
+            "Mere project me L9 kis cheez par depend karta hai?",
+            repo_root=Path(__file__).resolve().parents[1],
+        )
+        self.assertIn("explanation support only", " ".join(bundle["limitations"]).lower())
+
+    def test_dependency_question_routes_to_status_without_provider(self):
+        self.assertEqual(
+            resolve_evidence_answer_goal_type(
+                "Mere project me L9 kis cheez par depend karta hai?",
+            ),
+            "status_request",
+        )
+        _, out = run_v4_cli("Mere project me L9 kis cheez par depend karta hai?")
+        self.assertNotIn("Clarification needed.", out)
+        self.assertIn("Goal type: status_request", out)
 
 
 if __name__ == "__main__":

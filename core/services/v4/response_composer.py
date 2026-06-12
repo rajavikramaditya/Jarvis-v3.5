@@ -30,10 +30,13 @@ from core.services.v4.status_aggregator import (
     aggregate_status_facts,
     build_status_evidence_bundle,
     classify_status_query_focus,
+    explain_next_checkpoint_why,
     extract_feature_query,
     find_feature_checkpoint_row,
     load_project_status_snapshot,
+    query_asks_why,
 )
+from core.services.v4.knowledge_graph import build_graph_dependency_bundle
 from core.services.v4.provider_config import check_provider_availability, load_provider_config
 from core.services.v4.reasoning_provider import (
     FakeReasoningProvider,
@@ -458,6 +461,35 @@ def _focused_status_lines(
         lines.append(
             f"Next allowed checkpoint: {snapshot.get('next_allowed_checkpoint', 'unknown')}"
         )
+        if query_asks_why(raw_goal):
+            why_line, _why_sources = explain_next_checkpoint_why()
+            if why_line:
+                lines.append(f"Why next: {why_line}")
+    elif focus == "graph_dependency":
+        bundle = build_graph_dependency_bundle(raw_goal)
+        label = bundle.get("checkpoint_label")
+        if label:
+            lines.append(f"Dependency query checkpoint: {label}")
+        for line in bundle.get("explanation_lines", ()):
+            lines.append(str(line))
+        graph_limits = bundle.get("limitations", ())
+        if graph_limits:
+            lines.append(f"Graph context limitations: {'; '.join(graph_limits)}")
+    elif focus == "graph_relation":
+        feature_query = extract_feature_query(raw_goal)
+        if feature_query:
+            row = find_feature_checkpoint_row(feature_query=feature_query)
+            if row is not None:
+                lines.append(
+                    f"Feature checkpoint row: {row['checkpoint']} — {row['status']}"
+                )
+                lines.append(f"Feature evidence source: {row['source_path']}")
+        bundle = build_graph_dependency_bundle(raw_goal)
+        for line in bundle.get("explanation_lines", ()):
+            lines.append(str(line))
+        graph_limits = bundle.get("limitations", ())
+        if graph_limits:
+            lines.append(f"Graph context limitations: {'; '.join(graph_limits)}")
     elif focus == "tag_status":
         lines.append(f"v5.0.0 tag status: {snapshot.get('tag_status', 'unknown')}")
         lines.append(

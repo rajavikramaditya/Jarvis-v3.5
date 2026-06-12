@@ -193,6 +193,29 @@ class V4TextInterfaceTests(unittest.TestCase):
         self.assertIn("Feature checkpoint row:", out)
         self.assertNotIn("Clarification needed.", out)
 
+    def test_l9_dependency_question_not_clarification(self):
+        out = self._run_v4("Mere project me L9 kis cheez par depend karta hai?")
+        self.assertIn("Status summary from project and health facts:", out)
+        self.assertIn("Dependency query checkpoint: L9", out)
+        self.assertIn("Graph dependency (L9):", out)
+        self.assertIn("explanation support only", out.lower())
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_graph_relation_question_includes_graph_context(self):
+        out = self._run_v4(
+            "L9 Graph Memory ka relation kis files/tests/evidence se hai?",
+        )
+        self.assertIn("Status summary from project and health facts:", out)
+        self.assertIn("explanation support only", out.lower())
+        self.assertNotIn("Clarification needed.", out)
+
+    def test_next_checkpoint_why_uses_project_status(self):
+        out = self._run_v4("Ab next checkpoint kya hai aur L9 ke baad kyun?")
+        self.assertIn("Next allowed checkpoint:", out)
+        self.assertIn("Why next:", out)
+        self.assertIn("PROJECT_STATUS", out)
+        self.assertNotIn("Clarification needed.", out)
+
     def test_current_checkpoint_question_not_project_plan(self):
         out = self._run_v4(
             "Jarvis, mere project ka current checkpoint kya hai? "
