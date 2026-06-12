@@ -12,6 +12,7 @@ from core.contracts.v4.research import ResearchEvidenceItem, ResearchWorkflowRes
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.services.v4.research_evidence_source import (
     EmptyResearchEvidenceSource,
+    LocalApprovedEvidenceSource,
     StaticResearchEvidenceSource,
 )
 
@@ -38,6 +39,16 @@ RESEARCH_MARKERS = (
     "citation",
 )
 
+PROJECT_EVIDENCE_MARKERS = (
+    "checkpoint",
+    "project status",
+    "jarvis status",
+    "next allowed",
+    "roadmap",
+    "capability",
+    "owner acceptance",
+)
+
 
 def requires_current_facts(question: str) -> bool:
     text = question.lower()
@@ -56,6 +67,11 @@ def should_run_research(
     if goal_type == "research":
         return True
     return is_research_goal(question, goal_type=goal_type)
+
+def requires_project_evidence(question: str) -> bool:
+    text = question.lower()
+    return any(marker in text for marker in PROJECT_EVIDENCE_MARKERS)
+
 
 def is_research_goal(
     question: str,
@@ -139,7 +155,23 @@ class ResearchWorkflowService:
             )
 
         evidence = self.evidence_source.retrieve(question, subquestions)
-        if len(evidence) < 2:
+        local_bundle = None
+        if requires_project_evidence(question):
+            local_source = LocalApprovedEvidenceSource()
+            local_bundle = local_source.retrieve_bundle(question)
+            if local_bundle.chunks:
+                local_items = local_source.retrieve(question, subquestions)
+                evidence = _merge_evidence_items(evidence, local_items)
+
+        if len(evidence) < 1:
+            return _insufficient(
+                question,
+                scope,
+                subquestions,
+                reason="Insufficient structured evidence items were retrieved.",
+                stale_risk=stale_risk,
+            )
+        if len(evidence) < 2 and not requires_project_evidence(question):
             return _insufficient(
                 question,
                 scope,
@@ -150,6 +182,10 @@ class ResearchWorkflowService:
 
         comparison = compare_evidence(evidence)
         conflict_detected, conflict_summary, conflicts = detect_conflicts(evidence)
+        if local_bundle is not None and local_bundle.conflicts:
+            conflict_detected = True
+            conflicts = list(conflicts) + list(local_bundle.conflicts)
+            conflict_summary = conflict_summary or local_bundle.conflicts[0]
         citations = citations_from_evidence(evidence)
         uncertainty = build_uncertainty(conflict_detected, stale_risk, len(evidence))
         assumptions = [
@@ -183,14 +219,34 @@ class ResearchWorkflowService:
             assumptions=assumptions,
             recommendation=recommendation,
             next_action=_next_action(status, stale_risk),
-            limitations=[
-                "No unrestricted live web retrieval in default Phase 11 path.",
-                "Research does not execute tools or mutate project state.",
-            ],
+            limitations=_research_limitations(local_bundle),
             stale_information_risk=stale_risk,
             artifact_reference="research_result:v4_phase11",
             citations=citations,
         )
+
+
+def _merge_evidence_items(
+    primary: list[ResearchEvidenceItem],
+    secondary: list[ResearchEvidenceItem],
+) -> list[ResearchEvidenceItem]:
+    merged = list(primary)
+    seen = {item.source_id for item in primary}
+    for item in secondary:
+        if item.source_id not in seen:
+            merged.append(item)
+            seen.add(item.source_id)
+    return merged
+
+
+def _research_limitations(local_bundle) -> list[str]:
+    limitations = [
+        "No unrestricted live web retrieval in default Phase 11 path.",
+        "Research does not execute tools or mutate project state.",
+    ]
+    if local_bundle is not None:
+        limitations.extend(list(local_bundle.limitations))
+    return limitations
 
 
 def compare_evidence(items: list[ResearchEvidenceItem]) -> str:

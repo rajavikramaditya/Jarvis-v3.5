@@ -11,7 +11,13 @@ from pathlib import Path
 
 from core.contracts.v4.provider_config import ProviderConfig
 from core.contracts.v4.status_state import StatusFactBundle
+from core.contracts.v4.evidence import EvidenceBundle
 from core.services.v4.capability_registry import load_capability_fact_bundle
+from core.services.v4.evidence_index import (
+    LocalEvidenceIndex,
+    default_evidence_index,
+    evidence_references_from_bundle,
+)
 from core.services.v4.provider_config import check_provider_availability, load_provider_config
 
 DEFAULT_PROJECT_STATUS_RELATIVE_PATH = "PROJECT_STATUS.md"
@@ -72,6 +78,13 @@ def aggregate_status_facts(
     working_tree_status = _working_tree_status(root)
     source_paths.append("git status --short")
 
+    evidence_refs = _status_evidence_references(
+        root,
+        query="active checkpoint status owner acceptance",
+    )
+    if evidence_refs:
+        source_paths.extend(evidence_refs)
+
     return StatusFactBundle(
         active_checkpoint=parsed.get("active_checkpoint", "unknown"),
         owner_ready_status=parsed.get("owner_ready_status", "unknown"),
@@ -85,6 +98,27 @@ def aggregate_status_facts(
         source_paths=tuple(source_paths),
         limitations=tuple(limitations),
     )
+
+
+def build_status_evidence_bundle(
+    query: str = "active checkpoint status",
+    *,
+    repo_root: Path | str | None = None,
+    evidence_index: LocalEvidenceIndex | None = None,
+) -> EvidenceBundle:
+    index = evidence_index or default_evidence_index(repo_root=repo_root)
+    return index.build_bundle(query)
+
+
+def _status_evidence_references(
+    repo_root: Path,
+    *,
+    query: str,
+    evidence_index: LocalEvidenceIndex | None = None,
+) -> list[str]:
+    index = evidence_index or default_evidence_index(repo_root=repo_root)
+    bundle = index.build_bundle(query)
+    return list(evidence_references_from_bundle(bundle))
 
 
 def _parse_project_status(text: str) -> dict[str, str]:

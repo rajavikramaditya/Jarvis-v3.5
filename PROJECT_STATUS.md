@@ -1,6 +1,6 @@
 # PROJECT_STATUS
 
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L7 — Vector Memory).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (L8 — RAG Evidence System).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -12,11 +12,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `01b5f22` — `feat: add provider teacher` |
-| **Final HEAD** | `c45ca5b` — `feat: add semantic vector memory` |
+| **Start HEAD** | `5749759` — `feat: add semantic vector memory` |
+| **Final HEAD** | `7d8efee` — `feat: add local evidence index` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | L7 complete (this commit) |
-| **Next allowed checkpoint** | L8 — RAG Evidence System |
+| **Latest verified checkpoint** | L8 complete (this commit) |
+| **Next allowed checkpoint** | L9 — Graph Memory |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -43,19 +43,19 @@ Repository evidence wins over documentation when they disagree.
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
-| **L6** | `01b5f22` | Complete |
-| **L7** | `c45ca5b` | **Complete** |
-| **L8** | — | **Next** — RAG Evidence System |
+| **L7** | `5749759` | Complete |
+| **L8** | `7d8efee` | **Complete** |
+| **L9** | — | **Next** — Graph Memory |
 
-**L7 scope:** Local in-memory vector index over semantic lessons using deterministic embeddings and cosine similarity. No vector DB, cloud embeddings, provider calls, RAG, graph memory, or local model. Vector score is retrieval signal, not truth.
+**L8 scope:** Local evidence contracts and approved-source evidence index. Evidence bundles ground project/status/capability/research answers. No web retrieval, whole-repo indexing, vector DB, graph memory, or provider authority.
 
 ### Runtime parser fields (status aggregator)
 
 ## Current Checkpoint
 
-**Checkpoint ID:** L7 — Vector Memory (Learning Brain)
+**Checkpoint ID:** L8 — RAG Evidence System (Learning Brain)
 
-**Status:** **L7 COMPLETE — semantic vector index integrated behind lesson store. Owner-ready intelligence blocked. Stage 3 not started. Do not start L8 until authorized. Do not mark manual acceptance. Do not tag v5.0.0.**
+**Status:** **L8 COMPLETE — local evidence index integrated. Owner-ready intelligence blocked. Stage 3 not started. Do not start L9 until authorized. Do not mark manual acceptance. Do not tag v5.0.0.**
 
 ---
 
@@ -63,19 +63,20 @@ Repository evidence wins over documentation when they disagree.
 
 ## Last Verified Checkpoint
 
-**Checkpoint ID:** L7 — Vector Memory
+**Checkpoint ID:** L8 — RAG Evidence System
 
-**Result:** 2469 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L7 run 2026-06-12
+**Result:** 2482 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29 — L8 run 2026-06-12
 
-**Status:** **L7 COMPLETE — next allowed: L8 — RAG Evidence System**
+**Status:** **L8 COMPLETE — next allowed: L9 — Graph Memory**
 
 **Focused:**
 
 ```bash
-python -m unittest tests.test_v4_semantic_vector_index
-python -m unittest tests.test_v4_semantic_lesson_store
-python -m unittest tests.test_local_embedding_stack
-python -m unittest tests.test_v4_semantic_intake
+python -m unittest tests.test_v4_evidence_index
+python -m unittest tests.test_v4_research_workflow
+python -m unittest tests.test_v4_response_composer
+python -m unittest tests.test_v4_identity_status_state
+python -m unittest tests.test_v4_capability_registry
 ```
 
 **Global:**
@@ -87,15 +88,21 @@ python scripts/v5_eval_suite.py
 python scripts/ci_replay_gate.py
 ```
 
-**L7 files changed:**
+**L8 files changed:**
 
-- `core/services/v4/semantic_vector_index.py` **(new)**
-- `core/services/v4/semantic_lesson_store.py` (vector index integration)
-- `core/services/v4/semantic_intake.py` (vector metadata consumption)
-- `tests/test_v4_semantic_vector_index.py` **(new)**
+- `core/contracts/v4/evidence.py` **(new)**
+- `core/services/v4/evidence_index.py` **(new)**
+- `core/services/v4/research_evidence_source.py`
+- `core/services/v4/research_workflow.py`
+- `core/services/v4/status_aggregator.py`
+- `core/services/v4/capability_registry.py`
+- `core/services/v4/response_composer.py`
+- `tests/test_v4_evidence_index.py` **(new)**
 - `PROJECT_STATUS.md`
 
-**New files:** exactly 2.
+**New files:** exactly 3.
+
+**Stray test command:** `tests.test_v4_status_aggregator` does not exist — incorrect ad-hoc command, not a blocker.
 
 ---
 
@@ -103,18 +110,18 @@ python scripts/ci_replay_gate.py
 
 | Blocker | Detail |
 |---------|--------|
-| **Owner-ready intelligence** | Blocked — vector score is retrieval signal, not truth |
+| **Owner-ready intelligence** | Blocked — evidence supports claims, not truth by itself |
 | **Owner manual acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **L8** | Next allowed — not started |
-| **User-visible UX** | Vector memory behind lesson store; dramatic UX change deferred to L8–L15/O1 |
+| **L9** | Next allowed — not started |
+| **User-visible UX** | Evidence index behind workflows; dramatic UX change deferred to L9–L15/O1 |
 
 ---
 
 ## 6. Current Active Work Path
 
 ```
-L8 → L9 → L10 → L11 → L12 → L13 → L14 → L15 → O1
+L9 → L10 → L11 → L12 → L13 → L14 → L15 → O1
 ```
 
 ---
@@ -127,52 +134,56 @@ v3.5 frozen; v4.0/v5.0 certified historical layers; owner acceptance blocked.
 
 ## 8. Owner-Visible Proof
 
-### L7 — What changed
+### L8 — What changed
 
-- `SemanticVectorIndex` provides local in-memory cosine retrieval over semantic lessons
-- `SemanticLessonStore` syncs active/pending lessons to vector index; excludes superseded/rejected
-- Lexical lookup preserved; vector path adds inspectable `VectorMemoryResult` metadata
-- Semantic intake records vector match metadata in `known_context` without treating score as truth
-- Strong owner-confirmed lessons still beat weak vector matches; provider teacher unchanged
+- `EvidenceChunk` / `EvidenceBundle` contracts with schema_version, provenance, permission_level
+- `LocalEvidenceIndex` indexes approved local sources only (no whole-repo, no web)
+- Research workflow merges local evidence for project/checkpoint queries
+- Status aggregator and capability registry attach evidence references
+- Response composer renders evidence summaries only when supplied
 
 ### How owner can verify
 
 ```bash
-python -m unittest tests.test_v4_semantic_vector_index
-python -m unittest tests.test_v4_semantic_lesson_store
+python -m unittest tests.test_v4_evidence_index
+python -m unittest tests.test_v4_research_workflow
 python -m unittest discover -s tests -p "test_*.py"
 ```
 
-**Visible results:** 12 vector-index tests pass; L5 lesson store tests pass; full suite 2469 OK.
+**Visible results:** 13 evidence-index tests pass; full suite 2482 OK.
 
 ### Limitation remaining
 
-- User-facing UX may not look dramatically different until L8–L15/O1
-- No vector DB, cloud embeddings, or RAG yet
+- No live web retrieval or whole-repo indexing
+- User-facing UX may not look dramatically different until L9–L15/O1
 - Owner acceptance and v5.0.0 tag still blocked
 
-### VECTOR_MEMORY summary
+### EVIDENCE_INDEX summary
 
-`VectorMemoryResult` schema_version 1.0. Thresholds: strong ≥0.78, weak ≥0.55, below 0.55 no confident match. Returns query, matches, score, threshold_used, embedding_backend, fallback_used, provenance, exact/semantic/vector flags.
+Deterministic markdown/JSON chunking; token-overlap search; priority ranking (PROJECT_STATUS highest); conflicts and limitations surfaced in bundles.
 
-### PROVIDER_PORTABILITY_CHECK
+### APPROVED_SOURCES
 
-L7 adds no provider code. Provider teacher remains optional via existing config. No API keys required. Local model (L14) not integrated. JARVIS not bound to one fixed LLM.
+`PROJECT_STATUS.md`, `AGENTS.md`, `docs/master/JARVIS_MASTER_ROADMAP.md`, `docs/master/JARVIS_MASTER_BLUEPRINT.md`, `core/storage/default_capabilities.json`, `core/storage/default_identity_state.json`
 
 ### ANTI_HARDCODE_REVIEW
 
-**Reviewed:** semantic_vector_index, semantic_lesson_store, semantic_intake, provider_teacher, response_composer, baseline_intent_resolver, capability_registry, status_aggregator, planning_builder, tool_selection_service, runtime_bridge
+**Reviewed:** evidence.py, evidence_index, research_evidence_source, research_workflow, status_aggregator, capability_registry, response_composer, provider_teacher, semantic_intake, semantic_lesson_store
 
 **Fixed:** None required
 
-**Confirmation:** No new hardcoded intelligence; vector memory is retrieval support not truth; composer renderer-only
+**Confirmation:** No new hardcoded intelligence; composer renderer-only
 
-### SCHEMA_PROVENANCE_CHECK
+### SOURCE_OF_TRUTH_REVIEW
 
-`VectorMemoryResult.schema_version` = `1.0`; lesson provenance preserved in index entries and lookup metadata; durable lesson records unchanged.
+PROJECT_STATUS current sections outrank historical docs; provider output not authority; evidence supports claims only
+
+### SCHEMA_PERMISSION_PROVENANCE_CHECK
+
+`EvidenceChunk`/`EvidenceBundle` schema_version 1.0; permission_level required; provenance on all chunks/bundles
 
 ---
 
 ## 9. Status File Rules
 
-Stay concise; replace per checkpoint; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L8 started without authorization.
+Stay concise; replace per checkpoint; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or L9 started without authorization.

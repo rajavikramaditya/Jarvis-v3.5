@@ -23,6 +23,11 @@ from core.contracts.v4.capability_registry import (
 )
 from core.contracts.v4.provider_config import ProviderConfig
 from core.services.v4.capability_health import CapabilityHealthContext, probe_capability_health
+from core.contracts.v4.evidence import EvidenceBundle
+from core.services.v4.evidence_index import (
+    default_evidence_index,
+    evidence_references_from_bundle,
+)
 from core.services.v4.provider_config import check_provider_availability, load_provider_config
 
 DEFAULT_CAPABILITY_REGISTRY_RELATIVE_PATH = "core/storage/default_capabilities.json"
@@ -305,6 +310,27 @@ class CapabilityRegistryService:
             limitations=tuple(limitations),
             owner_visible=spec.owner_visible,
         )
+
+
+def build_capability_evidence_bundle(
+    query: str = "capability_registry default_capabilities",
+    *,
+    registry_path: Path | str | None = None,
+) -> EvidenceBundle:
+    if registry_path is not None:
+        root = Path(registry_path).resolve().parents[2]
+    else:
+        root = Path(__file__).resolve().parents[3]
+    index = default_evidence_index(repo_root=root)
+    return index.build_bundle(query)
+
+
+def capability_evidence_references(
+    *,
+    registry_path: Path | str | None = None,
+) -> tuple[str, ...]:
+    bundle = build_capability_evidence_bundle(registry_path=registry_path)
+    return evidence_references_from_bundle(bundle)
 
 
 def load_capability_fact_bundle(

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from core.contracts.v4.evidence import EvidenceBundle
 from core.contracts.v4.capability_registry import CapabilityFactBundle, CapabilityRecord
 from core.contracts.v4.identity_state import IdentityState
 from core.contracts.v4.provider import ProviderRequest
@@ -577,6 +578,7 @@ def _render_plan_body(result: V4RuntimeBridgeResult) -> str:
         f"Goal type: {intake.get('goal_type', 'unknown')}",
     ]
     lines.extend(_provider_teacher_status_lines(intake))
+    lines.extend(_supplied_evidence_lines(result))
     if plan:
         task_count = plan.get("task_count", 0)
         lines.append(
@@ -701,6 +703,47 @@ def _format_verification_evidence(evidence: list[str]) -> str:
         seen.add(label)
         labels.append(label)
     return " + ".join(labels)
+
+
+def render_evidence_bundle_summary(bundle: EvidenceBundle | dict | None) -> str:
+    if bundle is None:
+        return ""
+    if isinstance(bundle, dict):
+        try:
+            bundle = EvidenceBundle.from_dict(bundle)
+        except ValueError:
+            return ""
+    if not bundle.chunks:
+        return "Evidence: none matched; claim unsupported without limitation."
+
+    lines = [
+        f"Evidence bundle ({bundle.schema_version}): {len(bundle.chunks)} chunk(s) "
+        f"from {bundle.highest_priority_source}",
+    ]
+    for chunk_id in bundle.selected_chunk_ids[:3]:
+        chunk = next((item for item in bundle.chunks if item.chunk_id == chunk_id), None)
+        if chunk is None:
+            continue
+        lines.append(
+            f"- {chunk.source_path or chunk.source_id}: {chunk.content_summary[:120]}"
+        )
+    if bundle.limitations:
+        lines.append(f"Limitations: {'; '.join(bundle.limitations[:2])}")
+    if bundle.conflicts:
+        lines.append(f"Conflicts: {bundle.conflicts[0]}")
+    lines.append("Evidence supports claims only; not final truth.")
+    return "\n".join(lines)
+
+
+def _supplied_evidence_lines(result: V4RuntimeBridgeResult) -> list[str]:
+    debug = result.evidence_debug_summary or {}
+    bundle_payload = debug.get("local_evidence_bundle")
+    if not bundle_payload:
+        return []
+    summary = render_evidence_bundle_summary(bundle_payload)
+    if not summary:
+        return []
+    return [summary]
 
 
 def _humanize_evidence_token(token: str) -> str:

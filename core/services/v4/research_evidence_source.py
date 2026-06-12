@@ -8,7 +8,9 @@
 # - Deterministic fixtures for tests; no real network in default path
 # =========================================================
 
+from core.contracts.v4.evidence import EvidenceBundle
 from core.contracts.v4.research import ResearchEvidenceItem
+from core.services.v4.evidence_index import LocalEvidenceIndex, default_evidence_index
 
 PROVIDER_STRATEGY_FIXTURE = [
     ResearchEvidenceItem(
@@ -131,3 +133,46 @@ class ConfiguredResearchEvidenceSource:
     def retrieve(self, question: str, subquestions: list[str]) -> list[ResearchEvidenceItem]:
         _ = (question, subquestions)
         return list(self._items)
+
+
+def evidence_bundle_to_research_items(bundle: EvidenceBundle) -> list[ResearchEvidenceItem]:
+    items: list[ResearchEvidenceItem] = []
+    for chunk in bundle.chunks:
+        items.append(
+            ResearchEvidenceItem(
+                source_id=chunk.chunk_id,
+                title=chunk.content_summary[:120],
+                url_or_path=chunk.source_path or chunk.source_id or "local://evidence",
+                retrieved_at=chunk.created_at_or_observed_at or "indexed_local",
+                claim=chunk.content_summary,
+                provider_name="local_evidence_index",
+                claim_supported=bundle.query,
+            )
+        )
+    return items
+
+
+class LocalApprovedEvidenceSource:
+    """Approved local source index; no live web retrieval."""
+
+    source_name = "local_approved_evidence"
+
+    def __init__(self, evidence_index: LocalEvidenceIndex | None = None):
+        self.evidence_index = evidence_index or default_evidence_index()
+
+    @property
+    def available(self) -> bool:
+        return bool(self.evidence_index.list_chunk_ids())
+
+    def supports_current_facts(self) -> bool:
+        return True
+
+    def retrieve(self, question: str, subquestions: list[str]) -> list[ResearchEvidenceItem]:
+        _ = subquestions
+        bundle = self.evidence_index.build_bundle(question)
+        if not bundle.chunks:
+            return []
+        return evidence_bundle_to_research_items(bundle)
+
+    def retrieve_bundle(self, question: str) -> EvidenceBundle:
+        return self.evidence_index.build_bundle(question)
