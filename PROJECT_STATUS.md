@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M5 — Pattern Builder Runtime Decision).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,14 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `bbc72db` — `feat: add explicit memory os path surface to v5 shell` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `docs: defer memory pattern runtime wiring` |
+| **Start HEAD** | `dafe7f2` — `docs: defer memory pattern runtime wiring` |
+| **Final HEAD** | verify: `git log -1 --oneline` — `feat: improve memory os owner command help` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **S2D-M5** — Pattern Builder Runtime Decision |
-| **Next allowed checkpoint** | **S2D-M6** — Owner Memory UX Command Help + ID Friction Reduction Plan |
-| **Next required action** | **S2D-M6** — memory help / ID friction reduction (docs-only or limited implementation); no tag/release; bulk import blocked |
+| **Latest verified checkpoint** | **S2D-M6** — Owner Memory UX Command Help + ID Friction Reduction |
+| **Next allowed checkpoint** | **S2D-M7** — Hardening Re-demo |
+| **Next required action** | **S2D-M7 — Hardening Re-demo** — owner-visible end-to-end hardening proof; no tag/release; bulk import blocked |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
 | **Stage 2C owner usability validation** | **COMPLETE** — core flows usable; command-heavy UX; bulk import/UI deferred |
@@ -121,15 +121,16 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2D-M2** | `b299354` | Complete — Teach Path Persistence Enforcement |
 | **S2D-M3** | `253f4f6` | Complete — Memory Store Authority Boundary Decision |
 | **S2D-M4** | `bbc72db` | Complete — v5 Owner Shell Memory OS Path Surface |
-| **S2D-M5** | verify: `git log -1 --oneline` | Complete — Pattern Builder Runtime Decision (DEFER) |
+| **S2D-M5** | `dafe7f2` | Complete — Pattern Builder Runtime Decision (DEFER) |
+| **S2D-M6** | verify: `git log -1 --oneline` | Complete — Owner Memory UX Command Help + ID Friction Reduction |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2D-M5 — Pattern Builder Runtime Decision
+**Checkpoint ID:** S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction
 
-**Status:** **S2D-M5 COMPLETE.** Docs-only from HEAD `bbc72db`. **Decision:** **DEFER** MemoryPatternBuilder runtime wiring. Tested substrate (`MemoryPatternBuilder`, `build_pattern_application` gate) remains; **not** wired to v4 CLI, normal-query pipeline, or v5 shell. No pattern CLI command added. Pattern answer mode not enabled. Bulk import / Project Memory OS / UI/menu not started. Daily-use memory **WAITING_FOR_OWNER_DECISION**. **Next allowed:** S2D-M6 only. Full doc: `docs/audits/MEMORY_PATTERN_RUNTIME_DECISION.md`.
+**Status:** **S2D-M6 COMPLETE.** From HEAD `dafe7f2`. **Behavior:** `python main.py v4 memory help` added; teach/confirm/correct/supersede outputs include `NEXT_STEP` + `COPY_*_ID` hints; working memory outputs include session-only / non-persistent warnings; v5 shell help notes explicit Memory OS path + v3-only show memory. No NL memory save, bulk import, pattern runtime, or store migration. Daily-use memory **WAITING_FOR_OWNER_DECISION**. **Next allowed:** S2D-M7 only.
 
-### S2D-M4 — v5 Owner Shell Memory OS Path Surface (prior)
+### S2D-M5 — Pattern Builder Runtime Decision (prior)
 
 ### POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation (prior)
 
@@ -153,25 +154,23 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2D-M5 — Pattern Builder Runtime Decision
+**Checkpoint ID:** S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction
 
-**Result (targeted):** test_v4_memory_pattern_builder 35/35; test_v4_pattern_application_gate 41/41; test_v4_text_cli 40/40; test_v4_normal_query_memory_recall 44/44; test_v5_memory_os_path_surface 16/16; combined **176/176 PASS** — S2D-M5 run 2026-06-13
+**Result (targeted):** test_v4_memory_help_ux 15/15; test_v4_text_cli 40/40; test_v4_memory_teach_path_enforcement 8/8; test_v4_memory_os_jsonl_preservation 20/20; test_v4_memory_management_commands 57/57; test_v4_normal_query_memory_recall 44/44; test_v5_memory_os_path_surface 16/16; test_v5_chat_shell 24/24; combined **230/230 PASS** — S2D-M6 run 2026-06-13
 
-**Learning Brain eval:** **19/19 PASS** — S2D-M5 run 2026-06-13
+**Learning Brain eval:** **19/19 PASS** — S2D-M6 run 2026-06-13
 
 **Full suite:** **NOT RUN by design**
 
-**Files changed:** `PROJECT_STATUS.md`
+**Files changed:** `core/services/v4/text_cli.py`, `core/services/v5/chat_shell.py`, `PROJECT_STATUS.md`
 
-**New files:** 1 — `docs/audits/MEMORY_PATTERN_RUNTIME_DECISION.md`
+**New files:** 1 — `tests/test_v4_memory_help_ux.py`
 
-**Source/test changes:** **None** — docs-only checkpoint
-
-**ANTI_HARDCODE_REVIEW:** not applicable — docs-only; no Python behavior changed
+**ANTI_HARDCODE_REVIEW:** help text + copy-ID UX only; no phrase-table intelligence; no hardcoded identity/capability/status answers added.
 
 ---
 
-**Prior checkpoint (S2D-M4):** combined targeted **215/215 PASS**; Learning Brain eval **19/19 PASS**
+**Prior checkpoint (S2D-M5):** combined targeted **176/176 PASS**; Learning Brain eval **19/19 PASS**
 
 ---
 
@@ -218,7 +217,8 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2D-M3: COMPLETE (memory store authority boundary decision)
     -> S2D-M4: COMPLETE (v5 owner shell memory os path surface)
     -> S2D-M5: COMPLETE (pattern builder runtime decision — DEFER)
-    -> S2D-M6: NEXT (owner memory UX command help + ID friction reduction plan)
+    -> S2D-M6: COMPLETE (owner memory UX command help + ID friction reduction)
+    -> S2D-M7: NEXT (hardening re-demo)
     -> OWNER_DECISION_REQUIRED: ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL_WITH_DEFERRED_ADVANCED_IMPORT or REQUEST_STAGE2C_FIX_REQUIRED
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts
@@ -228,6 +228,35 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction
+
+**Start HEAD:** `dafe7f2` — docs: defer memory pattern runtime wiring
+
+**Behavior change:**
+
+- `python main.py v4 memory help` — owner-readable Memory OS command help
+- `python main.py v4 memory` (bare) and unknown subcommands show help
+- teach/confirm/correct/supersede success outputs include `NEXT_STEP` + `COPY_CANDIDATE_ID` / `COPY_MEMORY_ID`
+- working memory set/list/get outputs include session-only / not Memory OS JSONL / not MemoryRecord warnings
+- v5 shell help notes explicit Memory OS path + v3-only show memory label
+
+**Owner smoke (temp):** `%TEMP%\jarvis_s2d_m6_memory_help.jsonl` — memory help readable; teach shows COPY_CANDIDATE_ID; confirm shows COPY_MEMORY_ID; recall list + normal query `alpha` PASS after confirm; working memory set shows session-only warning; v5 help/labels clear.
+
+**Tests:** 230/230 targeted PASS; Learning Brain 19/19 PASS.
+
+**Next allowed:** **S2D-M7 — Hardening Re-demo**
+
+**Not started:** bulk import; Project Memory OS; UI/menu; NL memory save; pattern runtime wiring; v5.0.0 tag; release acceptance
+
+**ANTI_HARDCODE_REVIEW:** help + copy-ID UX only; no owner-facing fixed-truth answers added.
+
+**OWNER_VISIBLE_PROOF:**
+
+- Memory help documents --memory-os-path, teach/confirm/recall flow, working memory session-only, NL remember safety
+- ID copy hints after teach/confirm without removing existing fields
+- Working memory clearly not permanent owner memory
+- v5 show memory remains v3-labeled
 
 ### S2D-M5 — Pattern Builder Runtime Decision
 

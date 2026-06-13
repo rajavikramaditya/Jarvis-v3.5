@@ -90,6 +90,8 @@ MEMORY_CANDIDATES_COMMAND_PREFIX = "memory candidates"
 MEMORY_AUDIT_COMMAND_PREFIX = "memory audit"
 MEMORY_EXPORT_COMMAND_PREFIX = "memory export"
 MEMORY_ARCHIVE_COMMAND_PREFIX = "memory archive"
+MEMORY_HELP_COMMAND_PREFIX = "memory help"
+MEMORY_COMMAND_PREFIX = "memory"
 MEMORY_OS_PATH_FLAG = "--memory-os-path"
 EXPORT_OUTPUT_PATH_FLAG = "--output-path"
 CORRECTION_INTENT_LIMITATION = "correction_intent:pending"
@@ -104,6 +106,22 @@ ALLOWED_TEACH_POLICIES = frozenset(
     }
 )
 FORBIDDEN_TEACH_POLICIES = frozenset({MemoryUsePolicy.may_answer})
+MEMORY_SUBCOMMANDS = frozenset(
+    {
+        "teach",
+        "confirm",
+        "reject",
+        "recall",
+        "correct",
+        "supersede",
+        "inspect",
+        "candidates",
+        "audit",
+        "export",
+        "archive",
+        "help",
+    }
+)
 _PIPELINE_OBSERVATION_STORE: MemoryObservationStore | None = None
 _PIPELINE_OBSERVATION_JSONL_PATH: str | Path | None = None
 _PIPELINE_MEMORY_OS_PATH: str | Path | None = None
@@ -357,6 +375,80 @@ def _split_memory_teach_cli_argv(argv: list[str]) -> tuple[list[str], list[str]]
     return _split_memory_command_cli_argv(argv)
 
 
+def _append_copy_id_next_step(
+    lines: list[str],
+    *,
+    copy_label: str,
+    copy_value: str,
+    next_step: str,
+) -> None:
+    lines.extend(
+        [
+            "",
+            "NEXT_STEP:",
+            next_step,
+            f"COPY_{copy_label}:",
+            copy_value,
+        ]
+    )
+
+
+def render_memory_help() -> str:
+    path_flag = MEMORY_OS_PATH_FLAG
+    return "\n".join(
+        [
+            "JARVIS v4 Memory OS command help",
+            "",
+            "Authority:",
+            f"- Memory OS commands require explicit {path_flag} <path> for persistent owner-confirmed memory.",
+            "- v4 Memory OS JSONL is owner-confirmed Memory OS truth.",
+            "- v3.5 / v5 `show memory` reads the separate v3.5 runtime memory store unless labeled otherwise.",
+            "",
+            "Typical flow: teach -> confirm -> recall / normal query",
+            "",
+            "Examples:",
+            f'  python main.py v4 memory teach {path_flag} <path> --type semantic --summary "short label" --statement "Owner says ..." --policy may_suggest',
+            f'  python main.py v4 memory confirm {path_flag} <path> --candidate <candidate_id> --note "owner confirmed"',
+            f'  python main.py v4 memory recall {path_flag} <path> --list',
+            f'  python main.py v4 memory recall {path_flag} <path> --id <memory_id>',
+            f'  python main.py v4 memory correct {path_flag} <path> --memory <memory_id> --summary "correction" --statement "Owner correction ..."',
+            f'  python main.py v4 memory supersede {path_flag} <path> --old <memory_id> --candidate <candidate_id> --note "owner supersede"',
+            f'  python main.py v4 memory inspect {path_flag} <path> --id <memory_id>',
+            f'  python main.py v4 memory candidates {path_flag} <path> --list',
+            f'  python main.py v4 memory audit {path_flag} <path>',
+            f'  python main.py v4 memory export {path_flag} <path> --output-path <export.jsonl>',
+            f'  python main.py v4 memory archive {path_flag} <path> --id <memory_id> --reason "owner archive reason"',
+            "",
+            "Working memory (temporary):",
+            '  python main.py v4 working memory set --key <key> --value "<summary>"',
+            "  python main.py v4 working memory list",
+            "- Working memory is session-only / same-process only.",
+            "- Not saved to Memory OS JSONL. Not a MemoryRecord. Not permanent owner memory.",
+            "",
+            "Safety:",
+            '- Natural-language phrases like "remember this" do NOT save Memory OS memory yet.',
+            "- Use explicit memory teach + confirm commands with --memory-os-path.",
+            "",
+            "Not available yet:",
+            "- Bulk import",
+            "- Project Memory OS",
+            "- UI/menu memory browser",
+            "",
+            "More help: python main.py v4 memory help",
+        ]
+    )
+
+
+def is_memory_help_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized == MEMORY_HELP_COMMAND_PREFIX or normalized == MEMORY_COMMAND_PREFIX
+
+
+def execute_memory_help_command(raw_goal: str = "memory help") -> str:
+    _ = raw_goal
+    return render_memory_help()
+
+
 def _render_memory_teach_command_error(error: str) -> str:
     return "\n".join(
         [
@@ -373,20 +465,28 @@ def _render_memory_teach_command_error(error: str) -> str:
 
 def _render_memory_teach_command_success(candidate: TeachingCandidate) -> str:
     observation_id = candidate.source_observation_id or "none"
-    return "\n".join(
-        [
-            "Teaching candidate created.",
-            "",
-            f"candidate_id: {candidate.candidate_id}",
-            "status: pending",
-            f"proposed_memory_type: {candidate.proposed_memory_type.value}",
-            f"proposed_use_policy: {candidate.proposed_use_policy.value}",
-            f"source_observation_id: {observation_id}",
-            "Active memory: no",
-            "Confirmation required: yes (S2B-M3)",
-            "Answer behavior: unchanged",
-        ]
+    lines = [
+        "Teaching candidate created.",
+        "",
+        f"candidate_id: {candidate.candidate_id}",
+        "status: pending",
+        f"proposed_memory_type: {candidate.proposed_memory_type.value}",
+        f"proposed_use_policy: {candidate.proposed_use_policy.value}",
+        f"source_observation_id: {observation_id}",
+        "Active memory: no",
+        "Confirmation required: yes (S2B-M3)",
+        "Answer behavior: unchanged",
+    ]
+    _append_copy_id_next_step(
+        lines,
+        copy_label="CANDIDATE_ID",
+        copy_value=candidate.candidate_id,
+        next_step=(
+            f"memory confirm {MEMORY_OS_PATH_FLAG} <path> --candidate {candidate.candidate_id} "
+            '--note "owner confirmed"'
+        ),
     )
+    return "\n".join(lines)
 
 
 def _record_memory_teach_observation(
@@ -733,20 +833,25 @@ def _render_memory_confirm_command_error(error: str) -> str:
 
 
 def _render_memory_confirm_command_success(memory: MemoryRecord, *, candidate_id: str) -> str:
-    return "\n".join(
-        [
-            "Memory confirmed.",
-            "",
-            f"memory_id: {memory.memory_id}",
-            f"candidate_id: {candidate_id}",
-            f"lifecycle_state: {memory.lifecycle_state.value}",
-            f"use_policy: {memory.use_policy.value}",
-            "confirmation_source: owner",
-            "Shell answer application: not wired until S2B-M4",
-            "Active memory in shell: no",
-            "No execution claimed.",
-        ]
+    lines = [
+        "Memory confirmed.",
+        "",
+        f"memory_id: {memory.memory_id}",
+        f"candidate_id: {candidate_id}",
+        f"lifecycle_state: {memory.lifecycle_state.value}",
+        f"use_policy: {memory.use_policy.value}",
+        "confirmation_source: owner",
+        "Shell answer application: not wired until S2B-M4",
+        "Active memory in shell: no",
+        "No execution claimed.",
+    ]
+    _append_copy_id_next_step(
+        lines,
+        copy_label="MEMORY_ID",
+        copy_value=memory.memory_id,
+        next_step=f"memory recall {MEMORY_OS_PATH_FLAG} <path> --list",
     )
+    return "\n".join(lines)
 
 
 def _render_memory_reject_command_error(error: str) -> str:
@@ -1239,24 +1344,37 @@ def _render_memory_correct_command_success(
 ) -> str:
     observation_id = candidate.source_observation_id or "none"
     target = target_memory_id or "none"
-    return "\n".join(
-        [
-            "Correction candidate created.",
-            "",
-            f"candidate_id: {candidate.candidate_id}",
-            "status: pending",
-            f"target_memory_id: {target}",
-            f"proposed_memory_type: {candidate.proposed_memory_type.value}",
-            f"proposed_use_policy: {candidate.proposed_use_policy.value}",
-            f"source_observation_id: {observation_id}",
-            "Active memory: no",
-            "MemoryRecord created: no",
-            "Old memory changed: no",
-            "Confirmation required: yes",
-            "Supersession deferred to S2C-M6",
-            "Answer behavior: unchanged",
-        ]
+    lines = [
+        "Correction candidate created.",
+        "",
+        f"candidate_id: {candidate.candidate_id}",
+        "status: pending",
+        f"target_memory_id: {target}",
+        f"proposed_memory_type: {candidate.proposed_memory_type.value}",
+        f"proposed_use_policy: {candidate.proposed_use_policy.value}",
+        f"source_observation_id: {observation_id}",
+        "Active memory: no",
+        "MemoryRecord created: no",
+        "Old memory changed: no",
+        "Confirmation required: yes",
+        "Supersession deferred to S2C-M6",
+        "Answer behavior: unchanged",
+    ]
+    _append_copy_id_next_step(
+        lines,
+        copy_label="CANDIDATE_ID",
+        copy_value=candidate.candidate_id,
+        next_step=(
+            f"memory supersede {MEMORY_OS_PATH_FLAG} <path> --old {target} "
+            f"--candidate {candidate.candidate_id} --note \"owner supersede\""
+            if target_memory_id
+            else (
+                f"memory confirm {MEMORY_OS_PATH_FLAG} <path> --candidate {candidate.candidate_id} "
+                '--note "owner confirmed correction"'
+            )
+        ),
     )
+    return "\n".join(lines)
 
 
 def _record_memory_correct_observation(
@@ -1531,6 +1649,12 @@ def _render_memory_supersede_command_success(
             "Lineage preserved: yes",
             "raw_content: not exposed",
         ]
+    )
+    _append_copy_id_next_step(
+        lines,
+        copy_label="MEMORY_ID",
+        copy_value=new_memory.memory_id,
+        next_step=f"memory recall {MEMORY_OS_PATH_FLAG} <path> --id {new_memory.memory_id}",
     )
     return "\n".join(lines)
 
@@ -2240,6 +2364,17 @@ def reset_pipeline_working_memory_service() -> None:
     _PIPELINE_WORKING_MEMORY_SERVICE = None
 
 
+def _working_memory_session_warning_lines() -> list[str]:
+    return [
+        "Working memory warning:",
+        "- temporary / same-process session-only",
+        "- not saved to Memory OS JSONL",
+        "- not a MemoryRecord",
+        "- not permanent owner memory",
+        "- another CLI process will not see items set here",
+    ]
+
+
 def _render_working_memory_command_error(error: str) -> str:
     return "\n".join(
         [
@@ -2252,7 +2387,8 @@ def _render_working_memory_command_error(error: str) -> str:
             "                 working memory clear --key <key>",
             "                 working memory clear --all",
             "Optional: --turns <N> on set (session turn TTL)",
-            "Temporary/session-only. No persistence. Not confirmed long-term memory.",
+            "",
+            *_working_memory_session_warning_lines(),
             "No action was executed.",
         ]
     )
@@ -2315,6 +2451,8 @@ def execute_working_memory_command(
             [
                 "Persisted: no",
                 "Confirmed long-term memory: no",
+                "",
+                *_working_memory_session_warning_lines(),
             ]
         )
         return "\n".join(lines)
@@ -2335,6 +2473,7 @@ def execute_working_memory_command(
             )
         lines = ["Working memory item.", "", "temporary/session-only: yes"]
         lines.extend(_render_working_memory_item(item))
+        lines.extend(["", *_working_memory_session_warning_lines()])
         return "\n".join(lines)
 
     if subcommand == "list":
@@ -2354,7 +2493,15 @@ def execute_working_memory_command(
             lines.extend(_render_working_memory_item(item))
         if snapshot.item_count == 0:
             lines.extend(["", "No active working memory items."])
-        lines.extend(["", "Persisted: no", "Confirmed long-term memory: no"])
+        lines.extend(
+            [
+                "",
+                "Persisted: no",
+                "Confirmed long-term memory: no",
+                "",
+                *_working_memory_session_warning_lines(),
+            ]
+        )
         return "\n".join(lines)
 
     if subcommand == "clear":
@@ -2780,6 +2927,25 @@ def v4_cli_main(argv=None) -> int:
             return 1
         return 0
 
+    if len(argv) >= 1 and argv[0].lower() == "memory":
+        if len(argv) == 1 or (len(argv) >= 2 and argv[1].lower() == "help"):
+            print(execute_memory_help_command())
+            return 0
+        if argv[1].lower() not in MEMORY_SUBCOMMANDS:
+            print(
+                "\n".join(
+                    [
+                        "Memory command error.",
+                        "",
+                        f"Unknown memory subcommand: {argv[1]}",
+                        "Run: python main.py v4 memory help",
+                    ]
+                )
+            )
+            print("")
+            print(render_memory_help())
+            return 1
+
     if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "teach":
         teach_argv, remaining = _split_memory_teach_cli_argv(argv)
         output = execute_memory_teach_command(
@@ -3038,6 +3204,10 @@ def v4_cli_main(argv=None) -> int:
         return 2
 
     goal = args.goal.strip()
+    if is_memory_help_command(goal):
+        print(execute_memory_help_command(goal))
+        return 0
+
     if is_memory_teach_command(goal):
         output = execute_memory_teach_command(goal, input_channel="v4_cli")
         print(output)
@@ -3156,6 +3326,8 @@ def process_v4_goal_text(
 ) -> str:
     """Plan-only v4 processing for owner chat shell; no runtime execution."""
     goal = goal.strip()
+    if is_memory_help_command(goal):
+        return execute_memory_help_command(goal)
     if is_memory_teach_command(goal):
         return execute_memory_teach_command(
             goal,
