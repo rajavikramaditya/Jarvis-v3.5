@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,14 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `6df1ec3` — `docs: record stage 2c daily memory demo` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `docs: record owner-style memory os validation` |
+| **Start HEAD** | `100464b` — `docs: record owner-style memory os validation` |
+| **Final HEAD** | verify: `git log -1 --oneline` — `docs: audit memory os maturity and runtime integration` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **POST-S2C-M9-F1** — Owner-Style Memory OS Usability Validation |
-| **Next allowed checkpoint** | **OWNER_DECISION** — accept Stage 2C daily memory technical with deferred advanced import, or request fix |
-| **Next required action** | **OWNER_DECISION_REQUIRED** — review validation report; choose acceptance or fix; **no tag/release** per owner |
+| **Latest verified checkpoint** | **S2D-M0** — Memory OS Master Maturity + Runtime Integration Audit |
+| **Next allowed checkpoint** | **S2D-M1** — Memory OS Hardening / Smell Repair Plan (recommended) or owner Stage 2C acceptance decision |
+| **Next required action** | **S2D-M1 — Memory OS Hardening / Smell Repair Plan** — address P0 dual-store clarity + teach-path enforcement; owner daily-use decision still pending; **no tag/release** |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
 | **Stage 2C owner usability validation** | **COMPLETE** — core flows usable; command-heavy UX; bulk import/UI deferred |
@@ -113,13 +113,18 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2C-M8** | `43c024a` | Complete — Memory Management and Audit Commands |
 | **S2C-M9** | `6df1ec3` | Complete — Daily Memory Owner-Visible Demo (initial technical demo **FAIL**) |
 | **S2C-M9-F1** | `ad39372` | Complete — Unified Memory JSONL Preservation Repair (re-demo **PASS**) |
-| **POST-S2C-M9-F1** | verify: `git log -1 --oneline` | Complete — Owner-Style Memory OS Usability Validation |
+| **POST-S2C-M9-F1** | `100464b` | Complete — Owner-Style Memory OS Usability Validation |
+| **S2D-M0** | verify: `git log -1 --oneline` | Complete — Memory OS Master Maturity + Runtime Integration Audit |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation
+**Checkpoint ID:** S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit
 
-**Status:** **POST-S2C-M9-F1 COMPLETE.** Owner requested practical user-style validation before tag/release/bulk import. Validation started from HEAD `ad39372`. Ran owner-style flows on `%TEMP%\jarvis_owner_style_memory_test.jsonl` / `%TEMP%\jarvis_owner_style_memory_export.json`. **Core flows PASS:** teach→confirm (3 memories), recall list, normal-query recall (alpha/beta/gamma), correct→supersede (beta), audit/export, archive (gamma), post-archive recall exclusion. **NL safety PASS:** no hidden memory mutation from casual phrases. **Sanity tests PASS:** memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; normal_query_memory_recall 44/44; memory_supersession_flow 51/51; memory_correction_candidate 49/49; combined sanity **221/221**; Learning Brain eval **19/19**. **UX friction recorded:** teach without `--memory-os-path` creates in-memory candidate (no file error); hex ID copy-paste; teach+confirm per memory; correct+supersede chain; developer-heavy fields; working-memory CLI not visible across separate `main.py` invocations; NL remember does not map to memory teach. **Recommendation:** `ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL_WITH_DEFERRED_ADVANCED_IMPORT` — not tag/release. Owner explicitly requested no v5.0.0 tag. Daily-use memory **WAITING_FOR_OWNER_DECISION**. Bulk import, Project Memory OS, UI/menu deferred. Stage 3 not started.
+**Status:** **S2D-M0 COMPLETE.** Audit-only checkpoint from HEAD `100464b`. No source/test changes. No tag/release. **Executive verdict:** Stage 2C Memory OS core is **connected and usable** via `main.py v4` with explicit `--memory-os-path`; not dead scaffolding. **P0 risks:** dual memory stores (v3.5 `MemoryService` JSON vs v4 Memory OS JSONL); teach without `--memory-os-path` silently in-memory. **P1 risks:** `MemoryPatternBuilder`/pattern application built but not runtime-wired; v5 chat shell lacks `memory_os_path`; v5 `show memory` reads v3 store only; command/ID UX friction. **Sanity tests PASS:** core memory 221/221; required extended modules 348/348. **Learning Brain eval:** 18/19 PASS (1 FAIL: PROJECT_STATUS missing anti-hardcode review marker — pre-existing docs hygiene, not memory regression). Daily-use memory **WAITING_FOR_OWNER_DECISION**. Bulk import, Project Memory OS, UI/menu not started. **Recommended next:** S2D-M1 — Memory OS Hardening / Smell Repair Plan. Full audit: `docs/audits/JARVIS_MEMORY_OS_MASTER_MATURITY_AUDIT.md`.
+
+### POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation (prior)
+
+**Status:** **COMPLETE.** Owner requested practical user-style validation before tag/release/bulk import. Validation started from HEAD `ad39372`. Ran owner-style flows on `%TEMP%\jarvis_owner_style_memory_test.jsonl` / `%TEMP%\jarvis_owner_style_memory_export.json`. **Core flows PASS:** teach→confirm (3 memories), recall list, normal-query recall (alpha/beta/gamma), correct→supersede (beta), audit/export, archive (gamma), post-archive recall exclusion. **NL safety PASS:** no hidden memory mutation from casual phrases. **Recommendation:** `ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL_WITH_DEFERRED_ADVANCED_IMPORT` — not tag/release. Owner explicitly requested no v5.0.0 tag. Daily-use memory **WAITING_FOR_OWNER_DECISION**.
 
 ---
 
@@ -139,19 +144,21 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation
+**Checkpoint ID:** S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit
 
-**Result (sanity only):** memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; normal_query_memory_recall 44/44; memory_supersession_flow 51/51; memory_correction_candidate 49/49; combined sanity **221/221 PASS**; Learning Brain eval **PASS (19/19)** — POST-S2C-M9-F1 run 2026-06-13
+**Result (sanity):** memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; normal_query_memory_recall 44/44; memory_supersession_flow 51/51; memory_correction_candidate 49/49; combined core sanity **221/221 PASS**; working_memory_service 48/48; text_cli 40/40; identity_status_state 21/21; knowledge_graph 18/18; required extended **348/348 PASS** — S2D-M0 run 2026-06-13
 
-**Full targeted batch (827):** **NOT RE-RUN by design** — prior S2C-M9-F1 evidence intact
+**Optional memory modules:** retrieval_index 40/40; recall_command 40/40; persistence_config 35/35; confirmation_service 35/35; observation_store 30/30; organization_contracts 25/25 — **PASS**
+
+**Learning Brain eval:** **18/19 PASS, 1 FAIL** — `owner_visible_proof_present`: missing_anti_hardcode_review in PROJECT_STATUS (docs marker; not memory regression)
+
+**Full targeted batch (827):** **NOT RE-RUN by design**
 
 **Full suite:** **NOT RUN by design**
 
-**Owner-style validation:** **PASS (core flows)** — see §8 POST-S2C-M9-F1
+**Files changed:** `docs/audits/JARVIS_MEMORY_OS_MASTER_MATURITY_AUDIT.md`, `PROJECT_STATUS.md`
 
-**Files changed:** `PROJECT_STATUS.md` only
-
-**New files:** 0
+**New files:** 1
 
 ---
 
@@ -196,14 +203,51 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2C-M9: COMPLETE (daily memory owner demo recorded — initial technical demo FAIL)
     -> S2C-M9-F1: COMPLETE (unified JSONL preservation repair — re-demo PASS)
     -> POST-S2C-M9-F1: COMPLETE (owner-style usability validation — core flows PASS)
+    -> S2D-M0: COMPLETE (memory os maturity + runtime integration audit — core connected; P0/P1 smells recorded)
+    -> S2D-M1: RECOMMENDED (Memory OS Hardening / Smell Repair Plan)
     -> OWNER_DECISION_REQUIRED: ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL_WITH_DEFERRED_ADVANCED_IMPORT or REQUEST_STAGE2C_FIX_REQUIRED
     -> no phrase-table intelligence
-    -> no daily-use/release claim until owner explicitly accepts after fix
+    -> no daily-use/release claim until owner explicitly accepts
+    -> no bulk import / Project Memory OS / UI until authorized
 ```
 
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit
+
+**Start HEAD:** `100464b` — `docs: record owner-style memory os validation`
+
+**Scope:** Audit only — no source/test changes; no tag/release; no bulk import; no Project Memory OS; no UI/menu.
+
+**Executive verdict:** Stage 2C Memory OS **core is connected and usable** through `python main.py v4` with explicit `--memory-os-path`. S2C-M9-F1 JSONL preservation repair holds (20/20). Not abandoned dead modules at the Memory OS core.
+
+**P0 summary:**
+
+| Risk | Detail |
+|------|--------|
+| Dual memory stores | v3.5 `MemoryService` JSON (runtime_cli, v5 views) parallel to v4 Memory OS JSONL — not unified |
+| Teach without path | Creates in-memory candidate; no error unlike recall/management commands |
+
+**P1 summary:** Pattern builder + pattern application gate exist but not runtime-wired; v5 chat shell has no `memory_os_path`; v5 `show memory` ≠ Memory OS; hex ID / multi-command UX friction; working memory cross-process confusion.
+
+**Tests (S2D-M0 run):** core sanity 221/221; required extended 348/348; optional memory modules 205/205; Learning Brain eval 18/19 (1 docs-marker fail).
+
+**Audit document:** `docs/audits/JARVIS_MEMORY_OS_MASTER_MATURITY_AUDIT.md`
+
+**Recommended next:** **S2D-M1 — Memory OS Hardening / Smell Repair Plan**
+
+**Daily-use memory acceptance:** **WAITING_FOR_OWNER_DECISION**
+
+**Release/tag:** **Blocked**
+
+**OWNER_VISIBLE_PROOF:**
+
+- Runtime path verified: main.py → v4_cli_main → memory commands + normal-query recall + unified JSONL flush
+- Core sanity 221/221 PASS; JSONL preservation 20/20 PASS
+- No v5.0.0 tag created
+- Bulk import not started
 
 ### POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation
 
