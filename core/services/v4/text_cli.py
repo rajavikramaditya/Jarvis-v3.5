@@ -10,6 +10,7 @@
 # - Stage 2B S2B-M2: strict `memory teach` command creates pending TeachingCandidate only
 # - Stage 2B S2B-M3: strict `memory confirm` / `memory reject` via MemoryConfirmationService
 # - Stage 2C S2C-M1: explicit `--memory-os-path` owner-approved Memory OS persistence only
+# - Stage 2C S2C-M2: strict `memory recall` command lists/reads confirmed MemoryRecord only
 # =========================================================
 
 import argparse
@@ -57,7 +58,9 @@ OBSERVATION_SERVICE_NAME = "v4_text_cli"
 MEMORY_TEACH_COMMAND_PREFIX = "memory teach"
 MEMORY_CONFIRM_COMMAND_PREFIX = "memory confirm"
 MEMORY_REJECT_COMMAND_PREFIX = "memory reject"
+MEMORY_RECALL_COMMAND_PREFIX = "memory recall"
 MEMORY_OS_PATH_FLAG = "--memory-os-path"
+ACTIVE_RECALL_LIFECYCLE_STATES = frozenset({MemoryLifecycleState.confirmed})
 ALLOWED_TEACH_POLICIES = frozenset(
     {
         MemoryUsePolicy.needs_confirmation,
@@ -117,6 +120,20 @@ class MemoryConfirmCommandParseResult:
 @dataclass(frozen=True)
 class MemoryRejectCommandParseResult:
     command: MemoryRejectCommand | None = None
+    error: str | None = None
+    memory_os_path: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryRecallCommand:
+    list_all: bool = False
+    memory_id: str | None = None
+    memory_type: MemoryType | None = None
+
+
+@dataclass(frozen=True)
+class MemoryRecallCommandParseResult:
+    command: MemoryRecallCommand | None = None
     error: str | None = None
     memory_os_path: str | None = None
 
@@ -348,6 +365,88 @@ def is_memory_confirm_command(raw_goal: str) -> bool:
 def is_memory_reject_command(raw_goal: str) -> bool:
     normalized = " ".join(str(raw_goal or "").strip().lower().split())
     return normalized.startswith(MEMORY_REJECT_COMMAND_PREFIX)
+
+
+def is_memory_recall_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_RECALL_COMMAND_PREFIX)
+
+
+def parse_memory_recall_command(raw_goal: str) -> MemoryRecallCommandParseResult | None:
+    if not is_memory_recall_command(raw_goal):
+        return None
+    try:
+        tokens = shlex.split(raw_goal.strip())
+    except ValueError as exc:
+        return MemoryRecallCommandParseResult(error=f"invalid_memory_recall_command:{exc}")
+    return _parse_memory_recall_tokens(tokens)
+
+
+def parse_memory_recall_argv(argv: list[str]) -> MemoryRecallCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "recall":
+        return None
+    return _parse_memory_recall_tokens(argv)
+
+
+def _parse_memory_recall_tokens(tokens: list[str]) -> MemoryRecallCommandParseResult:
+    if len(tokens) < 2 or tokens[0].lower() != "memory" or tokens[1].lower() != "recall":
+        return MemoryRecallCommandParseResult(error="invalid_memory_recall_command")
+
+    parser = argparse.ArgumentParser(prog="memory recall", add_help=False)
+    parser.add_argument("--memory-os-path")
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("--id")
+    parser.add_argument("--type")
+    try:
+        args = parser.parse_args(tokens[2:])
+    except SystemExit:
+        return MemoryRecallCommandParseResult(error="invalid_memory_recall_command")
+
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+
+    if memory_os_path is None:
+        return MemoryRecallCommandParseResult(
+            error="missing_required_flag:--memory-os-path",
+            memory_os_path=None,
+        )
+
+    memory_id = str(args.id).strip() if args.id else None
+    if memory_id == "":
+        memory_id = None
+
+    memory_type: MemoryType | None = None
+    if args.type is not None and str(args.type).strip():
+        try:
+            memory_type = MemoryType(str(args.type).strip())
+        except ValueError:
+            valid = ", ".join(item.value for item in MemoryType)
+            return MemoryRecallCommandParseResult(
+                error=f"invalid_memory_type:{args.type}; allowed={valid}",
+                memory_os_path=memory_os_path,
+            )
+
+    if args.list and memory_id is not None:
+        return MemoryRecallCommandParseResult(
+            error="conflicting_recall_flags:--list and --id",
+            memory_os_path=memory_os_path,
+        )
+
+    if not args.list and memory_id is None and memory_type is None:
+        return MemoryRecallCommandParseResult(
+            error="missing_recall_action:specify --list, --id, or --type",
+            memory_os_path=memory_os_path,
+        )
+
+    return MemoryRecallCommandParseResult(
+        command=MemoryRecallCommand(
+            list_all=bool(args.list or memory_type is not None),
+            memory_id=memory_id,
+            memory_type=memory_type,
+        ),
+        memory_os_path=memory_os_path,
+    )
 
 
 def parse_memory_confirm_command(raw_goal: str) -> MemoryConfirmCommandParseResult | None:
@@ -657,6 +756,182 @@ def execute_memory_reject_command(
     )
 
     return _render_memory_reject_command_success(candidate)
+
+
+def _render_memory_recall_command_error(error: str) -> str:
+    return "\n".join(
+        [
+            "Memory recall command error.",
+            "",
+            f"Error: {error}",
+            f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path>",
+            "Forms:",
+            f"  memory recall {MEMORY_OS_PATH_FLAG} <path> --list",
+            f"  memory recall {MEMORY_OS_PATH_FLAG} <path> --id <memory_id>",
+            f"  memory recall {MEMORY_OS_PATH_FLAG} <path> --type <memory_type>",
+            "Read-only confirmed memory recall only. No action was executed.",
+        ]
+    )
+
+
+def _recall_lineage_fields(memory: MemoryRecord) -> tuple[str | None, str | None]:
+    source_candidate_id: str | None = None
+    source_observation_id: str | None = None
+    for linked_id in memory.linked_memory_ids:
+        if linked_id.startswith("cand-"):
+            source_candidate_id = linked_id
+        elif linked_id.startswith("obs-"):
+            source_observation_id = linked_id
+    return source_candidate_id, source_observation_id
+
+
+def _memory_is_active_for_recall(memory: MemoryRecord) -> bool:
+    return memory.lifecycle_state in ACTIVE_RECALL_LIFECYCLE_STATES
+
+
+def _list_active_confirmed_memories(
+    service: MemoryConfirmationService,
+    *,
+    memory_type: MemoryType | None = None,
+) -> list[MemoryRecord]:
+    memories = service.list_memories(lifecycle_state=MemoryLifecycleState.confirmed)
+    memories = [item for item in memories if _memory_is_active_for_recall(item)]
+    if memory_type is not None:
+        memories = [item for item in memories if item.memory_type is memory_type]
+    return sorted(memories, key=lambda item: item.memory_id)
+
+
+def render_memory_recall_detail(memory: MemoryRecord) -> str:
+    source_candidate_id, source_observation_id = _recall_lineage_fields(memory)
+    lines = [
+        "Confirmed memory recall.",
+        "",
+        f"memory_id: {memory.memory_id}",
+        f"memory_type: {memory.memory_type.value}",
+        f"lifecycle_state: {memory.lifecycle_state.value}",
+        f"use_policy: {memory.use_policy.value}",
+        f"confidence: {memory.confidence.value}",
+        f"content_summary: {memory.content_summary}",
+        f"provenance_source_type: {memory.provenance.source_type.value}",
+        f"provenance_created_by: {memory.provenance.created_by}",
+    ]
+    if source_candidate_id is not None:
+        lines.append(f"source_candidate_id: {source_candidate_id}")
+    if source_observation_id is not None:
+        lines.append(f"source_observation_id: {source_observation_id}")
+    lines.extend(
+        [
+            "raw_content: withheld",
+            "Recall only. No memory answer behavior.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_memory_recall_list(memories: list[MemoryRecord]) -> str:
+    if not memories:
+        return "\n".join(
+            [
+                "Confirmed memory recall list.",
+                "",
+                "count: 0",
+                "No active confirmed memories found.",
+                "Recall only. No memory answer behavior.",
+            ]
+        )
+
+    lines = [
+        "Confirmed memory recall list.",
+        "",
+        f"count: {len(memories)}",
+    ]
+    for index, memory in enumerate(memories, start=1):
+        source_candidate_id, source_observation_id = _recall_lineage_fields(memory)
+        lines.extend(
+            [
+                "",
+                f"[{index}]",
+                f"memory_id: {memory.memory_id}",
+                f"memory_type: {memory.memory_type.value}",
+                f"lifecycle_state: {memory.lifecycle_state.value}",
+                f"use_policy: {memory.use_policy.value}",
+                f"confidence: {memory.confidence.value}",
+                f"content_summary: {memory.content_summary}",
+                f"provenance_source_type: {memory.provenance.source_type.value}",
+            ]
+        )
+        if source_candidate_id is not None:
+            lines.append(f"source_candidate_id: {source_candidate_id}")
+        if source_observation_id is not None:
+            lines.append(f"source_observation_id: {source_observation_id}")
+    lines.extend(
+        [
+            "",
+            "raw_content: withheld",
+            "Recall only. No memory answer behavior.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def execute_memory_recall_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    memory_os_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    input_channel: str = "v4_cli",
+    recall_argv: list[str] | None = None,
+    lenient_load: bool = False,
+) -> str:
+    _ = input_channel
+    parsed = (
+        parse_memory_recall_argv(recall_argv)
+        if recall_argv is not None
+        else parse_memory_recall_command(raw_goal)
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_recall_command")
+    if parsed.error is not None:
+        return _render_memory_recall_command_error(parsed.error)
+    assert parsed.command is not None
+
+    if parsed.memory_os_path is None and memory_os_path is None:
+        return _render_memory_recall_command_error("missing_required_flag:--memory-os-path")
+
+    resolved_path = _coalesce_memory_os_path(
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        observation_jsonl_path=None,
+    )
+    if resolved_path is None:
+        return _render_memory_recall_command_error("missing_required_flag:--memory-os-path")
+
+    store = _resolve_observation_store(
+        observation_store,
+        observation_jsonl_path=resolved_path,
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        lenient_load=True if (lenient_load or parsed.memory_os_path or memory_os_path) else lenient_load,
+    )
+    service = _resolve_confirmation_service(
+        confirmation_service,
+        observation_store=store,
+        memory_os_path=resolved_path,
+        lenient_load=True if (lenient_load or parsed.memory_os_path or memory_os_path) else lenient_load,
+    )
+
+    if parsed.command.memory_id is not None:
+        memory = service.get_memory(parsed.command.memory_id)
+        if memory is None or not _memory_is_active_for_recall(memory):
+            return _render_memory_recall_command_error(
+                f"memory_not_found:{parsed.command.memory_id}"
+            )
+        return render_memory_recall_detail(memory)
+
+    memories = _list_active_confirmed_memories(
+        service,
+        memory_type=parsed.command.memory_type,
+    )
+    return render_memory_recall_list(memories)
 
 
 def configure_pipeline_memory_confirmation_service(
@@ -1016,6 +1291,25 @@ def v4_cli_main(argv=None) -> int:
             return 1
         return 0
 
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "recall":
+        recall_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_recall_command(
+            " ".join(recall_argv),
+            input_channel="v4_cli",
+            recall_argv=recall_argv,
+        )
+        print(output)
+        if output.startswith("Memory recall command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory recall commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
     parser = argparse.ArgumentParser(
         prog=V4_COMMAND,
         description="Natural-language v4 goal intake, planning, and runtime bridge.",
@@ -1083,6 +1377,13 @@ def v4_cli_main(argv=None) -> int:
         output = execute_memory_reject_command(goal, input_channel="v4_cli")
         print(output)
         if output.startswith("Memory reject command error."):
+            return 1
+        return 0
+
+    if is_memory_recall_command(goal):
+        output = execute_memory_recall_command(goal, input_channel="v4_cli")
+        print(output)
+        if output.startswith("Memory recall command error."):
             return 1
         return 0
 
@@ -1183,6 +1484,12 @@ def process_v4_goal_text(
             observation_store=observation_store,
             input_channel="v4_shell",
         )
+    if is_memory_recall_command(goal):
+        return execute_memory_recall_command(
+            goal,
+            observation_store=observation_store,
+            input_channel="v4_shell",
+        )
     (
         result,
         tool_result,
@@ -1231,6 +1538,8 @@ def _run_v4_pipeline(
         raise ValueError("memory_confirm_command_must_use_execute_memory_confirm_command")
     if is_memory_reject_command(goal):
         raise ValueError("memory_reject_command_must_use_execute_memory_reject_command")
+    if is_memory_recall_command(goal):
+        raise ValueError("memory_recall_command_must_use_execute_memory_recall_command")
 
     bridge = V4RuntimeBridgeService(
         outcome_runner=_load_outcome_runner() if execute_runtime else None,
