@@ -7,10 +7,13 @@
 # - User-facing natural language entry via `python main.py v4 "<goal>"`
 # - Uses Phase 8 runtime bridge only; no competing runtime path
 # - Stage 2B S2B-M1: optional in-memory observation capture via MemoryObservationStore
+# - Stage 2B S2B-M2: strict `memory teach` command creates pending TeachingCandidate only
 # =========================================================
 
 import argparse
+import shlex
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 from core.contracts.v4.memory_organization import (
@@ -20,9 +23,15 @@ from core.contracts.v4.memory_organization import (
     InterpretationSource,
     MemoryProvenance,
     MemorySourceType,
+    MemoryType,
+    MemoryUsePolicy,
+    ObservationRecord,
+    TeachingCandidate,
     classify_blank_brain_source,
     observation_can_answer,
+    teaching_candidate_is_active_memory,
     validate_observation_record,
+    validate_teaching_candidate,
 )
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.services.v4.baseline_intent_resolver import detect_reflex_only_signal
@@ -39,8 +48,245 @@ from core.services.v4.tool_selection_service import ToolSelectionService
 V4_COMMAND = "v4"
 OBSERVATION_CONTEXT_PREFIX = "s2b:v4_pipeline"
 OBSERVATION_SERVICE_NAME = "v4_text_cli"
+MEMORY_TEACH_COMMAND_PREFIX = "memory teach"
+ALLOWED_TEACH_POLICIES = frozenset(
+    {
+        MemoryUsePolicy.needs_confirmation,
+        MemoryUsePolicy.may_suggest,
+        MemoryUsePolicy.may_route,
+    }
+)
+FORBIDDEN_TEACH_POLICIES = frozenset({MemoryUsePolicy.may_answer})
 _PIPELINE_OBSERVATION_STORE: MemoryObservationStore | None = None
 _PIPELINE_OBSERVATION_JSONL_PATH: str | Path | None = None
+
+
+class MemoryTeachCommandError(ValueError):
+    """Strict memory teach command validation or execution error."""
+
+
+@dataclass(frozen=True)
+class MemoryTeachCommand:
+    memory_type: MemoryType
+    summary: str
+    statement: str
+    policy: MemoryUsePolicy = MemoryUsePolicy.needs_confirmation
+
+
+@dataclass(frozen=True)
+class MemoryTeachCommandParseResult:
+    command: MemoryTeachCommand | None = None
+    error: str | None = None
+
+
+def is_memory_teach_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_TEACH_COMMAND_PREFIX)
+
+
+def parse_memory_teach_command(raw_goal: str) -> MemoryTeachCommandParseResult | None:
+    if not is_memory_teach_command(raw_goal):
+        return None
+    try:
+        tokens = shlex.split(raw_goal.strip())
+    except ValueError as exc:
+        return MemoryTeachCommandParseResult(error=f"invalid_memory_teach_command:{exc}")
+    return _parse_memory_teach_tokens(tokens)
+
+
+def parse_memory_teach_argv(argv: list[str]) -> MemoryTeachCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "teach":
+        return None
+    return _parse_memory_teach_tokens(argv)
+
+
+def _parse_memory_teach_tokens(tokens: list[str]) -> MemoryTeachCommandParseResult:
+    if len(tokens) < 2 or tokens[0].lower() != "memory" or tokens[1].lower() != "teach":
+        return MemoryTeachCommandParseResult(error="invalid_memory_teach_command")
+
+    parser = argparse.ArgumentParser(prog="memory teach", add_help=False)
+    parser.add_argument("--type")
+    parser.add_argument("--summary")
+    parser.add_argument("--statement")
+    parser.add_argument("--policy", default=MemoryUsePolicy.needs_confirmation.value)
+    try:
+        args = parser.parse_args(tokens[2:])
+    except SystemExit:
+        return MemoryTeachCommandParseResult(error="invalid_memory_teach_command")
+
+    if not args.type or not str(args.type).strip():
+        return MemoryTeachCommandParseResult(error="missing_required_flag:--type")
+    if not args.summary or not str(args.summary).strip():
+        return MemoryTeachCommandParseResult(error="missing_required_flag:--summary")
+    if not args.statement or not str(args.statement).strip():
+        return MemoryTeachCommandParseResult(error="missing_required_flag:--statement")
+
+    try:
+        memory_type = MemoryType(str(args.type).strip())
+    except ValueError:
+        valid = ", ".join(item.value for item in MemoryType)
+        return MemoryTeachCommandParseResult(
+            error=f"invalid_memory_type:{args.type}; allowed={valid}",
+        )
+
+    try:
+        policy = MemoryUsePolicy(str(args.policy).strip())
+    except ValueError:
+        allowed = ", ".join(item.value for item in ALLOWED_TEACH_POLICIES)
+        return MemoryTeachCommandParseResult(
+            error=f"invalid_use_policy:{args.policy}; allowed={allowed}",
+        )
+
+    if policy in FORBIDDEN_TEACH_POLICIES:
+        return MemoryTeachCommandParseResult(
+            error="forbidden_use_policy:may_answer requires S2B-M3 confirmation and S2B-M4 application gates",
+        )
+    if policy not in ALLOWED_TEACH_POLICIES:
+        allowed = ", ".join(item.value for item in ALLOWED_TEACH_POLICIES)
+        return MemoryTeachCommandParseResult(
+            error=f"invalid_use_policy:{args.policy}; allowed={allowed}",
+        )
+
+    return MemoryTeachCommandParseResult(
+        command=MemoryTeachCommand(
+            memory_type=memory_type,
+            summary=str(args.summary).strip(),
+            statement=str(args.statement).strip(),
+            policy=policy,
+        ),
+    )
+
+
+def _split_memory_teach_cli_argv(argv: list[str]) -> tuple[list[str], list[str]]:
+    v4_option_flags = {
+        "--execute",
+        "--base-dir",
+        "--store-path",
+        "--memory-path",
+        "--json",
+        "--debug",
+        "--approve",
+        "--learn-approve",
+        "-h",
+        "--help",
+    }
+    teach_tokens: list[str] = []
+    rest: list[str] = []
+    for index, token in enumerate(argv):
+        if token in v4_option_flags:
+            rest = argv[index:]
+            break
+        teach_tokens.append(token)
+    return teach_tokens, rest
+
+
+def _render_memory_teach_command_error(error: str) -> str:
+    return "\n".join(
+        [
+            "Memory teach command error.",
+            "",
+            f"Error: {error}",
+            "Required form: memory teach --type <memory_type> --summary \"<summary>\" --statement \"<owner statement>\"",
+            "Optional: --policy needs_confirmation|may_suggest|may_route",
+            "No action was executed.",
+        ]
+    )
+
+
+def _render_memory_teach_command_success(candidate: TeachingCandidate) -> str:
+    observation_id = candidate.source_observation_id or "none"
+    return "\n".join(
+        [
+            "Teaching candidate created.",
+            "",
+            f"candidate_id: {candidate.candidate_id}",
+            "status: pending",
+            f"proposed_memory_type: {candidate.proposed_memory_type.value}",
+            f"proposed_use_policy: {candidate.proposed_use_policy.value}",
+            f"source_observation_id: {observation_id}",
+            "Active memory: no",
+            "Confirmation required: yes (S2B-M3)",
+            "Answer behavior: unchanged",
+        ]
+    )
+
+
+def _record_memory_teach_observation(
+    raw_input: str,
+    *,
+    observation_store: MemoryObservationStore,
+    input_channel: str,
+    system_response_summary: str | None = None,
+) -> ObservationRecord:
+    observation = observation_store.record_observation(
+        raw_input,
+        (
+            f"{OBSERVATION_CONTEXT_PREFIX}:checkpoint=S2B-M2:"
+            f"input_channel={input_channel}:command=memory_teach"
+        ),
+        input_channel,
+        interpretation_sources=(_default_observation_interpretation_source(),),
+        normalized_input=normalize_text(raw_input),
+        system_response_summary=system_response_summary,
+        source_event_id=f"{input_channel}:memory_teach",
+    )
+    errors = validate_observation_record(observation)
+    if errors:
+        raise MemoryTeachCommandError("; ".join(errors))
+    if observation_can_answer(observation):
+        raise MemoryTeachCommandError("observation_cannot_answer")
+    return observation
+
+
+def execute_memory_teach_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    observation_jsonl_path: str | Path | None = None,
+    input_channel: str = "v4_cli",
+    teach_argv: list[str] | None = None,
+) -> str:
+    parsed = (
+        parse_memory_teach_argv(teach_argv)
+        if teach_argv is not None
+        else parse_memory_teach_command(raw_goal)
+    )
+    if parsed is None:
+        raise MemoryTeachCommandError("not_a_memory_teach_command")
+    if parsed.error is not None:
+        return _render_memory_teach_command_error(parsed.error)
+    assert parsed.command is not None
+
+    store = _resolve_observation_store(
+        observation_store,
+        observation_jsonl_path=observation_jsonl_path,
+    )
+    command_text = raw_goal.strip() if teach_argv is None else " ".join(teach_argv)
+    observation = _record_memory_teach_observation(
+        command_text,
+        observation_store=store,
+        input_channel=input_channel,
+    )
+
+    candidate = store.create_teaching_candidate(
+        parsed.command.statement,
+        parsed.command.memory_type,
+        parsed.command.summary,
+        parsed.command.policy,
+        source_observation_id=observation.observation_id,
+        source_event_id=f"{input_channel}:memory_teach",
+    )
+    candidate_errors = validate_teaching_candidate(candidate)
+    if candidate_errors:
+        raise MemoryTeachCommandError("; ".join(candidate_errors))
+    if teaching_candidate_is_active_memory(candidate):
+        raise MemoryTeachCommandError("teaching_candidate_is_not_active_memory")
+
+    rendered = _render_memory_teach_command_success(candidate)
+    if observation_jsonl_path is not None or store.jsonl_path is not None:
+        store.flush()
+
+    return rendered
 
 
 def configure_pipeline_observation_store(
@@ -163,7 +409,7 @@ def record_pipeline_observation(
     observation_store: MemoryObservationStore,
     input_channel: str = "v4_cli",
     observation_jsonl_path: str | Path | None = None,
-) -> None:
+) -> ObservationRecord:
     observation = observation_store.record_observation(
         raw_input,
         _build_observation_context(
@@ -186,10 +432,31 @@ def record_pipeline_observation(
         raise ValueError("observation_cannot_answer")
     if observation_jsonl_path is not None or observation_store.jsonl_path is not None:
         observation_store.flush()
+    return observation
 
 
 def v4_cli_main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "teach":
+        teach_argv, remaining = _split_memory_teach_cli_argv(argv)
+        output = execute_memory_teach_command(
+            " ".join(teach_argv),
+            input_channel="v4_cli",
+            teach_argv=teach_argv,
+        )
+        print(output)
+        if output.startswith("Memory teach command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory teach commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
     parser = argparse.ArgumentParser(
         prog=V4_COMMAND,
         description="Natural-language v4 goal intake, planning, and runtime bridge.",
@@ -238,6 +505,14 @@ def v4_cli_main(argv=None) -> int:
         parser.print_help()
         return 2
 
+    goal = args.goal.strip()
+    if is_memory_teach_command(goal):
+        output = execute_memory_teach_command(goal, input_channel="v4_cli")
+        print(output)
+        if output.startswith("Memory teach command error."):
+            return 1
+        return 0
+
     try:
         (
             result,
@@ -246,7 +521,7 @@ def v4_cli_main(argv=None) -> int:
             coding_result,
             learning_result,
         ) = _run_v4_pipeline(
-            args.goal.strip(),
+            goal,
             execute_runtime=args.execute,
             base_dir=args.base_dir,
             store_path=args.store_path,
@@ -316,6 +591,13 @@ def process_v4_goal_text(
     record_observation: bool = True,
 ) -> str:
     """Plan-only v4 processing for owner chat shell; no runtime execution."""
+    goal = goal.strip()
+    if is_memory_teach_command(goal):
+        return execute_memory_teach_command(
+            goal,
+            observation_store=observation_store,
+            input_channel="v4_shell",
+        )
     (
         result,
         tool_result,
@@ -323,7 +605,7 @@ def process_v4_goal_text(
         coding_result,
         learning_result,
     ) = _run_v4_pipeline(
-        goal.strip(),
+        goal,
         execute_runtime=False,
         base_dir=base_dir,
         store_path=store_path,
@@ -358,6 +640,9 @@ def _run_v4_pipeline(
     record_observation: bool = True,
     input_channel: str = "v4_cli",
 ):
+    if is_memory_teach_command(goal):
+        raise ValueError("memory_teach_command_must_use_execute_memory_teach_command")
+
     bridge = V4RuntimeBridgeService(
         outcome_runner=_load_outcome_runner() if execute_runtime else None,
     )
