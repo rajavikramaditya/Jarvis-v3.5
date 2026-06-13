@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (S2-M1 — Memory Taxonomy and Blank-Brain Contracts).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M2 — Observation and Teaching Candidate Store).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,11 +10,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `c037a59` — `docs: add memory organization stage roadmap` |
+| **Start HEAD** | `f52e591` — `feat: add memory organization contracts` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | S2-M1 — Memory Taxonomy and Blank-Brain Contracts |
-| **Next allowed checkpoint** | S2-M2 — Observation and Teaching Candidate Store |
+| **Latest verified checkpoint** | S2-M2 — Observation and Teaching Candidate Store |
+| **Next allowed checkpoint** | S2-M3 — Memory Confirmation and Promotion Gate |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -34,6 +34,7 @@ Repository evidence wins over documentation when they disagree.
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, last verified state |
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2A Memory OS) |
 | `core/contracts/v4/memory_organization.py` | Memory OS blank-brain contracts (S2-M1) |
+| `core/services/v4/memory_observation_store.py` | Observation and teaching-candidate store (S2-M2) |
 
 ---
 
@@ -49,13 +50,14 @@ Repository evidence wins over documentation when they disagree.
 | **L15** | `8eaa817` | Complete — Eval and Certification Hardening |
 | **PRE-O1-FIX** | `baeeb3f` | Complete — status graph seed and smoke routing |
 | **S2-M0** | `c037a59` | Complete — Memory OS roadmap amendment |
-| **S2-M1** | verify after commit | **Complete** — Memory Taxonomy and Blank-Brain Contracts |
+| **S2-M1** | `f52e591` | Complete — Memory Taxonomy and Blank-Brain Contracts |
+| **S2-M2** | verify after commit | **Complete** — Observation and Teaching Candidate Store |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2-M1 — Memory Taxonomy and Blank-Brain Contracts
+**Checkpoint ID:** S2-M2 — Observation and Teaching Candidate Store
 
-**Status:** **S2-M1 COMPLETE. Memory organization contracts added (schema_version, provenance, lifecycle, use policy, interpretation authority). Blank-brain rules enforced in contract validators only. Learning Brain L15 certification evidence intact. O1 — Owner-Visible Acceptance Demo technical path reviewed; owner release acceptance pending. No runtime behavior change. Stage 3 not started. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M2 — Observation and Teaching Candidate Store only.**
+**Status:** **S2-M2 COMPLETE. Memory observation store records raw observations and owner teaching candidates using S2-M1 contracts. Observations and candidates are not truth; accepted candidates remain inactive until S2-M3 confirmation service. Optional JSONL persistence only when path injected. Blank-brain rules enforced in store validators. No runtime behavior change. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M3 — Memory Confirmation and Promotion Gate only.**
 
 ---
 
@@ -73,45 +75,53 @@ Repository evidence wins over documentation when they disagree.
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2-M1 — Memory Taxonomy and Blank-Brain Contracts
+**Checkpoint ID:** S2-M2 — Observation and Teaching Candidate Store
 
-**Result:** 2660 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29; Learning Brain eval 19/19; memory organization contracts 25/25 — S2-M1 run 2026-06-12
+**Result:** 2690 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29; Learning Brain eval PASS (19/19); memory observation store 30/30; memory organization contracts 25/25 — S2-M2 run 2026-06-13
 
-**S2-M1 files changed:**
+**S2-M2 files changed:**
 
-- `core/contracts/v4/memory_organization.py` (new)
-- `tests/test_v4_memory_organization_contracts.py` (new)
+- `core/services/v4/memory_observation_store.py` (new)
+- `tests/test_v4_memory_observation_store.py` (new)
 - `PROJECT_STATUS.md`
 
 **New files:** 2
 
-**Memory organization contract summary:**
+**Observation store summary:**
 
-- Enums: MemoryType, MemoryLifecycleState, MemorySourceType, InterpretationAuthority, MemoryUsePolicy, ConfidenceLabel
-- Records: MemoryProvenance, InterpretationSource, MemoryRecord, ObservationRecord, TeachingCandidate, PatternRecord
-- Helpers: `new_memory_id`, `classify_blank_brain_source`, `is_authoritative_source`, `can_memory_answer`, validators
+- `MemoryObservationStore`: in-memory observations and teaching candidates by default
+- `record_observation`, `create_teaching_candidate`, get/list/query, `mark_candidate_status`, `validate_all`
+- Optional JSONL `flush`/`load` only when constructor path supplied; no file writes without path
+- Uses S2-M1 validators; preserves schema_version, record_version, provenance, source links
+- Deterministic IDs via `new_memory_id`; no NL inference or classification
 
-**Blank-brain rules enforced (contracts only):**
+**Teaching candidate store summary:**
 
-- `baseline_reflex` → `reflex_only`, never authoritative
-- `provider_teacher` / `local_model_suggestion` → advisory only
-- Unconfirmed / rejected / superseded / reflex-only memory cannot `may_answer`
-- Observations and teaching candidates are not active truth
-- Patterns require confirmed source memories; no baseline_reflex pattern evidence
-- Social norms require owner confirmation + context-bound sensitivity/limitations
+- Candidates created `pending` by default; lifecycle: pending, accepted, rejected, needs_clarification
+- Accepted/rejected candidates remain inactive (`teaching_candidate_is_active_memory` → False)
+- `source_observation_id` links preserved; list filters by status, proposed_memory_type, source_observation_id
+- No promotion to `MemoryRecord` or active truth in S2-M2
 
-**No runtime behavior change:** semantic_intake, baseline_intent_resolver, goal_intake_analyzer, response_composer untouched.
+**Blank-brain rules enforced (store):**
+
+- Observations cannot answer; not truth
+- Teaching candidates not active memory; accepted still awaits S2-M3
+- Caller-supplied interpretation sources preserved; baseline_reflex reflex_only; provider/local advisory
+- Owner statement preserved as source, not auto-truth
+- No phrase tables, regex meaning, or runtime shell imports
+
+**No runtime behavior change:** semantic_intake, baseline_intent_resolver, goal_intake_analyzer, response_composer, text_interface untouched.
 
 **Known remaining gaps (deferred):**
 
 - Greeting/casual_answer preloads remain until **S2-M5**
-- Observation store not implemented until **S2-M2**
 - Confirmation service not implemented until **S2-M3**
 - Pattern builder not implemented until **S2-M4**
+- Reflex demotion not implemented until **S2-M5**
 
-**ANTI_HARDCODE_REVIEW:** contracts/tests only; no NL phrase tables, greeting examples, or owner-facing answer templates. PASS.
+**ANTI_HARDCODE_REVIEW:** store/tests only; no NL phrase tables, greeting examples, or owner-facing answer templates. PASS.
 
-**BLANK_BRAIN_REVIEW:** contract validators encode blank-brain policy; runtime demotion deferred to S2-M5. PASS.
+**BLANK_BRAIN_REVIEW:** store records observations/candidates without inferring meaning; no promotion/confirmation in S2-M2. PASS.
 
 ---
 
@@ -130,24 +140,24 @@ Repository evidence wins over documentation when they disagree.
 ## 7. Current Active Work Path
 
 ```
-S2-M2 (next) → S2-M3 → S2-M4 → S2-M5 → S2-M6 → Stage 2B (blocked)
+S2-M3 (next) → S2-M4 → S2-M5 → S2-M6 → Stage 2B (blocked)
 ```
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### S2-M1 — What changed
+### S2-M2 — What changed
 
-- Owner can inspect [`core/contracts/v4/memory_organization.py`](core/contracts/v4/memory_organization.py)
-- Proves `baseline_reflex` is `reflex_only`, not authoritative
-- Proves unconfirmed memory cannot answer (`can_memory_answer` / validators)
-- Proves patterns cannot form from unconfirmed or baseline-reflex-only sources
+- Owner can inspect [`core/services/v4/memory_observation_store.py`](core/services/v4/memory_observation_store.py)
+- Proves observations are recorded with provenance but `observation_can_answer` → False
+- Proves teaching candidates start pending and remain inactive (`teaching_candidate_is_active_memory` → False)
+- Proves accepted candidate is not active memory until S2-M3 confirmation service
 - **No runtime behavior changed yet**
 
 ### Limitation remaining
 
-- Contract layer only; observation store begins in **S2-M2**
+- Store is standalone service; not wired into runtime shell until future checkpoints
 - Greeting/casual preload routing unchanged until **S2-M5**
 
 ---
