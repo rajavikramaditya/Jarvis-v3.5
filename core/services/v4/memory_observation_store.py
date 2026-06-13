@@ -391,12 +391,66 @@ class MemoryObservationStore:
                         )
                         continue
                     self._candidates[candidate.candidate_id] = candidate
+                elif record_type == "memory_record":
+                    # Unified Memory OS JSONL may include confirmed memories for reload
+                    # by MemoryConfirmationService; skip here without error.
+                    continue
                 else:
                     errors.append(f"line_{line_number}:unknown_record_type:{record_type!r}")
             except (KeyError, TypeError, ValueError) as exc:
                 errors.append(f"line_{line_number}:validation_error:{exc}")
         if errors:
             raise ValueError("; ".join(errors))
+
+    def load_lenient(self) -> list[str]:
+        """Load JSONL rows; skip invalid or foreign rows without raising."""
+        if self.jsonl_path is None:
+            return []
+        if not self.jsonl_path.is_file():
+            return []
+        self._observations.clear()
+        self._candidates.clear()
+        warnings: list[str] = []
+        for line_number, line in enumerate(
+            self.jsonl_path.read_text(encoding="utf-8").splitlines(),
+            start=1,
+        ):
+            if not line.strip():
+                continue
+            try:
+                payload = json.loads(line)
+            except json.JSONDecodeError as exc:
+                warnings.append(f"line_{line_number}:invalid_json:{exc.msg}")
+                continue
+            record_type = payload.get("type")
+            try:
+                if record_type == "observation":
+                    record = _observation_from_dict(payload)
+                    record_errors = validate_observation_record(record)
+                    if record_errors:
+                        warnings.append(
+                            f"line_{line_number}:observation:{record.observation_id}:"
+                            + ",".join(record_errors)
+                        )
+                        continue
+                    self._observations[record.observation_id] = record
+                elif record_type == "teaching_candidate":
+                    candidate = _candidate_from_dict(payload)
+                    candidate_errors = validate_teaching_candidate(candidate)
+                    if candidate_errors:
+                        warnings.append(
+                            f"line_{line_number}:teaching_candidate:{candidate.candidate_id}:"
+                            + ",".join(candidate_errors)
+                        )
+                        continue
+                    self._candidates[candidate.candidate_id] = candidate
+                elif record_type == "memory_record":
+                    continue
+                else:
+                    warnings.append(f"line_{line_number}:unknown_record_type:{record_type!r}")
+            except (KeyError, TypeError, ValueError) as exc:
+                warnings.append(f"line_{line_number}:validation_error:{exc}")
+        return warnings
 
     def observation_can_answer(self, observation_id: str) -> bool:
         record = self.get_observation(observation_id)

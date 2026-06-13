@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2C-M0 — Daily Memory Use Wiring Roadmap Amendment + Memory OS Completion Architecture Audit).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2C-M1 — Safe Persistent Memory Store Config).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,14 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `e06768b` — `docs: record stage 2b memory demo and gap ledger` |
-| **Final HEAD** | verify: `git log -1 --oneline` (S2C-M0 commit) |
+| **Start HEAD** | `72500ff` — `docs: add stage 2c daily memory use roadmap` |
+| **Final HEAD** | verify: `git log -1 --oneline` (S2C-M1 commit) |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **S2C-M0** — Daily Memory Use Wiring Roadmap Amendment |
-| **Next allowed checkpoint** | **S2C-M1** — Safe Persistent Memory Store Config |
-| **Stage 2C coding** | **NOT started** — roadmap amended; file budgets authorized |
+| **Latest verified checkpoint** | **S2C-M1** — Safe Persistent Memory Store Config |
+| **Next allowed checkpoint** | **S2C-M2** — Explicit Memory Recall Command Surface |
+| **Stage 2C coding** | **In progress** — S2C-M1 persistence wired; recall/retrieval/normal-query not wired |
 | **Daily-use assistant readiness** | **Not accepted** |
 | **Daily-use memory acceptance** | **Not accepted** |
 | **Owner release acceptance** | **Pending** |
@@ -40,7 +40,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 | # | Gap | Stage 2C checkpoint | Status |
 |---|-----|---------------------|--------|
-| 1 | Safe persistent memory store config | **S2C-M1** | NOT COMPLETE |
+| 1 | Safe persistent memory store config | **S2C-M1** | **COMPLETE (mechanism)** — owner CLI `--memory-os-path`; not daily-use accepted |
 | 2 | Explicit memory recall command | **S2C-M2** | NOT COMPLETE |
 | 3 | Confirmed memory retrieval index | **S2C-M3** | NOT COMPLETE |
 | 4 | Normal query → gated memory recall | **S2C-M4** | NOT COMPLETE |
@@ -59,7 +59,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, owner acceptance record |
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2C S2C-M1..S2C-M9 authorized |
-| `core/services/v4/text_cli.py` | v4 shell pipeline + S2B memory commands (teach/confirm/reject) |
+| `core/services/v4/text_cli.py` | v4 shell + S2B memory commands + S2C-M1 `--memory-os-path` unified persistence |
 | `core/services/v4/semantic_intake.py` | Blank-brain intake + S2B-M4 memory gate + S2B-M5 pattern gate |
 | `core/services/v4/response_composer.py` | Evidence/status rendering + S2B memory/pattern renderers |
 | `core/contracts/v4/memory_organization.py` | Memory OS blank-brain contracts (S2-M1) |
@@ -96,13 +96,14 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2B-M4** | `6ce81dc` | Complete — Confirmed Memory Retrieval and Application Gate |
 | **S2B-M5** | `541da7f` | Complete — Learned Pattern Suggestion Gate |
 | **S2B-M6** | `e06768b` | Complete — Daily Assistant Owner-Visible Demo + Gap Ledger |
-| **S2C-M0** | verify: `git log -1 --oneline` | Complete — Stage 2C Roadmap Amendment + Architecture Audit |
+| **S2C-M0** | `72500ff` | Complete — Stage 2C Roadmap Amendment + Architecture Audit |
+| **S2C-M1** | verify: `git log -1 --oneline` | Complete — Safe Persistent Memory Store Config |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2C-M0 — Daily Memory Use Wiring Roadmap Amendment + Memory OS Completion Architecture Audit
+**Checkpoint ID:** S2C-M1 — Safe Persistent Memory Store Config
 
-**Status:** **S2C-M0 COMPLETE.** Stage 2C roadmap amended in `docs/master/JARVIS_MASTER_ROADMAP.md` with checkpoints S2C-M1..S2C-M9, exact file budgets, Stage 2C principles, wiring readiness audit, and test policy. Memory OS Completion Gap Ledger mapped to Stage 2C checkpoints. **No source or test changes.** Stage 2C coding **NOT started.** Learning Brain L15 certification evidence intact. Stage 3 not started. Daily-use memory **NOT accepted.** Owner release acceptance pending. Owner-ready intelligence blocked. v5.0.0 tag blocked. Next allowed checkpoint: **S2C-M1 — Safe Persistent Memory Store Config**.
+**Status:** **S2C-M1 COMPLETE.** Added explicit owner-approved Memory OS persistence via `--memory-os-path` on `memory teach` / `memory confirm` / `memory reject`. Unified JSONL flush/load coordinates observations, teaching candidates, and confirmed memories in one explicit file. No path → in-memory only (cross-process `candidate_not_found` unchanged). Explicit path → teach/confirm/reject survive process restart with lineage/provenance preserved. **No memory recall, normal-query retrieval, or shell answer behavior added.** Learning Brain L15 certification evidence intact. Stage 3 not started. Daily-use memory **NOT accepted.** Owner release acceptance pending. v5.0.0 tag blocked. Next allowed checkpoint: **S2C-M2 — Explicit Memory Recall Command Surface**.
 
 ---
 
@@ -112,7 +113,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 |----------|--------|
 | **Stage 2A** | **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** (2026-06-13) |
 | **Stage 2B** | **Technically complete** — teach/confirm/reject + application gates verified in S2B-M6 |
-| **Stage 2C** | **Roadmap authorized (S2C-M0)** — coding not started |
+| **Stage 2C** | **S2C-M1 complete** — explicit persistence wired; S2C-M2..M9 not started |
 | **Not accepted** | Daily-use assistant readiness |
 | **Not accepted** | Daily-use memory acceptance |
 | **Owner release acceptance** | **Pending** |
@@ -122,20 +123,23 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2C-M0 — Daily Memory Use Wiring Roadmap Amendment
+**Checkpoint ID:** S2C-M1 — Safe Persistent Memory Store Config
 
-**Result (targeted only, docs checkpoint policy):** text_cli 40/40; identity_status_state 25/25; knowledge_graph 19/19; combined targeted **84/84 PASS**; Learning Brain eval **PASS (19/19)** — S2C-M0 run 2026-06-13
+**Result (targeted only, per Stage 2C test policy):** memory_persistence_config 34/34; pattern_application_gate 41/41; confirmed_memory_application 37/37; memory_confirmation_surface 40/40; teaching_candidate_surface 37/37; runtime_observation_capture 26/26; text_cli 40/40; reflex_purity 23/23; semantic_intake (module) pass; response_composer (module) pass; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; identity_status_state 25/25; knowledge_graph 19/19; combined targeted **477/477 PASS**; Learning Brain eval **PASS (19/19)** — S2C-M1 run 2026-06-13
 
-**Full suite:** **NOT RUN by design** (S2C-M0 docs-only checkpoint; no release/tag claim)
+**Full suite:** **NOT RUN by design** (Stage 2C owner speed policy; no release/tag claim)
 
-**ANTI_HARDCODE_REVIEW:** not applicable — no Python source changed in S2C-M0
+**ANTI_HARDCODE_REVIEW:** required yes — pass. Explicit `--memory-os-path` only; no default path; no hidden writes; unified JSONL uses existing Memory OS validators; no phrase tables; no regex NL understanding; no memory answer/recall/retrieval; no embeddings/RAG/vector/graph; normal shell blank-brain unchanged.
 
 **Files changed:**
 
-- `docs/master/JARVIS_MASTER_ROADMAP.md`
+- `core/services/v4/text_cli.py`
+- `core/services/v4/memory_observation_store.py`
+- `core/services/v4/memory_confirmation_service.py`
+- `tests/test_v4_memory_persistence_config.py` (new)
 - `PROJECT_STATUS.md`
 
-**New files:** 0
+**New files:** 1
 
 ---
 
@@ -145,8 +149,10 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 |---------|--------|
 | **Owner release acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **Daily-use memory acceptance** | Not accepted — S2C-M1..M9 not implemented |
-| **Persistence** | Not wired to owner CLI (S2C-M1) |
+| **Daily-use memory acceptance** | Not accepted — S2C-M2..M9 remain |
+| **Persistence** | **Wired (S2C-M1)** — explicit `--memory-os-path` only |
+| **Memory recall command** | Not wired (S2C-M2) |
+| **Retrieval index** | Not wired (S2C-M3) |
 | **Normal query memory retrieval** | Not wired (S2C-M4) |
 | **Shell auto-application from casual input** | Not wired |
 
@@ -157,8 +163,9 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 ```
 Stage 2A: TECHNICALLY ACCEPTED
 Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
-    -> S2C-M0: COMPLETE (roadmap amendment + architecture audit)
-    -> S2C-M1: Safe Persistent Memory Store Config (next allowed)
+    -> S2C-M0: COMPLETE
+    -> S2C-M1: COMPLETE (explicit memory persistence config)
+    -> S2C-M2: Explicit Memory Recall Command Surface (next allowed)
     -> S2C-M2..M9: authorized; not started
     -> no phrase-table intelligence
     -> no daily-use/release claim until S2C-M9 owner demo + explicit acceptance
@@ -168,7 +175,39 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 
 ## 8. Owner-Visible Proof
 
-### S2C-M0 — Roadmap amendment (no runtime change)
+### S2C-M1 — Safe Persistent Memory Store Config
+
+**CLI syntax (exact):**
+
+```bash
+python main.py v4 memory teach --memory-os-path <explicit_owner_path> --type semantic --summary "memory summary A" --statement "owner statement A"
+python main.py v4 memory confirm --memory-os-path <explicit_owner_path> --candidate <candidate_id> --note "owner confirmed"
+python main.py v4 memory reject --memory-os-path <explicit_owner_path> --candidate <candidate_id> --reason "not now"
+```
+
+**No path (default):** in-memory only; separate process confirm → `candidate_not_found`.
+
+**With explicit path:** teach persists observation + candidate; later process confirm/reject reloads from same path; confirmed MemoryRecord reloads via unified JSONL.
+
+**Not changed:** blank-brain shell; no memory answer/recall; verified capability/status/identity routes.
+
+**Owner smokes (2026-06-13):**
+
+```bash
+# No path — cross-process confirm fails as expected
+python main.py v4 memory teach --type semantic --summary "memory summary A" --statement "owner statement A"
+python main.py v4 memory confirm --candidate <id>   # -> candidate_not_found
+
+# Explicit path — cross-process confirm succeeds
+python main.py v4 memory teach --memory-os-path %TEMP%\jarvis_memory_os_test.jsonl --type semantic --summary "memory summary A" --statement "owner statement A"
+python main.py v4 memory confirm --memory-os-path %TEMP%\jarvis_memory_os_test.jsonl --candidate <id> --note "owner confirmed"
+
+# Safety unchanged
+python main.py v4 "remember you are a artificial inteligent model"  # reflex-only
+python main.py v4 "hello jarvis"                                   # Learned: false
+python main.py v4 "tum kya kar sakte ho"                           # capability registry
+python main.py v4 "what is your status"                            # PROJECT_STATUS facts
+```
 
 **Runtime behavior changed:** **No** — docs/status only.
 

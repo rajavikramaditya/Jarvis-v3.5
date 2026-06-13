@@ -9,9 +9,11 @@
 # - Stage 2B S2B-M1: optional in-memory observation capture via MemoryObservationStore
 # - Stage 2B S2B-M2: strict `memory teach` command creates pending TeachingCandidate only
 # - Stage 2B S2B-M3: strict `memory confirm` / `memory reject` via MemoryConfirmationService
+# - Stage 2C S2C-M1: explicit `--memory-os-path` owner-approved Memory OS persistence only
 # =========================================================
 
 import argparse
+import json
 import shlex
 import sys
 from dataclasses import dataclass
@@ -55,6 +57,7 @@ OBSERVATION_SERVICE_NAME = "v4_text_cli"
 MEMORY_TEACH_COMMAND_PREFIX = "memory teach"
 MEMORY_CONFIRM_COMMAND_PREFIX = "memory confirm"
 MEMORY_REJECT_COMMAND_PREFIX = "memory reject"
+MEMORY_OS_PATH_FLAG = "--memory-os-path"
 ALLOWED_TEACH_POLICIES = frozenset(
     {
         MemoryUsePolicy.needs_confirmation,
@@ -65,6 +68,7 @@ ALLOWED_TEACH_POLICIES = frozenset(
 FORBIDDEN_TEACH_POLICIES = frozenset({MemoryUsePolicy.may_answer})
 _PIPELINE_OBSERVATION_STORE: MemoryObservationStore | None = None
 _PIPELINE_OBSERVATION_JSONL_PATH: str | Path | None = None
+_PIPELINE_MEMORY_OS_PATH: str | Path | None = None
 _PIPELINE_CONFIRMATION_SERVICE: MemoryConfirmationService | None = None
 
 
@@ -88,6 +92,7 @@ class MemoryTeachCommand:
 class MemoryTeachCommandParseResult:
     command: MemoryTeachCommand | None = None
     error: str | None = None
+    memory_os_path: str | None = None
 
 
 @dataclass(frozen=True)
@@ -106,12 +111,14 @@ class MemoryRejectCommand:
 class MemoryConfirmCommandParseResult:
     command: MemoryConfirmCommand | None = None
     error: str | None = None
+    memory_os_path: str | None = None
 
 
 @dataclass(frozen=True)
 class MemoryRejectCommandParseResult:
     command: MemoryRejectCommand | None = None
     error: str | None = None
+    memory_os_path: str | None = None
 
 
 def is_memory_teach_command(raw_goal: str) -> bool:
@@ -140,6 +147,7 @@ def _parse_memory_teach_tokens(tokens: list[str]) -> MemoryTeachCommandParseResu
         return MemoryTeachCommandParseResult(error="invalid_memory_teach_command")
 
     parser = argparse.ArgumentParser(prog="memory teach", add_help=False)
+    parser.add_argument("--memory-os-path")
     parser.add_argument("--type")
     parser.add_argument("--summary")
     parser.add_argument("--statement")
@@ -149,12 +157,16 @@ def _parse_memory_teach_tokens(tokens: list[str]) -> MemoryTeachCommandParseResu
     except SystemExit:
         return MemoryTeachCommandParseResult(error="invalid_memory_teach_command")
 
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+
     if not args.type or not str(args.type).strip():
-        return MemoryTeachCommandParseResult(error="missing_required_flag:--type")
+        return MemoryTeachCommandParseResult(error="missing_required_flag:--type", memory_os_path=memory_os_path)
     if not args.summary or not str(args.summary).strip():
-        return MemoryTeachCommandParseResult(error="missing_required_flag:--summary")
+        return MemoryTeachCommandParseResult(error="missing_required_flag:--summary", memory_os_path=memory_os_path)
     if not args.statement or not str(args.statement).strip():
-        return MemoryTeachCommandParseResult(error="missing_required_flag:--statement")
+        return MemoryTeachCommandParseResult(error="missing_required_flag:--statement", memory_os_path=memory_os_path)
 
     try:
         memory_type = MemoryType(str(args.type).strip())
@@ -162,6 +174,7 @@ def _parse_memory_teach_tokens(tokens: list[str]) -> MemoryTeachCommandParseResu
         valid = ", ".join(item.value for item in MemoryType)
         return MemoryTeachCommandParseResult(
             error=f"invalid_memory_type:{args.type}; allowed={valid}",
+            memory_os_path=memory_os_path,
         )
 
     try:
@@ -170,16 +183,19 @@ def _parse_memory_teach_tokens(tokens: list[str]) -> MemoryTeachCommandParseResu
         allowed = ", ".join(item.value for item in ALLOWED_TEACH_POLICIES)
         return MemoryTeachCommandParseResult(
             error=f"invalid_use_policy:{args.policy}; allowed={allowed}",
+            memory_os_path=memory_os_path,
         )
 
     if policy in FORBIDDEN_TEACH_POLICIES:
         return MemoryTeachCommandParseResult(
             error="forbidden_use_policy:may_answer requires S2B-M3 confirmation and S2B-M4 application gates",
+            memory_os_path=memory_os_path,
         )
     if policy not in ALLOWED_TEACH_POLICIES:
         allowed = ", ".join(item.value for item in ALLOWED_TEACH_POLICIES)
         return MemoryTeachCommandParseResult(
             error=f"invalid_use_policy:{args.policy}; allowed={allowed}",
+            memory_os_path=memory_os_path,
         )
 
     return MemoryTeachCommandParseResult(
@@ -189,6 +205,7 @@ def _parse_memory_teach_tokens(tokens: list[str]) -> MemoryTeachCommandParseResu
             statement=str(args.statement).strip(),
             policy=policy,
         ),
+        memory_os_path=memory_os_path,
     )
 
 
@@ -204,6 +221,7 @@ def _render_memory_teach_command_error(error: str) -> str:
             f"Error: {error}",
             "Required form: memory teach --type <memory_type> --summary \"<summary>\" --statement \"<owner statement>\"",
             "Optional: --policy needs_confirmation|may_suggest|may_route",
+            f"Optional: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> (required for cross-process persistence)",
             "No action was executed.",
         ]
     )
@@ -259,8 +277,10 @@ def execute_memory_teach_command(
     *,
     observation_store: MemoryObservationStore | None = None,
     observation_jsonl_path: str | Path | None = None,
+    memory_os_path: str | Path | None = None,
     input_channel: str = "v4_cli",
     teach_argv: list[str] | None = None,
+    lenient_load: bool = False,
 ) -> str:
     parsed = (
         parse_memory_teach_argv(teach_argv)
@@ -273,9 +293,21 @@ def execute_memory_teach_command(
         return _render_memory_teach_command_error(parsed.error)
     assert parsed.command is not None
 
+    resolved_path = _coalesce_memory_os_path(
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        observation_jsonl_path=observation_jsonl_path,
+    )
     store = _resolve_observation_store(
         observation_store,
-        observation_jsonl_path=observation_jsonl_path,
+        observation_jsonl_path=resolved_path,
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        lenient_load=lenient_load or bool(parsed.memory_os_path or memory_os_path),
+    )
+    service = _resolve_confirmation_service(
+        None,
+        observation_store=store,
+        memory_os_path=resolved_path,
+        lenient_load=lenient_load or bool(parsed.memory_os_path or memory_os_path),
     )
     command_text = raw_goal.strip() if teach_argv is None else " ".join(teach_argv)
     observation = _record_memory_teach_observation(
@@ -299,8 +331,11 @@ def execute_memory_teach_command(
         raise MemoryTeachCommandError("teaching_candidate_is_not_active_memory")
 
     rendered = _render_memory_teach_command_success(candidate)
-    if observation_jsonl_path is not None or store.jsonl_path is not None:
-        store.flush()
+    _maybe_persist_memory_os(
+        resolved_path,
+        observation_store=store,
+        confirmation_service=service,
+    )
 
     return rendered
 
@@ -336,6 +371,7 @@ def _parse_memory_confirm_tokens(tokens: list[str]) -> MemoryConfirmCommandParse
         return MemoryConfirmCommandParseResult(error="invalid_memory_confirm_command")
 
     parser = argparse.ArgumentParser(prog="memory confirm", add_help=False)
+    parser.add_argument("--memory-os-path")
     parser.add_argument("--candidate")
     parser.add_argument("--note")
     try:
@@ -343,8 +379,15 @@ def _parse_memory_confirm_tokens(tokens: list[str]) -> MemoryConfirmCommandParse
     except SystemExit:
         return MemoryConfirmCommandParseResult(error="invalid_memory_confirm_command")
 
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+
     if not args.candidate or not str(args.candidate).strip():
-        return MemoryConfirmCommandParseResult(error="missing_required_flag:--candidate")
+        return MemoryConfirmCommandParseResult(
+            error="missing_required_flag:--candidate",
+            memory_os_path=memory_os_path,
+        )
 
     note = str(args.note).strip() if args.note else None
     if note == "":
@@ -355,6 +398,7 @@ def _parse_memory_confirm_tokens(tokens: list[str]) -> MemoryConfirmCommandParse
             candidate_id=str(args.candidate).strip(),
             note=note,
         ),
+        memory_os_path=memory_os_path,
     )
 
 
@@ -379,6 +423,7 @@ def _parse_memory_reject_tokens(tokens: list[str]) -> MemoryRejectCommandParseRe
         return MemoryRejectCommandParseResult(error="invalid_memory_reject_command")
 
     parser = argparse.ArgumentParser(prog="memory reject", add_help=False)
+    parser.add_argument("--memory-os-path")
     parser.add_argument("--candidate")
     parser.add_argument("--reason")
     try:
@@ -386,8 +431,15 @@ def _parse_memory_reject_tokens(tokens: list[str]) -> MemoryRejectCommandParseRe
     except SystemExit:
         return MemoryRejectCommandParseResult(error="invalid_memory_reject_command")
 
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+
     if not args.candidate or not str(args.candidate).strip():
-        return MemoryRejectCommandParseResult(error="missing_required_flag:--candidate")
+        return MemoryRejectCommandParseResult(
+            error="missing_required_flag:--candidate",
+            memory_os_path=memory_os_path,
+        )
 
     reason = str(args.reason).strip() if args.reason else None
     if reason == "":
@@ -398,6 +450,7 @@ def _parse_memory_reject_tokens(tokens: list[str]) -> MemoryRejectCommandParseRe
             candidate_id=str(args.candidate).strip(),
             reason=reason,
         ),
+        memory_os_path=memory_os_path,
     )
 
 
@@ -431,6 +484,7 @@ def _render_memory_confirm_command_error(error: str) -> str:
             "",
             f"Error: {error}",
             'Required form: memory confirm --candidate <candidate_id> [--note "<confirmation note>"]',
+            f'Optional: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> (required for cross-process persistence)',
             "No action was executed.",
         ]
     )
@@ -460,6 +514,7 @@ def _render_memory_reject_command_error(error: str) -> str:
             "",
             f"Error: {error}",
             'Required form: memory reject --candidate <candidate_id> [--reason "<rejection reason>"]',
+            f'Optional: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> (required for cross-process persistence)',
             "No action was executed.",
         ]
     )
@@ -482,9 +537,11 @@ def execute_memory_confirm_command(
     *,
     observation_store: MemoryObservationStore | None = None,
     observation_jsonl_path: str | Path | None = None,
+    memory_os_path: str | Path | None = None,
     confirmation_service: MemoryConfirmationService | None = None,
     input_channel: str = "v4_cli",
     confirm_argv: list[str] | None = None,
+    lenient_load: bool = False,
 ) -> str:
     _ = input_channel
     parsed = (
@@ -498,13 +555,21 @@ def execute_memory_confirm_command(
         return _render_memory_confirm_command_error(parsed.error)
     assert parsed.command is not None
 
+    resolved_path = _coalesce_memory_os_path(
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        observation_jsonl_path=observation_jsonl_path,
+    )
     store = _resolve_observation_store(
         observation_store,
-        observation_jsonl_path=observation_jsonl_path,
+        observation_jsonl_path=resolved_path,
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        lenient_load=lenient_load or bool(parsed.memory_os_path or memory_os_path),
     )
     service = _resolve_confirmation_service(
         confirmation_service,
         observation_store=store,
+        memory_os_path=resolved_path,
+        lenient_load=lenient_load or bool(parsed.memory_os_path or memory_os_path),
     )
 
     if store.get_candidate(parsed.command.candidate_id) is None:
@@ -519,10 +584,12 @@ def execute_memory_confirm_command(
     except ValueError as exc:
         return _render_memory_confirm_command_error(str(exc))
 
-    jsonl_path = observation_jsonl_path if observation_jsonl_path is not None else store.jsonl_path
-    if jsonl_path is not None or service.jsonl_path is not None:
-        service.flush()
-        store.flush()
+    jsonl_path = resolved_path
+    _maybe_persist_memory_os(
+        jsonl_path,
+        observation_store=store,
+        confirmation_service=service,
+    )
 
     return _render_memory_confirm_command_success(
         memory,
@@ -535,9 +602,11 @@ def execute_memory_reject_command(
     *,
     observation_store: MemoryObservationStore | None = None,
     observation_jsonl_path: str | Path | None = None,
+    memory_os_path: str | Path | None = None,
     confirmation_service: MemoryConfirmationService | None = None,
     input_channel: str = "v4_cli",
     reject_argv: list[str] | None = None,
+    lenient_load: bool = False,
 ) -> str:
     _ = input_channel
     parsed = (
@@ -551,13 +620,21 @@ def execute_memory_reject_command(
         return _render_memory_reject_command_error(parsed.error)
     assert parsed.command is not None
 
+    resolved_path = _coalesce_memory_os_path(
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        observation_jsonl_path=observation_jsonl_path,
+    )
     store = _resolve_observation_store(
         observation_store,
-        observation_jsonl_path=observation_jsonl_path,
+        observation_jsonl_path=resolved_path,
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        lenient_load=lenient_load or bool(parsed.memory_os_path or memory_os_path),
     )
     service = _resolve_confirmation_service(
         confirmation_service,
         observation_store=store,
+        memory_os_path=resolved_path,
+        lenient_load=lenient_load or bool(parsed.memory_os_path or memory_os_path),
     )
 
     if store.get_candidate(parsed.command.candidate_id) is None:
@@ -572,9 +649,12 @@ def execute_memory_reject_command(
     except ValueError as exc:
         return _render_memory_reject_command_error(str(exc))
 
-    jsonl_path = observation_jsonl_path if observation_jsonl_path is not None else store.jsonl_path
-    if jsonl_path is not None or service.jsonl_path is not None:
-        store.flush()
+    jsonl_path = resolved_path
+    _maybe_persist_memory_os(
+        jsonl_path,
+        observation_store=store,
+        confirmation_service=service,
+    )
 
     return _render_memory_reject_command_success(candidate)
 
@@ -586,7 +666,11 @@ def configure_pipeline_memory_confirmation_service(
 ) -> MemoryConfirmationService:
     """Configure the session-scoped confirmation service (tests/shell injection)."""
     global _PIPELINE_CONFIRMATION_SERVICE
-    store = observation_store or _resolve_observation_store(None, observation_jsonl_path=None)
+    store = observation_store or _resolve_observation_store(
+        None,
+        observation_jsonl_path=None,
+        memory_os_path=None,
+    )
     _PIPELINE_CONFIRMATION_SERVICE = service or MemoryConfirmationService(observation_store=store)
     return _PIPELINE_CONFIRMATION_SERVICE
 
@@ -599,16 +683,35 @@ def _resolve_confirmation_service(
     confirmation_service: MemoryConfirmationService | None,
     *,
     observation_store: MemoryObservationStore | None,
+    memory_os_path: str | Path | None = None,
+    lenient_load: bool = False,
 ) -> MemoryConfirmationService:
     if confirmation_service is not None:
         return confirmation_service
     global _PIPELINE_CONFIRMATION_SERVICE
-    store = _resolve_observation_store(observation_store, observation_jsonl_path=None)
+    store = _resolve_observation_store(
+        observation_store,
+        observation_jsonl_path=_PIPELINE_MEMORY_OS_PATH,
+        memory_os_path=memory_os_path,
+        lenient_load=lenient_load,
+    )
     if (
-        _PIPELINE_CONFIRMATION_SERVICE is None
-        or _PIPELINE_CONFIRMATION_SERVICE.observation_store is not store
+        _PIPELINE_CONFIRMATION_SERVICE is not None
+        and _PIPELINE_CONFIRMATION_SERVICE.observation_store is store
     ):
-        _PIPELINE_CONFIRMATION_SERVICE = MemoryConfirmationService(observation_store=store)
+        return _PIPELINE_CONFIRMATION_SERVICE
+    resolved_path = _PIPELINE_MEMORY_OS_PATH
+    _PIPELINE_CONFIRMATION_SERVICE = MemoryConfirmationService(
+        observation_store=store,
+        jsonl_path=resolved_path,
+    )
+    if resolved_path is not None:
+        _load_memory_os_jsonl(
+            resolved_path,
+            observation_store=store,
+            confirmation_service=_PIPELINE_CONFIRMATION_SERVICE,
+            lenient=lenient_load,
+        )
     return _PIPELINE_CONFIRMATION_SERVICE
 
 
@@ -618,18 +721,20 @@ def configure_pipeline_observation_store(
     jsonl_path: str | Path | None = None,
 ) -> MemoryObservationStore:
     """Configure the session-scoped pipeline observation store (tests/shell injection)."""
-    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH, _PIPELINE_CONFIRMATION_SERVICE
+    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH, _PIPELINE_MEMORY_OS_PATH, _PIPELINE_CONFIRMATION_SERVICE
     resolved = store or MemoryObservationStore(jsonl_path=jsonl_path)
     _PIPELINE_OBSERVATION_STORE = resolved
     _PIPELINE_OBSERVATION_JSONL_PATH = jsonl_path
+    _PIPELINE_MEMORY_OS_PATH = Path(jsonl_path) if jsonl_path is not None else None
     _PIPELINE_CONFIRMATION_SERVICE = None
     return resolved
 
 
 def reset_pipeline_observation_store() -> None:
-    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH, _PIPELINE_CONFIRMATION_SERVICE
+    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH, _PIPELINE_MEMORY_OS_PATH, _PIPELINE_CONFIRMATION_SERVICE
     _PIPELINE_OBSERVATION_STORE = None
     _PIPELINE_OBSERVATION_JSONL_PATH = None
+    _PIPELINE_MEMORY_OS_PATH = None
     _PIPELINE_CONFIRMATION_SERVICE = None
 
 
@@ -637,17 +742,108 @@ def get_pipeline_observation_store() -> MemoryObservationStore | None:
     return _PIPELINE_OBSERVATION_STORE
 
 
+def _coalesce_memory_os_path(
+    *,
+    memory_os_path: str | Path | None,
+    observation_jsonl_path: str | Path | None,
+) -> Path | None:
+    if memory_os_path is not None:
+        return Path(memory_os_path)
+    if observation_jsonl_path is not None:
+        return Path(observation_jsonl_path)
+    return None
+
+
+def _flush_memory_os_jsonl(
+    path: str | Path,
+    *,
+    observation_store: MemoryObservationStore,
+    confirmation_service: MemoryConfirmationService,
+) -> None:
+    path_obj = Path(path)
+    path_obj.parent.mkdir(parents=True, exist_ok=True)
+    lines: list[str] = []
+    for record in observation_store._observations.values():
+        lines.append(observation_store._serialize_record("observation", record))
+    for candidate in observation_store._candidates.values():
+        lines.append(observation_store._serialize_record("teaching_candidate", candidate))
+    for memory in confirmation_service._memories.values():
+        lines.append(confirmation_service._serialize_record("memory_record", memory))
+    path_obj.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+
+
+def _maybe_persist_memory_os(
+    path: str | Path | None,
+    *,
+    observation_store: MemoryObservationStore,
+    confirmation_service: MemoryConfirmationService,
+) -> None:
+    if path is None:
+        return
+    _flush_memory_os_jsonl(
+        path,
+        observation_store=observation_store,
+        confirmation_service=confirmation_service,
+    )
+
+
+def _load_memory_os_jsonl(
+    path: str | Path,
+    *,
+    observation_store: MemoryObservationStore,
+    confirmation_service: MemoryConfirmationService,
+    lenient: bool = False,
+) -> None:
+    path_obj = Path(path)
+    observation_store.jsonl_path = path_obj
+    confirmation_service.jsonl_path = path_obj
+    if not path_obj.is_file():
+        return
+    if lenient:
+        observation_store.load_lenient()
+        confirmation_service.load_lenient()
+        return
+    observation_store.load()
+    confirmation_service.load()
+
+
 def _resolve_observation_store(
     observation_store: MemoryObservationStore | None,
     *,
     observation_jsonl_path: str | Path | None,
+    memory_os_path: str | Path | None = None,
+    lenient_load: bool = False,
 ) -> MemoryObservationStore:
     if observation_store is not None:
         return observation_store
-    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH
-    if _PIPELINE_OBSERVATION_STORE is None:
-        path = observation_jsonl_path if observation_jsonl_path is not None else _PIPELINE_OBSERVATION_JSONL_PATH
-        _PIPELINE_OBSERVATION_STORE = MemoryObservationStore(jsonl_path=path)
+    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH, _PIPELINE_MEMORY_OS_PATH, _PIPELINE_CONFIRMATION_SERVICE
+    resolved_path = _coalesce_memory_os_path(
+        memory_os_path=memory_os_path,
+        observation_jsonl_path=observation_jsonl_path,
+    )
+    if resolved_path is None and _PIPELINE_MEMORY_OS_PATH is not None:
+        resolved_path = Path(_PIPELINE_MEMORY_OS_PATH)
+    path_changed = (
+        _PIPELINE_OBSERVATION_STORE is None
+        or _PIPELINE_MEMORY_OS_PATH != resolved_path
+    )
+    if path_changed:
+        _PIPELINE_OBSERVATION_STORE = MemoryObservationStore(jsonl_path=resolved_path)
+        _PIPELINE_OBSERVATION_JSONL_PATH = resolved_path
+        _PIPELINE_MEMORY_OS_PATH = resolved_path
+        _PIPELINE_CONFIRMATION_SERVICE = None
+        if resolved_path is not None:
+            service = MemoryConfirmationService(
+                observation_store=_PIPELINE_OBSERVATION_STORE,
+                jsonl_path=resolved_path,
+            )
+            _load_memory_os_jsonl(
+                resolved_path,
+                observation_store=_PIPELINE_OBSERVATION_STORE,
+                confirmation_service=service,
+                lenient=lenient_load,
+            )
+            _PIPELINE_CONFIRMATION_SERVICE = service
     return _PIPELINE_OBSERVATION_STORE
 
 
