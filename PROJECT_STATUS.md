@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M6 — Memory OS Owner-Visible Demo).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (Stage 2A — Owner Technical Acceptance Recorded).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,20 +10,21 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `86dfd44` — `fix: demote baseline reflexes to blank-brain signals` |
+| **Start HEAD** | `b758bcd` — `docs: record memory os owner visible demo` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
+| **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Latest verified checkpoint** | S2-M6 — Memory OS Owner-Visible Demo |
-| **Next allowed checkpoint** | OWNER DECISION REQUIRED — see section 7 |
-| **Stage 2A technical demo** | **Recorded — owner decision pending** |
-| **Owner acceptance** | **Not accepted** |
+| **Next allowed direction** | Stage 2B — Daily Assistant Repair (roadmap amendment + exact file budget required before coding) |
+| **Daily-use assistant readiness** | **Not accepted** |
+| **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **Blocked** |
 
 ## v5 Certification
 
 **Tag `v5.0.0`:** **BLOCKED** — not created, not pushed.
 
-**Owner manual acceptance:** **Pending**
+**Owner manual release acceptance:** **Pending** (Stage 2A technical scope only is accepted; not daily-use or release)
 
 ---
 
@@ -32,8 +33,8 @@ Repository evidence wins over documentation when they disagree.
 | File | Role |
 |------|------|
 | `AGENTS.md` | Agent execution rules |
-| `PROJECT_STATUS.md` | Current checkpoint, blockers, last verified state |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2A Memory OS) |
+| `PROJECT_STATUS.md` | Current checkpoint, blockers, owner acceptance record |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2B requires amendment before coding |
 | `core/contracts/v4/memory_organization.py` | Memory OS blank-brain contracts (S2-M1) |
 | `core/services/v4/memory_observation_store.py` | Observation and teaching-candidate store (S2-M2) |
 | `core/services/v4/memory_confirmation_service.py` | Confirmation and promotion gate (S2-M3) |
@@ -62,13 +63,14 @@ Repository evidence wins over documentation when they disagree.
 | **S2-M3A** | `0e822d1` | Complete — Text CLI checkpoint expectation alignment |
 | **S2-M4** | `41fd451` | Complete — Pattern Builder / Generalization Engine |
 | **S2-M5** | `86dfd44` | Complete — Reflex Purity and Semantic Intake Demotion |
-| **S2-M6** | verify after commit | **Complete** — Memory OS Owner-Visible Demo (docs only) |
+| **S2-M6** | `b758bcd` | Complete — Memory OS Owner-Visible Demo |
+| **Stage 2A** | owner decision 2026-06-13 | **Technically accepted** — Memory OS / Blank-Brain substrate |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2-M6 — Memory OS Owner-Visible Demo
+**Checkpoint ID:** Stage 2A — Memory OS / Blank-Brain Learning Substrate (owner technical acceptance recorded)
 
-**Status:** **S2-M6 COMPLETE (demo recorded, no code changes). Owner-visible blank-brain shell smokes pass: unlearned inputs show reflex_only / learned:false with no factual synthesis; verified identity/capability/status routes preserved. Internal Memory OS chain demonstrated inline: ObservationRecord -> TeachingCandidate -> confirmed MemoryRecord -> PatternRecord; observation and candidate are not truth; pattern not answerable by default. Learning Brain L15 certification evidence intact. Stage 3 not started. Runtime observation capture and confirmed memory/pattern application to shell NOT wired. Owner manual acceptance pending. v5.0.0 tag blocked. OWNER DECISION REQUIRED.**
+**Status:** **STAGE 2A TECHNICALLY ACCEPTED.** Owner decision: `ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL`. Accepted scope: Memory OS contracts (S2-M1), observation store (S2-M2), confirmation gate (S2-M3), pattern builder (S2-M4), reflex purity demotion (S2-M5), owner-visible demo (S2-M6). Blank-brain discipline accepted: unlearned input stays reflex_only / learned:false. Verified identity, capability, and status routes accepted (approved state/registry/status evidence). Learning Brain L15 certification evidence intact. Stage 3 not started. Runtime observation capture and confirmed memory/pattern application to shell NOT wired — deferred to next authorized stage. Daily-use assistant readiness NOT accepted. Owner release acceptance pending. v5.0.0 tag blocked. Next direction: Stage 2B Daily Assistant Repair only after roadmap amendment with exact file budgets; no phrase-table intelligence.
 
 ---
 
@@ -76,61 +78,30 @@ Repository evidence wins over documentation when they disagree.
 
 | Decision | Detail |
 |----------|--------|
-| S2-M6 technical demo | **Recorded** — blank-brain shell + internal Memory OS chain |
-| Owner must choose | **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** / **REQUEST_STAGE2A_FIX** / **PROCEED_TO_STAGE2B_DAILY_ASSISTANT_REPAIR_AFTER_ACCEPTANCE** |
-| Daily-use / shell UX | **Deferred** — not daily-use ready |
-| Owner release acceptance | **Pending** — not marked accepted |
-| v5.0.0 tag | **Blocked** |
+| **Owner decision** | **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** (2026-06-13) |
+| **Accepted** | Memory OS contracts, observation store, confirmation gate, pattern builder, reflex purity demotion, owner-visible demo |
+| **Accepted** | Blank-brain discipline: reflex_only / learned:false for unlearned input |
+| **Accepted** | Verified identity/capability/status routes citing state/registry/status evidence |
+| **Not accepted** | Daily-use assistant readiness |
+| **Not wired / deferred** | Runtime observation capture; confirmed memory/pattern application to shell |
+| **Owner release acceptance** | **Pending** |
+| **v5.0.0 tag** | **Blocked** |
 
 ---
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2-M6 — Memory OS Owner-Visible Demo
+**Checkpoint ID:** S2-M6 — Memory OS Owner-Visible Demo (basis for Stage 2A acceptance)
 
 **Result (targeted only, per owner speed policy):** reflex_purity 23/23; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; text_cli 40/40; identity_status_state 25/25; knowledge_graph 19/19; combined targeted 227/227; Learning Brain eval PASS (19/19) — S2-M6 run 2026-06-13
 
 **Full suite:** **NOT RUN by design** (owner speed policy)
 
-**S2-M6 files changed:**
+**Acceptance record files changed:**
 
 - `PROJECT_STATUS.md` only
 
 **New files:** 0
-
-**Blank-brain shell demo (11 smokes, all PASS_BLANK_BRAIN):**
-
-| Input | Classification | Evidence |
-|-------|----------------|----------|
-| hello jarvis / good morning | PASS_BLANK_BRAIN | Unlearned reflex-only; social_reflex; Learned: false |
-| ram ram | PASS_BLANK_BRAIN | Unlearned reflex-only; unknown_social_reflex |
-| what is python / kya hai style | PASS_BLANK_BRAIN | Unlearned reflex-only; knowledge_question_reflex; no factual synthesis |
-| what is your name / tumhara nam kya hai | PASS_BLANK_BRAIN | Identity state facts (verified route) |
-| remember… / mera nam… | PASS_BLANK_BRAIN | Unlearned reflex; memory teaching not wired; no MemoryRecord |
-| tum kya kar sakte ho | PASS_BLANK_BRAIN | Capability registry facts (verified route) |
-| what is your status | PASS_BLANK_BRAIN | PROJECT_STATUS/status evidence (verified route) |
-
-**Memory OS internal chain demo (inline Python, neutral strings):**
-
-| Check | Result |
-|-------|--------|
-| OBSERVATION_1_CAN_ANSWER | False |
-| CANDIDATE_1_ACTIVE_MEMORY | False |
-| MEMORY_1_CAN_ANSWER | False (may_suggest; not answerable without owner-confirmed may_answer policy) |
-| PATTERN_CAN_ANSWER_DEFAULT | False |
-| LINEAGE_OK | True |
-| Chain | ObservationRecord -> TeachingCandidate -> confirmed MemoryRecord -> PatternRecord |
-
-**ANTI_HARDCODE_REVIEW:** no code changes; baseline_reflex reflex_only; no phrase tables; no runtime memory application claimed. PASS.
-
-**BLANK_BRAIN_REVIEW:** shell smokes prove demotion; internal chain proves observation/candidate not truth; pattern not answerable by default. PASS.
-
-**Known remaining gaps:**
-
-- Runtime observation capture not wired to shell
-- Confirmed memory/pattern application not wired to shell
-- Daily-use acceptance requires explicit owner decision
-- Release/tag still blocked
 
 ---
 
@@ -138,10 +109,11 @@ Repository evidence wins over documentation when they disagree.
 
 | Blocker | Detail |
 |---------|--------|
-| **Owner manual acceptance** | Pending — owner must choose next action |
+| **Owner release acceptance** | Pending — not daily-use or v5 release |
 | **v5.0.0 tag** | Blocked |
-| **Daily-use acceptance** | Deferred until Stage 2A owner decision |
-| **Runtime Memory OS wiring** | Not wired to shell |
+| **Daily-use acceptance** | Not accepted |
+| **Stage 2B coding** | Blocked until roadmap amended with exact file budgets |
+| **Runtime Memory OS wiring** | Not wired to shell — next authorized stage |
 | **Real local model / production routing** | Not enabled |
 
 ---
@@ -149,42 +121,44 @@ Repository evidence wins over documentation when they disagree.
 ## 7. Current Active Work Path
 
 ```
-OWNER DECISION REQUIRED -> Stage 2B (blocked until acceptance)
+Stage 2A: TECHNICALLY ACCEPTED
+    -> Stage 2B Daily Assistant Repair (next direction)
+    -> requires roadmap amendment + exact file budget before any coding
+    -> no phrase-table intelligence
 ```
 
-**Owner options:**
+**Stage 2B entry conditions (from roadmap):**
 
-1. **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** — accept Stage 2A Memory OS technical demo as recorded
-2. **REQUEST_STAGE2A_FIX** — request specific corrections before acceptance
-3. **PROCEED_TO_STAGE2B_DAILY_ASSISTANT_REPAIR_AFTER_ACCEPTANCE** — only after explicit Stage 2A acceptance
+- Stage 2A owner result recorded — **done**
+- Roadmap must be amended with exact file budgets before coding starts — **required**
+- Owner explicitly chose daily assistant repair direction — **implicit via acceptance scope**
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### S2-M6 — What owner can verify
+### Stage 2A acceptance — what was verified before acceptance
 
 **Shell (`python main.py v4`):**
 
 - Unlearned inputs show `Unlearned reflex-only input`, `Learned: false`, `baseline_reflex (reflex_only)`
 - No hardcoded greeting/factual answers from keyword tables
-- Identity/capability/status still cite state/registry/PROJECT_STATUS
+- Identity/capability/status cite state/registry/PROJECT_STATUS
 
-**Internal chain (inline demo, no files):**
+**Internal Memory OS chain (S2-M6 demo):**
 
 ```text
 ObservationRecord -> TeachingCandidate -> confirmed MemoryRecord -> PatternRecord
 observation_can_answer=False; candidate not active memory; pattern_can_answer=False
 ```
 
-**Not claimed:**
+**Owner acceptance boundary:**
 
-- Runtime shell memory application
-- Daily-use readiness
-- Owner acceptance or v5.0.0 tag
+- Stage 2A Memory OS / Blank-Brain substrate: **accepted technically**
+- Daily-use readiness, release tag, runtime shell memory application: **not accepted / not wired**
 
 ---
 
 ## 9. Status File Rules
 
-Stay concise; record tests, blockers, next checkpoint, proof. Never mark owner accepted, tagged, or Stage 2A complete without authorization.
+Stay concise; record tests, blockers, next checkpoint, proof. Never mark full owner release accepted or tagged without explicit authorization.
