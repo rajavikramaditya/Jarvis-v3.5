@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2B-M5 — Learned Pattern Suggestion Gate).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2B-M6 — Daily Assistant Owner-Visible Demo + Memory OS Completion Gap Ledger).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,15 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `6ce81dc` — `feat: add confirmed memory application gate` |
-| **Final HEAD** | verify: `git log -1 --oneline` (S2B-M5 commit) |
+| **Start HEAD** | `541da7f` — `feat: add learned pattern suggestion gate` |
+| **Final HEAD** | verify: `git log -1 --oneline` (S2B-M6 commit) |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
-| **Latest verified checkpoint** | **S2B-M5** — Learned Pattern Suggestion Gate |
-| **Next allowed checkpoint** | **S2B-M6** — Daily Assistant Owner-Visible Demo |
-| **Stage 2B coding** | **In progress** — teach/confirm/reject + memory/pattern application gates wired; daily-use demo not wired |
+| **Latest verified checkpoint** | **S2B-M6** — Daily Assistant Owner-Visible Demo + Memory OS Completion Gap Ledger |
+| **Next required governance checkpoint** | **S2C-M0** — Daily Memory Use Wiring Roadmap Amendment |
+| **Stage 2B coding** | **Technically complete** — teach/confirm/reject + memory/pattern application gates wired; daily-use memory wiring not accepted |
 | **Daily-use assistant readiness** | **Not accepted** |
+| **Daily-use memory acceptance** | **Not accepted** |
 | **Owner release acceptance** | **Pending** |
 | **Owner acceptance** | **Pending** |
 | **v5.0.0 tag** | **Blocked** |
@@ -26,9 +27,31 @@ Repository evidence wins over documentation when they disagree.
 
 **Tag `v5.0.0`:** **BLOCKED** — not created, not pushed.
 
-**Owner manual release acceptance:** **Pending** (Stage 2A technical scope only is accepted; not daily-use or release)
+**Owner manual release acceptance:** **Pending** (Stage 2A/2B technical scope only; not daily-use or release)
 
 **Owner manual acceptance:** **Pending**
+
+---
+
+## MEMORY_OS_COMPLETION_GAP_LEDGER
+
+Required future work before daily-use memory acceptance. **NOT completed in Stage 2B.** Requires future roadmap amendment before coding.
+
+| # | Gap | Status |
+|---|-----|--------|
+| 1 | **Safe persistent memory store config** — no hidden writes; owner-approved persistence only; backup/restore/audit path required | NOT COMPLETE |
+| 2 | **Explicit memory recall command** — owner can ask what is stored; recall must cite memory_id/provenance/confidence/use_policy; no phrase-table recall | NOT COMPLETE |
+| 3 | **Confirmed memory retrieval index** — retrieve confirmed memories by relevance; must not use hardcoded phrase examples; must respect lifecycle/use_policy/provenance/confidence | NOT COMPLETE |
+| 4 | **Normal query → gated memory recall** — ordinary user query can use confirmed memory only after safe relevance gate; no unconfirmed/candidate memory; no provider/local model truth authority; no regex semantic understanding | NOT COMPLETE |
+| 5 | **Correction learning loop** — owner correction creates TeachingCandidate; requires confirmation; future answer changes only after confirmed memory/application gate | NOT COMPLETE |
+| 6 | **Conflict and supersession flow** — old memory vs new memory conflict must be owner-visible; superseded memory must not answer; lineage must be preserved | NOT COMPLETE |
+| 7 | **Working memory / active session state** — current goal; current project context; active constraints; recent decisions; temporary facts with expiry | NOT COMPLETE |
+| 8 | **Memory management commands** — inspect memory; show candidate; delete/reject memory; export/audit memory; owner-visible proof | NOT COMPLETE |
+| 9 | **Daily memory owner demo** — teach; confirm; recall; correct; supersede; use in normal query; prove no fake intelligence | NOT COMPLETE |
+
+**Recommended next roadmap direction:** Stage 2C — Daily Memory Use Wiring
+
+**Governance note:** Stage 2C roadmap not created in S2B-M6 (not authorized). Next required governance checkpoint: **S2C-M0 — Daily Memory Use Wiring Roadmap Amendment.**
 
 ---
 
@@ -38,7 +61,7 @@ Repository evidence wins over documentation when they disagree.
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, owner acceptance record |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2B checkpoint S2B-M6 authorized |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2B S2B-M6 complete; Stage 2C not yet authorized |
 | `core/services/v4/text_cli.py` | v4 shell pipeline + S2B-M1 observation + S2B-M2 teach + S2B-M3 confirm/reject commands |
 | `core/services/v4/semantic_intake.py` | Blank-brain intake + S2B-M4 memory gate + S2B-M5 pattern gate |
 | `core/services/v4/response_composer.py` | Evidence/status rendering + S2B-M4 memory + S2B-M5 pattern renderers |
@@ -75,17 +98,18 @@ Repository evidence wins over documentation when they disagree.
 | **S2B-M2** | `299e47c` | Complete — Explicit Teaching Candidate Command Surface |
 | **S2B-M3** | `6a8649b` | Complete — Owner Confirmation / Rejection Command Surface |
 | **S2B-M4** | `6ce81dc` | Complete — Confirmed Memory Retrieval and Application Gate |
-| **S2B-M5** | verify: `git log -1 --oneline` | Complete — Learned Pattern Suggestion Gate |
+| **S2B-M5** | `541da7f` | Complete — Learned Pattern Suggestion Gate |
+| **S2B-M6** | verify: `git log -1 --oneline` | Complete — Daily Assistant Owner-Visible Demo + Gap Ledger |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2B-M5 — Learned Pattern Suggestion Gate
+**Checkpoint ID:** S2B-M6 — Daily Assistant Owner-Visible Demo + Memory OS Completion Gap Ledger
 
-**Status:** **S2B-M5 COMPLETE.** Added explicit pattern application gate in `semantic_intake.py` (`build_pattern_application` / `evaluate_pattern_application`) and renderer in `response_composer.py` (`render_pattern_application`). Gate accepts explicit `PatternRecord` plus caller-supplied source `MemoryRecord` map only; validates pattern record, source memory IDs, confirmed/active source memories, and use_policy. Pattern may suggest/route when allowed; pattern answer mode blocked by default (`pattern_answer_mode_blocked_by_default`). No raw-input→pattern matching, no PatternRecord creation during application, no shell auto-application, no hidden persistence. **Owner-facing shell pattern wiring not added** (roadmap did not authorize `text_cli.py`). Normal shell inputs unchanged. Learning Brain L15 certification evidence intact. Stage 3 not started. Daily-use assistant readiness NOT accepted. Owner acceptance pending. Owner-ready intelligence blocked. v5.0.0 tag blocked. Next allowed checkpoint: **S2B-M6 — Daily Assistant Owner-Visible Demo**.
+**Status:** **S2B-M6 COMPLETE.** Owner-visible demo recorded (no source code changes). Same-session injected-store demo proved: runtime observation capture; strict `memory teach` → pending TeachingCandidate; candidate not truth; same-session `memory confirm` → confirmed MemoryRecord; same-session `memory reject` → no MemoryRecord; S2B-M4 confirmed-memory application gate (`application_mode=suggest`); S2B-M5 pattern application gate (`application_mode=suggest`); PatternRecord answer mode blocked by default (`application_mode=blocked`); casual remember/name/hello inputs create zero candidates; verified capability/status routes still registry/PROJECT_STATUS-backed; blank-brain reflex-only shell for unlearned social input. Separate-process `memory confirm --candidate fake-id` returns `candidate_not_found` as expected (in-memory store not persisted across processes). **Stage 2B technical complete.** Daily-use memory **NOT accepted.** Shell auto-memory recall **NOT wired.** Persistence **NOT wired.** Normal query memory retrieval **NOT wired.** Owner release acceptance pending. v5.0.0 tag blocked. Next required governance checkpoint: **S2C-M0 — Daily Memory Use Wiring Roadmap Amendment.**
 
 ---
 
-## 4. Owner Decision (Stage 2A)
+## 4. Owner Decision (Stage 2A / 2B)
 
 | Decision | Detail |
 |----------|--------|
@@ -93,11 +117,10 @@ Repository evidence wins over documentation when they disagree.
 | **Accepted** | Memory OS contracts, observation store, confirmation gate, pattern builder, reflex purity demotion, owner-visible demo |
 | **Accepted** | Blank-brain discipline: reflex_only / learned:false for unlearned input |
 | **Accepted** | Verified identity/capability/status routes citing state/registry/status evidence |
+| **Stage 2B technical** | Teach/confirm/reject commands; observation bridge; confirmed-memory gate; pattern gate — **mechanisms verified in S2B-M6 demo** |
 | **Not accepted** | Daily-use assistant readiness |
-| **Wired (S2B-M1..M3)** | Observation capture, teach, confirm/reject command surfaces |
-| **Wired (S2B-M4)** | Confirmed-memory application gate (explicit record only) |
-| **Wired (S2B-M5)** | Pattern application gate (explicit pattern + sources only; suggest/route; no default answer) |
-| **Not wired / deferred** | Daily-use demo (S2B-M6); shell auto-application from casual input |
+| **Not accepted** | Daily-use memory acceptance |
+| **Not wired / deferred** | Safe persistent store; explicit recall; retrieval index; normal-query memory recall; correction loop; conflict/supersession; working memory; memory management commands; full daily memory demo (see Gap Ledger) |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -105,22 +128,19 @@ Repository evidence wins over documentation when they disagree.
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2B-M5 — Learned Pattern Suggestion Gate
+**Checkpoint ID:** S2B-M6 — Daily Assistant Owner-Visible Demo
 
-**Result (targeted only, per Stage 2B test policy):** pattern_application_gate 41/41; confirmed_memory_application 37/37; memory_confirmation_surface 40/40; teaching_candidate_surface 37/37; runtime_observation_capture 26/26; text_cli 40/40; reflex_purity 23/23; semantic_intake (module) pass; response_composer (module) pass; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; identity_status_state 25/25; knowledge_graph 19/19; combined targeted 443/443; Learning Brain eval PASS (19/19) — S2B-M5 run 2026-06-13
+**Result (targeted only, per Stage 2B test policy):** pattern_application_gate 41/41; confirmed_memory_application 37/37; memory_confirmation_surface 40/40; teaching_candidate_surface 37/37; runtime_observation_capture 26/26; text_cli 40/40; reflex_purity 23/23; semantic_intake (module) pass; response_composer (module) pass; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; identity_status_state 25/25; knowledge_graph 19/19; combined targeted **443/443 PASS**; Learning Brain eval **PASS (19/19)** — S2B-M6 run 2026-06-13
 
-**Full suite:** **NOT RUN by design** (Stage 2B owner speed policy)
+**Full suite:** **NOT RUN by design** (Stage 2B owner speed policy; no release/tag claim)
 
-**ANTI_HARDCODE_REVIEW:** required yes — pass. Pattern gate uses explicit PatternRecord + source memory evaluation only; no greeting/name/knowledge phrase tables; no regex NL pattern matching; no raw-input→pattern lookup; pattern answer authority blocked by default; no owner NL answer templates; no hidden persistence; normal shell behavior unchanged without explicit application context.
+**ANTI_HARDCODE_REVIEW:** not applicable — no Python source changed in S2B-M6
 
 **Files changed:**
 
-- `core/services/v4/semantic_intake.py`
-- `core/services/v4/response_composer.py`
-- `tests/test_v4_pattern_application_gate.py` (new)
 - `PROJECT_STATUS.md`
 
-**New files:** 1
+**New files:** 0
 
 ---
 
@@ -131,8 +151,11 @@ Repository evidence wins over documentation when they disagree.
 | **Owner release acceptance** | Pending — not daily-use or v5 release |
 | **v5.0.0 tag** | Blocked |
 | **Daily-use acceptance** | Not accepted |
-| **Daily-use owner demo** | Deferred to S2B-M6 |
-| **Shell auto-application from casual input** | Not wired; requires future roadmap-authorized wiring |
+| **Daily-use memory acceptance** | Not accepted — Gap Ledger items 1–9 remain |
+| **S2C roadmap amendment** | Required before daily memory wiring coding |
+| **Shell auto-application from casual input** | Not wired; requires S2C roadmap authorization |
+| **Persistence** | Not wired — in-memory default only |
+| **Normal query memory retrieval** | Not wired |
 | **Real local model / production routing** | Not enabled |
 
 ---
@@ -141,62 +164,82 @@ Repository evidence wins over documentation when they disagree.
 
 ```
 Stage 2A: TECHNICALLY ACCEPTED
-    -> S2B-M0: COMPLETE
-    -> S2B-M1: COMPLETE (runtime observation capture)
-    -> S2B-M2: COMPLETE (explicit teaching candidate command)
-    -> S2B-M3: COMPLETE (explicit confirm/reject command surface)
-    -> S2B-M4: COMPLETE (confirmed-memory application gate)
-    -> S2B-M5: COMPLETE (pattern application gate)
-    -> S2B-M6: Daily Assistant Owner-Visible Demo (next allowed)
+    -> S2B-M0..S2B-M6: COMPLETE (Stage 2B technical complete)
+    -> S2C-M0: Daily Memory Use Wiring Roadmap Amendment (next required governance checkpoint)
+    -> Stage 2C coding: NOT AUTHORIZED until S2C-M0
     -> no phrase-table intelligence
-    -> no daily-use/release claim until S2B-M6 owner demo passes
+    -> no daily-use/release claim until owner accepts after Stage 2C wiring + full daily memory demo
 ```
 
-**Known remaining gaps after S2B-M5:**
+**Known remaining gaps (Memory OS Completion Gap Ledger):**
 
-- Daily assistant owner demo — S2B-M6
-- Shell auto-application from casual input — roadmap-bound (text_cli not authorized in S2B-M4/M5)
-- Hidden persistence still not allowed without explicit store path
-- Release/tag still blocked
+1. Safe persistent memory store config
+2. Explicit memory recall command
+3. Confirmed memory retrieval index
+4. Normal query → gated memory recall
+5. Correction learning loop
+6. Conflict and supersession flow
+7. Working memory / active session state
+8. Memory management commands
+9. Daily memory owner demo (teach/confirm/recall/correct/supersede/use-in-query)
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### S2B-M5 — what changed
+### S2B-M6 — Daily Assistant Owner-Visible Demo
 
-**Runtime behavior changed:** normal shell output unchanged; pattern application available only when caller supplies explicit `PatternRecord` + source memories to gate helpers
+**Demo method:** same-session injected `MemoryObservationStore` + `MemoryConfirmationService` (in-memory; no fake cross-process persistence). Owner smokes via `main.py v4` for shell behavior.
 
-**Application gate attach point:**
+**Proved (same-session demo 2026-06-13):**
 
-- Evaluate: `build_pattern_application(pattern, source_memories, requested_use=...)`
-- Render: `render_pattern_application(application_context)`
+| # | Property | Evidence |
+|---|----------|----------|
+| 1 | Runtime observation capture | `observations_count=1` after `hello jarvis` with `record_observation=True` |
+| 2 | `memory teach` creates pending candidate | `status: pending`, `candidate_id: cand-...` |
+| 3 | TeachingCandidate is not truth | `is_active_memory=False`; `proposed_use_policy=may_suggest` (not may_answer) |
+| 4 | `memory confirm` creates MemoryRecord | `lifecycle_state: confirmed`, `confirmed_memories=1` |
+| 5 | `memory reject` creates no MemoryRecord | `memory created: no`; count unchanged |
+| 6 | S2B-M4 application gate | `application_mode=suggest`, renderer cites memory_id/provenance/use_policy |
+| 7 | S2B-M5 pattern gate | `pattern_application_mode=suggest` with two confirmed source memories |
+| 8 | PatternRecord cannot answer by default | `may_answer_mode=blocked` |
+| 9 | Casual inputs do not create memory | `candidates_from_casual=0` for remember/name/hello |
+| 10 | Verified routes work | capability registry + PROJECT_STATUS status facts |
+| 11 | Blank-brain shell | `hello jarvis` → `Learned: false`, reflex_only |
 
-**Owner-facing shell command added:** **No** — S2B-M5 roadmap did not authorize `text_cli.py` edits
+**Separate-process (expected):**
 
-**Allowed output fields:** `pattern_id`, `pattern_type`, `generalized_summary`, `source_memory_ids`, `source_memory_count`, `use_policy`, `confidence`, `application_mode`, `provenance source_type` (not `raw_content`)
+```bash
+python main.py v4 "memory teach --type semantic --summary demo --statement demo_stmt --policy may_suggest"
+# -> Teaching candidate created (process-local store)
 
-**Blocked cases:** missing/unknown sources, unconfirmed/rejected/superseded/expired/archived sources, reflex/advisory-only sources, insufficient examples, needs_confirmation/blocked/approval_required/may_answer pattern policies
+python main.py v4 "memory confirm --candidate fake-id"
+# -> Error: candidate_not_found (no cross-process persistence)
+```
 
-**Non-command inputs unchanged:**
+**Owner smokes (main.py v4):**
 
 ```bash
 python main.py v4 "remember you are a artificial inteligent model"
+# -> Unlearned reflex-only; Memory teaching not wired to active memory
+
 python main.py v4 "hello jarvis"
-```
+# -> Unlearned reflex-only; Learned: false
 
-**Verified routes still work:**
-
-```bash
 python main.py v4 "tum kya kar sakte ho"
+# -> Capability summary from registry records
+
 python main.py v4 "what is your status"
+# -> Status summary from PROJECT_STATUS.md facts (UTF-8 console required on Windows)
 ```
 
-**Limitation remains:**
+**Limitations confirmed in demo:**
 
+- Confirmed memory does not change normal shell answers (application gates are explicit-record only)
 - PatternRecord cannot answer by default
-- No automatic semantic matching from raw shell input to pattern
-- Daily-use demo pending S2B-M6
+- No automatic semantic matching from raw shell input
+- No persistence across shell invocations
+- Daily-use memory acceptance **NOT granted**
 
 ---
 
