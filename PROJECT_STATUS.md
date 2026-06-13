@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M4 — v5 Owner Shell Memory OS Path Surface).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M5 — Pattern Builder Runtime Decision).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,14 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `253f4f6` — `docs: define memory store authority boundary` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `feat: add explicit memory os path surface to v5 shell` |
+| **Start HEAD** | `bbc72db` — `feat: add explicit memory os path surface to v5 shell` |
+| **Final HEAD** | verify: `git log -1 --oneline` — `docs: defer memory pattern runtime wiring` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **S2D-M4** — v5 Owner Shell Memory OS Path Surface |
-| **Next allowed checkpoint** | **S2D-M5** — Pattern Builder Runtime Decision |
-| **Next required action** | **S2D-M5 — Pattern Builder Runtime Decision** — defer or explicit owner command; no tag/release; bulk import blocked |
+| **Latest verified checkpoint** | **S2D-M5** — Pattern Builder Runtime Decision |
+| **Next allowed checkpoint** | **S2D-M6** — Owner Memory UX Command Help + ID Friction Reduction Plan |
+| **Next required action** | **S2D-M6** — memory help / ID friction reduction (docs-only or limited implementation); no tag/release; bulk import blocked |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
 | **Stage 2C owner usability validation** | **COMPLETE** — core flows usable; command-heavy UX; bulk import/UI deferred |
@@ -73,6 +73,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | `core/services/v4/memory_confirmation_service.py` | Confirmation and promotion gate (S2-M3) |
 | `core/services/v4/memory_pattern_builder.py` | Pattern builder from confirmed memory (S2-M4) |
 | `docs/audits/MEMORY_STORE_AUTHORITY_BOUNDARY.md` | v3/v4/v5 memory store authority boundary (S2D-M3) |
+| `docs/audits/MEMORY_PATTERN_RUNTIME_DECISION.md` | Pattern builder runtime defer decision (S2D-M5) |
 
 ---
 
@@ -119,15 +120,16 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2D-M1** | `02fb61c` | Complete — Memory OS Hardening / Smell Repair Plan |
 | **S2D-M2** | `b299354` | Complete — Teach Path Persistence Enforcement |
 | **S2D-M3** | `253f4f6` | Complete — Memory Store Authority Boundary Decision |
-| **S2D-M4** | verify: `git log -1 --oneline` | Complete — v5 Owner Shell Memory OS Path Surface |
+| **S2D-M4** | `bbc72db` | Complete — v5 Owner Shell Memory OS Path Surface |
+| **S2D-M5** | verify: `git log -1 --oneline` | Complete — Pattern Builder Runtime Decision (DEFER) |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2D-M4 — v5 Owner Shell Memory OS Path Surface
+**Checkpoint ID:** S2D-M5 — Pattern Builder Runtime Decision
 
-**Status:** **S2D-M4 COMPLETE.** From HEAD `253f4f6`. **Behavior:** v5 shell session commands `memory os path set/show/clear` (session-only, no hidden default); `process_v4_goal_text` receives `memory_os_path` only when owner configured; v5 `show memory` labeled as v3.5 runtime store only (not v4 Memory OS JSONL); no sync/migration/unification. Bulk import / Project Memory OS / UI/menu not started. Daily-use memory **WAITING_FOR_OWNER_DECISION**. **Next allowed:** S2D-M5 only.
+**Status:** **S2D-M5 COMPLETE.** Docs-only from HEAD `bbc72db`. **Decision:** **DEFER** MemoryPatternBuilder runtime wiring. Tested substrate (`MemoryPatternBuilder`, `build_pattern_application` gate) remains; **not** wired to v4 CLI, normal-query pipeline, or v5 shell. No pattern CLI command added. Pattern answer mode not enabled. Bulk import / Project Memory OS / UI/menu not started. Daily-use memory **WAITING_FOR_OWNER_DECISION**. **Next allowed:** S2D-M6 only. Full doc: `docs/audits/MEMORY_PATTERN_RUNTIME_DECISION.md`.
 
-### S2D-M3 — Memory Store Authority Boundary Decision (prior)
+### S2D-M4 — v5 Owner Shell Memory OS Path Surface (prior)
 
 ### POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation (prior)
 
@@ -151,23 +153,25 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2D-M4 — v5 Owner Shell Memory OS Path Surface
+**Checkpoint ID:** S2D-M5 — Pattern Builder Runtime Decision
 
-**Result (targeted):** test_v5_memory_os_path_surface 15/15; test_v5_chat_shell 24/24; test_v4_text_cli 40/40; test_v4_memory_teach_path_enforcement 8/8; test_v4_memory_os_jsonl_preservation 20/20; test_v4_memory_management_commands 57/57; test_v4_normal_query_memory_recall 44/44; combined **215/215 PASS** — S2D-M4 run 2026-06-13
+**Result (targeted):** test_v4_memory_pattern_builder 35/35; test_v4_pattern_application_gate 41/41; test_v4_text_cli 40/40; test_v4_normal_query_memory_recall 44/44; test_v5_memory_os_path_surface 16/16; combined **176/176 PASS** — S2D-M5 run 2026-06-13
 
-**Learning Brain eval:** **19/19 PASS** — S2D-M4 run 2026-06-13
+**Learning Brain eval:** **19/19 PASS** — S2D-M5 run 2026-06-13
 
 **Full suite:** **NOT RUN by design**
 
-**Files changed:** `core/services/v5/chat_shell.py`, `core/services/v5/cli_render.py`, `tests/test_v5_chat_shell.py`, `PROJECT_STATUS.md`
+**Files changed:** `PROJECT_STATUS.md`
 
-**New files:** 1 — `tests/test_v5_memory_os_path_surface.py`
+**New files:** 1 — `docs/audits/MEMORY_PATTERN_RUNTIME_DECISION.md`
 
-**ANTI_HARDCODE_REVIEW:** session path surface + v3-only memory labels only; no phrase-table intelligence; no hardcoded identity/capability/status answers in changed files; identity/capability queries still route through v4 processing unchanged.
+**Source/test changes:** **None** — docs-only checkpoint
+
+**ANTI_HARDCODE_REVIEW:** not applicable — docs-only; no Python behavior changed
 
 ---
 
-**Prior checkpoint (S2D-M3):** combined targeted **161/161 PASS**; Learning Brain eval **19/19 PASS**
+**Prior checkpoint (S2D-M4):** combined targeted **215/215 PASS**; Learning Brain eval **19/19 PASS**
 
 ---
 
@@ -213,7 +217,8 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2D-M2: COMPLETE (teach path persistence enforcement)
     -> S2D-M3: COMPLETE (memory store authority boundary decision)
     -> S2D-M4: COMPLETE (v5 owner shell memory os path surface)
-    -> S2D-M5: NEXT (pattern builder runtime decision)
+    -> S2D-M5: COMPLETE (pattern builder runtime decision — DEFER)
+    -> S2D-M6: NEXT (owner memory UX command help + ID friction reduction plan)
     -> OWNER_DECISION_REQUIRED: ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL_WITH_DEFERRED_ADVANCED_IMPORT or REQUEST_STAGE2C_FIX_REQUIRED
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts
@@ -223,6 +228,39 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2D-M5 — Pattern Builder Runtime Decision
+
+**Start HEAD:** `bbc72db` — feat: add explicit memory os path surface to v5 shell
+
+**Decision:** **DEFER** MemoryPatternBuilder runtime wiring.
+
+**Audit evidence:**
+
+- `MemoryPatternBuilder` in `core/services/v4/memory_pattern_builder.py` — builds `PatternRecord` from confirmed `MemoryRecord` only
+- `build_pattern_application` in `core/services/v4/semantic_intake.py` — gates suggest/route; blocks answer mode (`pattern_answer_mode_blocked_by_default`)
+- **Not imported** by `text_cli.py`; **not called** by `_run_v4_pipeline`; **not wired** to v5 shell
+- Pattern records are **not** MemoryRecord truth per S2D-M3 authority boundary
+
+**Why deferred:** Pattern generalization before bulk/project memory and stronger UX gates risks fake intelligence; owner truth stays MemoryRecord-based.
+
+**Future optional path:** explicit owner command only — `python main.py v4 memory pattern build --memory-os-path <path> --from <memory_id>...` in a separate authorized checkpoint (Option B).
+
+**Forbidden shortcuts:** no auto pattern; no answer mode; no pattern as truth; no normal-query pattern application; no bulk-import dependency yet.
+
+**Tests:** 176/176 targeted PASS; Learning Brain 19/19 PASS. Substrate tests prove builder/gate safe; runtime remains inactive.
+
+**Next allowed:** **S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction Plan**
+
+**Not started:** pattern runtime wiring; bulk import; Project Memory OS; UI/menu; v5.0.0 tag; release acceptance
+
+**ANTI_HARDCODE_REVIEW:** docs-only — no behavior changed
+
+**OWNER_VISIBLE_PROOF:**
+
+- Pattern builder exists as tested code only
+- Owner runtime uses MemoryRecord recall (v4 CLI + v5 path config), not patterns
+- Defer decision documented with future strict command requirements
 
 ### S2D-M4 — v5 Owner Shell Memory OS Path Surface
 
