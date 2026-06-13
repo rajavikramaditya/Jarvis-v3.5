@@ -15,6 +15,7 @@
 # - Stage 2C S2C-M5: strict `memory correct` command creates pending TeachingCandidate only
 # - Stage 2C S2C-M6: strict `memory supersede` command via MemoryConfirmationService.supersede_memory()
 # - Stage 2C S2C-M7: strict `working memory` commands for temporary session context only
+# - Stage 2C S2C-M8: strict memory inspect/candidates/audit/export/archive management commands
 # =========================================================
 
 import argparse
@@ -47,6 +48,13 @@ from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.services.v4.baseline_intent_resolver import detect_reflex_only_signal
 from core.services.v4.goal_intake_analyzer import normalize_text
 from core.services.v4.memory_confirmation_service import MemoryConfirmationService
+from core.services.v4.memory_management_service import (
+    CandidateInspectResult,
+    CandidateListItem,
+    MemoryAuditSummary,
+    MemoryInspectResult,
+    MemoryManagementService,
+)
 from core.services.v4.memory_observation_store import MemoryObservationStore
 from core.services.v4.memory_retrieval_index import memory_is_indexable
 from core.services.v4.response_composer import render_normal_query_memory_recall
@@ -77,7 +85,13 @@ MEMORY_REJECT_COMMAND_PREFIX = "memory reject"
 MEMORY_RECALL_COMMAND_PREFIX = "memory recall"
 MEMORY_CORRECT_COMMAND_PREFIX = "memory correct"
 MEMORY_SUPERSEDE_COMMAND_PREFIX = "memory supersede"
+MEMORY_INSPECT_COMMAND_PREFIX = "memory inspect"
+MEMORY_CANDIDATES_COMMAND_PREFIX = "memory candidates"
+MEMORY_AUDIT_COMMAND_PREFIX = "memory audit"
+MEMORY_EXPORT_COMMAND_PREFIX = "memory export"
+MEMORY_ARCHIVE_COMMAND_PREFIX = "memory archive"
 MEMORY_OS_PATH_FLAG = "--memory-os-path"
+EXPORT_OUTPUT_PATH_FLAG = "--output-path"
 CORRECTION_INTENT_LIMITATION = "correction_intent:pending"
 CORRECTION_SUPERSESSION_DEFERRED_LIMITATION = "supersession_deferred_to_s2c_m6"
 CORRECTION_TARGET_MEMORY_ID_PREFIX = "correction_target_memory_id:"
@@ -191,6 +205,62 @@ class MemorySupersedeCommand:
 @dataclass(frozen=True)
 class MemorySupersedeCommandParseResult:
     command: MemorySupersedeCommand | None = None
+    error: str | None = None
+    memory_os_path: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryInspectCommand:
+    memory_id: str
+
+
+@dataclass(frozen=True)
+class MemoryInspectCommandParseResult:
+    command: MemoryInspectCommand | None = None
+    error: str | None = None
+    memory_os_path: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryCandidatesCommand:
+    list_all: bool = False
+    candidate_id: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryCandidatesCommandParseResult:
+    command: MemoryCandidatesCommand | None = None
+    error: str | None = None
+    memory_os_path: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryAuditCommandParseResult:
+    error: str | None = None
+    memory_os_path: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryExportCommand:
+    output_path: str
+
+
+@dataclass(frozen=True)
+class MemoryExportCommandParseResult:
+    command: MemoryExportCommand | None = None
+    error: str | None = None
+    memory_os_path: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryArchiveCommand:
+    memory_id: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class MemoryArchiveCommandParseResult:
+    command: MemoryArchiveCommand | None = None
     error: str | None = None
     memory_os_path: str | None = None
 
@@ -1553,6 +1623,584 @@ def execute_memory_supersede_command(
     return rendered
 
 
+def is_memory_inspect_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_INSPECT_COMMAND_PREFIX)
+
+
+def is_memory_candidates_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_CANDIDATES_COMMAND_PREFIX)
+
+
+def is_memory_audit_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_AUDIT_COMMAND_PREFIX)
+
+
+def is_memory_export_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_EXPORT_COMMAND_PREFIX)
+
+
+def is_memory_archive_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_ARCHIVE_COMMAND_PREFIX)
+
+
+def _parse_memory_management_path(tokens: list[str], subcommand: str) -> str | None:
+    if len(tokens) < 2 or tokens[0].lower() != "memory" or tokens[1].lower() != subcommand:
+        return None
+    parser = argparse.ArgumentParser(prog=f"memory {subcommand}", add_help=False)
+    parser.add_argument("--memory-os-path")
+    try:
+        args = parser.parse_args(tokens[2:])
+    except SystemExit:
+        return None
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        return None
+    return memory_os_path
+
+
+def parse_memory_inspect_argv(argv: list[str]) -> MemoryInspectCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "inspect":
+        return None
+    parser = argparse.ArgumentParser(prog="memory inspect", add_help=False)
+    parser.add_argument("--memory-os-path")
+    parser.add_argument("--id")
+    try:
+        args = parser.parse_args(argv[2:])
+    except SystemExit:
+        return MemoryInspectCommandParseResult(error="invalid_memory_inspect_command")
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+    if memory_os_path is None:
+        return MemoryInspectCommandParseResult(
+            error="missing_required_flag:--memory-os-path",
+            memory_os_path=None,
+        )
+    if not args.id or not str(args.id).strip():
+        return MemoryInspectCommandParseResult(
+            error="missing_required_flag:--id",
+            memory_os_path=memory_os_path,
+        )
+    return MemoryInspectCommandParseResult(
+        command=MemoryInspectCommand(memory_id=str(args.id).strip()),
+        memory_os_path=memory_os_path,
+    )
+
+
+def parse_memory_candidates_argv(argv: list[str]) -> MemoryCandidatesCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "candidates":
+        return None
+    parser = argparse.ArgumentParser(prog="memory candidates", add_help=False)
+    parser.add_argument("--memory-os-path")
+    parser.add_argument("--list", action="store_true")
+    parser.add_argument("--id")
+    try:
+        args = parser.parse_args(argv[2:])
+    except SystemExit:
+        return MemoryCandidatesCommandParseResult(error="invalid_memory_candidates_command")
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+    if memory_os_path is None:
+        return MemoryCandidatesCommandParseResult(
+            error="missing_required_flag:--memory-os-path",
+            memory_os_path=None,
+        )
+    candidate_id = str(args.id).strip() if args.id else None
+    if candidate_id == "":
+        candidate_id = None
+    if args.list and candidate_id is not None:
+        return MemoryCandidatesCommandParseResult(
+            error="conflicting_candidates_flags:--list and --id",
+            memory_os_path=memory_os_path,
+        )
+    if not args.list and candidate_id is None:
+        return MemoryCandidatesCommandParseResult(
+            error="missing_candidates_action:specify --list or --id",
+            memory_os_path=memory_os_path,
+        )
+    return MemoryCandidatesCommandParseResult(
+        command=MemoryCandidatesCommand(list_all=bool(args.list), candidate_id=candidate_id),
+        memory_os_path=memory_os_path,
+    )
+
+
+def parse_memory_audit_argv(argv: list[str]) -> MemoryAuditCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "audit":
+        return None
+    parser = argparse.ArgumentParser(prog="memory audit", add_help=False)
+    parser.add_argument("--memory-os-path")
+    try:
+        args = parser.parse_args(argv[2:])
+    except SystemExit:
+        return MemoryAuditCommandParseResult(error="invalid_memory_audit_command")
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+    if memory_os_path is None:
+        return MemoryAuditCommandParseResult(
+            error="missing_required_flag:--memory-os-path",
+            memory_os_path=None,
+        )
+    return MemoryAuditCommandParseResult(memory_os_path=memory_os_path)
+
+
+def parse_memory_export_argv(argv: list[str]) -> MemoryExportCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "export":
+        return None
+    parser = argparse.ArgumentParser(prog="memory export", add_help=False)
+    parser.add_argument("--memory-os-path")
+    parser.add_argument("--output-path")
+    try:
+        args = parser.parse_args(argv[2:])
+    except SystemExit:
+        return MemoryExportCommandParseResult(error="invalid_memory_export_command")
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+    if memory_os_path is None:
+        return MemoryExportCommandParseResult(
+            error="missing_required_flag:--memory-os-path",
+            memory_os_path=None,
+        )
+    output_path = str(args.output_path).strip() if args.output_path else None
+    if output_path == "":
+        output_path = None
+    if output_path is None:
+        return MemoryExportCommandParseResult(
+            error="missing_required_flag:--output-path",
+            memory_os_path=memory_os_path,
+        )
+    return MemoryExportCommandParseResult(
+        command=MemoryExportCommand(output_path=output_path),
+        memory_os_path=memory_os_path,
+    )
+
+
+def parse_memory_archive_argv(argv: list[str]) -> MemoryArchiveCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "archive":
+        return None
+    parser = argparse.ArgumentParser(prog="memory archive", add_help=False)
+    parser.add_argument("--memory-os-path")
+    parser.add_argument("--id")
+    parser.add_argument("--reason")
+    try:
+        args = parser.parse_args(argv[2:])
+    except SystemExit:
+        return MemoryArchiveCommandParseResult(error="invalid_memory_archive_command")
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+    if memory_os_path is None:
+        return MemoryArchiveCommandParseResult(
+            error="missing_required_flag:--memory-os-path",
+            memory_os_path=None,
+        )
+    if not args.id or not str(args.id).strip():
+        return MemoryArchiveCommandParseResult(
+            error="missing_required_flag:--id",
+            memory_os_path=memory_os_path,
+        )
+    reason = str(args.reason).strip() if args.reason else None
+    if reason == "":
+        reason = None
+    if reason is None:
+        return MemoryArchiveCommandParseResult(
+            error="missing_required_flag:--reason",
+            memory_os_path=memory_os_path,
+        )
+    return MemoryArchiveCommandParseResult(
+        command=MemoryArchiveCommand(
+            memory_id=str(args.id).strip(),
+            reason=reason,
+        ),
+        memory_os_path=memory_os_path,
+    )
+
+
+def _render_memory_management_error(command_name: str, error: str, *, help_lines: list[str]) -> str:
+    lines = [f"Memory {command_name} command error.", "", f"Error: {error}"]
+    lines.extend(help_lines)
+    lines.append("No action was executed.")
+    return "\n".join(lines)
+
+
+def render_memory_inspect_result(result: MemoryInspectResult) -> str:
+    lines = [
+        "Memory inspect.",
+        "",
+        f"record_kind: {result.record_kind}",
+        f"record_id: {result.record_id}",
+        f"lifecycle_state: {result.lifecycle_state}",
+    ]
+    if result.memory_type is not None:
+        lines.append(f"memory_type: {result.memory_type}")
+    if result.use_policy is not None:
+        lines.append(f"use_policy: {result.use_policy}")
+    if result.confidence is not None:
+        lines.append(f"confidence: {result.confidence}")
+    lines.extend(
+        [
+            f"content_summary: {result.content_summary}",
+            f"provenance_source_type: {result.provenance_source_type}",
+            f"provenance_created_by: {result.provenance_created_by}",
+        ]
+    )
+    if result.source_candidate_id is not None:
+        lines.append(f"source_candidate_id: {result.source_candidate_id}")
+    if result.source_observation_id is not None:
+        lines.append(f"source_observation_id: {result.source_observation_id}")
+    if result.supersedes_memory_id is not None:
+        lines.append(f"supersedes_memory_id: {result.supersedes_memory_id}")
+    if result.superseded_by_memory_id is not None:
+        lines.append(f"superseded_by_memory_id: {result.superseded_by_memory_id}")
+    lines.extend(
+        [
+            "raw_content: not exposed",
+            "Inspect only. No memory answer behavior.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_memory_candidates_list(items: list[CandidateListItem]) -> str:
+    lines = ["Teaching candidates list.", ""]
+    if not items:
+        lines.extend(["count: 0", "No teaching candidates found.", "Pending only; not confirmed truth."])
+        return "\n".join(lines)
+    lines.append(f"count: {len(items)}")
+    for index, item in enumerate(items, start=1):
+        lines.extend(
+            [
+                "",
+                f"[{index}]",
+                f"candidate_id: {item.candidate_id}",
+                f"status: {item.status}",
+                f"proposed_memory_type: {item.proposed_memory_type}",
+                f"proposed_use_policy: {item.proposed_use_policy}",
+                f"proposed_content_summary: {item.proposed_content_summary}",
+                f"confidence: {item.confidence}",
+                f"confirmed_truth: {str(item.is_confirmed_truth).lower()}",
+            ]
+        )
+        if item.correction_target_memory_id is not None:
+            lines.append(f"correction_target_memory_id: {item.correction_target_memory_id}")
+    lines.extend(["", "Pending only; not confirmed truth.", "owner_statement: not exposed"])
+    return "\n".join(lines)
+
+
+def render_memory_candidate_inspect(result: CandidateInspectResult) -> str:
+    lines = [
+        "Teaching candidate inspect.",
+        "",
+        f"record_kind: {result.record_kind}",
+        f"record_id: {result.record_id}",
+        f"status: {result.status}",
+        f"proposed_memory_type: {result.proposed_memory_type}",
+        f"proposed_use_policy: {result.proposed_use_policy}",
+        f"proposed_content_summary: {result.proposed_content_summary}",
+        f"confidence: {result.confidence}",
+        f"provenance_source_type: {result.provenance_source_type}",
+        f"confirmed_truth: {str(result.is_confirmed_truth).lower()}",
+    ]
+    if result.source_observation_id is not None:
+        lines.append(f"source_observation_id: {result.source_observation_id}")
+    if result.correction_target_memory_id is not None:
+        lines.append(f"correction_target_memory_id: {result.correction_target_memory_id}")
+    lines.extend(["owner_statement: not exposed", "Pending only; not confirmed truth."])
+    return "\n".join(lines)
+
+
+def render_memory_audit_summary(summary: MemoryAuditSummary) -> str:
+    lines = [
+        "Memory audit.",
+        "",
+        f"total_observations: {summary.total_observations}",
+        f"total_candidates: {summary.total_candidates}",
+        f"pending_candidates: {summary.pending_candidates}",
+        f"rejected_candidates: {summary.rejected_candidates}",
+        f"total_memories: {summary.total_memories}",
+        f"confirmed_memories: {summary.confirmed_memories}",
+        f"superseded_memories: {summary.superseded_memories}",
+        f"archived_memories: {summary.archived_memories}",
+        f"rejected_memories: {summary.rejected_memories}",
+        f"active_recallable_memories: {summary.active_recallable_memories}",
+    ]
+    if summary.warnings:
+        lines.append(f"warnings: {', '.join(summary.warnings)}")
+    lines.append("Audit only. No memory answer behavior.")
+    return "\n".join(lines)
+
+
+def render_memory_export_success(output_path: Path) -> str:
+    return "\n".join(
+        [
+            "Memory export complete.",
+            "",
+            f"output_path: {output_path}",
+            "raw_content: not exposed",
+            "Export only. Explicit output path required.",
+        ]
+    )
+
+
+def render_memory_archive_success(memory: MemoryRecord, reason: str) -> str:
+    return "\n".join(
+        [
+            "Memory archived.",
+            "",
+            f"memory_id: {memory.memory_id}",
+            f"lifecycle_state: {memory.lifecycle_state.value}",
+            f"use_policy: {memory.use_policy.value}",
+            f"archive_reason: {reason}",
+            "Memory deleted: no",
+            "Active recall: no",
+            "raw_content: not exposed",
+        ]
+    )
+
+
+def _resolve_memory_management_service(
+    *,
+    observation_store: MemoryObservationStore | None,
+    memory_os_path: str | Path | None,
+    confirmation_service: MemoryConfirmationService | None,
+    lenient_load: bool = True,
+) -> tuple[Path, MemoryObservationStore, MemoryConfirmationService, MemoryManagementService]:
+    if memory_os_path is None:
+        raise MemoryCommandError("missing_required_flag:--memory-os-path")
+    resolved_path = Path(memory_os_path)
+    store = _resolve_observation_store(
+        observation_store,
+        observation_jsonl_path=resolved_path,
+        memory_os_path=resolved_path,
+        lenient_load=lenient_load,
+    )
+    service = _resolve_confirmation_service(
+        confirmation_service,
+        observation_store=store,
+        memory_os_path=resolved_path,
+        lenient_load=lenient_load,
+    )
+    management = MemoryManagementService(store, service)
+    return resolved_path, store, service, management
+
+
+def execute_memory_inspect_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    memory_os_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    inspect_argv: list[str] | None = None,
+) -> str:
+    parsed = (
+        parse_memory_inspect_argv(inspect_argv)
+        if inspect_argv is not None
+        else None
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_inspect_command")
+    if parsed.error is not None:
+        return _render_memory_management_error(
+            "inspect",
+            parsed.error,
+            help_lines=[
+                f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> --id <memory_id>",
+                "Read-only inspect only.",
+            ],
+        )
+    assert parsed.command is not None
+    try:
+        _resolved_path, _store, _service, management = _resolve_memory_management_service(
+            observation_store=observation_store,
+            memory_os_path=memory_os_path or parsed.memory_os_path,
+            confirmation_service=confirmation_service,
+        )
+        result = management.inspect_memory(parsed.command.memory_id)
+    except ValueError as exc:
+        return _render_memory_management_error(
+            "inspect",
+            str(exc),
+            help_lines=[
+                f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> --id <memory_id>",
+                "Read-only inspect only.",
+            ],
+        )
+    return render_memory_inspect_result(result)
+
+
+def execute_memory_candidates_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    memory_os_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    candidates_argv: list[str] | None = None,
+) -> str:
+    parsed = (
+        parse_memory_candidates_argv(candidates_argv)
+        if candidates_argv is not None
+        else None
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_candidates_command")
+    if parsed.error is not None:
+        return _render_memory_management_error(
+            "candidates",
+            parsed.error,
+            help_lines=[
+                f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> --list",
+                f"Optional: {MEMORY_OS_PATH_FLAG} <path> --id <candidate_id>",
+                "Read-only candidate listing only.",
+            ],
+        )
+    assert parsed.command is not None
+    try:
+        _resolved_path, _store, _service, management = _resolve_memory_management_service(
+            observation_store=observation_store,
+            memory_os_path=memory_os_path or parsed.memory_os_path,
+            confirmation_service=confirmation_service,
+        )
+        if parsed.command.candidate_id is not None:
+            return render_memory_candidate_inspect(
+                management.inspect_candidate(parsed.command.candidate_id)
+            )
+        return render_memory_candidates_list(management.list_candidates())
+    except ValueError as exc:
+        return _render_memory_management_error(
+            "candidates",
+            str(exc),
+            help_lines=[
+                f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> --list",
+                "Read-only candidate listing only.",
+            ],
+        )
+
+
+def execute_memory_audit_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    memory_os_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    audit_argv: list[str] | None = None,
+) -> str:
+    parsed = (
+        parse_memory_audit_argv(audit_argv)
+        if audit_argv is not None
+        else None
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_audit_command")
+    if parsed.error is not None:
+        return _render_memory_management_error(
+            "audit",
+            parsed.error,
+            help_lines=[
+                f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path>",
+                "Read-only audit only.",
+            ],
+        )
+    _resolved_path, _store, _service, management = _resolve_memory_management_service(
+        observation_store=observation_store,
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        confirmation_service=confirmation_service,
+    )
+    return render_memory_audit_summary(management.audit())
+
+
+def execute_memory_export_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    memory_os_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    export_argv: list[str] | None = None,
+) -> str:
+    parsed = (
+        parse_memory_export_argv(export_argv)
+        if export_argv is not None
+        else None
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_export_command")
+    if parsed.error is not None:
+        return _render_memory_management_error(
+            "export",
+            parsed.error,
+            help_lines=[
+                f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> {EXPORT_OUTPUT_PATH_FLAG} <explicit_export_path>",
+                "Explicit export path required.",
+            ],
+        )
+    assert parsed.command is not None
+    _resolved_path, store, service, management = _resolve_memory_management_service(
+        observation_store=observation_store,
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        confirmation_service=confirmation_service,
+    )
+    output_path = management.export_snapshot(parsed.command.output_path)
+    return render_memory_export_success(output_path)
+
+
+def execute_memory_archive_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    memory_os_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    archive_argv: list[str] | None = None,
+) -> str:
+    parsed = (
+        parse_memory_archive_argv(archive_argv)
+        if archive_argv is not None
+        else None
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_archive_command")
+    if parsed.error is not None:
+        return _render_memory_management_error(
+            "archive",
+            parsed.error,
+            help_lines=[
+                f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> --id <memory_id> --reason \"<owner archive reason>\"",
+                "Archive marks memory inactive; does not delete.",
+            ],
+        )
+    assert parsed.command is not None
+    try:
+        resolved_path, store, service, management = _resolve_memory_management_service(
+            observation_store=observation_store,
+            memory_os_path=memory_os_path or parsed.memory_os_path,
+            confirmation_service=confirmation_service,
+        )
+        archived = management.archive_memory(
+            parsed.command.memory_id,
+            parsed.command.reason,
+        )
+    except ValueError as exc:
+        return _render_memory_management_error(
+            "archive",
+            str(exc),
+            help_lines=[
+                f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> --id <memory_id> --reason \"<owner archive reason>\"",
+                "Archive marks memory inactive; does not delete.",
+            ],
+        )
+    _maybe_persist_memory_os(
+        resolved_path,
+        observation_store=store,
+        confirmation_service=service,
+    )
+    return render_memory_archive_success(archived, parsed.command.reason)
+
+
 def is_working_memory_command(raw_goal: str) -> bool:
     normalized = " ".join(str(raw_goal or "").strip().lower().split())
     return normalized.startswith(WORKING_MEMORY_COMMAND_PREFIX)
@@ -2216,6 +2864,96 @@ def v4_cli_main(argv=None) -> int:
         if remaining:
             print(
                 "v4 command error: options are not supported with memory supersede commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "inspect":
+        inspect_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_inspect_command(
+            " ".join(inspect_argv),
+            inspect_argv=inspect_argv,
+        )
+        print(output)
+        if output.startswith("Memory inspect command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory inspect commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "candidates":
+        candidates_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_candidates_command(
+            " ".join(candidates_argv),
+            candidates_argv=candidates_argv,
+        )
+        print(output)
+        if output.startswith("Memory candidates command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory candidates commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "audit":
+        audit_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_audit_command(
+            " ".join(audit_argv),
+            audit_argv=audit_argv,
+        )
+        print(output)
+        if output.startswith("Memory audit command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory audit commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "export":
+        export_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_export_command(
+            " ".join(export_argv),
+            export_argv=export_argv,
+        )
+        print(output)
+        if output.startswith("Memory export command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory export commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "archive":
+        archive_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_archive_command(
+            " ".join(archive_argv),
+            archive_argv=archive_argv,
+        )
+        print(output)
+        if output.startswith("Memory archive command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory archive commands",
                 file=sys.stderr,
             )
             print("No action was executed.", file=sys.stderr)
