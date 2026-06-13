@@ -8,6 +8,7 @@
 # - Uses Phase 8 runtime bridge only; no competing runtime path
 # - Stage 2B S2B-M1: optional in-memory observation capture via MemoryObservationStore
 # - Stage 2B S2B-M2: strict `memory teach` command creates pending TeachingCandidate only
+# - Stage 2B S2B-M3: strict `memory confirm` / `memory reject` via MemoryConfirmationService
 # =========================================================
 
 import argparse
@@ -21,7 +22,9 @@ from core.contracts.v4.memory_organization import (
     ConfidenceLabel,
     InterpretationAuthority,
     InterpretationSource,
+    MemoryLifecycleState,
     MemoryProvenance,
+    MemoryRecord,
     MemorySourceType,
     MemoryType,
     MemoryUsePolicy,
@@ -36,6 +39,7 @@ from core.contracts.v4.memory_organization import (
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.services.v4.baseline_intent_resolver import detect_reflex_only_signal
 from core.services.v4.goal_intake_analyzer import normalize_text
+from core.services.v4.memory_confirmation_service import MemoryConfirmationService
 from core.services.v4.memory_observation_store import MemoryObservationStore
 from core.services.v4.runtime_bridge import V4RuntimeBridgeService
 from core.services.v4.text_interface import (
@@ -49,6 +53,8 @@ V4_COMMAND = "v4"
 OBSERVATION_CONTEXT_PREFIX = "s2b:v4_pipeline"
 OBSERVATION_SERVICE_NAME = "v4_text_cli"
 MEMORY_TEACH_COMMAND_PREFIX = "memory teach"
+MEMORY_CONFIRM_COMMAND_PREFIX = "memory confirm"
+MEMORY_REJECT_COMMAND_PREFIX = "memory reject"
 ALLOWED_TEACH_POLICIES = frozenset(
     {
         MemoryUsePolicy.needs_confirmation,
@@ -59,10 +65,15 @@ ALLOWED_TEACH_POLICIES = frozenset(
 FORBIDDEN_TEACH_POLICIES = frozenset({MemoryUsePolicy.may_answer})
 _PIPELINE_OBSERVATION_STORE: MemoryObservationStore | None = None
 _PIPELINE_OBSERVATION_JSONL_PATH: str | Path | None = None
+_PIPELINE_CONFIRMATION_SERVICE: MemoryConfirmationService | None = None
 
 
 class MemoryTeachCommandError(ValueError):
     """Strict memory teach command validation or execution error."""
+
+
+class MemoryCommandError(ValueError):
+    """Strict memory command validation or execution error."""
 
 
 @dataclass(frozen=True)
@@ -76,6 +87,30 @@ class MemoryTeachCommand:
 @dataclass(frozen=True)
 class MemoryTeachCommandParseResult:
     command: MemoryTeachCommand | None = None
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryConfirmCommand:
+    candidate_id: str
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryRejectCommand:
+    candidate_id: str
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryConfirmCommandParseResult:
+    command: MemoryConfirmCommand | None = None
+    error: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryRejectCommandParseResult:
+    command: MemoryRejectCommand | None = None
     error: str | None = None
 
 
@@ -158,26 +193,7 @@ def _parse_memory_teach_tokens(tokens: list[str]) -> MemoryTeachCommandParseResu
 
 
 def _split_memory_teach_cli_argv(argv: list[str]) -> tuple[list[str], list[str]]:
-    v4_option_flags = {
-        "--execute",
-        "--base-dir",
-        "--store-path",
-        "--memory-path",
-        "--json",
-        "--debug",
-        "--approve",
-        "--learn-approve",
-        "-h",
-        "--help",
-    }
-    teach_tokens: list[str] = []
-    rest: list[str] = []
-    for index, token in enumerate(argv):
-        if token in v4_option_flags:
-            rest = argv[index:]
-            break
-        teach_tokens.append(token)
-    return teach_tokens, rest
+    return _split_memory_command_cli_argv(argv)
 
 
 def _render_memory_teach_command_error(error: str) -> str:
@@ -289,23 +305,332 @@ def execute_memory_teach_command(
     return rendered
 
 
+def is_memory_confirm_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_CONFIRM_COMMAND_PREFIX)
+
+
+def is_memory_reject_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_REJECT_COMMAND_PREFIX)
+
+
+def parse_memory_confirm_command(raw_goal: str) -> MemoryConfirmCommandParseResult | None:
+    if not is_memory_confirm_command(raw_goal):
+        return None
+    try:
+        tokens = shlex.split(raw_goal.strip())
+    except ValueError as exc:
+        return MemoryConfirmCommandParseResult(error=f"invalid_memory_confirm_command:{exc}")
+    return _parse_memory_confirm_tokens(tokens)
+
+
+def parse_memory_confirm_argv(argv: list[str]) -> MemoryConfirmCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "confirm":
+        return None
+    return _parse_memory_confirm_tokens(argv)
+
+
+def _parse_memory_confirm_tokens(tokens: list[str]) -> MemoryConfirmCommandParseResult:
+    if len(tokens) < 2 or tokens[0].lower() != "memory" or tokens[1].lower() != "confirm":
+        return MemoryConfirmCommandParseResult(error="invalid_memory_confirm_command")
+
+    parser = argparse.ArgumentParser(prog="memory confirm", add_help=False)
+    parser.add_argument("--candidate")
+    parser.add_argument("--note")
+    try:
+        args = parser.parse_args(tokens[2:])
+    except SystemExit:
+        return MemoryConfirmCommandParseResult(error="invalid_memory_confirm_command")
+
+    if not args.candidate or not str(args.candidate).strip():
+        return MemoryConfirmCommandParseResult(error="missing_required_flag:--candidate")
+
+    note = str(args.note).strip() if args.note else None
+    if note == "":
+        note = None
+
+    return MemoryConfirmCommandParseResult(
+        command=MemoryConfirmCommand(
+            candidate_id=str(args.candidate).strip(),
+            note=note,
+        ),
+    )
+
+
+def parse_memory_reject_command(raw_goal: str) -> MemoryRejectCommandParseResult | None:
+    if not is_memory_reject_command(raw_goal):
+        return None
+    try:
+        tokens = shlex.split(raw_goal.strip())
+    except ValueError as exc:
+        return MemoryRejectCommandParseResult(error=f"invalid_memory_reject_command:{exc}")
+    return _parse_memory_reject_tokens(tokens)
+
+
+def parse_memory_reject_argv(argv: list[str]) -> MemoryRejectCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "reject":
+        return None
+    return _parse_memory_reject_tokens(argv)
+
+
+def _parse_memory_reject_tokens(tokens: list[str]) -> MemoryRejectCommandParseResult:
+    if len(tokens) < 2 or tokens[0].lower() != "memory" or tokens[1].lower() != "reject":
+        return MemoryRejectCommandParseResult(error="invalid_memory_reject_command")
+
+    parser = argparse.ArgumentParser(prog="memory reject", add_help=False)
+    parser.add_argument("--candidate")
+    parser.add_argument("--reason")
+    try:
+        args = parser.parse_args(tokens[2:])
+    except SystemExit:
+        return MemoryRejectCommandParseResult(error="invalid_memory_reject_command")
+
+    if not args.candidate or not str(args.candidate).strip():
+        return MemoryRejectCommandParseResult(error="missing_required_flag:--candidate")
+
+    reason = str(args.reason).strip() if args.reason else None
+    if reason == "":
+        reason = None
+
+    return MemoryRejectCommandParseResult(
+        command=MemoryRejectCommand(
+            candidate_id=str(args.candidate).strip(),
+            reason=reason,
+        ),
+    )
+
+
+def _split_memory_command_cli_argv(argv: list[str]) -> tuple[list[str], list[str]]:
+    v4_option_flags = {
+        "--execute",
+        "--base-dir",
+        "--store-path",
+        "--memory-path",
+        "--json",
+        "--debug",
+        "--approve",
+        "--learn-approve",
+        "-h",
+        "--help",
+    }
+    command_tokens: list[str] = []
+    rest: list[str] = []
+    for index, token in enumerate(argv):
+        if token in v4_option_flags:
+            rest = argv[index:]
+            break
+        command_tokens.append(token)
+    return command_tokens, rest
+
+
+def _render_memory_confirm_command_error(error: str) -> str:
+    return "\n".join(
+        [
+            "Memory confirm command error.",
+            "",
+            f"Error: {error}",
+            'Required form: memory confirm --candidate <candidate_id> [--note "<confirmation note>"]',
+            "No action was executed.",
+        ]
+    )
+
+
+def _render_memory_confirm_command_success(memory: MemoryRecord, *, candidate_id: str) -> str:
+    return "\n".join(
+        [
+            "Memory confirmed.",
+            "",
+            f"memory_id: {memory.memory_id}",
+            f"candidate_id: {candidate_id}",
+            f"lifecycle_state: {memory.lifecycle_state.value}",
+            f"use_policy: {memory.use_policy.value}",
+            "confirmation_source: owner",
+            "Shell answer application: not wired until S2B-M4",
+            "Active memory in shell: no",
+            "No execution claimed.",
+        ]
+    )
+
+
+def _render_memory_reject_command_error(error: str) -> str:
+    return "\n".join(
+        [
+            "Memory reject command error.",
+            "",
+            f"Error: {error}",
+            'Required form: memory reject --candidate <candidate_id> [--reason "<rejection reason>"]',
+            "No action was executed.",
+        ]
+    )
+
+
+def _render_memory_reject_command_success(candidate: TeachingCandidate) -> str:
+    return "\n".join(
+        [
+            "Candidate rejected.",
+            "",
+            f"candidate_id: {candidate.candidate_id}",
+            "memory created: no",
+            "active memory: no",
+        ]
+    )
+
+
+def execute_memory_confirm_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    observation_jsonl_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    input_channel: str = "v4_cli",
+    confirm_argv: list[str] | None = None,
+) -> str:
+    _ = input_channel
+    parsed = (
+        parse_memory_confirm_argv(confirm_argv)
+        if confirm_argv is not None
+        else parse_memory_confirm_command(raw_goal)
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_confirm_command")
+    if parsed.error is not None:
+        return _render_memory_confirm_command_error(parsed.error)
+    assert parsed.command is not None
+
+    store = _resolve_observation_store(
+        observation_store,
+        observation_jsonl_path=observation_jsonl_path,
+    )
+    service = _resolve_confirmation_service(
+        confirmation_service,
+        observation_store=store,
+    )
+
+    if store.get_candidate(parsed.command.candidate_id) is None:
+        return _render_memory_confirm_command_error("candidate_not_found")
+
+    try:
+        memory = service.confirm_candidate(
+            parsed.command.candidate_id,
+            confirmed_by="owner",
+            confirmation_note=parsed.command.note,
+        )
+    except ValueError as exc:
+        return _render_memory_confirm_command_error(str(exc))
+
+    jsonl_path = observation_jsonl_path if observation_jsonl_path is not None else store.jsonl_path
+    if jsonl_path is not None or service.jsonl_path is not None:
+        service.flush()
+        store.flush()
+
+    return _render_memory_confirm_command_success(
+        memory,
+        candidate_id=parsed.command.candidate_id,
+    )
+
+
+def execute_memory_reject_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    observation_jsonl_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    input_channel: str = "v4_cli",
+    reject_argv: list[str] | None = None,
+) -> str:
+    _ = input_channel
+    parsed = (
+        parse_memory_reject_argv(reject_argv)
+        if reject_argv is not None
+        else parse_memory_reject_command(raw_goal)
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_reject_command")
+    if parsed.error is not None:
+        return _render_memory_reject_command_error(parsed.error)
+    assert parsed.command is not None
+
+    store = _resolve_observation_store(
+        observation_store,
+        observation_jsonl_path=observation_jsonl_path,
+    )
+    service = _resolve_confirmation_service(
+        confirmation_service,
+        observation_store=store,
+    )
+
+    if store.get_candidate(parsed.command.candidate_id) is None:
+        return _render_memory_reject_command_error("candidate_not_found")
+
+    try:
+        candidate = service.reject_candidate(
+            parsed.command.candidate_id,
+            rejected_by="owner",
+            reason=parsed.command.reason,
+        )
+    except ValueError as exc:
+        return _render_memory_reject_command_error(str(exc))
+
+    jsonl_path = observation_jsonl_path if observation_jsonl_path is not None else store.jsonl_path
+    if jsonl_path is not None or service.jsonl_path is not None:
+        store.flush()
+
+    return _render_memory_reject_command_success(candidate)
+
+
+def configure_pipeline_memory_confirmation_service(
+    service: MemoryConfirmationService | None = None,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+) -> MemoryConfirmationService:
+    """Configure the session-scoped confirmation service (tests/shell injection)."""
+    global _PIPELINE_CONFIRMATION_SERVICE
+    store = observation_store or _resolve_observation_store(None, observation_jsonl_path=None)
+    _PIPELINE_CONFIRMATION_SERVICE = service or MemoryConfirmationService(observation_store=store)
+    return _PIPELINE_CONFIRMATION_SERVICE
+
+
+def get_pipeline_memory_confirmation_service() -> MemoryConfirmationService | None:
+    return _PIPELINE_CONFIRMATION_SERVICE
+
+
+def _resolve_confirmation_service(
+    confirmation_service: MemoryConfirmationService | None,
+    *,
+    observation_store: MemoryObservationStore | None,
+) -> MemoryConfirmationService:
+    if confirmation_service is not None:
+        return confirmation_service
+    global _PIPELINE_CONFIRMATION_SERVICE
+    store = _resolve_observation_store(observation_store, observation_jsonl_path=None)
+    if (
+        _PIPELINE_CONFIRMATION_SERVICE is None
+        or _PIPELINE_CONFIRMATION_SERVICE.observation_store is not store
+    ):
+        _PIPELINE_CONFIRMATION_SERVICE = MemoryConfirmationService(observation_store=store)
+    return _PIPELINE_CONFIRMATION_SERVICE
+
+
 def configure_pipeline_observation_store(
     store: MemoryObservationStore | None = None,
     *,
     jsonl_path: str | Path | None = None,
 ) -> MemoryObservationStore:
     """Configure the session-scoped pipeline observation store (tests/shell injection)."""
-    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH
+    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH, _PIPELINE_CONFIRMATION_SERVICE
     resolved = store or MemoryObservationStore(jsonl_path=jsonl_path)
     _PIPELINE_OBSERVATION_STORE = resolved
     _PIPELINE_OBSERVATION_JSONL_PATH = jsonl_path
+    _PIPELINE_CONFIRMATION_SERVICE = None
     return resolved
 
 
 def reset_pipeline_observation_store() -> None:
-    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH
+    global _PIPELINE_OBSERVATION_STORE, _PIPELINE_OBSERVATION_JSONL_PATH, _PIPELINE_CONFIRMATION_SERVICE
     _PIPELINE_OBSERVATION_STORE = None
     _PIPELINE_OBSERVATION_JSONL_PATH = None
+    _PIPELINE_CONFIRMATION_SERVICE = None
 
 
 def get_pipeline_observation_store() -> MemoryObservationStore | None:
@@ -457,6 +782,44 @@ def v4_cli_main(argv=None) -> int:
             return 1
         return 0
 
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "confirm":
+        confirm_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_confirm_command(
+            " ".join(confirm_argv),
+            input_channel="v4_cli",
+            confirm_argv=confirm_argv,
+        )
+        print(output)
+        if output.startswith("Memory confirm command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory confirm commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "reject":
+        reject_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_reject_command(
+            " ".join(reject_argv),
+            input_channel="v4_cli",
+            reject_argv=reject_argv,
+        )
+        print(output)
+        if output.startswith("Memory reject command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory reject commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
     parser = argparse.ArgumentParser(
         prog=V4_COMMAND,
         description="Natural-language v4 goal intake, planning, and runtime bridge.",
@@ -510,6 +873,20 @@ def v4_cli_main(argv=None) -> int:
         output = execute_memory_teach_command(goal, input_channel="v4_cli")
         print(output)
         if output.startswith("Memory teach command error."):
+            return 1
+        return 0
+
+    if is_memory_confirm_command(goal):
+        output = execute_memory_confirm_command(goal, input_channel="v4_cli")
+        print(output)
+        if output.startswith("Memory confirm command error."):
+            return 1
+        return 0
+
+    if is_memory_reject_command(goal):
+        output = execute_memory_reject_command(goal, input_channel="v4_cli")
+        print(output)
+        if output.startswith("Memory reject command error."):
             return 1
         return 0
 
@@ -598,6 +975,18 @@ def process_v4_goal_text(
             observation_store=observation_store,
             input_channel="v4_shell",
         )
+    if is_memory_confirm_command(goal):
+        return execute_memory_confirm_command(
+            goal,
+            observation_store=observation_store,
+            input_channel="v4_shell",
+        )
+    if is_memory_reject_command(goal):
+        return execute_memory_reject_command(
+            goal,
+            observation_store=observation_store,
+            input_channel="v4_shell",
+        )
     (
         result,
         tool_result,
@@ -642,6 +1031,10 @@ def _run_v4_pipeline(
 ):
     if is_memory_teach_command(goal):
         raise ValueError("memory_teach_command_must_use_execute_memory_teach_command")
+    if is_memory_confirm_command(goal):
+        raise ValueError("memory_confirm_command_must_use_execute_memory_confirm_command")
+    if is_memory_reject_command(goal):
+        raise ValueError("memory_reject_command_must_use_execute_memory_reject_command")
 
     bridge = V4RuntimeBridgeService(
         outcome_runner=_load_outcome_runner() if execute_runtime else None,
