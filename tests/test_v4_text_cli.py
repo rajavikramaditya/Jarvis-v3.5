@@ -136,7 +136,7 @@ class V4TextInterfaceTests(unittest.TestCase):
 
     def test_casual_answer_uses_answer_mode_not_plan_only(self):
         out = self._run_v4("python kya hai")
-        self.assertIn("Direct answer requested.", out)
+        self.assertIn("Unlearned reflex-only input.", out)
         self.assertNotIn("Plan: Provide a direct explanation", out)
         self.assertIn("Runtime called: no", out)
 
@@ -166,7 +166,7 @@ class V4TextInterfaceTests(unittest.TestCase):
 
     def test_english_natural_goal_output(self):
         out = self._run_v4("What is the next safe checkpoint for JARVIS v4?")
-        self.assertIn("Direct answer requested.", out)
+        self.assertIn("Unlearned reflex-only input.", out)
         self.assertIn("Runtime called: no", out)
 
     def test_next_allowed_checkpoint_uses_local_evidence_without_provider(self):

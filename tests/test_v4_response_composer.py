@@ -36,7 +36,7 @@ def _ready_casual_result(**overrides) -> V4RuntimeBridgeResult:
         "status": "ready",
         "raw_user_goal": "python kya hai",
         "goal_intake_summary": {
-            "interpreted_goal": "Answer a general informational question.",
+            "interpreted_goal": "Unverified reflex-only input; no learned semantic meaning is available.",
             "goal_type": "casual_answer",
         },
         "intent_decision_summary": {},
@@ -106,13 +106,13 @@ class V4ResponseComposerTests(unittest.TestCase):
         )
         self.assertEqual(composed.mode, RESPONSE_MODE_ANSWER)
         self.assertFalse(composed.provider_used)
-        self.assertIn("Direct answer requested.", composed.body)
-        self.assertIn("python kya hai", composed.body)
+        self.assertIn("Unlearned reflex-only input.", composed.body)
+        self.assertIn("Learned: false", composed.body)
         self.assertNotIn("Plan: Provide a direct explanation", composed.body)
-        self.assertIn("Provider-backed reasoning is not available", composed.body)
+        self.assertNotIn("simple knowledge question", composed.body)
         self.assertIn("Runtime called: no", composed.body)
 
-    def test_casual_answer_with_provider_reports_provider_source(self):
+    def test_casual_answer_with_provider_does_not_override_unlearned_reflex(self):
         provider = FakeReasoningProvider(
             responses={
                 "FinalResponsePlan": {
@@ -126,9 +126,10 @@ class V4ResponseComposerTests(unittest.TestCase):
             load_config_from_env=False,
         )
         self.assertEqual(composed.mode, RESPONSE_MODE_ANSWER)
-        self.assertTrue(composed.provider_used)
-        self.assertIn("Python ek programming language hai.", composed.body)
-        self.assertIn("Answer source: reasoning provider", composed.body)
+        self.assertFalse(composed.provider_used)
+        self.assertIn("Unlearned reflex-only input.", composed.body)
+        self.assertNotIn("Python ek programming language hai.", composed.body)
+        self.assertNotIn("Answer source: reasoning provider", composed.body)
         self.assertNotIn("Plan: Provide a direct explanation", composed.body)
 
     def test_provider_unavailable_mode(self):
@@ -153,7 +154,7 @@ class V4ResponseComposerTests(unittest.TestCase):
 
     def test_render_user_response_casual_answer_via_cli(self):
         _, out = run_v4_cli("python kya hai")
-        self.assertIn("Direct answer requested.", out)
+        self.assertIn("Unlearned reflex-only input.", out)
         self.assertNotIn("Plan: Provide a direct explanation", out)
         self.assertIn("Runtime called: no", out)
 
@@ -276,12 +277,12 @@ class V4ResponseComposerTests(unittest.TestCase):
         self.assertIn("v5 system status inspection", composed.body)
         self.assertNotIn("I can help with project planning", composed.body)
 
-    def test_greeting_without_provider_renders_degraded_limitation(self):
+    def test_greeting_without_provider_renders_unlearned_reflex_limitation(self):
         result = V4RuntimeBridgeResult(
             status="ready",
             raw_user_goal="hello jarvis",
             goal_intake_summary={
-                "interpreted_goal": "Handle greeting intent pending verified response source.",
+                "interpreted_goal": "Unverified reflex-only input; no learned semantic meaning is available.",
                 "goal_type": "greeting",
             },
             intent_decision_summary={},
@@ -301,7 +302,8 @@ class V4ResponseComposerTests(unittest.TestCase):
             },
         )
         composed = compose_owner_response(result, load_config_from_env=False)
-        self.assertIn("limitation rendered", composed.body)
+        self.assertIn("Unlearned reflex-only input.", composed.body)
+        self.assertIn("Learned: false", composed.body)
         self.assertNotIn("Hello. I am JARVIS", composed.body)
 
     def test_training_dataset_answer_uses_supplied_payload_only(self):

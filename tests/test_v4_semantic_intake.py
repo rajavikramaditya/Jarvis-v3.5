@@ -10,16 +10,22 @@ from core.contracts.v4.provider import (
     ProviderResponse,
     UsageMetadata,
 )
-from core.services.v4.baseline_intent_resolver import resolve_baseline_intent
+from core.services.v4.baseline_intent_resolver import (
+    detect_reflex_only_signal,
+    resolve_baseline_intent,
+)
 from core.services.v4.goal_intake import GoalIntakeService
 from core.services.v4.goal_intake_analyzer import analyze_goal_intake
 from core.services.v4.reasoning_provider import ReasoningProviderBase
-from core.services.v4.semantic_intake import apply_baseline_semantic_intake
+from core.services.v4.semantic_intake import (
+    UNLEARNED_REFLEX_INTERPRETED_GOAL,
+    apply_baseline_semantic_intake,
+)
 from tests.v4_eval_helpers import run_v4_cli
 
 
 class SemanticBaselineResolverTests(unittest.TestCase):
-    def test_greeting_variations(self):
+    def test_greeting_variations_are_reflex_only_not_baseline_intent(self):
         samples = [
             "hello jarvis",
             "hi there",
@@ -28,7 +34,8 @@ class SemanticBaselineResolverTests(unittest.TestCase):
         ]
         for sample in samples:
             with self.subTest(sample=sample):
-                self.assertEqual(resolve_baseline_intent(sample), "greeting")
+                self.assertIsNone(resolve_baseline_intent(sample))
+                self.assertEqual(detect_reflex_only_signal(sample), "social_reflex")
 
     def test_identity_variations(self):
         samples = [
@@ -65,9 +72,10 @@ class SemanticBaselineResolverTests(unittest.TestCase):
 
 
 class SemanticIntakeServiceTests(unittest.TestCase):
-    def test_greeting_intake_not_uncertain(self):
+    def test_greeting_intake_is_unlearned_reflex_not_uncertain(self):
         result = GoalIntakeService().intake("hello jarvis")
         self.assertEqual(result.intake.goal_type, "greeting")
+        self.assertEqual(result.intake.interpreted_goal, UNLEARNED_REFLEX_INTERPRETED_GOAL)
         self.assertFalse(result.intake.clarification_required)
         self.assertTrue(result.used_fallback)
 
@@ -112,8 +120,10 @@ class V4DegradedBaselineRoutingTests(unittest.TestCase):
         self.assertNotIn("intent_unclear", out)
         self.assertNotIn("Clarification needed.", out)
         self.assertIn("Goal type: greeting", out)
-        self.assertIn("Verified assistant facts are not available", out)
+        self.assertIn("Unlearned reflex-only input.", out)
+        self.assertIn("Learned: false", out)
         self.assertNotIn("I am JARVIS", out)
+        self.assertNotIn("Verified assistant facts are not available", out)
 
     def test_identity_cli_routes_without_intent_unclear(self):
         _, out = run_v4_cli("who are you")
@@ -137,9 +147,11 @@ class V4DegradedBaselineRoutingTests(unittest.TestCase):
         self.assertIn("Goal type: design_planning", out)
         self.assertIn("Plan:", out)
 
-    def test_casual_answer_still_answer_mode(self):
+    def test_casual_answer_still_answer_mode_with_unlearned_limitation(self):
         _, out = run_v4_cli("python kya hai")
-        self.assertIn("Direct answer requested.", out)
+        self.assertIn("Unlearned reflex-only input.", out)
+        self.assertIn("Learned: false", out)
+        self.assertNotIn("simple knowledge question", out)
         self.assertNotIn("Plan: Provide a direct explanation", out)
 
     def test_no_runtime_auto_execution(self):
@@ -182,12 +194,9 @@ class ConversationalSemanticProvider(ReasoningProviderBase):
 
     def invoke(self, request: ProviderRequest) -> ProviderInvokeResult:
         raw_input = request.prompt_context.get("raw_input", "")
-        baseline = resolve_baseline_intent(str(raw_input))
-        goal_type = baseline or "uncertain"
         base = analyze_goal_intake(str(raw_input))
         intake = apply_baseline_semantic_intake(str(raw_input), base)
-        if baseline is not None:
-            goal_type = baseline
+        goal_type = intake.goal_type
         payload = {
             "interpreted_goal": intake.interpreted_goal,
             "goal_type": goal_type,

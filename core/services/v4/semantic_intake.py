@@ -10,12 +10,24 @@
 # - Does not override strong workflow signals from goal_intake_analyzer
 # =========================================================
 
+import json
 import re
 
+from core.contracts.v4.memory_organization import (
+    MemorySourceType,
+    classify_blank_brain_source,
+)
 from core.contracts.v4.provider import ProviderRequest
 from core.contracts.v4.provider_config import ProviderConfig
 from core.contracts.v4.reasoning import GoalIntakeResult, V4_GOAL_TYPES
-from core.services.v4.baseline_intent_resolver import resolve_baseline_intent
+from core.services.v4.baseline_intent_resolver import (
+    REFLEX_ONLY_SIGNAL_GREETING,
+    REFLEX_ONLY_SIGNAL_KNOWLEDGE,
+    REFLEX_ONLY_SIGNAL_MEMORY_TEACHING,
+    REFLEX_ONLY_SIGNAL_UNKNOWN,
+    detect_reflex_only_signal,
+    resolve_baseline_intent,
+)
 from core.services.v4.goal_intake_analyzer import normalize_text
 from core.services.v4.reasoning_provider import (
     FakeReasoningProvider,
@@ -31,6 +43,11 @@ from core.services.v4.provider_teacher import (
 from core.services.v4.semantic_lesson_store import LessonLookupResult, SemanticLessonStore
 
 SEMANTIC_INTAKE_OUTPUT_CONTRACT = "GoalIntakeResult"
+UNLEARNED_REFLEX_EXPECTED_OUTPUT = "unlearned_reflex_limitation"
+UNLEARNED_REFLEX_INTERPRETED_GOAL = (
+    "Unverified reflex-only input; no learned semantic meaning is available."
+)
+BLANK_BRAIN_CONTEXT_PREFIX = "blank_brain:"
 
 _OPTIONAL_LESSON_STORE: SemanticLessonStore | None = None
 
@@ -44,15 +61,6 @@ def get_configured_semantic_lesson_store() -> SemanticLessonStore | None:
     return _OPTIONAL_LESSON_STORE
 
 BASELINE_INTAKE_METADATA: dict[str, dict[str, object]] = {
-    "greeting": {
-        "interpreted_goal": "Handle greeting intent pending verified response source.",
-        "domain": "conversation",
-        "expected_output": "greeting_response",
-        "risk_hint": "read",
-        "memory_need": False,
-        "tool_need": False,
-        "clarification_required": False,
-    },
     "identity": {
         "interpreted_goal": "Handle identity inquiry pending verified identity state.",
         "domain": "conversation",
@@ -101,13 +109,11 @@ WORKFLOW_GOAL_TYPES = frozenset(
         "memory_recall",
         "task_planning",
         "approval_action_request",
-        "casual_answer",
     }
 )
 
 BASELINE_CONVERSATIONAL_INTENT_TYPES = frozenset(
     {
-        "greeting",
         "identity",
         "capabilities",
         "status_request",
@@ -117,9 +123,72 @@ BASELINE_CONVERSATIONAL_INTENT_TYPES = frozenset(
 BASELINE_PREEMPTED_ANALYZER_GOAL_TYPES = frozenset(
     {
         "uncertain",
-        "casual_answer",
     }
 )
+
+
+def blank_brain_context_entry(reflex_signal: str) -> str:
+    payload = {
+        "reflex_signal": reflex_signal,
+        "source_type": MemorySourceType.baseline_reflex.value,
+        "authority": classify_blank_brain_source(MemorySourceType.baseline_reflex).value,
+        "learned": False,
+    }
+    return BLANK_BRAIN_CONTEXT_PREFIX + json.dumps(payload, sort_keys=True)
+
+
+def parse_blank_brain_context(known_context: list[str] | tuple[str, ...]) -> dict[str, object] | None:
+    for item in known_context:
+        if isinstance(item, str) and item.startswith(BLANK_BRAIN_CONTEXT_PREFIX):
+            return json.loads(item[len(BLANK_BRAIN_CONTEXT_PREFIX) :])
+    return None
+
+
+def has_blank_brain_reflex_context(known_context: list[str] | tuple[str, ...]) -> bool:
+    return parse_blank_brain_context(known_context) is not None
+
+
+def _routing_goal_type_for_reflex_signal(reflex_signal: str) -> str:
+    if reflex_signal in {
+        REFLEX_ONLY_SIGNAL_GREETING,
+        REFLEX_ONLY_SIGNAL_UNKNOWN,
+    }:
+        return "greeting"
+    if reflex_signal == REFLEX_ONLY_SIGNAL_MEMORY_TEACHING:
+        return "casual_answer"
+    return "casual_answer"
+
+
+def build_unlearned_reflex_intake(
+    raw_input: str,
+    reflex_signal: str,
+    *,
+    fallback: GoalIntakeResult | None = None,
+    routing_goal_type: str | None = None,
+) -> GoalIntakeResult:
+    resolved_goal_type = routing_goal_type or _routing_goal_type_for_reflex_signal(reflex_signal)
+    if resolved_goal_type not in V4_GOAL_TYPES:
+        resolved_goal_type = "uncertain"
+    base = fallback
+    context_entries = [blank_brain_context_entry(reflex_signal)]
+    if base is not None:
+        context_entries.extend(
+            item for item in base.known_context if not item.startswith(BLANK_BRAIN_CONTEXT_PREFIX)
+        )
+    return GoalIntakeResult(
+        raw_input=raw_input.strip(),
+        interpreted_goal=UNLEARNED_REFLEX_INTERPRETED_GOAL,
+        goal_type=resolved_goal_type,
+        domain="unlearned_reflex",
+        expected_output=UNLEARNED_REFLEX_EXPECTED_OUTPUT,
+        missing_information=[],
+        risk_hint="read",
+        memory_need=False,
+        tool_need=False,
+        clarification_required=False,
+        constraints=list(base.constraints) if base is not None else [],
+        known_context=context_entries,
+    )
 
 
 def resolve_evidence_answer_goal_type(raw_input: str) -> str | None:
@@ -488,6 +557,24 @@ def apply_baseline_semantic_intake(
 
     baseline_type = resolve_baseline_intent(raw_input)
     if (
+        baseline_type in {"identity", "capabilities", "status_request"}
+        and not has_strong_owner_confirmed_lesson(lesson_lookup)
+    ):
+        return build_baseline_intake(raw_input, baseline_type, fallback=intake)
+
+    reflex_signal = detect_reflex_only_signal(raw_input)
+    if reflex_signal is not None and not has_strong_owner_confirmed_lesson(lesson_lookup):
+        return build_unlearned_reflex_intake(raw_input, reflex_signal, fallback=intake)
+
+    if intake.goal_type == "casual_answer" and not has_strong_owner_confirmed_lesson(lesson_lookup):
+        return build_unlearned_reflex_intake(
+            raw_input,
+            REFLEX_ONLY_SIGNAL_KNOWLEDGE,
+            fallback=intake,
+            routing_goal_type="casual_answer",
+        )
+
+    if (
         baseline_type in BASELINE_CONVERSATIONAL_INTENT_TYPES
         and intake.goal_type in BASELINE_PREEMPTED_ANALYZER_GOAL_TYPES
     ):
@@ -497,6 +584,15 @@ def apply_baseline_semantic_intake(
         return intake
 
     if baseline_type is None:
+        text = normalize_text(raw_input)
+        tokens = text.split()
+        if intake.goal_type == "uncertain" and len(tokens) <= 3:
+            return build_unlearned_reflex_intake(
+                raw_input,
+                REFLEX_ONLY_SIGNAL_UNKNOWN,
+                fallback=intake,
+                routing_goal_type="greeting",
+            )
         return intake
 
     return build_baseline_intake(raw_input, baseline_type, fallback=intake)

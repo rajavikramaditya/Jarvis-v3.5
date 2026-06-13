@@ -25,7 +25,15 @@ from core.contracts.v4.reasoning import FinalResponsePlan
 from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.services.v4.capability_registry import load_capability_fact_bundle
 from core.services.v4.identity_state import try_load_identity_state
-from core.services.v4.semantic_intake import provider_teacher_metadata_from_context
+from core.services.v4.semantic_intake import (
+    UNLEARNED_REFLEX_INTERPRETED_GOAL,
+    parse_blank_brain_context,
+    provider_teacher_metadata_from_context,
+)
+from core.services.v4.baseline_intent_resolver import (
+    REFLEX_ONLY_SIGNAL_MEMORY_TEACHING,
+    detect_reflex_only_signal,
+)
 from core.services.v4.status_aggregator import (
     aggregate_status_facts,
     build_status_evidence_bundle,
@@ -99,6 +107,9 @@ RESPONSE_MODE_PROVIDER_UNAVAILABLE = "provider_unavailable"
 
 DEGRADED_ANSWER_SOURCE_LABEL = (
     "degraded fallback (routing only — verified facts unavailable)"
+)
+REFLEX_ONLY_ANSWER_SOURCE_LABEL = (
+    "baseline_reflex (reflex_only — unlearned, non-authoritative)"
 )
 CAPABILITY_ANSWER_SOURCE_LABEL = "capability registry facts"
 IDENTITY_ANSWER_SOURCE_LABEL = "identity state facts"
@@ -375,6 +386,9 @@ def _compose_answer_body(
     status_fact_bundle: StatusFactBundle | None,
 ) -> tuple[str, bool]:
     goal_type = result.goal_intake_summary.get("goal_type")
+
+    if _should_render_unlearned_reflex_limitation(result):
+        return _render_unlearned_reflex_limitation(result), False
 
     if goal_type == "identity":
         if identity_state is _LOAD_DEFAULT_STATE:
@@ -853,6 +867,73 @@ def _render_degraded_system_limitation(result: V4RuntimeBridgeResult) -> str:
     return "\n".join(lines)
 
 
+def _blank_brain_reflex_metadata(result: V4RuntimeBridgeResult) -> dict[str, object] | None:
+    intake = result.goal_intake_summary
+    known_context = intake.get("known_context")
+    if isinstance(known_context, list):
+        metadata = parse_blank_brain_context(known_context)
+        if metadata is not None:
+            return metadata
+    interpreted = str(intake.get("interpreted_goal") or "")
+    if interpreted.strip() == UNLEARNED_REFLEX_INTERPRETED_GOAL:
+        reflex_signal = detect_reflex_only_signal(result.raw_user_goal or "")
+        if reflex_signal is None:
+            goal_type = intake.get("goal_type")
+            if goal_type == "greeting":
+                reflex_signal = "unknown_social_reflex"
+            else:
+                reflex_signal = "knowledge_question_reflex"
+        return {
+            "reflex_signal": reflex_signal,
+            "source_type": "baseline_reflex",
+            "authority": "reflex_only",
+            "learned": False,
+        }
+    return None
+
+
+def _should_render_unlearned_reflex_limitation(result: V4RuntimeBridgeResult) -> bool:
+    goal_type = result.goal_intake_summary.get("goal_type")
+    if goal_type in {"identity", "capabilities", "status_request"}:
+        return False
+    return _blank_brain_reflex_metadata(result) is not None
+
+
+def _render_unlearned_reflex_limitation(result: V4RuntimeBridgeResult) -> str:
+    intake = result.goal_intake_summary
+    metadata = _blank_brain_reflex_metadata(result) or {}
+    reflex_signal = str(metadata.get("reflex_signal") or "unknown")
+    goal_type = intake.get("goal_type", "unknown")
+    lines = [
+        "Unlearned reflex-only input.",
+        "",
+        f"I understood: {result.raw_user_goal}",
+        "",
+        (
+            "Structural baseline detected a reflex signal only. "
+            "No learned semantic meaning, greeting policy, factual answer, "
+            "or memory truth is available from keyword routing."
+        ),
+        "",
+        f"Reflex signal: {reflex_signal}",
+        f"Goal type: {goal_type} (routing only)",
+        f"Interpreted goal: {intake.get('interpreted_goal', UNLEARNED_REFLEX_INTERPRETED_GOAL)}",
+        f"Answer source: {REFLEX_ONLY_ANSWER_SOURCE_LABEL}",
+        "Learned: false",
+        f"Authority: {metadata.get('authority', 'reflex_only')}",
+        f"Approval required: {_yes_no(result.approval_required)}",
+        f"Runtime called: {_yes_no(result.runtime_called)}",
+        "Result: limitation rendered; no execution claimed.",
+    ]
+    if reflex_signal == REFLEX_ONLY_SIGNAL_MEMORY_TEACHING:
+        lines.insert(
+            4,
+            "Memory teaching is not wired to confirmation or active memory in this build.",
+        )
+    lines.append(f"Next action: {default_next_action(result)}")
+    return "\n".join(lines)
+
+
 def _render_honest_answer_fallback(result: V4RuntimeBridgeResult) -> str:
     intake = result.goal_intake_summary
     lines = [
@@ -861,10 +942,8 @@ def _render_honest_answer_fallback(result: V4RuntimeBridgeResult) -> str:
         f"I understood: {result.raw_user_goal}",
         "",
         (
-            "JARVIS identified this as a simple knowledge question "
-            f"(goal_type: {intake.get('goal_type', 'unknown')}). "
-            "Provider-backed reasoning is not available, so no factual "
-            "answer is synthesized here."
+            "JARVIS cannot synthesize a factual answer without verified evidence, "
+            "confirmed memory, or an available reasoning provider."
         ),
         "",
         "Configure a reasoning provider per docs/v4/PROVIDER_SETUP.md "
@@ -1022,6 +1101,11 @@ def default_next_action(result: V4RuntimeBridgeResult) -> str:
             return "Review identity state facts and update external identity state when owner policy changes."
         if goal_type == "status_request":
             return "Review status facts from PROJECT_STATUS.md and v5 status view for live persisted details."
+        if _should_render_unlearned_reflex_limitation(result):
+            return (
+                "Teach meaning through the future Memory OS confirmation flow; "
+                "reflex-only input is non-authoritative."
+            )
         if goal_type == "greeting":
             return (
                 "Greeting response policy not implemented; configure provider or wait for greeting state policy."
