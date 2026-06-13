@@ -435,6 +435,17 @@ A0 Operability Cleanup
    → S2B-M4 Confirmed Memory Retrieval and Application Gate
    → S2B-M5 Learned Pattern Suggestion Gate
    → S2B-M6 Daily Assistant Owner-Visible Demo
+→ S2C-M0 Stage 2C Roadmap Amendment + Memory OS Completion Architecture Audit (governance only)
+→ Stage 2C — Daily Memory Use Wiring
+   → S2C-M1 Safe Persistent Memory Store Config
+   → S2C-M2 Explicit Memory Recall Command Surface
+   → S2C-M3 Confirmed Memory Retrieval Index
+   → S2C-M4 Normal Query to Gated Memory Recall
+   → S2C-M5 Correction to Candidate Loop
+   → S2C-M6 Conflict and Supersession Owner Flow
+   → S2C-M7 Working Memory / Active Session State
+   → S2C-M8 Memory Management and Audit Commands
+   → S2C-M9 Daily Memory Owner-Visible Demo
 ```
 
 Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
@@ -2932,6 +2943,666 @@ Stage 2B complete only when owner manually accepts daily assistant demo or gives
 
 ---
 
+# S2C-M0 — Stage 2C Roadmap Amendment + Memory OS Completion Architecture Audit
+
+## S2C-M0.1 Purpose
+
+Governance-only checkpoint. Stage 2B is technically complete; daily-use memory is explicitly **NOT accepted**. Amend this roadmap with Stage 2C checkpoints that map the S2B-M6 Memory OS Completion Gap Ledger to exact file budgets. Record a repository architecture audit. **No Stage 2C runtime implementation.**
+
+## S2C-M0.2 New files allowed
+
+New files allowed total: **0**
+
+## S2C-M0.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Add Stage 2C section, principles, checkpoints S2C-M1..S2C-M9, test policy |
+| `PROJECT_STATUS.md` | Record S2C-M0 proof, gap-to-checkpoint mapping, architecture audit summary, next checkpoint S2C-M1 |
+
+## S2C-M0.4 Forbidden actions
+
+- implement Stage 2C runtime wiring
+- change source code or tests
+- mark daily-use memory accepted, owner release accepted, or `v5.0.0` tag
+- create Stage 2C source files in this checkpoint
+
+## S2C-M0.5 Required verification
+
+- git clean tree; HEAD at S2B-M6 commit `e06768b` or newer equivalent
+- `PROJECT_STATUS.md` records S2B-M6 complete and daily-use memory NOT accepted
+- no conflicting Stage 2C checkpoints already present
+- architecture audit recorded in checkpoint report
+- targeted checks only (no full suite by default)
+
+## S2C-M0.6 Exit criteria
+
+- Stage 2C checkpoints S2C-M1..S2C-M9 authorized with exact file budgets
+- Stage 2C test policy recorded
+- Memory OS Completion Gap Ledger mapped to Stage 2C checkpoints in `PROJECT_STATUS.md`
+- `PROJECT_STATUS.md` updated; next allowed checkpoint: **S2C-M1**
+- no source/test/runtime files changed
+
+---
+
+# Stage 2C — Daily Memory Use Wiring
+
+## Stage 2C.1 Purpose
+
+Turn the Stage 2B Memory OS skeleton into daily-use memory behavior while preserving blank-brain discipline and owner-controlled truth.
+
+Stage 2C completes the S2B-M6 gap ledger:
+
+- safe owner-approved persistence
+- explicit recall
+- deterministic retrieval index
+- normal-query gated recall
+- correction loop
+- conflict/supersession
+- working memory
+- memory management/audit
+- daily memory owner demo
+
+## Stage 2C.2 Dependencies
+
+Do not start S2C-M1 until:
+
+- Stage 2A technical acceptance recorded in `PROJECT_STATUS.md`;
+- Stage 2B S2B-M1..S2B-M6 complete;
+- S2C-M0 committed;
+- working tree clean.
+
+Stage 2C depends on:
+
+- accepted Stage 2A technical Memory OS substrate;
+- completed Stage 2B technical memory chain (teach/confirm/reject + application gates);
+- S2B-M6 Memory OS Completion Gap Ledger.
+
+## Stage 2C.3 Mandatory principles
+
+1. No hidden persistence.
+2. Owner-approved persistence only.
+3. No phrase-table intelligence.
+4. No regex natural-language understanding.
+5. No provider/local model truth authority.
+6. No unconfirmed/candidate memory use as truth.
+7. No rejected/superseded/expired/archived memory use.
+8. Every memory recall must cite `memory_id`, provenance, confidence, and `use_policy`.
+9. Normal query memory use must pass a relevance gate and Memory OS authority gate.
+10. Corrections create candidates, not truth.
+11. Conflicts must be owner-visible.
+12. Working memory must be separate from long-term memory.
+13. Memory management must be owner-visible and auditable.
+14. Embeddings/RAG/vector/graph retrieval are **forbidden in Stage 2C** unless a later roadmap checkpoint explicitly authorizes them.
+15. Daily-use memory acceptance remains blocked until S2C-M9 owner demo passes and owner explicitly chooses acceptance.
+
+## Stage 2C.4 Stop condition
+
+Stop and report conflict if:
+
+- an agent wires unconfirmed/candidate memory into normal shell answers;
+- phrase-table intelligence or regex NL understanding is reintroduced for memory recall;
+- hidden runtime persistence is added without explicit owner path;
+- provider/local model output is treated as memory truth;
+- embeddings/vector/graph/RAG retrieval is used in Stage 2C without later authorization;
+- daily-use memory or release acceptance is claimed before S2C-M9 owner demo passes.
+
+## Stage 2C.5 Wiring readiness audit (repository evidence at S2C-M0)
+
+| Gap | Existing repo evidence | Missing capability | Checkpoint |
+|---|---|---|---|
+| Safe persistent store | `MemoryObservationStore` / `MemoryConfirmationService` / `MemoryPatternBuilder` support optional `jsonl_path`, `flush()`, `load()`; teach/confirm/reject flush when path injected; `configure_pipeline_observation_store()` exists | No owner CLI/config seam for Memory OS store path; `load()` not invoked on store init; observation and confirmation stores use separate paths; no coordinated reload across processes | S2C-M1 |
+| Explicit recall command | `memory teach` / `memory confirm` / `memory reject`; `MemoryConfirmationService.list_memories()` / `get_memory()` | No `memory recall` command surface; no owner list/read renderer with provenance fields | S2C-M2 |
+| Retrieval index | S2B-M4 `build_confirmed_memory_application()` accepts explicit `MemoryRecord`; `memory_reasoning.py` plans recall for bridge only | No deterministic confirmed-memory retrieval/index service over Memory OS records | S2C-M3 |
+| Normal query recall | Blank-brain shell; application gates exist but are explicit-record only | No attach point wiring query → index → gate → renderer in `semantic_intake.py` / `text_cli.py` | S2C-M4 |
+| Correction loop | Teaching candidate + confirmation flow | No `memory correct` command; no correction candidate linked to existing memory | S2C-M5 |
+| Conflict/supersession | `MemoryConfirmationService.supersede_memory()` API; supersession fields on `MemoryRecord` | No owner CLI supersede/conflict flow; no owner-visible conflict rendering | S2C-M6 |
+| Working memory | Long-term Memory OS contracts only | No session-scoped working memory service | S2C-M7 |
+| Memory management | Reject command only | No inspect/list/export/audit/archive owner commands or management service | S2C-M8 |
+| Daily memory demo | S2B-M6 proved teach/confirm/gates in same session only | No persistence-survives-restart, recall, normal-query use, correction/supersession, or audit demo | S2C-M9 |
+
+Safe write rule (unchanged): in-memory default; `flush()` only when owner explicitly configures path through checkpoint-authorized CLI/config seam. No hidden runtime data writes.
+
+---
+
+# S2C-M1 — Safe Persistent Memory Store Config
+
+## S2C-M1.1 Purpose
+
+Add owner-approved persistent memory store configuration so observations, candidates, and confirmed memories can survive process restarts **only when explicitly configured**.
+
+## S2C-M1.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2C section
+- `core/services/v4/text_cli.py`
+- `core/services/v4/memory_observation_store.py`
+- `core/services/v4/memory_confirmation_service.py`
+- `core/contracts/v4/memory_organization.py`
+- S2B memory surface tests (reference)
+
+## S2C-M1.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_memory_persistence_config.py` | yes | Explicit path persists; no path writes nothing; reload restores state; no answer behavior change |
+
+New files allowed total: **1**
+
+## S2C-M1.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/text_cli.py` | Owner-explicit Memory OS store path CLI/config seam; coordinated store wiring for teach/confirm/reject/pipeline |
+| `core/services/v4/memory_observation_store.py` | Only if existing explicit persistence API is insufficient (e.g. safe reload on init) |
+| `core/services/v4/memory_confirmation_service.py` | Only if confirmed memories cannot be explicitly persisted/reloaded safely with observation store |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+New source files: **0** unless audit during implementation proves existing stores cannot safely persist confirmed memories together; if required, stop and request roadmap amendment.
+
+## S2C-M1.5 Forbidden actions
+
+- hidden writes
+- default persistence
+- auto-flush without explicit path
+- storing secrets/API keys
+- provider/local model memory authority
+- release/tag claim
+- normal-query memory recall (deferred to S2C-M4)
+
+## S2C-M1.6 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_memory_persistence_config
+python -m unittest tests.test_v4_teaching_candidate_surface
+python -m unittest tests.test_v4_memory_confirmation_surface
+python -m unittest tests.test_v4_runtime_observation_capture
+python -m unittest tests.test_v4_text_cli
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2C-M1.7 Owner-visible proof
+
+- one-shot teach/confirm can survive restart **only** with explicit owner path
+- no path means `candidate_not_found` across processes remains expected
+- no change to blank-brain normal shell answers
+
+## S2C-M1.8 Exit criteria
+
+- explicit owner path persists and reloads observation/candidate/confirmed memory safely
+- no path → no writes
+- next allowed: **S2C-M2**
+
+---
+
+# S2C-M2 — Explicit Memory Recall Command Surface
+
+## S2C-M2.1 Purpose
+
+Add strict owner command to list/read confirmed memories. Explicit recall only — **not** normal query auto-recall.
+
+Command examples:
+
+- `memory recall --id <memory_id>`
+- `memory recall --list`
+- `memory recall --type <memory_type>`
+
+## S2C-M2.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_memory_recall_command.py` | yes | List/read confirmed memory with provenance fields |
+
+New files allowed total: **1**
+
+## S2C-M2.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/text_cli.py` | `memory recall` command parse/execute |
+| `core/services/v4/response_composer.py` | Recall list/read renderer with memory_id/provenance/confidence/use_policy |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2C-M2.4 Forbidden actions
+
+- normal query recall (deferred to S2C-M4)
+- phrase-table recall
+- unconfirmed candidate recall as truth
+- hidden persistence
+- raw private content exposure by default
+- memory application without use_policy/provenance
+
+## S2C-M2.5 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_memory_recall_command
+python -m unittest tests.test_v4_memory_confirmation_surface
+python -m unittest tests.test_v4_text_cli
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2C-M2.6 Owner-visible proof
+
+- `memory recall --list` shows confirmed memories with provenance fields
+- candidates not listed as confirmed truth
+- normal shell behavior unchanged
+
+## S2C-M2.7 Exit criteria
+
+- explicit recall command works
+- next allowed: **S2C-M3**
+
+---
+
+# S2C-M3 — Confirmed Memory Retrieval Index
+
+## S2C-M3.1 Purpose
+
+Add deterministic retrieval/index service over confirmed memories. **Not** embeddings/RAG/vector/graph. Uses metadata, memory type, lifecycle, confidence, use_policy, recency, and safe lexical token overlap only as retrieval signals — not phrase-table intelligence.
+
+## S2C-M3.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/memory_retrieval_index.py` | yes | Deterministic confirmed-memory index and ranking |
+| `tests/test_v4_memory_retrieval_index.py` | yes | Index exclusion/ranking/provenance tests |
+
+New files allowed total: **2**
+
+## S2C-M3.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/semantic_intake.py` | Integration surface only if needed; no normal-query wiring yet |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2C-M3.4 Forbidden actions
+
+- embeddings
+- vector DB
+- graph memory
+- RAG pipeline
+- provider/local model ranking as authority
+- hardcoded examples
+- phrase lists
+- regex NL meaning
+- generating answers from index
+
+## S2C-M3.5 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_memory_retrieval_index
+python -m unittest tests.test_v4_confirmed_memory_application
+python -m unittest tests.test_v4_memory_confirmation_service
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2C-M3.6 Exit criteria
+
+- confirmed memories indexed; unconfirmed/rejected/superseded excluded
+- next allowed: **S2C-M4**
+
+---
+
+# S2C-M4 — Normal Query to Gated Memory Recall
+
+## S2C-M4.1 Purpose
+
+Allow ordinary shell queries to consult confirmed memory through the S2C-M3 retrieval index and S2B-M4 application gate.
+
+## S2C-M4.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_normal_query_memory_recall.py` | yes | Normal query gated recall with provenance |
+
+New files allowed total: **1**
+
+## S2C-M4.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/semantic_intake.py` | Query → index → application gate attach point |
+| `core/services/v4/response_composer.py` | Gated memory recall renderer citing memory_id/provenance/confidence/use_policy |
+| `core/services/v4/text_cli.py` | Only if needed to pass explicit memory store/index dependency |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2C-M4.4 Forbidden actions
+
+- phrase-table matching
+- regex semantic understanding
+- candidate/unconfirmed memory recall
+- provider/local model truth authority
+- answer without memory_id/provenance/confidence/use_policy
+- hidden persistence
+- pattern application unless routed through S2B-M5 gate
+
+## S2C-M4.5 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_normal_query_memory_recall
+python -m unittest tests.test_v4_memory_retrieval_index
+python -m unittest tests.test_v4_confirmed_memory_application
+python -m unittest tests.test_v4_reflex_purity
+python -m unittest tests.test_v4_text_cli
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2C-M4.6 Exit criteria
+
+- normal query can recall confirmed memory with provenance when gate allows
+- blank-brain unknowns remain reflex_only
+- verified identity/capability/status preserved
+- next allowed: **S2C-M5**
+
+---
+
+# S2C-M5 — Correction to Candidate Loop
+
+## S2C-M5.1 Purpose
+
+Add explicit owner correction command that turns correction into `TeachingCandidate`, not truth.
+
+Command examples:
+
+- `memory correct --memory <memory_id> --summary "<new summary>" --statement "<owner correction>"`
+- `memory correct --summary "<summary>" --statement "<owner correction>"`
+
+## S2C-M5.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_memory_correction_candidate.py` | yes | Correction creates pending candidate only |
+
+New files allowed total: **1**
+
+## S2C-M5.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/text_cli.py` | `memory correct` command |
+| `core/services/v4/response_composer.py` | Correction candidate output renderer |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2C-M5.4 Forbidden actions
+
+- auto-correction from casual language
+- direct MemoryRecord creation
+- direct supersession (deferred to S2C-M6)
+- provider/local model correction truth
+- hidden persistence
+
+## S2C-M5.5 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_memory_correction_candidate
+python -m unittest tests.test_v4_teaching_candidate_surface
+python -m unittest tests.test_v4_memory_confirmation_surface
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2C-M5.6 Exit criteria
+
+- correction creates pending candidate; old memory unchanged until confirm/supersede
+- next allowed: **S2C-M6**
+
+---
+
+# S2C-M6 — Conflict and Supersession Owner Flow
+
+## S2C-M6.1 Purpose
+
+Add owner-visible flow to supersede old confirmed memory with new confirmed memory after explicit owner confirmation. Repository evidence: `MemoryConfirmationService.supersede_memory()` exists; wire owner command surface.
+
+## S2C-M6.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_memory_supersession_flow.py` | yes | Supersede, lineage, exclusion tests |
+
+New files allowed total: **1**
+
+## S2C-M6.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/text_cli.py` | `memory supersede` / conflict owner command surface |
+| `core/services/v4/response_composer.py` | Conflict/supersession owner-visible renderer |
+| `core/services/v4/memory_confirmation_service.py` | Only if existing supersession API is insufficient; justify in checkpoint report |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2C-M6.4 Forbidden actions
+
+- automatic supersession without owner command
+- deleting lineage
+- superseded memory answering
+- hidden persistence
+- phrase-based conflict detection as truth
+
+## S2C-M6.5 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_memory_supersession_flow
+python -m unittest tests.test_v4_memory_confirmation_service
+python -m unittest tests.test_v4_memory_retrieval_index
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2C-M6.6 Exit criteria
+
+- superseded memory excluded from recall/answer; lineage preserved
+- next allowed: **S2C-M7**
+
+---
+
+# S2C-M7 — Working Memory / Active Session State
+
+## S2C-M7.1 Purpose
+
+Add separate working memory for current session/task context, not long-term truth.
+
+## S2C-M7.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/working_memory_service.py` | yes | Session-scoped goal/context/constraints with expiry |
+| `tests/test_v4_working_memory_service.py` | yes | Separation from confirmed long-term memory |
+
+New files allowed total: **2**
+
+## S2C-M7.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/text_cli.py` | Session injection only if needed |
+| `core/services/v4/semantic_intake.py` | Context injection surface only if needed |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2C-M7.4 Forbidden actions
+
+- storing working memory as confirmed long-term memory by default
+- hidden persistence
+- treating temporary context as truth after expiry
+- bypassing confirmation for long-term memory
+
+## S2C-M7.5 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_working_memory_service
+python -m unittest tests.test_v4_text_cli
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2C-M7.6 Exit criteria
+
+- working memory separate from confirmed memory
+- next allowed: **S2C-M8**
+
+---
+
+# S2C-M8 — Memory Management and Audit Commands
+
+## S2C-M8.1 Purpose
+
+Add owner-visible commands to inspect, audit, export, reject/archive, and manage memory.
+
+Command examples:
+
+- `memory inspect --id <memory_id>`
+- `memory candidates --list`
+- `memory audit`
+- `memory export --path <path>`
+- `memory archive --id <memory_id>`
+
+## S2C-M8.2 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `core/services/v4/memory_management_service.py` | yes | Inspect/audit/export/archive mechanisms |
+| `tests/test_v4_memory_management_commands.py` | yes | Management command safety tests |
+
+New files allowed total: **2**
+
+## S2C-M8.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/text_cli.py` | Management command surface |
+| `core/services/v4/response_composer.py` | Inspect/audit/export renderers |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2C-M8.4 Forbidden actions
+
+- silent deletion
+- raw private export without explicit path
+- hidden persistence
+- changing memory lifecycle without explicit command
+- release/tag claim
+
+## S2C-M8.5 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_memory_management_commands
+python -m unittest tests.test_v4_memory_recall_command
+python -m unittest tests.test_v4_memory_confirmation_surface
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2C-M8.6 Exit criteria
+
+- inspect/audit/export/archive commands work with provenance
+- next allowed: **S2C-M9**
+
+---
+
+# S2C-M9 — Daily Memory Owner-Visible Demo
+
+## S2C-M9.1 Purpose
+
+End-to-end owner demo proving daily memory use. **No code changes** unless shell routing is broken and only then with owner approval to amend this card.
+
+## S2C-M9.2 New files allowed
+
+New files allowed total: **0**
+
+## S2C-M9.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `PROJECT_STATUS.md` | Record owner demo result only |
+
+## S2C-M9.4 Required demo properties
+
+- explicit persistence path works
+- teach → confirm → restart → recall
+- normal query → gated confirmed memory recall
+- correction → candidate → confirm/supersede
+- conflict/supersession visible
+- working memory separate from long-term memory
+- memory audit/inspect works
+- no phrase-table intelligence
+- no hidden persistence
+- release/tag still blocked unless owner explicitly accepts
+
+## S2C-M9.5 Required targeted tests (pre-demo verification)
+
+Run cumulative Stage 2C targeted tests plus:
+
+```bash
+python -m unittest tests.test_v4_memory_persistence_config
+python -m unittest tests.test_v4_memory_recall_command
+python -m unittest tests.test_v4_memory_retrieval_index
+python -m unittest tests.test_v4_normal_query_memory_recall
+python -m unittest tests.test_v4_memory_correction_candidate
+python -m unittest tests.test_v4_memory_supersession_flow
+python -m unittest tests.test_v4_working_memory_service
+python -m unittest tests.test_v4_memory_management_commands
+python -m unittest tests.test_v4_reflex_purity
+python -m unittest tests.test_v4_identity_status_state
+python scripts/learning_brain_eval_suite.py
+```
+
+Owner smokes:
+
+```bash
+python main.py v4 "hello jarvis"
+python main.py v4 "tum kya kar sakte ho"
+python main.py v4 "what is your status"
+```
+
+Full suite: run only if owner requests before Stage 2C acceptance.
+
+## S2C-M9.6 Owner decision (required)
+
+Do **not** mark daily-use accepted automatically. Owner must explicitly choose after demo:
+
+- `ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL`
+- `REQUEST_STAGE2C_FIX`
+
+## S2C-M9.7 Exit criteria
+
+Stage 2C complete only when owner manually accepts daily memory demo or gives specific corrections. Until then: daily-use memory not accepted; owner release acceptance pending; `v5.0.0` tag blocked.
+
+---
+
+## Stage 2C.6 Test strategy policy
+
+Default for every Stage 2C coding checkpoint (S2C-M1..S2C-M8):
+
+```text
+targeted tests only
+relevant prior Stage 2B tests
+Memory OS dependency tests for touched services
+focused text/status/graph tests if PROJECT_STATUS changes beyond status wording
+Learning Brain eval when behavior changes
+owner smokes where shell behavior may change
+```
+
+Full suite required only when:
+
+- source files outside the active checkpoint allowed set are changed;
+- targeted tests fail and wider regression is suspected;
+- persistent store behavior changes widely;
+- `PROJECT_STATUS` graph/status seed rows are changed beyond a normal status update;
+- release/tag readiness is claimed;
+- owner explicitly requests full gate;
+- before final Stage 2C acceptance if owner requests.
+
+Default full-suite commands when triggered:
+
+```bash
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+python scripts/learning_brain_eval_suite.py
+```
+
+---
+
 ## Stage 2B.6 Test strategy policy
 
 Default for every Stage 2B coding checkpoint (S2B-M1..S2B-M5):
@@ -3033,12 +3704,24 @@ If any new file is created outside the checkpoint list, the checkpoint fails.
 | S2B-M4 | 0 | 1 | 0 | 1 |
 | S2B-M5 | 0 | 1 | 0 | 1 |
 | S2B-M6 | 0 | 0 | 0 | 0 |
+| S2C-M0 | 0 | 0 | 0 | 0 |
+| S2C-M1 | 0 | 1 | 0 | 1 |
+| S2C-M2 | 0 | 1 | 0 | 1 |
+| S2C-M3 | 1 | 1 | 0 | 2 |
+| S2C-M4 | 0 | 1 | 0 | 1 |
+| S2C-M5 | 0 | 1 | 0 | 1 |
+| S2C-M6 | 0 | 1 | 0 | 1 |
+| S2C-M7 | 1 | 1 | 0 | 2 |
+| S2C-M8 | 1 | 1 | 0 | 2 |
+| S2C-M9 | 0 | 0 | 0 | 0 |
 
 Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
 
 Maximum new planned files through Stage 2A Memory OS: **9** (S2-M1..S2-M5 only; S2-M0/S2-M6 docs/demo only).
 
 Maximum new planned files through Stage 2B Daily Assistant Repair: **5** (S2B-M1..S2B-M5 test files only; S2B-M0/S2B-M6 docs/demo only).
+
+Maximum new planned files through Stage 2C Daily Memory Use Wiring: **11** (S2C-M1..S2C-M8 source/test files; S2C-M0/S2C-M9 docs/demo only).
 
 Any additional file requires owner approval and roadmap amendment before coding.
 
@@ -3073,7 +3756,7 @@ Do not:
 The next prompt to a coding agent must be:
 
 ```text
-Execute S2B-M1 — Runtime Observation Capture Bridge from docs/master/JARVIS_MASTER_ROADMAP.md. Stage 2A is technically accepted; Stage 2B roadmap is amended. Do not create files except tests/test_v4_runtime_observation_capture.py. Do not wire teaching, confirmation, pattern application, or memory-influenced shell answers. Run targeted tests only unless full suite is triggered by Stage 2B test policy. Update PROJECT_STATUS.md with exact evidence and set next allowed checkpoint to S2B-M2 only if S2B-M1 exit criteria pass.
+Execute S2C-M1 — Safe Persistent Memory Store Config from docs/master/JARVIS_MASTER_ROADMAP.md. Stage 2B is technically complete; Stage 2C roadmap is amended. Do not create files except tests/test_v4_memory_persistence_config.py. Do not wire normal-query recall, correction, supersession, or management commands. Run targeted tests only unless full suite is triggered by Stage 2C test policy. Update PROJECT_STATUS.md with exact evidence and set next allowed checkpoint to S2C-M2 only if S2C-M1 exit criteria pass.
 ```
 
 ---
@@ -3099,6 +3782,7 @@ clean repo
 → eval/certification hardening
 → owner-visible acceptance
 → daily assistant repair
+→ daily memory use wiring
 ```
 
 The roadmap is intentionally strict so the coding agent does not choose architecture, create random files, or certify fake intelligence.
