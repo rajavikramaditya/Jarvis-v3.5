@@ -12,6 +12,7 @@
 # - Stage 2C S2C-M1: explicit `--memory-os-path` owner-approved Memory OS persistence only
 # - Stage 2C S2C-M2: strict `memory recall` command lists/reads confirmed MemoryRecord only
 # - Stage 2C S2C-M4: gated normal-query memory recall when explicit `--memory-os-path` is supplied
+# - Stage 2C S2C-M5: strict `memory correct` command creates pending TeachingCandidate only
 # =========================================================
 
 import argparse
@@ -66,7 +67,11 @@ MEMORY_TEACH_COMMAND_PREFIX = "memory teach"
 MEMORY_CONFIRM_COMMAND_PREFIX = "memory confirm"
 MEMORY_REJECT_COMMAND_PREFIX = "memory reject"
 MEMORY_RECALL_COMMAND_PREFIX = "memory recall"
+MEMORY_CORRECT_COMMAND_PREFIX = "memory correct"
 MEMORY_OS_PATH_FLAG = "--memory-os-path"
+CORRECTION_INTENT_LIMITATION = "correction_intent:pending"
+CORRECTION_SUPERSESSION_DEFERRED_LIMITATION = "supersession_deferred_to_s2c_m6"
+CORRECTION_TARGET_MEMORY_ID_PREFIX = "correction_target_memory_id:"
 ACTIVE_RECALL_LIFECYCLE_STATES = frozenset({MemoryLifecycleState.confirmed})
 ALLOWED_TEACH_POLICIES = frozenset(
     {
@@ -141,6 +146,22 @@ class MemoryRecallCommand:
 @dataclass(frozen=True)
 class MemoryRecallCommandParseResult:
     command: MemoryRecallCommand | None = None
+    error: str | None = None
+    memory_os_path: str | None = None
+
+
+@dataclass(frozen=True)
+class MemoryCorrectCommand:
+    summary: str
+    statement: str
+    target_memory_id: str | None = None
+    memory_type: MemoryType = MemoryType.semantic
+    policy: MemoryUsePolicy = MemoryUsePolicy.needs_confirmation
+
+
+@dataclass(frozen=True)
+class MemoryCorrectCommandParseResult:
+    command: MemoryCorrectCommand | None = None
     error: str | None = None
     memory_os_path: str | None = None
 
@@ -377,6 +398,11 @@ def is_memory_reject_command(raw_goal: str) -> bool:
 def is_memory_recall_command(raw_goal: str) -> bool:
     normalized = " ".join(str(raw_goal or "").strip().lower().split())
     return normalized.startswith(MEMORY_RECALL_COMMAND_PREFIX)
+
+
+def is_memory_correct_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_CORRECT_COMMAND_PREFIX)
 
 
 def parse_memory_recall_command(raw_goal: str) -> MemoryRecallCommandParseResult | None:
@@ -941,6 +967,308 @@ def execute_memory_recall_command(
     return render_memory_recall_list(memories)
 
 
+def parse_memory_correct_command(raw_goal: str) -> MemoryCorrectCommandParseResult | None:
+    if not is_memory_correct_command(raw_goal):
+        return None
+    try:
+        tokens = shlex.split(raw_goal.strip())
+    except ValueError as exc:
+        return MemoryCorrectCommandParseResult(error=f"invalid_memory_correct_command:{exc}")
+    return _parse_memory_correct_tokens(tokens)
+
+
+def parse_memory_correct_argv(argv: list[str]) -> MemoryCorrectCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "correct":
+        return None
+    return _parse_memory_correct_tokens(argv)
+
+
+def _parse_memory_correct_tokens(tokens: list[str]) -> MemoryCorrectCommandParseResult:
+    if len(tokens) < 2 or tokens[0].lower() != "memory" or tokens[1].lower() != "correct":
+        return MemoryCorrectCommandParseResult(error="invalid_memory_correct_command")
+
+    parser = argparse.ArgumentParser(prog="memory correct", add_help=False)
+    parser.add_argument("--memory-os-path")
+    parser.add_argument("--memory")
+    parser.add_argument("--type")
+    parser.add_argument("--summary")
+    parser.add_argument("--statement")
+    parser.add_argument("--policy", default=MemoryUsePolicy.needs_confirmation.value)
+    try:
+        args = parser.parse_args(tokens[2:])
+    except SystemExit:
+        return MemoryCorrectCommandParseResult(error="invalid_memory_correct_command")
+
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+
+    if memory_os_path is None:
+        return MemoryCorrectCommandParseResult(
+            error="missing_required_flag:--memory-os-path",
+            memory_os_path=None,
+        )
+
+    if not args.summary or not str(args.summary).strip():
+        return MemoryCorrectCommandParseResult(
+            error="missing_required_flag:--summary",
+            memory_os_path=memory_os_path,
+        )
+    if not args.statement or not str(args.statement).strip():
+        return MemoryCorrectCommandParseResult(
+            error="missing_required_flag:--statement",
+            memory_os_path=memory_os_path,
+        )
+
+    target_memory_id = str(args.memory).strip() if args.memory else None
+    if target_memory_id == "":
+        target_memory_id = None
+
+    memory_type = MemoryType.semantic
+    if args.type is not None and str(args.type).strip():
+        try:
+            memory_type = MemoryType(str(args.type).strip())
+        except ValueError:
+            valid = ", ".join(item.value for item in MemoryType)
+            return MemoryCorrectCommandParseResult(
+                error=f"invalid_memory_type:{args.type}; allowed={valid}",
+                memory_os_path=memory_os_path,
+            )
+
+    try:
+        policy = MemoryUsePolicy(str(args.policy).strip())
+    except ValueError:
+        allowed = ", ".join(item.value for item in ALLOWED_TEACH_POLICIES)
+        return MemoryCorrectCommandParseResult(
+            error=f"invalid_use_policy:{args.policy}; allowed={allowed}",
+            memory_os_path=memory_os_path,
+        )
+
+    if policy in FORBIDDEN_TEACH_POLICIES:
+        return MemoryCorrectCommandParseResult(
+            error="forbidden_use_policy:may_answer requires S2B-M3 confirmation and S2B-M4 application gates",
+            memory_os_path=memory_os_path,
+        )
+    if policy not in ALLOWED_TEACH_POLICIES:
+        allowed = ", ".join(item.value for item in ALLOWED_TEACH_POLICIES)
+        return MemoryCorrectCommandParseResult(
+            error=f"invalid_use_policy:{args.policy}; allowed={allowed}",
+            memory_os_path=memory_os_path,
+        )
+
+    return MemoryCorrectCommandParseResult(
+        command=MemoryCorrectCommand(
+            summary=str(args.summary).strip(),
+            statement=str(args.statement).strip(),
+            target_memory_id=target_memory_id,
+            memory_type=memory_type,
+            policy=policy,
+        ),
+        memory_os_path=memory_os_path,
+    )
+
+
+def _render_memory_correct_command_error(error: str) -> str:
+    return "\n".join(
+        [
+            "Memory correct command error.",
+            "",
+            f"Error: {error}",
+            'Required form: memory correct --summary "<corrected summary>" --statement "<owner correction>"',
+            'Optional: --memory <memory_id> (target confirmed memory to correct)',
+            "Optional: --type <memory_type> (when --memory omitted; default semantic)",
+            "Optional: --policy needs_confirmation|may_suggest|may_route",
+            f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path>",
+            "No action was executed.",
+        ]
+    )
+
+
+def _correction_candidate_limitations(target_memory_id: str | None) -> tuple[str, ...]:
+    limitations = (
+        "teaching_candidate_not_truth",
+        CORRECTION_INTENT_LIMITATION,
+        CORRECTION_SUPERSESSION_DEFERRED_LIMITATION,
+    )
+    if target_memory_id is not None:
+        return limitations + (f"{CORRECTION_TARGET_MEMORY_ID_PREFIX}{target_memory_id}",)
+    return limitations
+
+
+def correction_target_memory_id_from_candidate(candidate: TeachingCandidate) -> str | None:
+    for item in candidate.limitations:
+        if item.startswith(CORRECTION_TARGET_MEMORY_ID_PREFIX):
+            return item[len(CORRECTION_TARGET_MEMORY_ID_PREFIX) :]
+    return None
+
+
+def _validate_correction_target_memory(
+    service: MemoryConfirmationService,
+    memory_id: str,
+) -> tuple[MemoryRecord | None, str | None]:
+    memory = service.get_memory(memory_id)
+    if memory is None:
+        return None, f"memory_not_found:{memory_id}"
+    if memory.lifecycle_state is MemoryLifecycleState.rejected:
+        return None, f"target_memory_rejected:{memory_id}"
+    if memory.lifecycle_state is MemoryLifecycleState.superseded:
+        return None, f"target_memory_superseded:{memory_id}"
+    if memory.lifecycle_state is MemoryLifecycleState.archived:
+        return None, f"target_memory_archived:{memory_id}"
+    if memory.lifecycle_state is MemoryLifecycleState.expired:
+        return None, f"target_memory_expired:{memory_id}"
+    if not _memory_is_active_for_recall(memory):
+        return None, f"target_memory_not_correctable:{memory_id}"
+    return memory, None
+
+
+def _render_memory_correct_command_success(
+    candidate: TeachingCandidate,
+    *,
+    target_memory_id: str | None,
+) -> str:
+    observation_id = candidate.source_observation_id or "none"
+    target = target_memory_id or "none"
+    return "\n".join(
+        [
+            "Correction candidate created.",
+            "",
+            f"candidate_id: {candidate.candidate_id}",
+            "status: pending",
+            f"target_memory_id: {target}",
+            f"proposed_memory_type: {candidate.proposed_memory_type.value}",
+            f"proposed_use_policy: {candidate.proposed_use_policy.value}",
+            f"source_observation_id: {observation_id}",
+            "Active memory: no",
+            "MemoryRecord created: no",
+            "Old memory changed: no",
+            "Confirmation required: yes",
+            "Supersession deferred to S2C-M6",
+            "Answer behavior: unchanged",
+        ]
+    )
+
+
+def _record_memory_correct_observation(
+    raw_input: str,
+    *,
+    observation_store: MemoryObservationStore,
+    input_channel: str,
+    system_response_summary: str | None = None,
+) -> ObservationRecord:
+    observation = observation_store.record_observation(
+        raw_input,
+        (
+            f"{OBSERVATION_CONTEXT_PREFIX}:checkpoint=S2C-M5:"
+            f"input_channel={input_channel}:command=memory_correct"
+        ),
+        input_channel,
+        interpretation_sources=(_default_observation_interpretation_source(),),
+        normalized_input=normalize_text(raw_input),
+        system_response_summary=system_response_summary,
+        source_event_id=f"{input_channel}:memory_correct",
+    )
+    errors = validate_observation_record(observation)
+    if errors:
+        raise MemoryCommandError("; ".join(errors))
+    if observation_can_answer(observation):
+        raise MemoryCommandError("observation_cannot_answer")
+    return observation
+
+
+def execute_memory_correct_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    observation_jsonl_path: str | Path | None = None,
+    memory_os_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    input_channel: str = "v4_cli",
+    correct_argv: list[str] | None = None,
+    lenient_load: bool = False,
+) -> str:
+    parsed = (
+        parse_memory_correct_argv(correct_argv)
+        if correct_argv is not None
+        else parse_memory_correct_command(raw_goal)
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_correct_command")
+    if parsed.error is not None:
+        return _render_memory_correct_command_error(parsed.error)
+    assert parsed.command is not None
+
+    if parsed.memory_os_path is None and memory_os_path is None:
+        return _render_memory_correct_command_error("missing_required_flag:--memory-os-path")
+
+    resolved_path = _coalesce_memory_os_path(
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        observation_jsonl_path=observation_jsonl_path,
+    )
+    if resolved_path is None:
+        return _render_memory_correct_command_error("missing_required_flag:--memory-os-path")
+
+    store = _resolve_observation_store(
+        observation_store,
+        observation_jsonl_path=resolved_path,
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        lenient_load=True if (lenient_load or parsed.memory_os_path or memory_os_path) else lenient_load,
+    )
+    service = _resolve_confirmation_service(
+        confirmation_service,
+        observation_store=store,
+        memory_os_path=resolved_path,
+        lenient_load=True if (lenient_load or parsed.memory_os_path or memory_os_path) else lenient_load,
+    )
+
+    target_memory: MemoryRecord | None = None
+    target_memory_id = parsed.command.target_memory_id
+    if target_memory_id is not None:
+        target_memory, target_error = _validate_correction_target_memory(service, target_memory_id)
+        if target_error is not None:
+            return _render_memory_correct_command_error(target_error)
+
+    proposed_memory_type = (
+        target_memory.memory_type
+        if target_memory is not None
+        else parsed.command.memory_type
+    )
+
+    command_text = raw_goal.strip() if correct_argv is None else " ".join(correct_argv)
+    observation = _record_memory_correct_observation(
+        command_text,
+        observation_store=store,
+        input_channel=input_channel,
+    )
+
+    candidate = store.create_teaching_candidate(
+        parsed.command.statement,
+        proposed_memory_type,
+        parsed.command.summary,
+        parsed.command.policy,
+        source_observation_id=observation.observation_id,
+        limitations=_correction_candidate_limitations(target_memory_id),
+        source_event_id=f"{input_channel}:memory_correct",
+    )
+    candidate_errors = validate_teaching_candidate(candidate)
+    if candidate_errors:
+        raise MemoryCommandError("; ".join(candidate_errors))
+    if teaching_candidate_is_active_memory(candidate):
+        raise MemoryCommandError("teaching_candidate_is_not_active_memory")
+
+    rendered = _render_memory_correct_command_success(
+        candidate,
+        target_memory_id=target_memory_id,
+    )
+    _maybe_persist_memory_os(
+        resolved_path,
+        observation_store=store,
+        confirmation_service=service,
+    )
+
+    return rendered
+
+
 def _load_confirmed_memories_for_normal_query(
     memory_os_path: str | Path,
 ) -> list[MemoryRecord]:
@@ -1356,6 +1684,25 @@ def v4_cli_main(argv=None) -> int:
         if remaining:
             print(
                 "v4 command error: options are not supported with memory recall commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "correct":
+        correct_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_correct_command(
+            " ".join(correct_argv),
+            input_channel="v4_cli",
+            correct_argv=correct_argv,
+        )
+        print(output)
+        if output.startswith("Memory correct command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory correct commands",
                 file=sys.stderr,
             )
             print("No action was executed.", file=sys.stderr)
