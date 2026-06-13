@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (S2-M0 — Memory OS Roadmap Amendment + Reflex Purity Gate).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-12 (S2-M1 — Memory Taxonomy and Blank-Brain Contracts).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,11 +10,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `baeeb3f` — `fix: restore pre-O1 status graph seed and smoke routing` |
+| **Start HEAD** | `c037a59` — `docs: add memory organization stage roadmap` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | S2-M0 — Memory OS Roadmap Amendment + Reflex Purity Gate |
-| **Next allowed checkpoint** | S2-M1 — Memory Taxonomy and Blank-Brain Contracts |
+| **Latest verified checkpoint** | S2-M1 — Memory Taxonomy and Blank-Brain Contracts |
+| **Next allowed checkpoint** | S2-M2 — Observation and Teaching Candidate Store |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -32,7 +32,8 @@ Repository evidence wins over documentation when they disagree.
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, last verified state |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (includes Stage 2A Memory OS) |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2A Memory OS) |
+| `core/contracts/v4/memory_organization.py` | Memory OS blank-brain contracts (S2-M1) |
 
 ---
 
@@ -47,60 +48,70 @@ Repository evidence wins over documentation when they disagree.
 | **L14** | `9223866` | Complete — Local Model / Adapter Integration |
 | **L15** | `8eaa817` | Complete — Eval and Certification Hardening |
 | **PRE-O1-FIX** | `baeeb3f` | Complete — status graph seed and smoke routing |
-| **S2-M0** | verify after commit | **Complete** — Memory OS roadmap amendment (governance only) |
+| **S2-M0** | `c037a59` | Complete — Memory OS roadmap amendment |
+| **S2-M1** | verify after commit | **Complete** — Memory Taxonomy and Blank-Brain Contracts |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2-M0 — Memory OS Roadmap Amendment + Reflex Purity Gate
+**Checkpoint ID:** S2-M1 — Memory Taxonomy and Blank-Brain Contracts
 
-**Status:** **S2-M0 COMPLETE. Owner reviewed O1 technical Learning Brain demo as close/acceptable for evidence path. Owner rejected chatbot-style shell UX (greeting/name/remember phrase-table understanding). Owner explicitly chose Stage 2A Memory Organization System / Blank-Brain Learning Substrate before daily-use acceptance or release. Roadmap amended with S2-M1..S2-M6 file budgets. No runtime behavior changed. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M1 only.**
+**Status:** **S2-M1 COMPLETE. Memory organization contracts added (schema_version, provenance, lifecycle, use policy, interpretation authority). Blank-brain rules enforced in contract validators only. Learning Brain L15 certification evidence intact. O1 — Owner-Visible Acceptance Demo technical path reviewed; owner release acceptance pending. No runtime behavior change. Stage 3 not started. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M2 — Observation and Teaching Candidate Store only.**
 
 ---
 
-## 4. Owner Decision (S2-M0)
+## 4. Owner Decision (Stage 2A)
 
 | Decision | Detail |
 |----------|--------|
-| O1 technical demo | Reviewed — Learning Brain evidence path close/acceptable |
-| Daily-use / shell UX | **Rejected** — do not proceed with chatbot-style phrase-table understanding |
-| Stage 2 direction | **Memory Organization System / Blank-Brain Learning Substrate (Stage 2A)** before daily-use or release |
-| Owner release acceptance | **Pending** — not marked accepted; `ACCEPT_O1` not recorded |
+| O1 — Owner-Visible Acceptance Demo | Technical Learning Brain evidence path reviewed as close/acceptable; **not** owner release acceptance |
+| Daily-use / shell UX | **Rejected** — chatbot-style phrase-table understanding deferred to S2-M5 demotion |
+| Stage 2 direction | **Memory Organization System / Blank-Brain Learning Substrate** before daily-use or release |
+| Owner release acceptance | **Pending** |
 | v5.0.0 tag | **Blocked** |
-| Real local model / production routing | **Not enabled** |
 
 ---
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2-M0 — Memory OS Roadmap Amendment + Reflex Purity Gate
+**Checkpoint ID:** S2-M1 — Memory Taxonomy and Blank-Brain Contracts
 
-**Result:** 2635 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29; Learning Brain eval 19/19 — S2-M0 run 2026-06-12
+**Result:** 2660 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29; Learning Brain eval 19/19; memory organization contracts 25/25 — S2-M1 run 2026-06-12
 
-**S2-M0 files changed:**
+**S2-M1 files changed:**
 
-- `docs/master/JARVIS_MASTER_ROADMAP.md`
+- `core/contracts/v4/memory_organization.py` (new)
+- `tests/test_v4_memory_organization_contracts.py` (new)
 - `PROJECT_STATUS.md`
 
-**New files:** 0
+**New files:** 2
 
-**Reflex purity gaps documented (baseline evidence; fix deferred to S2-M5):**
+**Memory organization contract summary:**
 
-| Input | Route | Blank-brain concern |
-|-------|-------|---------------------|
-| `hello jarvis` | `greeting` baseline | FAIL_PRELOADED_MEANING — GREETING_LEMMAS |
-| `good morning` | `greeting` baseline | FAIL_PRELOADED_MEANING — GREETING_PREFIXES |
-| `ram ram` | `uncertain` / clarification | OK_UNKNOWN |
-| `what is python` | `casual_answer` | FAIL_PRELOADED_MEANING — GOAL_SIGNALS `what is ` |
-| `quantam physics kya hai...` | `casual_answer` | FAIL_PRELOADED_MEANING — GOAL_SIGNALS `kya hai` |
-| `what is your name` | `identity` + state | OK_VERIFIED — `default_identity_state.json` |
-| `tumhara nam kya hai` | `casual_answer` | FAIL_PRELOADED_MEANING — `kya hai` not identity evidence |
-| `remember you are...` | `uncertain` / clarification | OK_UNKNOWN |
-| `mera nam vikram hai` | `uncertain` / clarification | OK_UNKNOWN |
-| `tum kya kar sakte ho` | `capabilities` registry | OK_VERIFIED — capability registry evidence |
+- Enums: MemoryType, MemoryLifecycleState, MemorySourceType, InterpretationAuthority, MemoryUsePolicy, ConfidenceLabel
+- Records: MemoryProvenance, InterpretationSource, MemoryRecord, ObservationRecord, TeachingCandidate, PatternRecord
+- Helpers: `new_memory_id`, `classify_blank_brain_source`, `is_authoritative_source`, `can_memory_answer`, validators
 
-**ANTI_HARDCODE_REVIEW:** docs-only checkpoint; no Python changes. Roadmap forbids phrase-table intelligence in Stage 2A. PASS.
+**Blank-brain rules enforced (contracts only):**
 
-**BLANK_BRAIN_REVIEW:** reflex gaps documented; S2-M5 authorized to demote baseline preloads. PASS for S2-M0 scope.
+- `baseline_reflex` → `reflex_only`, never authoritative
+- `provider_teacher` / `local_model_suggestion` → advisory only
+- Unconfirmed / rejected / superseded / reflex-only memory cannot `may_answer`
+- Observations and teaching candidates are not active truth
+- Patterns require confirmed source memories; no baseline_reflex pattern evidence
+- Social norms require owner confirmation + context-bound sensitivity/limitations
+
+**No runtime behavior change:** semantic_intake, baseline_intent_resolver, goal_intake_analyzer, response_composer untouched.
+
+**Known remaining gaps (deferred):**
+
+- Greeting/casual_answer preloads remain until **S2-M5**
+- Observation store not implemented until **S2-M2**
+- Confirmation service not implemented until **S2-M3**
+- Pattern builder not implemented until **S2-M4**
+
+**ANTI_HARDCODE_REVIEW:** contracts/tests only; no NL phrase tables, greeting examples, or owner-facing answer templates. PASS.
+
+**BLANK_BRAIN_REVIEW:** contract validators encode blank-brain policy; runtime demotion deferred to S2-M5. PASS.
 
 ---
 
@@ -108,40 +119,36 @@ Repository evidence wins over documentation when they disagree.
 
 | Blocker | Detail |
 |---------|--------|
-| **Owner manual acceptance** | Pending — release not accepted |
+| **Owner manual acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **Daily-use acceptance** | Deferred until Stage 2A Memory OS complete |
-| **Real local model / TinyLlama** | Disabled until all enablement gates pass |
-| **Production model routing** | Not enabled |
-| **Reflex purity** | Greeting/casual_answer phrase tables remain until S2-M5 |
+| **Daily-use acceptance** | Deferred until Stage 2A complete |
+| **Reflex purity runtime** | Greeting/casual_answer tables remain until S2-M5 |
+| **Real local model / production routing** | Not enabled |
 
 ---
 
 ## 7. Current Active Work Path
 
 ```
-S2-M1 (next) → S2-M2 → S2-M3 → S2-M4 → S2-M5 → S2-M6 → Stage 2B (blocked)
+S2-M2 (next) → S2-M3 → S2-M4 → S2-M5 → S2-M6 → Stage 2B (blocked)
 ```
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### S2-M0 — What changed
+### S2-M1 — What changed
 
-- Roadmap now authorizes **Stage 2A — Memory Organization System / Blank-Brain Learning Substrate** with checkpoints S2-M1..S2-M6 and exact file budgets
-- Owner decision recorded: Memory OS before daily-use/release; chatbot-style shell UX rejected
-- Reflex purity gaps documented from 10 owner smokes (no code fix in S2-M0)
+- Owner can inspect [`core/contracts/v4/memory_organization.py`](core/contracts/v4/memory_organization.py)
+- Proves `baseline_reflex` is `reflex_only`, not authoritative
+- Proves unconfirmed memory cannot answer (`can_memory_answer` / validators)
+- Proves patterns cannot form from unconfirmed or baseline-reflex-only sources
+- **No runtime behavior changed yet**
 
 ### Limitation remaining
 
-- **No runtime behavior changed** — implementation begins in **S2-M1**
-- Greeting/casual_answer baseline routing still present until S2-M5
-- Owner manual acceptance pending; v5.0.0 tag blocked
-
-### ANTI_HARDCODE_REVIEW
-
-S2-M0: docs-only; roadmap forbids preloaded NL meaning and phrase-table intelligence in Stage 2A. PASS.
+- Contract layer only; observation store begins in **S2-M2**
+- Greeting/casual preload routing unchanged until **S2-M5**
 
 ---
 
