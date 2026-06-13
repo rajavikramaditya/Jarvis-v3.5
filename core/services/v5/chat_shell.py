@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from core.services.v4.text_cli import process_v4_goal_text
 from core.services.v5.cli_paths import V5CliPaths
@@ -63,6 +64,100 @@ EXECUTION_HINTS = (
     "please run",
 )
 
+MEMORY_OS_PATH_COMMAND_PREFIX = "memory os path"
+
+
+@dataclass
+class V5ShellSessionState:
+    """Session-scoped v5 shell state; not persisted across shell invocations."""
+
+    memory_os_path: str | None = None
+
+
+def handle_memory_os_path_command(line: str, session: V5ShellSessionState) -> str | None:
+    """Handle explicit v5 Memory OS path session commands; return output or None."""
+    stripped = line.strip()
+    if not stripped.lower().startswith(MEMORY_OS_PATH_COMMAND_PREFIX):
+        return None
+
+    rest = stripped[len(MEMORY_OS_PATH_COMMAND_PREFIX) :].strip()
+    if not rest or rest.lower() == "show":
+        return render_memory_os_path_show(session.memory_os_path)
+
+    lowered_rest = rest.lower()
+    if lowered_rest == "clear":
+        session.memory_os_path = None
+        return render_memory_os_path_cleared()
+
+    if lowered_rest.startswith("set "):
+        path = rest[4:].strip().strip('"').strip("'")
+        if not path:
+            return render_memory_os_path_error("missing_path")
+        session.memory_os_path = path
+        return render_memory_os_path_set(path)
+
+    return render_memory_os_path_error("invalid_subcommand")
+
+
+def render_memory_os_path_show(memory_os_path: str | None) -> str:
+    if memory_os_path is None:
+        return "\n".join(
+            [
+                "Memory OS path status.",
+                "",
+                "Memory OS path: not configured",
+                "Normal queries in this shell will not use v4 Memory OS recall.",
+                "Set explicitly: memory os path set <path>",
+            ]
+        )
+    return "\n".join(
+        [
+            "Memory OS path status.",
+            "",
+            f"Memory OS path configured: {memory_os_path}",
+            "Normal queries in this shell may use owner-confirmed v4 Memory OS recall.",
+            "Clear with: memory os path clear",
+        ]
+    )
+
+
+def render_memory_os_path_set(path: str) -> str:
+    return "\n".join(
+        [
+            "Memory OS path configured for this shell session.",
+            "",
+            f"Memory OS path: {path}",
+            "Session-only: not persisted globally; not synced with v3 runtime memory.",
+            "The file is not created until an explicit Memory OS command writes to it.",
+        ]
+    )
+
+
+def render_memory_os_path_cleared() -> str:
+    return "\n".join(
+        [
+            "Memory OS path cleared for this shell session.",
+            "",
+            "Memory OS path: not configured",
+            "Normal queries in this shell will not use v4 Memory OS recall.",
+        ]
+    )
+
+
+def render_memory_os_path_error(reason: str) -> str:
+    return "\n".join(
+        [
+            "Memory OS path command error.",
+            "",
+            f"Error: {reason}",
+            "Usage:",
+            "  memory os path show",
+            "  memory os path set <path>",
+            "  memory os path clear",
+            "No action was executed.",
+        ]
+    )
+
 
 def run_chat_shell(
     *,
@@ -85,6 +180,8 @@ def run_chat_shell(
 
     output_fn(render_shell_banner())
 
+    session = V5ShellSessionState()
+
     while True:
         try:
             line = input_fn("JARVIS> ").strip()
@@ -105,9 +202,14 @@ def run_chat_shell(
             output_fn(render_shell_help())
             continue
 
+        memory_os_response = handle_memory_os_path_command(line, session)
+        if memory_os_response is not None:
+            output_fn(memory_os_response)
+            continue
+
         view = V5_VIEW_ALIASES.get(normalized)
         if view is not None:
-            output_fn(render_v5_view(view, paths, limit=limit))
+            output_fn(render_v5_view(view, paths, limit=limit, memory_os_path=session.memory_os_path))
             continue
 
         if _looks_like_execution_request(normalized):
@@ -121,6 +223,7 @@ def run_chat_shell(
                     base_dir=base_dir,
                     store_path=store_path,
                     memory_path=memory_path,
+                    memory_os_path=session.memory_os_path,
                 ),
             )
         except ValueError as error:
@@ -161,6 +264,11 @@ def render_shell_help() -> str:
             "    show history | history",
             "    show preferences | preferences",
             "",
+            "  Memory OS path (session-only, v4 owner-confirmed memory):",
+            "    memory os path show",
+            "    memory os path set <path>",
+            "    memory os path clear",
+            "",
             "  help | ? | commands — show this help",
             "  exit | quit | q | bye — leave the shell",
             "",
@@ -185,7 +293,13 @@ def render_execution_guidance() -> str:
     )
 
 
-def render_v5_view(view: str, paths: V5CliPaths, *, limit: int) -> str:
+def render_v5_view(
+    view: str,
+    paths: V5CliPaths,
+    *,
+    limit: int,
+    memory_os_path: str | None = None,
+) -> str:
     if view == "dashboard":
         return render_dashboard(_build_dashboard(paths, limit=limit), limit=limit)
     if view == "status":
@@ -206,6 +320,7 @@ def render_v5_view(view: str, paths: V5CliPaths, *, limit: int) -> str:
         return render_memory(
             _memory_service(paths).build_inspection_summary(limit=limit),
             limit=limit,
+            memory_os_path=memory_os_path,
         )
     if view == "artifacts":
         return render_artifacts(

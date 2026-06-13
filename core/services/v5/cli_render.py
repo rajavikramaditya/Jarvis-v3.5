@@ -152,14 +152,36 @@ def render_approvals(summary: ApprovalQueueSummary, *, limit: int) -> str:
     return "\n".join(lines)
 
 
-def render_memory(summary: MemoryInspectionSummary, *, limit: int) -> str:
+def render_memory(
+    summary: MemoryInspectionSummary,
+    *,
+    limit: int,
+    memory_os_path: str | None = None,
+) -> str:
     lines = [
         "JARVIS v5 Memory Inspection",
         "",
-        f"Total items: {summary.total_items}",
+        "Memory view: v3.5 runtime memory store.",
+        "This is not the v4 Memory OS JSONL owner-confirmed memory view.",
+        "For v4 Memory OS, configure `memory os path set <path>` in the v5 shell, or use:",
+        "  python main.py v4 memory recall --memory-os-path <path> --list",
         "",
-        "Items:",
     ]
+    if memory_os_path:
+        lines.extend(
+            [
+                f"Memory OS path configured: {memory_os_path}",
+                "Use Memory OS commands or normal queries to access owner-confirmed Memory OS memory.",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            f"Total items: {summary.total_items}",
+            "",
+            "Items:",
+        ]
+    )
     for item in summary.items[: max(limit, 0)]:
         lines.append(f"- [{item.memory_kind}] {_format_memory_owner_line(item)}")
     if not summary.items:

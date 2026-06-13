@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M3 — Memory Store Authority Boundary Decision).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M4 — v5 Owner Shell Memory OS Path Surface).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,14 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `b299354` — `fix: require memory os path for teach command` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `docs: define memory store authority boundary` |
+| **Start HEAD** | `253f4f6` — `docs: define memory store authority boundary` |
+| **Final HEAD** | verify: `git log -1 --oneline` — `feat: add explicit memory os path surface to v5 shell` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **S2D-M3** — Memory Store Authority Boundary Decision |
-| **Next allowed checkpoint** | **S2D-M4** — v5 Owner Shell Memory OS Path Surface |
-| **Next required action** | **S2D-M4 — v5 Owner Shell Memory OS Path Surface** — optional memory_os_path + v5 show-memory labeling; no tag/release; bulk import blocked |
+| **Latest verified checkpoint** | **S2D-M4** — v5 Owner Shell Memory OS Path Surface |
+| **Next allowed checkpoint** | **S2D-M5** — Pattern Builder Runtime Decision |
+| **Next required action** | **S2D-M5 — Pattern Builder Runtime Decision** — defer or explicit owner command; no tag/release; bulk import blocked |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
 | **Stage 2C owner usability validation** | **COMPLETE** — core flows usable; command-heavy UX; bulk import/UI deferred |
@@ -118,15 +118,16 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2D-M0** | `cecca44` | Complete — Memory OS Master Maturity + Runtime Integration Audit |
 | **S2D-M1** | `02fb61c` | Complete — Memory OS Hardening / Smell Repair Plan |
 | **S2D-M2** | `b299354` | Complete — Teach Path Persistence Enforcement |
-| **S2D-M3** | verify: `git log -1 --oneline` | Complete — Memory Store Authority Boundary Decision |
+| **S2D-M3** | `253f4f6` | Complete — Memory Store Authority Boundary Decision |
+| **S2D-M4** | verify: `git log -1 --oneline` | Complete — v5 Owner Shell Memory OS Path Surface |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2D-M3 — Memory Store Authority Boundary Decision
+**Checkpoint ID:** S2D-M4 — v5 Owner Shell Memory OS Path Surface
 
-**Status:** **S2D-M3 COMPLETE.** Docs-only checkpoint from HEAD `b299354`. **Authority decision:** v4 Memory OS JSONL = owner-confirmed Memory OS truth (`--memory-os-path`); v3.5 MemoryService JSON = kernel runtime learning/harness/v5 preference store (`--memory-path`); working memory = temporary/session-only; v5 show memory = v3-only (must be labeled — S2D-M4); no hidden sync/migration. **P0 docs hardening complete.** Bulk import / Project Memory OS / UI/menu not started. Daily-use memory **WAITING_FOR_OWNER_DECISION**. **Next allowed:** S2D-M4 only. Full doc: `docs/audits/MEMORY_STORE_AUTHORITY_BOUNDARY.md`.
+**Status:** **S2D-M4 COMPLETE.** From HEAD `253f4f6`. **Behavior:** v5 shell session commands `memory os path set/show/clear` (session-only, no hidden default); `process_v4_goal_text` receives `memory_os_path` only when owner configured; v5 `show memory` labeled as v3.5 runtime store only (not v4 Memory OS JSONL); no sync/migration/unification. Bulk import / Project Memory OS / UI/menu not started. Daily-use memory **WAITING_FOR_OWNER_DECISION**. **Next allowed:** S2D-M5 only.
 
-### S2D-M2 — Teach Path Persistence Enforcement (prior)
+### S2D-M3 — Memory Store Authority Boundary Decision (prior)
 
 ### POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation (prior)
 
@@ -150,23 +151,23 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2D-M3 — Memory Store Authority Boundary Decision
+**Checkpoint ID:** S2D-M4 — v5 Owner Shell Memory OS Path Surface
 
-**Result (focused sanity):** text_cli 40/40; memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; normal_query_memory_recall 44/44; combined **161/161 PASS** — S2D-M3 run 2026-06-13
+**Result (targeted):** test_v5_memory_os_path_surface 15/15; test_v5_chat_shell 24/24; test_v4_text_cli 40/40; test_v4_memory_teach_path_enforcement 8/8; test_v4_memory_os_jsonl_preservation 20/20; test_v4_memory_management_commands 57/57; test_v4_normal_query_memory_recall 44/44; combined **215/215 PASS** — S2D-M4 run 2026-06-13
 
-**Learning Brain eval:** **19/19 PASS** — S2D-M3 run 2026-06-13
+**Learning Brain eval:** **19/19 PASS** — S2D-M4 run 2026-06-13
 
 **Full suite:** **NOT RUN by design**
 
-**Files changed:** `docs/audits/MEMORY_STORE_AUTHORITY_BOUNDARY.md`, `PROJECT_STATUS.md`
+**Files changed:** `core/services/v5/chat_shell.py`, `core/services/v5/cli_render.py`, `tests/test_v5_chat_shell.py`, `PROJECT_STATUS.md`
 
-**New files:** 1
+**New files:** 1 — `tests/test_v5_memory_os_path_surface.py`
 
-**ANTI_HARDCODE_REVIEW:** not applicable — docs-only checkpoint; no Python source/test behavior changed
+**ANTI_HARDCODE_REVIEW:** session path surface + v3-only memory labels only; no phrase-table intelligence; no hardcoded identity/capability/status answers in changed files; identity/capability queries still route through v4 processing unchanged.
 
 ---
 
-**Prior checkpoint (S2C-M9-F1 repair):** combined targeted **827/827 PASS**; Learning Brain eval **19/19 PASS**
+**Prior checkpoint (S2D-M3):** combined targeted **161/161 PASS**; Learning Brain eval **19/19 PASS**
 
 ---
 
@@ -211,7 +212,8 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2D-M1: COMPLETE (hardening / smell repair plan)
     -> S2D-M2: COMPLETE (teach path persistence enforcement)
     -> S2D-M3: COMPLETE (memory store authority boundary decision)
-    -> S2D-M4: NEXT (v5 owner shell memory os path surface)
+    -> S2D-M4: COMPLETE (v5 owner shell memory os path surface)
+    -> S2D-M5: NEXT (pattern builder runtime decision)
     -> OWNER_DECISION_REQUIRED: ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL_WITH_DEFERRED_ADVANCED_IMPORT or REQUEST_STAGE2C_FIX_REQUIRED
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts
@@ -221,6 +223,37 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2D-M4 — v5 Owner Shell Memory OS Path Surface
+
+**Start HEAD:** `253f4f6` — `docs: define memory store authority boundary`
+
+**Behavior change:**
+
+- v5 shell session commands: `memory os path set <path>`, `memory os path show`, `memory os path clear`
+- Session-only Memory OS path — not persisted globally; no hidden default path
+- `process_v4_goal_text(..., memory_os_path=...)` only when owner configured path in session
+- v5 `show memory` labeled: **Memory view: v3.5 runtime memory store.** — not v4 Memory OS JSONL
+- When Memory OS path configured in session, show-memory includes hint with configured path
+- No store migration; no sync; no unified browser; v4 CLI unchanged
+
+**Owner smoke (temp):** `%TEMP%\jarvis_s2d_m4_v5_memory_os.jsonl` — v4 teach+confirm; v5 harness: path show (not configured) → set → normal query `alpha` (Confirmed memory suggestion + memory_id) → clear → normal query `alpha` (reflex-only, no recall) → show memory (v3.5 label); direct `python main.py v4 --memory-os-path ... alpha` still PASS; no hidden file created by path set alone.
+
+**Tests:** 215/215 targeted PASS; Learning Brain 19/19 PASS.
+
+**Next allowed:** **S2D-M5 — Pattern Builder Runtime Decision**
+
+**Not started:** bulk import; Project Memory OS; UI/menu; store migration; v5.0.0 tag; release acceptance
+
+**ANTI_HARDCODE_REVIEW:** path surface + labeling only; no owner-facing fixed-truth answers added.
+
+**OWNER_VISIBLE_PROOF:**
+
+- Default v5 shell has no Memory OS path
+- Explicit set/show/clear session commands work
+- Normal query recall uses v4 Memory OS only when path configured
+- show memory clearly states v3.5 runtime store only
+- v4 direct CLI unchanged
 
 ### S2D-M3 — Memory Store Authority Boundary Decision
 

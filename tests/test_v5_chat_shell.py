@@ -89,6 +89,7 @@ class V5ChatShellTests(unittest.TestCase):
     def test_show_memory_renders_v5_memory(self):
         _, output = self._run_shell(["show memory", "exit"])
         self.assertIn("JARVIS v5 Memory Inspection", output)
+        self.assertIn("Memory view: v3.5 runtime memory store.", output)
 
     def test_natural_goal_routes_to_v4(self):
         _, output = self._run_shell(
@@ -108,7 +109,7 @@ class V5ChatShellTests(unittest.TestCase):
 
     def test_casual_answer_in_shell_is_not_plan_only(self):
         _, output = self._run_shell(["python kya hai", "exit"])
-        self.assertIn("Direct answer requested.", output)
+        self.assertIn("Unlearned reflex-only input", output)
         self.assertNotIn("Plan: Provide a direct explanation", output)
         self.assertIn("Runtime called: no", output)
 
