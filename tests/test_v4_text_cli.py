@@ -12,6 +12,7 @@ from core.services.v4.text_interface import (
     exit_code_for_result,
     render_user_response,
 )
+from core.services.v4.status_aggregator import load_project_status_snapshot
 
 
 class V4TextInterfaceTests(unittest.TestCase):
@@ -305,10 +306,19 @@ class V4TextInterfaceTests(unittest.TestCase):
         self.assertNotIn("Clarification needed.", out)
 
     def test_next_checkpoint_after_dataset_prep_in_cli(self):
+        snapshot = load_project_status_snapshot()
+        expected_next = snapshot.get("next_allowed_checkpoint", "")
+        current_checkpoint = snapshot.get("current_checkpoint_id", "")
+        self.assertTrue(expected_next.strip())
+        self.assertNotEqual(expected_next, "unknown")
+        self.assertTrue(current_checkpoint.strip())
+        self.assertNotEqual(current_checkpoint, "unknown")
+
         out = self._run_v4("Next checkpoint kya hai aur dataset prep ke baad kyun?")
         self.assertIn("Next allowed checkpoint:", out)
-        self.assertIn("O1", out)
-        self.assertIn("Owner-Visible Acceptance Demo", out)
+        self.assertIn(expected_next, out)
+        self.assertIn(current_checkpoint, out)
+        self.assertIn("PROJECT_STATUS", out)
         self.assertNotIn("Clarification needed.", out)
 
     def test_priority_disagreement_footer_not_intent_unclear(self):

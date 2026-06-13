@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M3 — Memory Confirmation and Promotion Gate).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M3A — Align Stale Text CLI Checkpoint Expectation).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -79,9 +79,11 @@ Repository evidence wins over documentation when they disagree.
 
 **Checkpoint ID:** S2-M3 — Memory Confirmation and Promotion Gate
 
-**Result (targeted only, per owner speed policy):** memory confirmation service 35/35; memory observation store 30/30; memory organization contracts 25/25; identity/status 25/25; knowledge graph 19/19; text_cli 39/40 (1 pre-existing: `test_next_checkpoint_after_dataset_prep_in_cli` expects O1; Stage 2A path active); Learning Brain eval PASS (19/19) — S2-M3 run 2026-06-13
+**Result (targeted only, per owner speed policy):** memory confirmation service 35/35; memory observation store 30/30; memory organization contracts 25/25; identity/status 25/25; knowledge graph 19/19; text_cli 40/40; Learning Brain eval PASS (19/19) — S2-M3A run 2026-06-13
 
-**Full suite:** **NOT RUN by design** (owner speed policy for S2-M3)
+**S2-M3A corrective patch (start HEAD `94dd623`):** aligned `test_next_checkpoint_after_dataset_prep_in_cli` to read next/current checkpoint from `load_project_status_snapshot()` (Stage 2A source of truth: S2-M4 next). Stale O1 expectation removed. **New files:** 0. **Runtime behavior unchanged.**
+
+**Full suite:** **NOT RUN by design** (owner speed policy)
 
 **S2-M3 files changed:**
 
@@ -138,7 +140,6 @@ Repository evidence wins over documentation when they disagree.
 | **Daily-use acceptance** | Deferred until Stage 2A complete |
 | **Reflex purity runtime** | Greeting/casual_answer tables remain until S2-M5 |
 | **Real local model / production routing** | Not enabled |
-| **text_cli O1 expectation** | Pre-existing: `test_next_checkpoint_after_dataset_prep_in_cli` expects O1; Stage 2A path shows S2-M4 next after S2-M3 |
 
 ---
 
