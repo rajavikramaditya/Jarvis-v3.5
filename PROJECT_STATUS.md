@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M2 — Teach Path Persistence Enforcement).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M3 — Memory Store Authority Boundary Decision).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,14 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `02fb61c` — `docs: plan memory os hardening before advanced ingestion` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `fix: require memory os path for teach command` |
+| **Start HEAD** | `b299354` — `fix: require memory os path for teach command` |
+| **Final HEAD** | verify: `git log -1 --oneline` — `docs: define memory store authority boundary` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **S2D-M2** — Teach Path Persistence Enforcement |
-| **Next allowed checkpoint** | **S2D-M3** — Memory Store Authority Boundary Decision |
-| **Next required action** | **S2D-M3 — Memory Store Authority Boundary Decision** — docs-only store authority boundary; no tag/release; bulk import blocked until P0 hardening complete |
+| **Latest verified checkpoint** | **S2D-M3** — Memory Store Authority Boundary Decision |
+| **Next allowed checkpoint** | **S2D-M4** — v5 Owner Shell Memory OS Path Surface |
+| **Next required action** | **S2D-M4 — v5 Owner Shell Memory OS Path Surface** — optional memory_os_path + v5 show-memory labeling; no tag/release; bulk import blocked |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
 | **Stage 2C owner usability validation** | **COMPLETE** — core flows usable; command-heavy UX; bulk import/UI deferred |
@@ -72,6 +72,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | `core/services/v4/memory_observation_store.py` | Observation and teaching-candidate store (S2-M2) |
 | `core/services/v4/memory_confirmation_service.py` | Confirmation and promotion gate (S2-M3) |
 | `core/services/v4/memory_pattern_builder.py` | Pattern builder from confirmed memory (S2-M4) |
+| `docs/audits/MEMORY_STORE_AUTHORITY_BOUNDARY.md` | v3/v4/v5 memory store authority boundary (S2D-M3) |
 
 ---
 
@@ -116,15 +117,16 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **POST-S2C-M9-F1** | `100464b` | Complete — Owner-Style Memory OS Usability Validation |
 | **S2D-M0** | `cecca44` | Complete — Memory OS Master Maturity + Runtime Integration Audit |
 | **S2D-M1** | `02fb61c` | Complete — Memory OS Hardening / Smell Repair Plan |
-| **S2D-M2** | verify: `git log -1 --oneline` | Complete — Teach Path Persistence Enforcement |
+| **S2D-M2** | `b299354` | Complete — Teach Path Persistence Enforcement |
+| **S2D-M3** | verify: `git log -1 --oneline` | Complete — Memory Store Authority Boundary Decision |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2D-M2 — Teach Path Persistence Enforcement
+**Checkpoint ID:** S2D-M3 — Memory Store Authority Boundary Decision
 
-**Status:** **S2D-M2 COMPLETE.** `memory teach` without `--memory-os-path` now fails with `missing_required_flag:--memory-os-path`; no candidate/observation created; no hidden persistence. Explicit-path teach/confirm/recall/normal-query recall unchanged. NL memory phrases do not mutate memory. **Targeted tests PASS:** teach_path_enforcement 14/14; teaching_candidate_surface 37/37; memory_persistence_config 36/36; memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; normal_query_memory_recall 44/44; text_cli 40/40; combined **248/248 PASS**; Learning Brain eval **19/19 PASS**. Daily-use memory **WAITING_FOR_OWNER_DECISION**. Bulk import / Project Memory OS / UI/menu not started. **Next allowed:** S2D-M3 only.
+**Status:** **S2D-M3 COMPLETE.** Docs-only checkpoint from HEAD `b299354`. **Authority decision:** v4 Memory OS JSONL = owner-confirmed Memory OS truth (`--memory-os-path`); v3.5 MemoryService JSON = kernel runtime learning/harness/v5 preference store (`--memory-path`); working memory = temporary/session-only; v5 show memory = v3-only (must be labeled — S2D-M4); no hidden sync/migration. **P0 docs hardening complete.** Bulk import / Project Memory OS / UI/menu not started. Daily-use memory **WAITING_FOR_OWNER_DECISION**. **Next allowed:** S2D-M4 only. Full doc: `docs/audits/MEMORY_STORE_AUTHORITY_BOUNDARY.md`.
 
-### S2D-M1 — Memory OS Hardening / Smell Repair Plan (prior)
+### S2D-M2 — Teach Path Persistence Enforcement (prior)
 
 ### POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation (prior)
 
@@ -148,19 +150,19 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2D-M2 — Teach Path Persistence Enforcement
+**Checkpoint ID:** S2D-M3 — Memory Store Authority Boundary Decision
 
-**Result (targeted):** memory_teach_path_enforcement 14/14; teaching_candidate_surface 37/37; memory_persistence_config 36/36; memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; normal_query_memory_recall 44/44; text_cli 40/40; combined **248/248 PASS** — S2D-M2 run 2026-06-13
+**Result (focused sanity):** text_cli 40/40; memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; normal_query_memory_recall 44/44; combined **161/161 PASS** — S2D-M3 run 2026-06-13
 
-**Learning Brain eval:** **19/19 PASS** — S2D-M2 run 2026-06-13
+**Learning Brain eval:** **19/19 PASS** — S2D-M3 run 2026-06-13
 
 **Full suite:** **NOT RUN by design**
 
-**Files changed:** `core/services/v4/text_cli.py`, `tests/test_v4_memory_teach_path_enforcement.py` (new), `tests/test_v4_teaching_candidate_surface.py`, `tests/test_v4_memory_persistence_config.py`, `PROJECT_STATUS.md`
+**Files changed:** `docs/audits/MEMORY_STORE_AUTHORITY_BOUNDARY.md`, `PROJECT_STATUS.md`
 
-**New files:** 1 test file
+**New files:** 1
 
-**ANTI_HARDCODE_REVIEW:** required yes — `text_cli.py` change adds path gate/error text only; no owner-facing phrase tables, regex NL, or assistant knowledge added; verified identity/capability/status routes unchanged in targeted tests
+**ANTI_HARDCODE_REVIEW:** not applicable — docs-only checkpoint; no Python source/test behavior changed
 
 ---
 
@@ -208,7 +210,8 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2D-M0: COMPLETE (memory os maturity + runtime integration audit)
     -> S2D-M1: COMPLETE (hardening / smell repair plan)
     -> S2D-M2: COMPLETE (teach path persistence enforcement)
-    -> S2D-M3: NEXT (memory store authority boundary decision)
+    -> S2D-M3: COMPLETE (memory store authority boundary decision)
+    -> S2D-M4: NEXT (v5 owner shell memory os path surface)
     -> OWNER_DECISION_REQUIRED: ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL_WITH_DEFERRED_ADVANCED_IMPORT or REQUEST_STAGE2C_FIX_REQUIRED
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts
@@ -218,6 +221,37 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2D-M3 — Memory Store Authority Boundary Decision
+
+**Start HEAD:** `b299354` — `fix: require memory os path for teach command`
+
+**Scope:** Docs-only — no source/test changes; no migration; no unification; no bulk import.
+
+**Authority decision:**
+
+| Store / surface | Authority |
+|-----------------|-----------|
+| v4 Memory OS JSONL (`--memory-os-path`) | Owner-confirmed Memory OS truth |
+| v3.5 MemoryService JSON (`--memory-path`) | Kernel runtime learning / harness / v5 preferences |
+| Working memory | Temporary session-only — not truth |
+| v5 show memory | v3 JSON only — must be labeled (S2D-M4) |
+
+**Rules locked:** no hidden sync; no silent migration; bulk import blocked; vector/graph/RAG are evidence layers not truth stores.
+
+**Doc:** `docs/audits/MEMORY_STORE_AUTHORITY_BOUNDARY.md`
+
+**P0 docs hardening:** **COMPLETE** (S2D-M2 code + S2D-M3 boundary doc)
+
+**Next allowed:** **S2D-M4 — v5 Owner Shell Memory OS Path Surface**
+
+**ANTI_HARDCODE_REVIEW:** not applicable — docs-only
+
+**OWNER_VISIBLE_PROOF:**
+
+- Parallel stores documented with explicit authority
+- v3 legacy-active; v4 primary Memory OS truth; not unified
+- Migration not started; bulk import not authorized
 
 ### S2D-M2 — Teach Path Persistence Enforcement
 
