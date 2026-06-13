@@ -14,6 +14,7 @@
 # - Stage 2C S2C-M4: gated normal-query memory recall when explicit `--memory-os-path` is supplied
 # - Stage 2C S2C-M5: strict `memory correct` command creates pending TeachingCandidate only
 # - Stage 2C S2C-M6: strict `memory supersede` command via MemoryConfirmationService.supersede_memory()
+# - Stage 2C S2C-M7: strict `working memory` commands for temporary session context only
 # =========================================================
 
 import argparse
@@ -60,6 +61,12 @@ from core.services.v4.text_interface import (
     render_user_response,
 )
 from core.services.v4.tool_selection_service import ToolSelectionService
+from core.services.v4.working_memory_service import (
+    CONTEXT_LABEL,
+    WorkingMemoryItem,
+    WorkingMemoryService,
+    WorkingMemorySnapshot,
+)
 
 V4_COMMAND = "v4"
 OBSERVATION_CONTEXT_PREFIX = "s2b:v4_pipeline"
@@ -87,6 +94,8 @@ _PIPELINE_OBSERVATION_STORE: MemoryObservationStore | None = None
 _PIPELINE_OBSERVATION_JSONL_PATH: str | Path | None = None
 _PIPELINE_MEMORY_OS_PATH: str | Path | None = None
 _PIPELINE_CONFIRMATION_SERVICE: MemoryConfirmationService | None = None
+_PIPELINE_WORKING_MEMORY_SERVICE: WorkingMemoryService | None = None
+WORKING_MEMORY_COMMAND_PREFIX = "working memory"
 
 
 class MemoryTeachCommandError(ValueError):
@@ -95,6 +104,10 @@ class MemoryTeachCommandError(ValueError):
 
 class MemoryCommandError(ValueError):
     """Strict memory command validation or execution error."""
+
+
+class WorkingMemoryCommandError(ValueError):
+    """Strict working-memory command validation or execution error."""
 
 
 @dataclass(frozen=True)
@@ -1540,6 +1553,197 @@ def execute_memory_supersede_command(
     return rendered
 
 
+def is_working_memory_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(WORKING_MEMORY_COMMAND_PREFIX)
+
+
+def _resolve_working_memory_service(
+    service: WorkingMemoryService | None = None,
+) -> WorkingMemoryService:
+    global _PIPELINE_WORKING_MEMORY_SERVICE
+    if service is not None:
+        return service
+    if _PIPELINE_WORKING_MEMORY_SERVICE is None:
+        _PIPELINE_WORKING_MEMORY_SERVICE = WorkingMemoryService(session_id="v4_cli_session")
+    return _PIPELINE_WORKING_MEMORY_SERVICE
+
+
+def configure_pipeline_working_memory_service(
+    service: WorkingMemoryService | None = None,
+) -> WorkingMemoryService:
+    global _PIPELINE_WORKING_MEMORY_SERVICE
+    _PIPELINE_WORKING_MEMORY_SERVICE = service or WorkingMemoryService(session_id="v4_cli_session")
+    return _PIPELINE_WORKING_MEMORY_SERVICE
+
+
+def get_pipeline_working_memory_service() -> WorkingMemoryService | None:
+    return _PIPELINE_WORKING_MEMORY_SERVICE
+
+
+def reset_pipeline_working_memory_service() -> None:
+    global _PIPELINE_WORKING_MEMORY_SERVICE
+    _PIPELINE_WORKING_MEMORY_SERVICE = None
+
+
+def _render_working_memory_command_error(error: str) -> str:
+    return "\n".join(
+        [
+            "Working memory command error.",
+            "",
+            f"Error: {error}",
+            'Required forms: working memory set --key <key> --value "<summary>"',
+            "                 working memory get --key <key>",
+            "                 working memory list",
+            "                 working memory clear --key <key>",
+            "                 working memory clear --all",
+            "Optional: --turns <N> on set (session turn TTL)",
+            "Temporary/session-only. No persistence. Not confirmed long-term memory.",
+            "No action was executed.",
+        ]
+    )
+
+
+def _render_working_memory_item(item: WorkingMemoryItem) -> list[str]:
+    return [
+        f"item_id: {item.item_id}",
+        f"key: {item.key}",
+        f"value_summary: {item.value_summary}",
+        f"source: {item.source}",
+        f"scope: {item.scope}",
+        f"confidence: {item.confidence}",
+        f"tags: {', '.join(item.tags)}",
+        f"context_label: {CONTEXT_LABEL}",
+    ]
+
+
+def execute_working_memory_command(
+    raw_goal: str,
+    *,
+    working_memory_service: WorkingMemoryService | None = None,
+    working_argv: list[str] | None = None,
+) -> str:
+    tokens = (
+        working_argv
+        if working_argv is not None
+        else shlex.split(raw_goal.strip())
+    )
+    if len(tokens) < 3 or tokens[0].lower() != "working" or tokens[1].lower() != "memory":
+        raise WorkingMemoryCommandError("not_a_working_memory_command")
+
+    subcommand = tokens[2].lower()
+    service = _resolve_working_memory_service(working_memory_service)
+
+    if subcommand == "set":
+        parser = argparse.ArgumentParser(prog="working memory set", add_help=False)
+        parser.add_argument("--key")
+        parser.add_argument("--value")
+        parser.add_argument("--turns", type=int)
+        try:
+            args = parser.parse_args(tokens[3:])
+        except SystemExit:
+            return _render_working_memory_command_error("invalid_working_memory_set_command")
+        if not args.key or not str(args.key).strip():
+            return _render_working_memory_command_error("missing_required_flag:--key")
+        if not args.value or not str(args.value).strip():
+            return _render_working_memory_command_error("missing_required_flag:--value")
+        try:
+            item = service.put(
+                str(args.key).strip(),
+                str(args.value).strip(),
+                expires_after_turns=args.turns,
+            )
+        except ValueError as exc:
+            return _render_working_memory_command_error(str(exc))
+        lines = ["Working memory item stored.", "", "temporary/session-only: yes"]
+        lines.extend(_render_working_memory_item(item))
+        lines.extend(
+            [
+                "Persisted: no",
+                "Confirmed long-term memory: no",
+            ]
+        )
+        return "\n".join(lines)
+
+    if subcommand == "get":
+        parser = argparse.ArgumentParser(prog="working memory get", add_help=False)
+        parser.add_argument("--key")
+        try:
+            args = parser.parse_args(tokens[3:])
+        except SystemExit:
+            return _render_working_memory_command_error("invalid_working_memory_get_command")
+        if not args.key or not str(args.key).strip():
+            return _render_working_memory_command_error("missing_required_flag:--key")
+        item = service.get(str(args.key).strip())
+        if item is None:
+            return _render_working_memory_command_error(
+                f"working_memory_item_not_found:{args.key}"
+            )
+        lines = ["Working memory item.", "", "temporary/session-only: yes"]
+        lines.extend(_render_working_memory_item(item))
+        return "\n".join(lines)
+
+    if subcommand == "list":
+        if len(tokens) > 3:
+            return _render_working_memory_command_error("invalid_working_memory_list_command")
+        snapshot = service.snapshot()
+        lines = [
+            "Working memory list.",
+            "",
+            f"session_id: {snapshot.session_id}",
+            f"count: {snapshot.item_count}",
+            f"context_label: {snapshot.context_label}",
+            "temporary/session-only: yes",
+        ]
+        for index, item in enumerate(snapshot.active_items, start=1):
+            lines.extend(["", f"[{index}]"])
+            lines.extend(_render_working_memory_item(item))
+        if snapshot.item_count == 0:
+            lines.extend(["", "No active working memory items."])
+        lines.extend(["", "Persisted: no", "Confirmed long-term memory: no"])
+        return "\n".join(lines)
+
+    if subcommand == "clear":
+        parser = argparse.ArgumentParser(prog="working memory clear", add_help=False)
+        parser.add_argument("--key")
+        parser.add_argument("--all", action="store_true")
+        try:
+            args = parser.parse_args(tokens[3:])
+        except SystemExit:
+            return _render_working_memory_command_error("invalid_working_memory_clear_command")
+        if args.all and args.key:
+            return _render_working_memory_command_error("conflicting_clear_flags:--all and --key")
+        if not args.all and (not args.key or not str(args.key).strip()):
+            return _render_working_memory_command_error("missing_clear_target:--key or --all")
+        if args.all:
+            cleared = service.clear_all()
+            return "\n".join(
+                [
+                    "Working memory cleared.",
+                    "",
+                    f"items_cleared: {cleared}",
+                    "temporary/session-only: yes",
+                    "Persisted: no",
+                ]
+            )
+        cleared = service.clear(str(args.key).strip())
+        if not cleared:
+            return _render_working_memory_command_error(
+                f"working_memory_item_not_found:{args.key}"
+            )
+        return "\n".join(
+            [
+                "Working memory item cleared.",
+                "",
+                f"key: {args.key}",
+                "temporary/session-only: yes",
+                "Persisted: no",
+            ]
+        )
+
+    return _render_working_memory_command_error(f"invalid_working_memory_subcommand:{subcommand}")
+
+
 def _load_confirmed_memories_for_normal_query(
     memory_os_path: str | Path,
 ) -> list[MemoryRecord]:
@@ -1662,6 +1866,7 @@ def reset_pipeline_observation_store() -> None:
     _PIPELINE_OBSERVATION_JSONL_PATH = None
     _PIPELINE_MEMORY_OS_PATH = None
     _PIPELINE_CONFIRMATION_SERVICE = None
+    reset_pipeline_working_memory_service()
 
 
 def get_pipeline_observation_store() -> MemoryObservationStore | None:
@@ -1884,6 +2089,24 @@ def record_pipeline_observation(
 
 def v4_cli_main(argv=None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+
+    if len(argv) >= 3 and argv[0].lower() == "working" and argv[1].lower() == "memory":
+        working_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_working_memory_command(
+            " ".join(working_argv),
+            working_argv=working_argv,
+        )
+        print(output)
+        if output.startswith("Working memory command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with working memory commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
 
     if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "teach":
         teach_argv, remaining = _split_memory_teach_cli_argv(argv)

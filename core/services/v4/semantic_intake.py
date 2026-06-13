@@ -11,6 +11,7 @@
 # - Stage 2B S2B-M4: confirmed MemoryRecord application gate (explicit record only; no NL matching)
 # - Stage 2B S2B-M5: PatternRecord application gate (explicit pattern + sources only; no NL matching)
 # - Stage 2C S2C-M4: normal-query gated memory recall context (explicit records + retrieval index only)
+# - Stage 2C S2C-M7: inert working-memory snapshot context helper (explicit snapshot only)
 # =========================================================
 
 from dataclasses import dataclass
@@ -1808,6 +1809,72 @@ def attach_pattern_application_context(
     known_context = list(intake.known_context)
     if marker not in known_context:
         known_context.append(marker)
+    return GoalIntakeResult(
+        raw_input=intake.raw_input,
+        interpreted_goal=intake.interpreted_goal,
+        goal_type=intake.goal_type,
+        domain=intake.domain,
+        expected_output=intake.expected_output,
+        intake_id=intake.intake_id,
+        created_at=intake.created_at,
+        constraints=list(intake.constraints),
+        known_context=known_context,
+        missing_information=list(intake.missing_information),
+        risk_hint=intake.risk_hint,
+        memory_need=intake.memory_need,
+        tool_need=intake.tool_need,
+        clarification_required=intake.clarification_required,
+    )
+
+
+WORKING_MEMORY_CONTEXT_PREFIX = "working_memory_snapshot:"
+
+
+@dataclass(frozen=True)
+class WorkingMemoryContextHints:
+    session_id: str
+    hints: tuple[str, ...]
+    context_label: str
+
+
+def build_working_memory_context(snapshot) -> WorkingMemoryContextHints | None:
+    """Build explicit temporary session hints from caller-supplied snapshot only."""
+    if snapshot is None or getattr(snapshot, "item_count", 0) == 0:
+        return None
+    hints = tuple(
+        f"temporary_session_context:{item.key}={item.value_summary}"
+        for item in snapshot.active_items
+    )
+    return WorkingMemoryContextHints(
+        session_id=snapshot.session_id,
+        hints=hints,
+        context_label=snapshot.context_label,
+    )
+
+
+def working_memory_context_marker(hints: WorkingMemoryContextHints) -> str:
+    return (
+        f"{WORKING_MEMORY_CONTEXT_PREFIX}"
+        f"session={hints.session_id}:count={len(hints.hints)}:"
+        f"label={hints.context_label}"
+    )
+
+
+def attach_working_memory_snapshot(
+    intake: GoalIntakeResult,
+    snapshot,
+) -> GoalIntakeResult:
+    """Attach explicit working-memory snapshot marker; inert unless snapshot supplied."""
+    hints = build_working_memory_context(snapshot)
+    if hints is None:
+        return intake
+    marker = working_memory_context_marker(hints)
+    known_context = list(intake.known_context)
+    if marker not in known_context:
+        known_context.append(marker)
+    for hint in hints.hints:
+        if hint not in known_context:
+            known_context.append(hint)
     return GoalIntakeResult(
         raw_input=intake.raw_input,
         interpreted_goal=intake.interpreted_goal,
