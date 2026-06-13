@@ -9,6 +9,7 @@
 # - Baseline classification is degraded routing only, not owner-ready intelligence
 # - Does not override strong workflow signals from goal_intake_analyzer
 # - Stage 2B S2B-M4: confirmed MemoryRecord application gate (explicit record only; no NL matching)
+# - Stage 2B S2B-M5: PatternRecord application gate (explicit pattern + sources only; no NL matching)
 # =========================================================
 
 from dataclasses import dataclass
@@ -24,11 +25,13 @@ from core.contracts.v4.memory_organization import (
     MemorySourceType,
     MemoryUsePolicy,
     ObservationRecord,
+    PatternRecord,
     REFLEX_SOURCE_TYPES,
     TeachingCandidate,
     can_memory_answer,
     classify_blank_brain_source,
     validate_memory_record,
+    validate_pattern_record,
 )
 from core.contracts.v4.provider import ProviderRequest
 from core.contracts.v4.provider_config import ProviderConfig
@@ -1407,6 +1410,322 @@ def attach_confirmed_memory_application_context(
     application: ConfirmedMemoryApplicationContext,
 ) -> GoalIntakeResult:
     marker = confirmed_memory_application_context_marker(application)
+    known_context = list(intake.known_context)
+    if marker not in known_context:
+        known_context.append(marker)
+    return GoalIntakeResult(
+        raw_input=intake.raw_input,
+        interpreted_goal=intake.interpreted_goal,
+        goal_type=intake.goal_type,
+        domain=intake.domain,
+        expected_output=intake.expected_output,
+        intake_id=intake.intake_id,
+        created_at=intake.created_at,
+        constraints=list(intake.constraints),
+        known_context=known_context,
+        missing_information=list(intake.missing_information),
+        risk_hint=intake.risk_hint,
+        memory_need=intake.memory_need,
+        tool_need=intake.tool_need,
+        clarification_required=intake.clarification_required,
+    )
+
+
+PATTERN_APPLICATION_CONTEXT_PREFIX = "pattern_application:"
+
+PATTERN_ANSWER_BLOCKED_REASON = "pattern_answer_mode_blocked_by_default"
+
+
+@dataclass(frozen=True)
+class PatternApplicationContext:
+    allowed: bool
+    application_mode: str
+    subject_kind: str
+    pattern_id: str
+    pattern_type: str | None = None
+    generalized_summary: str | None = None
+    source_memory_ids: tuple[str, ...] = ()
+    use_policy: str | None = None
+    confidence: str | None = None
+    source_memory_count: int = 0
+    source_memory_policies: tuple[str, ...] = ()
+    source_memory_confidence_labels: tuple[str, ...] = ()
+    provenance_source_type: str | None = None
+    block_reason: str | None = None
+    requested_use: str | None = None
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "allowed": self.allowed,
+            "application_mode": self.application_mode,
+            "subject_kind": self.subject_kind,
+            "pattern_id": self.pattern_id,
+            "pattern_type": self.pattern_type,
+            "generalized_summary": self.generalized_summary,
+            "source_memory_ids": list(self.source_memory_ids),
+            "use_policy": self.use_policy,
+            "confidence": self.confidence,
+            "source_memory_count": self.source_memory_count,
+            "source_memory_policies": list(self.source_memory_policies),
+            "source_memory_confidence_labels": list(self.source_memory_confidence_labels),
+            "provenance_source_type": self.provenance_source_type,
+            "block_reason": self.block_reason,
+            "requested_use": self.requested_use,
+        }
+
+
+def _normalize_pattern_source_memories(
+    source_memories: dict[str, MemoryRecord] | tuple[MemoryRecord, ...] | list[MemoryRecord],
+) -> dict[str, MemoryRecord]:
+    if isinstance(source_memories, dict):
+        return dict(source_memories)
+    return {item.memory_id: item for item in source_memories}
+
+
+def _blocked_pattern_application(
+    *,
+    pattern: PatternRecord | None,
+    block_reason: str,
+    application_mode: str = APPLICATION_MODE_BLOCKED,
+    requested_use: str | None = None,
+    subject_kind: str = "pattern_record",
+    pattern_id: str | None = None,
+    source_memory_count: int = 0,
+    source_memory_policies: tuple[str, ...] = (),
+    source_memory_confidence_labels: tuple[str, ...] = (),
+) -> PatternApplicationContext:
+    resolved_id = pattern_id or (pattern.pattern_id if pattern is not None else "unknown")
+    return PatternApplicationContext(
+        allowed=False,
+        application_mode=application_mode,
+        subject_kind=subject_kind,
+        pattern_id=resolved_id,
+        pattern_type=pattern.pattern_type if pattern is not None else None,
+        generalized_summary=pattern.generalized_summary if pattern is not None else None,
+        source_memory_ids=pattern.source_memory_ids if pattern is not None else (),
+        use_policy=pattern.use_policy.value if pattern is not None else None,
+        confidence=pattern.confidence.value if pattern is not None else None,
+        source_memory_count=source_memory_count,
+        source_memory_policies=source_memory_policies,
+        source_memory_confidence_labels=source_memory_confidence_labels,
+        provenance_source_type=(
+            pattern.provenance.source_type.value if pattern is not None else None
+        ),
+        block_reason=block_reason,
+        requested_use=requested_use,
+    )
+
+
+def _validate_pattern_source_memory(memory: MemoryRecord) -> str | None:
+    if memory.lifecycle_state in INACTIVE_MEMORY_LIFECYCLE_STATES:
+        return f"{memory.lifecycle_state.value}_source_memory_cannot_support_pattern"
+    if memory.lifecycle_state is not MemoryLifecycleState.confirmed:
+        return "unconfirmed_source_memory_cannot_support_pattern"
+    if memory.owner_confirmation_status != "confirmed":
+        return "unconfirmed_source_memory_cannot_support_pattern"
+    if _memory_is_reflex_only(memory):
+        return "baseline_reflex_only_source_memory_cannot_support_pattern"
+    if _memory_has_only_source_type(memory, MemorySourceType.provider_teacher):
+        return "provider_teacher_only_source_memory_cannot_support_pattern"
+    if _memory_has_only_source_type(memory, MemorySourceType.local_model_suggestion):
+        return "local_model_suggestion_only_source_memory_cannot_support_pattern"
+    if _memory_is_advisory_only_without_owner_confirmation(memory):
+        return "advisory_only_source_memory_cannot_support_pattern"
+    memory_errors = validate_memory_record(memory)
+    if memory_errors:
+        return memory_errors[0]
+    return None
+
+
+def _resolve_pattern_application_mode(
+    pattern: PatternRecord,
+) -> tuple[str, bool, str | None]:
+    if pattern.use_policy is MemoryUsePolicy.may_answer:
+        return APPLICATION_MODE_BLOCKED, False, PATTERN_ANSWER_BLOCKED_REASON
+    if pattern.use_policy is MemoryUsePolicy.needs_confirmation:
+        return APPLICATION_MODE_BLOCKED, False, "needs_confirmation_use_policy"
+    if pattern.use_policy is MemoryUsePolicy.needs_clarification:
+        return APPLICATION_MODE_BLOCKED, False, "needs_clarification_use_policy"
+    if pattern.use_policy is MemoryUsePolicy.blocked:
+        return APPLICATION_MODE_BLOCKED, False, "blocked_use_policy"
+    if pattern.use_policy is MemoryUsePolicy.approval_required:
+        return APPLICATION_MODE_BLOCKED, False, "approval_required_use_policy"
+    if pattern.use_policy is MemoryUsePolicy.may_suggest:
+        return APPLICATION_MODE_SUGGEST, True, None
+    if pattern.use_policy is MemoryUsePolicy.may_route:
+        return APPLICATION_MODE_ROUTE, True, None
+    return APPLICATION_MODE_BLOCKED, False, "unsupported_use_policy"
+
+
+def build_pattern_application(
+    pattern: PatternRecord | ObservationRecord | TeachingCandidate,
+    source_memories: dict[str, MemoryRecord] | tuple[MemoryRecord, ...] | list[MemoryRecord] | None = None,
+    *,
+    requested_use: MemoryUsePolicy | None = None,
+) -> PatternApplicationContext:
+    """Evaluate explicit PatternRecord for gated suggest/route application; no raw-input matching."""
+    requested_label = requested_use.value if requested_use is not None else None
+
+    if isinstance(pattern, ObservationRecord):
+        return _blocked_pattern_application(
+            pattern=None,
+            pattern_id=pattern.observation_id,
+            subject_kind="observation_record",
+            block_reason="observation_cannot_be_pattern_source",
+            requested_use=requested_label,
+        )
+
+    if isinstance(pattern, TeachingCandidate):
+        block_reason = "teaching_candidate_cannot_be_pattern_source"
+        if pattern.status == "rejected":
+            block_reason = "rejected_candidate_cannot_be_pattern_source"
+        return _blocked_pattern_application(
+            pattern=None,
+            pattern_id=pattern.candidate_id,
+            subject_kind="teaching_candidate",
+            block_reason=block_reason,
+            requested_use=requested_label,
+        )
+
+    if source_memories is None:
+        source_memories = {}
+
+    memory_map = _normalize_pattern_source_memories(source_memories)
+
+    if not pattern.source_memory_ids:
+        return _blocked_pattern_application(
+            pattern=pattern,
+            block_reason="pattern_requires_source_memory_ids",
+            requested_use=requested_label,
+        )
+
+    pattern_errors = validate_pattern_record(pattern)
+    if pattern_errors:
+        return _blocked_pattern_application(
+            pattern=pattern,
+            block_reason=pattern_errors[0],
+            requested_use=requested_label,
+        )
+
+    if len(pattern.source_memory_ids) < pattern.minimum_confirmed_examples:
+        return _blocked_pattern_application(
+            pattern=pattern,
+            block_reason="insufficient_confirmed_examples",
+            requested_use=requested_label,
+        )
+
+    resolved_memories: list[MemoryRecord] = []
+    for memory_id in pattern.source_memory_ids:
+        memory = memory_map.get(memory_id)
+        if memory is None:
+            return _blocked_pattern_application(
+                pattern=pattern,
+                block_reason="unknown_source_memory_id",
+                requested_use=requested_label,
+            )
+        source_error = _validate_pattern_source_memory(memory)
+        if source_error is not None:
+            return _blocked_pattern_application(
+                pattern=pattern,
+                block_reason=source_error,
+                requested_use=requested_label,
+                source_memory_count=len(resolved_memories),
+                source_memory_policies=tuple(item.use_policy.value for item in resolved_memories),
+                source_memory_confidence_labels=tuple(
+                    item.confidence.value for item in resolved_memories
+                ),
+            )
+        resolved_memories.append(memory)
+
+    source_policies = tuple(item.use_policy.value for item in resolved_memories)
+    source_confidences = tuple(item.confidence.value for item in resolved_memories)
+
+    if requested_use is not None and requested_use is not pattern.use_policy:
+        return _blocked_pattern_application(
+            pattern=pattern,
+            block_reason="requested_use_policy_mismatch",
+            requested_use=requested_label,
+            source_memory_count=len(resolved_memories),
+            source_memory_policies=source_policies,
+            source_memory_confidence_labels=source_confidences,
+        )
+
+    application_mode, allowed, block_reason = _resolve_pattern_application_mode(pattern)
+    if not allowed:
+        return _blocked_pattern_application(
+            pattern=pattern,
+            block_reason=block_reason or "pattern_application_blocked",
+            application_mode=application_mode,
+            requested_use=requested_label,
+            source_memory_count=len(resolved_memories),
+            source_memory_policies=source_policies,
+            source_memory_confidence_labels=source_confidences,
+        )
+
+    return PatternApplicationContext(
+        allowed=True,
+        application_mode=application_mode,
+        subject_kind="pattern_record",
+        pattern_id=pattern.pattern_id,
+        pattern_type=pattern.pattern_type,
+        generalized_summary=pattern.generalized_summary,
+        source_memory_ids=pattern.source_memory_ids,
+        use_policy=pattern.use_policy.value,
+        confidence=pattern.confidence.value,
+        source_memory_count=len(resolved_memories),
+        source_memory_policies=source_policies,
+        source_memory_confidence_labels=source_confidences,
+        provenance_source_type=pattern.provenance.source_type.value,
+        block_reason=None,
+        requested_use=requested_label,
+    )
+
+
+evaluate_pattern_application = build_pattern_application
+
+
+def pattern_application_context_marker(application: PatternApplicationContext) -> str:
+    return PATTERN_APPLICATION_CONTEXT_PREFIX + json.dumps(
+        application.to_dict(),
+        sort_keys=True,
+    )
+
+
+def parse_pattern_application_context(
+    known_context: list[str] | tuple[str, ...],
+) -> PatternApplicationContext | None:
+    for item in known_context:
+        if not isinstance(item, str) or not item.startswith(PATTERN_APPLICATION_CONTEXT_PREFIX):
+            continue
+        payload = json.loads(item[len(PATTERN_APPLICATION_CONTEXT_PREFIX) :])
+        source_ids = payload.get("source_memory_ids") or []
+        policies = payload.get("source_memory_policies") or []
+        confidences = payload.get("source_memory_confidence_labels") or []
+        return PatternApplicationContext(
+            allowed=bool(payload.get("allowed")),
+            application_mode=str(payload.get("application_mode") or APPLICATION_MODE_BLOCKED),
+            subject_kind=str(payload.get("subject_kind") or "pattern_record"),
+            pattern_id=str(payload.get("pattern_id") or "unknown"),
+            pattern_type=payload.get("pattern_type"),
+            generalized_summary=payload.get("generalized_summary"),
+            source_memory_ids=tuple(str(value) for value in source_ids),
+            use_policy=payload.get("use_policy"),
+            confidence=payload.get("confidence"),
+            source_memory_count=int(payload.get("source_memory_count") or 0),
+            source_memory_policies=tuple(str(value) for value in policies),
+            source_memory_confidence_labels=tuple(str(value) for value in confidences),
+            provenance_source_type=payload.get("provenance_source_type"),
+            block_reason=payload.get("block_reason"),
+            requested_use=payload.get("requested_use"),
+        )
+    return None
+
+
+def attach_pattern_application_context(
+    intake: GoalIntakeResult,
+    application: PatternApplicationContext,
+) -> GoalIntakeResult:
+    marker = pattern_application_context_marker(application)
     known_context = list(intake.known_context)
     if marker not in known_context:
         known_context.append(marker)

@@ -10,6 +10,7 @@
 # - Honest degraded limitation when verified facts/state/provider are unavailable
 # - No Python-owned assistant knowledge; no execution claims
 # - Stage 2B S2B-M4: render explicit confirmed-memory application gate payloads only
+# - Stage 2B S2B-M5: render explicit pattern application gate payloads only
 # =========================================================
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from core.services.v4.semantic_intake import (
     APPLICATION_MODE_ROUTE,
     APPLICATION_MODE_SUGGEST,
     ConfirmedMemoryApplicationContext,
+    PatternApplicationContext,
     UNLEARNED_REFLEX_INTERPRETED_GOAL,
     parse_blank_brain_context,
     provider_teacher_metadata_from_context,
@@ -174,8 +176,62 @@ def render_confirmed_memory_application(
             "",
             f"Answer source: {CONFIRMED_MEMORY_APPLICATION_SOURCE_LABEL}",
             "raw_content: not exposed",
-            "Pattern application: not wired until S2B-M5",
+            "Pattern shell auto-application: not wired",
             "Result: confirmed memory evidence rendered; no execution claimed.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+PATTERN_APPLICATION_SOURCE_LABEL = "pattern application gate (not answer authority)"
+
+
+def render_pattern_application(application: PatternApplicationContext) -> str:
+    """Render supplied pattern application context; no raw_content exposure."""
+    if application.allowed:
+        if application.application_mode == APPLICATION_MODE_ROUTE:
+            header = "Pattern routing hint available"
+        else:
+            header = "Pattern suggestion available"
+    else:
+        header = "Pattern application blocked"
+
+    lines = [
+        header,
+        "",
+        f"subject_kind: {application.subject_kind}",
+        f"pattern_id: {application.pattern_id}",
+    ]
+    if application.pattern_type:
+        lines.append(f"pattern_type: {application.pattern_type}")
+    if application.use_policy:
+        lines.append(f"use_policy: {application.use_policy}")
+    if application.confidence:
+        lines.append(f"confidence: {application.confidence}")
+    lines.append(f"application_mode: {application.application_mode}")
+    lines.append(f"allowed: {'yes' if application.allowed else 'no'}")
+    if application.source_memory_ids:
+        lines.append(f"source_memory_ids: {', '.join(application.source_memory_ids)}")
+    lines.append(f"source_memory_count: {application.source_memory_count}")
+    if application.source_memory_policies:
+        lines.append(
+            f"source_memory_policies: {', '.join(application.source_memory_policies)}"
+        )
+    if application.provenance_source_type:
+        lines.append(f"provenance source_type: {application.provenance_source_type}")
+    if application.requested_use:
+        lines.append(f"requested_use: {application.requested_use}")
+    if application.block_reason:
+        lines.append(f"block_reason: {application.block_reason}")
+    if application.allowed and application.generalized_summary:
+        lines.append(f"generalized_summary: {application.generalized_summary}")
+    lines.extend(
+        [
+            "",
+            f"Answer source: {PATTERN_APPLICATION_SOURCE_LABEL}",
+            "Pattern answer authority: no",
+            "raw_content: not exposed",
+            "Result: pattern evidence rendered; no execution claimed.",
         ]
     )
     return "\n".join(lines)
