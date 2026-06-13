@@ -549,7 +549,8 @@ def validate_pattern_record(pattern: PatternRecord) -> list[str]:
     if pattern.provenance.source_type is MemorySourceType.baseline_reflex:
         errors.append("pattern_cannot_use_baseline_reflex_as_confirmed_evidence")
     if pattern.owner_confirmation_required is False and pattern.use_policy is MemoryUsePolicy.may_answer:
-        errors.append("pattern_may_answer_requires_owner_confirmation")
+        if pattern.provenance.source_type is not MemorySourceType.owner_confirmation:
+            errors.append("pattern_may_answer_requires_owner_confirmation")
     return errors
 
 

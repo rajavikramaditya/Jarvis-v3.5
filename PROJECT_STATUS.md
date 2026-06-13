@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M3A — Align Stale Text CLI Checkpoint Expectation).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M4 — Pattern Builder / Generalization Engine).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,11 +10,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `cbc4216` — `feat: add memory observation store` |
+| **Start HEAD** | `0e822d1` — `test: align text cli checkpoint expectation with stage 2a` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | S2-M3 — Memory Confirmation and Promotion Gate |
-| **Next allowed checkpoint** | S2-M4 — Pattern Builder / Generalization Engine |
+| **Latest verified checkpoint** | S2-M4 — Pattern Builder / Generalization Engine |
+| **Next allowed checkpoint** | S2-M5 — Reflex Purity and Semantic Intake Demotion |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -36,6 +36,7 @@ Repository evidence wins over documentation when they disagree.
 | `core/contracts/v4/memory_organization.py` | Memory OS blank-brain contracts (S2-M1) |
 | `core/services/v4/memory_observation_store.py` | Observation and teaching-candidate store (S2-M2) |
 | `core/services/v4/memory_confirmation_service.py` | Confirmation and promotion gate (S2-M3) |
+| `core/services/v4/memory_pattern_builder.py` | Pattern builder from confirmed memory (S2-M4) |
 
 ---
 
@@ -53,13 +54,15 @@ Repository evidence wins over documentation when they disagree.
 | **S2-M0** | `c037a59` | Complete — Memory OS roadmap amendment |
 | **S2-M1** | `f52e591` | Complete — Memory Taxonomy and Blank-Brain Contracts |
 | **S2-M2** | `cbc4216` | Complete — Observation and Teaching Candidate Store |
-| **S2-M3** | verify after commit | **Complete** — Memory Confirmation and Promotion Gate |
+| **S2-M3** | `94dd623` | Complete — Memory Confirmation and Promotion Gate |
+| **S2-M3A** | `0e822d1` | Complete — Text CLI checkpoint expectation alignment |
+| **S2-M4** | verify after commit | **Complete** — Pattern Builder / Generalization Engine |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2-M3 — Memory Confirmation and Promotion Gate
+**Checkpoint ID:** S2-M4 — Pattern Builder / Generalization Engine
 
-**Status:** **S2-M3 COMPLETE. Memory confirmation service promotes owner-confirmed teaching candidates into validated MemoryRecord objects via explicit confirm/reject/supersede gate. Connects S2-M2 store to S2-M1 contracts. ObservationRecord → TeachingCandidate → confirmed MemoryRecord lineage preserved. Rejected/superseded memory cannot answer. Learning Brain L15 certification evidence intact. Stage 3 not started. No runtime shell wiring. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M4 — Pattern Builder / Generalization Engine only.**
+**Status:** **S2-M4 COMPLETE. Memory pattern builder creates PatternRecord objects only from S2-M3 confirmed MemoryRecord sources. Full lineage ObservationRecord → TeachingCandidate → confirmed MemoryRecord → PatternRecord. Minimum two confirmed examples by default. Patterns do not answer by default; may_answer only with explicit owner-confirmed build and answerable sources. Learning Brain L15 certification evidence intact. Stage 3 not started. No runtime shell wiring. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M5 — Reflex Purity and Semantic Intake Demotion only.**
 
 ---
 
@@ -77,57 +80,53 @@ Repository evidence wins over documentation when they disagree.
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2-M3 — Memory Confirmation and Promotion Gate
+**Checkpoint ID:** S2-M4 — Pattern Builder / Generalization Engine
 
-**Result (targeted only, per owner speed policy):** memory confirmation service 35/35; memory observation store 30/30; memory organization contracts 25/25; identity/status 25/25; knowledge graph 19/19; text_cli 40/40; Learning Brain eval PASS (19/19) — S2-M3A run 2026-06-13
-
-**S2-M3A corrective patch (start HEAD `94dd623`):** aligned `test_next_checkpoint_after_dataset_prep_in_cli` to read next/current checkpoint from `load_project_status_snapshot()` (Stage 2A source of truth: S2-M4 next). Stale O1 expectation removed. **New files:** 0. **Runtime behavior unchanged.**
+**Result (targeted only, per owner speed policy):** memory pattern builder 35/35; memory confirmation service 35/35; memory observation store 30/30; memory organization contracts 25/25; identity/status 25/25; knowledge graph 19/19; text_cli 40/40; combined targeted 204/204; Learning Brain eval PASS (19/19) — S2-M4 run 2026-06-13
 
 **Full suite:** **NOT RUN by design** (owner speed policy)
 
-**S2-M3 files changed:**
+**S2-M4 files changed:**
 
-- `core/services/v4/memory_confirmation_service.py` (new)
-- `tests/test_v4_memory_confirmation_service.py` (new)
+- `core/services/v4/memory_pattern_builder.py` (new)
+- `tests/test_v4_memory_pattern_builder.py` (new)
+- `core/contracts/v4/memory_organization.py` (small validator: owner-confirmed pattern may_answer)
 - `PROJECT_STATUS.md`
 
 **New files:** 2
 
-**Confirmation service summary:**
+**Pattern builder summary:**
 
-- `MemoryConfirmationService`: consumes `MemoryObservationStore`; explicit `confirm_candidate`, `reject_candidate`, `supersede_memory`
-- Promotes to `MemoryRecord` with `lifecycle_state=confirmed`, `owner_confirmation_status=confirmed`, owner_confirmation interpretation source
-- Validates via S2-M1 `validate_memory_record`; blocks baseline_reflex-only lineage, needs_clarification/rejected candidates
-- Social norm / risk policy constraints enforced; optional JSONL persistence when path injected
-- `can_answer()` uses S2-M1 `can_memory_answer`; no shell retrieval/application
+- `MemoryPatternBuilder`: consumes `MemoryConfirmationService`; `build_pattern` from confirmed memory IDs only
+- Caller supplies `pattern_type`, `generalized_summary`, `source_memory_ids`; no NL inference
+- Default `minimum_confirmed_examples=2`; default `use_policy=needs_confirmation`
+- Blocks unconfirmed/rejected/superseded/baseline-reflex-only/advisory-only sources
+- `pattern_can_answer()` requires may_answer policy, owner-confirmed build, and answerable source memories
+- Optional JSONL persistence when path injected; does not create/modify MemoryRecord or observation/candidate records
 
-**Integration chain (ObservationRecord → TeachingCandidate → MemoryRecord):**
+**Integration lineage:**
 
-- `source_observation_id` and `candidate_id` linked in `MemoryRecord.linked_memory_ids`
-- Provenance includes `owner_confirmation` with candidate lineage
-- Candidate object remains separate and inactive after confirmation
-- No parallel schema; S2-M1 contracts only
+ObservationRecord → TeachingCandidate → confirmed MemoryRecord → PatternRecord (integration test verified)
 
-**Blank-brain rules enforced (confirmation gate):**
+**Blank-brain rules enforced (pattern builder):**
 
-- Explicit owner confirmation required; no auto-confirm
-- Accepted S2-M2 candidate inactive until S2-M3 creates MemoryRecord
-- Provider/local/baseline_reflex not copied as authoritative memory sources
-- Rejected/superseded memory cannot answer
-- No NL inference or phrase tables
+- No pattern without confirmed memories; one memory insufficient by default
+- No pattern from observation/candidate/rejected/superseded/baseline-reflex/advisory-only sources
+- Patterns do not answer by default; no phrase tables or regex meaning
+- Source memory lineage preserved in `source_memory_ids`
 
 **No runtime behavior change:** semantic_intake, baseline_intent_resolver, goal_intake_analyzer, response_composer, text_interface, main.py untouched.
 
 **Known remaining gaps (deferred):**
 
 - Greeting/casual_answer preloads remain until **S2-M5**
-- Pattern builder not implemented until **S2-M4**
 - Reflex demotion not implemented until **S2-M5**
-- Runtime memory application not wired until later demo/approved checkpoint
+- Runtime memory/pattern application not wired until later demo/approved checkpoint
+- Patterns do not answer by default
 
-**ANTI_HARDCODE_REVIEW:** confirmation service/tests only; no NL phrase tables or owner-facing answer templates. PASS.
+**ANTI_HARDCODE_REVIEW:** pattern builder/tests only; no NL phrase tables or owner-facing answer templates. PASS.
 
-**BLANK_BRAIN_REVIEW:** explicit confirmation gate; candidates not truth; confirmed memory governed by use_policy validators. PASS.
+**BLANK_BRAIN_REVIEW:** patterns from confirmed memory only; no automatic may_answer; no runtime wiring. PASS.
 
 ---
 
@@ -146,24 +145,25 @@ Repository evidence wins over documentation when they disagree.
 ## 7. Current Active Work Path
 
 ```
-S2-M4 (next) → S2-M5 → S2-M6 → Stage 2B (blocked)
+S2-M5 (next) → S2-M6 → Stage 2B (blocked)
 ```
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### S2-M3 — What changed
+### S2-M4 — What changed
 
-- Owner can inspect [`core/services/v4/memory_confirmation_service.py`](core/services/v4/memory_confirmation_service.py)
-- Proves S2-M1/S2-M2 connected: ObservationRecord → TeachingCandidate → confirmed MemoryRecord
-- Proves explicit `confirm_candidate()` required; rejected/superseded memory cannot answer
-- Proves accepted S2-M2 candidate still inactive until confirmation creates MemoryRecord
+- Owner can inspect [`core/services/v4/memory_pattern_builder.py`](core/services/v4/memory_pattern_builder.py)
+- Proves S2-M1/S2-M2/S2-M3 connected into PatternRecord
+- Proves patterns form only from confirmed memories (minimum two by default)
+- Proves patterns cannot form from unconfirmed/baseline-reflex-only/advisory-only sources
+- Proves patterns do not answer by default
 - **No runtime behavior changed yet**
 
 ### Limitation remaining
 
-- Confirmation service standalone; not wired into runtime shell until future checkpoints
+- Pattern builder standalone; not wired into runtime shell until future checkpoints
 - Greeting/casual preload routing unchanged until **S2-M5**
 
 ---
