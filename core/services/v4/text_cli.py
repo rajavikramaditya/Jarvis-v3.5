@@ -13,6 +13,7 @@
 # - Stage 2C S2C-M2: strict `memory recall` command lists/reads confirmed MemoryRecord only
 # - Stage 2C S2C-M4: gated normal-query memory recall when explicit `--memory-os-path` is supplied
 # - Stage 2C S2C-M5: strict `memory correct` command creates pending TeachingCandidate only
+# - Stage 2C S2C-M6: strict `memory supersede` command via MemoryConfirmationService.supersede_memory()
 # =========================================================
 
 import argparse
@@ -68,6 +69,7 @@ MEMORY_CONFIRM_COMMAND_PREFIX = "memory confirm"
 MEMORY_REJECT_COMMAND_PREFIX = "memory reject"
 MEMORY_RECALL_COMMAND_PREFIX = "memory recall"
 MEMORY_CORRECT_COMMAND_PREFIX = "memory correct"
+MEMORY_SUPERSEDE_COMMAND_PREFIX = "memory supersede"
 MEMORY_OS_PATH_FLAG = "--memory-os-path"
 CORRECTION_INTENT_LIMITATION = "correction_intent:pending"
 CORRECTION_SUPERSESSION_DEFERRED_LIMITATION = "supersession_deferred_to_s2c_m6"
@@ -162,6 +164,20 @@ class MemoryCorrectCommand:
 @dataclass(frozen=True)
 class MemoryCorrectCommandParseResult:
     command: MemoryCorrectCommand | None = None
+    error: str | None = None
+    memory_os_path: str | None = None
+
+
+@dataclass(frozen=True)
+class MemorySupersedeCommand:
+    old_memory_id: str
+    candidate_id: str
+    note: str | None = None
+
+
+@dataclass(frozen=True)
+class MemorySupersedeCommandParseResult:
+    command: MemorySupersedeCommand | None = None
     error: str | None = None
     memory_os_path: str | None = None
 
@@ -403,6 +419,11 @@ def is_memory_recall_command(raw_goal: str) -> bool:
 def is_memory_correct_command(raw_goal: str) -> bool:
     normalized = " ".join(str(raw_goal or "").strip().lower().split())
     return normalized.startswith(MEMORY_CORRECT_COMMAND_PREFIX)
+
+
+def is_memory_supersede_command(raw_goal: str) -> bool:
+    normalized = " ".join(str(raw_goal or "").strip().lower().split())
+    return normalized.startswith(MEMORY_SUPERSEDE_COMMAND_PREFIX)
 
 
 def parse_memory_recall_command(raw_goal: str) -> MemoryRecallCommandParseResult | None:
@@ -1269,6 +1290,256 @@ def execute_memory_correct_command(
     return rendered
 
 
+def parse_memory_supersede_command(raw_goal: str) -> MemorySupersedeCommandParseResult | None:
+    if not is_memory_supersede_command(raw_goal):
+        return None
+    try:
+        tokens = shlex.split(raw_goal.strip())
+    except ValueError as exc:
+        return MemorySupersedeCommandParseResult(error=f"invalid_memory_supersede_command:{exc}")
+    return _parse_memory_supersede_tokens(tokens)
+
+
+def parse_memory_supersede_argv(argv: list[str]) -> MemorySupersedeCommandParseResult | None:
+    if len(argv) < 2 or argv[0].lower() != "memory" or argv[1].lower() != "supersede":
+        return None
+    return _parse_memory_supersede_tokens(argv)
+
+
+def _parse_memory_supersede_tokens(tokens: list[str]) -> MemorySupersedeCommandParseResult:
+    if len(tokens) < 2 or tokens[0].lower() != "memory" or tokens[1].lower() != "supersede":
+        return MemorySupersedeCommandParseResult(error="invalid_memory_supersede_command")
+
+    parser = argparse.ArgumentParser(prog="memory supersede", add_help=False)
+    parser.add_argument("--memory-os-path")
+    parser.add_argument("--old")
+    parser.add_argument("--candidate")
+    parser.add_argument("--note")
+    parser.add_argument("--reason")
+    try:
+        args = parser.parse_args(tokens[2:])
+    except SystemExit:
+        return MemorySupersedeCommandParseResult(error="invalid_memory_supersede_command")
+
+    memory_os_path = str(args.memory_os_path).strip() if args.memory_os_path else None
+    if memory_os_path == "":
+        memory_os_path = None
+
+    if memory_os_path is None:
+        return MemorySupersedeCommandParseResult(
+            error="missing_required_flag:--memory-os-path",
+            memory_os_path=None,
+        )
+
+    if not args.old or not str(args.old).strip():
+        return MemorySupersedeCommandParseResult(
+            error="missing_required_flag:--old",
+            memory_os_path=memory_os_path,
+        )
+    if not args.candidate or not str(args.candidate).strip():
+        return MemorySupersedeCommandParseResult(
+            error="missing_required_flag:--candidate",
+            memory_os_path=memory_os_path,
+        )
+
+    note = str(args.note).strip() if args.note else None
+    if note == "":
+        note = None
+    reason = str(args.reason).strip() if args.reason else None
+    if reason == "":
+        reason = None
+    confirmation_note = note or reason
+    if confirmation_note is None:
+        return MemorySupersedeCommandParseResult(
+            error="missing_required_flag:--note_or_reason",
+            memory_os_path=memory_os_path,
+        )
+
+    return MemorySupersedeCommandParseResult(
+        command=MemorySupersedeCommand(
+            old_memory_id=str(args.old).strip(),
+            candidate_id=str(args.candidate).strip(),
+            note=confirmation_note,
+        ),
+        memory_os_path=memory_os_path,
+    )
+
+
+def _render_memory_supersede_command_error(error: str) -> str:
+    return "\n".join(
+        [
+            "Memory supersede command error.",
+            "",
+            f"Error: {error}",
+            'Required form: memory supersede --old <memory_id> --candidate <candidate_id> --note "<owner note>"',
+            'Alternative: --reason "<owner reason>" instead of --note',
+            f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path>",
+            "No action was executed.",
+        ]
+    )
+
+
+def _validate_supersede_candidate(
+    store: MemoryObservationStore,
+    candidate_id: str,
+) -> tuple[TeachingCandidate | None, str | None]:
+    candidate = store.get_candidate(candidate_id)
+    if candidate is None:
+        return None, f"candidate_not_found:{candidate_id}"
+    if candidate.status == "rejected":
+        return None, f"candidate_rejected:{candidate_id}"
+    if candidate.status == "accepted":
+        return None, f"candidate_already_confirmed:{candidate_id}"
+    if candidate.status not in {"pending", "needs_clarification"}:
+        return None, f"candidate_not_supersede_eligible:{candidate_id}"
+    if teaching_candidate_is_active_memory(candidate):
+        return None, f"candidate_is_not_active_memory:{candidate_id}"
+    return candidate, None
+
+
+def _validate_supersede_target_marker(
+    candidate: TeachingCandidate,
+    old_memory_id: str,
+) -> str | None:
+    linked_target = correction_target_memory_id_from_candidate(candidate)
+    if linked_target is None:
+        return None
+    if linked_target != old_memory_id:
+        return f"correction_target_memory_mismatch:{linked_target}!={old_memory_id}"
+    return None
+
+
+def _render_memory_supersede_command_success(
+    *,
+    old_memory: MemoryRecord,
+    new_memory: MemoryRecord,
+    candidate_id: str,
+) -> str:
+    source_candidate_id, source_observation_id = _recall_lineage_fields(new_memory)
+    lines = [
+        "Memory superseded.",
+        "",
+        f"old_memory_id: {old_memory.memory_id}",
+        f"old_lifecycle_state: {old_memory.lifecycle_state.value}",
+        f"old_superseded_by_memory_id: {old_memory.superseded_by_memory_id or 'none'}",
+        f"new_memory_id: {new_memory.memory_id}",
+        f"new_lifecycle_state: {new_memory.lifecycle_state.value}",
+        f"new_supersedes_memory_id: {new_memory.supersedes_memory_id or 'none'}",
+        f"candidate_id: {candidate_id}",
+        f"new_content_summary: {new_memory.content_summary}",
+        f"new_use_policy: {new_memory.use_policy.value}",
+        f"provenance_source_type: {new_memory.provenance.source_type.value}",
+    ]
+    if source_candidate_id is not None:
+        lines.append(f"source_candidate_id: {source_candidate_id}")
+    if source_observation_id is not None:
+        lines.append(f"source_observation_id: {source_observation_id}")
+    lines.extend(
+        [
+            "Old memory deleted: no",
+            "Old memory active recall: no",
+            "New memory confirmed: yes",
+            "Lineage preserved: yes",
+            "raw_content: not exposed",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def execute_memory_supersede_command(
+    raw_goal: str,
+    *,
+    observation_store: MemoryObservationStore | None = None,
+    observation_jsonl_path: str | Path | None = None,
+    memory_os_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
+    input_channel: str = "v4_cli",
+    supersede_argv: list[str] | None = None,
+    lenient_load: bool = False,
+) -> str:
+    _ = input_channel
+    parsed = (
+        parse_memory_supersede_argv(supersede_argv)
+        if supersede_argv is not None
+        else parse_memory_supersede_command(raw_goal)
+    )
+    if parsed is None:
+        raise MemoryCommandError("not_a_memory_supersede_command")
+    if parsed.error is not None:
+        return _render_memory_supersede_command_error(parsed.error)
+    assert parsed.command is not None
+
+    if parsed.memory_os_path is None and memory_os_path is None:
+        return _render_memory_supersede_command_error("missing_required_flag:--memory-os-path")
+
+    resolved_path = _coalesce_memory_os_path(
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        observation_jsonl_path=observation_jsonl_path,
+    )
+    if resolved_path is None:
+        return _render_memory_supersede_command_error("missing_required_flag:--memory-os-path")
+
+    store = _resolve_observation_store(
+        observation_store,
+        observation_jsonl_path=resolved_path,
+        memory_os_path=memory_os_path or parsed.memory_os_path,
+        lenient_load=True if (lenient_load or parsed.memory_os_path or memory_os_path) else lenient_load,
+    )
+    service = _resolve_confirmation_service(
+        confirmation_service,
+        observation_store=store,
+        memory_os_path=resolved_path,
+        lenient_load=True if (lenient_load or parsed.memory_os_path or memory_os_path) else lenient_load,
+    )
+
+    old_memory, old_error = _validate_correction_target_memory(
+        service,
+        parsed.command.old_memory_id,
+    )
+    if old_error is not None:
+        return _render_memory_supersede_command_error(old_error)
+
+    candidate, candidate_error = _validate_supersede_candidate(
+        store,
+        parsed.command.candidate_id,
+    )
+    if candidate_error is not None:
+        return _render_memory_supersede_command_error(candidate_error)
+    assert candidate is not None
+
+    marker_error = _validate_supersede_target_marker(candidate, parsed.command.old_memory_id)
+    if marker_error is not None:
+        return _render_memory_supersede_command_error(marker_error)
+
+    try:
+        new_memory = service.supersede_memory(
+            parsed.command.old_memory_id,
+            parsed.command.candidate_id,
+            confirmed_by="owner",
+            confirmation_note=parsed.command.note,
+        )
+    except ValueError as exc:
+        return _render_memory_supersede_command_error(str(exc))
+
+    old_memory_after = service.get_memory(parsed.command.old_memory_id)
+    if old_memory_after is None:
+        return _render_memory_supersede_command_error(
+            f"memory_not_found:{parsed.command.old_memory_id}"
+        )
+
+    rendered = _render_memory_supersede_command_success(
+        old_memory=old_memory_after,
+        new_memory=new_memory,
+        candidate_id=parsed.command.candidate_id,
+    )
+    _maybe_persist_memory_os(
+        resolved_path,
+        observation_store=store,
+        confirmation_service=service,
+    )
+    return rendered
+
+
 def _load_confirmed_memories_for_normal_query(
     memory_os_path: str | Path,
 ) -> list[MemoryRecord]:
@@ -1703,6 +1974,25 @@ def v4_cli_main(argv=None) -> int:
         if remaining:
             print(
                 "v4 command error: options are not supported with memory correct commands",
+                file=sys.stderr,
+            )
+            print("No action was executed.", file=sys.stderr)
+            return 1
+        return 0
+
+    if len(argv) >= 2 and argv[0].lower() == "memory" and argv[1].lower() == "supersede":
+        supersede_argv, remaining = _split_memory_command_cli_argv(argv)
+        output = execute_memory_supersede_command(
+            " ".join(supersede_argv),
+            input_channel="v4_cli",
+            supersede_argv=supersede_argv,
+        )
+        print(output)
+        if output.startswith("Memory supersede command error."):
+            return 1
+        if remaining:
+            print(
+                "v4 command error: options are not supported with memory supersede commands",
                 file=sys.stderr,
             )
             print("No action was executed.", file=sys.stderr)

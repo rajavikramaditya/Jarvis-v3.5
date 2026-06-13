@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2C-M5 — Correction to Candidate Loop).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2C-M6 — Conflict and Supersession Owner Flow).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,14 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `3103b43` — `feat: add gated normal query memory recall` |
-| **Final HEAD** | verify: `git log -1 --oneline` (S2C-M5 commit) |
+| **Start HEAD** | `8057d3f` — `feat: add memory correction candidate command` |
+| **Final HEAD** | verify: `git log -1 --oneline` (S2C-M6 commit) |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **S2C-M5** — Correction to Candidate Loop |
-| **Next allowed checkpoint** | **S2C-M6** — Conflict and Supersession Owner Flow |
-| **Stage 2C coding** | **In progress** — S2C-M1..M5 wired; supersession/working-memory/management not wired |
+| **Latest verified checkpoint** | **S2C-M6** — Conflict and Supersession Owner Flow |
+| **Next allowed checkpoint** | **S2C-M7** — Working Memory / Active Session State |
+| **Stage 2C coding** | **In progress** — S2C-M1..M6 wired; working-memory/management not wired |
 | **Daily-use assistant readiness** | **Not accepted** |
 | **Daily-use memory acceptance** | **Not accepted** |
 | **Owner release acceptance** | **Pending** |
@@ -45,7 +45,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | 3 | Confirmed memory retrieval index | **S2C-M3** | **COMPLETE (mechanism)** — `ConfirmedMemoryRetrievalIndex`; not daily-use accepted |
 | 4 | Normal query → gated memory recall | **S2C-M4** | **COMPLETE (mechanism)** — `--memory-os-path` on normal v4 query; not daily-use accepted |
 | 5 | Correction learning loop | **S2C-M5** | **COMPLETE (mechanism)** — owner CLI `memory correct`; pending TeachingCandidate only; not daily-use accepted |
-| 6 | Conflict and supersession flow | **S2C-M6** | NOT COMPLETE |
+| 6 | Conflict and supersession flow | **S2C-M6** | **COMPLETE (mechanism)** — owner CLI `memory supersede`; lineage preserved; not daily-use accepted |
 | 7 | Working memory / active session state | **S2C-M7** | NOT COMPLETE |
 | 8 | Memory management commands | **S2C-M8** | NOT COMPLETE |
 | 9 | Full daily memory owner demo | **S2C-M9** | NOT COMPLETE |
@@ -60,7 +60,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, owner acceptance record |
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2C S2C-M1..S2C-M9 authorized |
 | `core/services/v4/memory_retrieval_index.py` | Deterministic confirmed-memory retrieval index (S2C-M3) |
-| `core/services/v4/text_cli.py` | v4 shell + memory commands + S2C-M1 persistence + S2C-M2 recall + S2C-M4 gated normal-query recall + S2C-M5 correction candidate |
+| `core/services/v4/text_cli.py` | v4 shell + memory commands + S2C-M1..M6 (persistence, recall, normal-query recall, correction, supersession) |
 | `core/services/v4/semantic_intake.py` | Blank-brain intake + memory/pattern gates + S2C-M4 normal-query recall context |
 | `core/services/v4/response_composer.py` | Evidence/status rendering + S2C-M4 normal-query memory recall renderer |
 | `core/contracts/v4/memory_organization.py` | Memory OS blank-brain contracts (S2-M1) |
@@ -102,13 +102,14 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2C-M2** | `c868e24` | Complete — Explicit Memory Recall Command Surface |
 | **S2C-M3** | `79a4ad8` | Complete — Confirmed Memory Retrieval Index |
 | **S2C-M4** | `3103b43` | Complete — Normal Query to Gated Memory Recall |
-| **S2C-M5** | verify: `git log -1 --oneline` | Complete — Correction to Candidate Loop |
+| **S2C-M5** | `8057d3f` | Complete — Correction to Candidate Loop |
+| **S2C-M6** | verify: `git log -1 --oneline` | Complete — Conflict and Supersession Owner Flow |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2C-M5 — Correction to Candidate Loop
+**Checkpoint ID:** S2C-M6 — Conflict and Supersession Owner Flow
 
-**Status:** **S2C-M5 COMPLETE.** Explicit `memory correct` command creates pending `TeachingCandidate` only when `--memory-os-path` is supplied. Target confirmed memory validated but unchanged; no `MemoryRecord` creation; no supersession (deferred to S2C-M6). Correction candidate stores owner statement, corrected summary, observation linkage, and target memory id in limitations metadata. Normal query recall still uses old confirmed memory until supersession. No informal natural-language correction parsing. No phrase tables, regex NL, embeddings/RAG/vector/graph, or hidden persistence. Learning Brain L15 certification evidence intact. Stage 3 not started. Daily-use memory **NOT accepted.** Owner release acceptance pending. v5.0.0 tag blocked. Next allowed checkpoint: **S2C-M6 — Conflict and Supersession Owner Flow**.
+**Status:** **S2C-M6 COMPLETE.** Explicit `memory supersede` command supersedes old confirmed memory with new confirmed memory from pending correction/teaching candidate via existing `MemoryConfirmationService.supersede_memory()`. Requires `--memory-os-path`, `--old`, `--candidate`, and `--note` or `--reason`. Old memory marked superseded (not deleted); new memory confirmed with lineage (`supersedes_memory_id` / `superseded_by_memory_id`). Recall list and retrieval index exclude superseded memory; normal query recall uses new memory when application gate allows. Correction target marker mismatch blocked. No informal natural-language supersession. No phrase tables, regex NL, embeddings/RAG/vector/graph, or hidden persistence. Learning Brain L15 certification evidence intact. Stage 3 not started. Daily-use memory **NOT accepted.** Owner release acceptance pending. v5.0.0 tag blocked. Next allowed checkpoint: **S2C-M7 — Working Memory / Active Session State**.
 
 ---
 
@@ -118,7 +119,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 |----------|--------|
 | **Stage 2A** | **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** (2026-06-13) |
 | **Stage 2B** | **Technically complete** — teach/confirm/reject + application gates verified in S2B-M6 |
-| **Stage 2C** | **S2C-M5 complete** — persistence + recall + index + gated normal-query recall + correction candidate wired; S2C-M6..M9 not started |
+| **Stage 2C** | **S2C-M6 complete** — persistence + recall + index + gated normal-query recall + correction + supersession wired; S2C-M7..M9 not started |
 | **Not accepted** | Daily-use assistant readiness |
 | **Not accepted** | Daily-use memory acceptance |
 | **Owner release acceptance** | **Pending** |
@@ -128,18 +129,18 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2C-M5 — Correction to Candidate Loop
+**Checkpoint ID:** S2C-M6 — Conflict and Supersession Owner Flow
 
-**Result (targeted only, per Stage 2C test policy):** memory_correction_candidate 49/49; normal_query_memory_recall 43/43; memory_retrieval_index 40/40; memory_recall_command 40/40; memory_persistence_config 34/34; pattern_application_gate 41/41; confirmed_memory_application 37/37; memory_confirmation_surface 40/40; teaching_candidate_surface 37/37; runtime_observation_capture 26/26; text_cli 40/40; reflex_purity 23/23; semantic_intake (module) pass; response_composer (module) pass; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; identity_status_state 25/25; knowledge_graph 19/19; combined targeted **649/649 PASS**; Learning Brain eval **PASS (19/19)** — S2C-M5 run 2026-06-13
+**Result (targeted only, per Stage 2C test policy):** memory_supersession_flow 51/51; memory_correction_candidate 49/49; normal_query_memory_recall 43/43; memory_retrieval_index 40/40; memory_recall_command 40/40; memory_persistence_config 34/34; pattern_application_gate 41/41; confirmed_memory_application 37/37; memory_confirmation_surface 40/40; teaching_candidate_surface 37/37; runtime_observation_capture 26/26; text_cli 40/40; reflex_purity 23/23; semantic_intake (module) pass; response_composer (module) pass; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; identity_status_state 25/25; knowledge_graph 19/19; combined targeted **700/700 PASS**; Learning Brain eval **PASS (19/19)** — S2C-M6 run 2026-06-13
 
 **Full suite:** **NOT RUN by design** (Stage 2C owner speed policy; no release/tag claim)
 
-**ANTI_HARDCODE / CORRECTION REVIEW:** required yes — pass. Strict `memory correct` command only; no informal correction parsing; no MemoryRecord creation; no supersession; old memory unchanged; explicit `--memory-os-path` required; no default path; no hidden persistence; no phrase tables; no regex NL understanding in correction path; no provider/local model truth authority; no embeddings/RAG/vector/graph; no PatternRecord application; no raw_content exposure by default.
+**ANTI_HARDCODE / SUPERSESSION REVIEW:** required yes — pass. Strict `memory supersede` command only; uses existing `MemoryConfirmationService.supersede_memory()` without duplication; no informal conflict parsing; old memory superseded not deleted; lineage preserved; explicit `--memory-os-path` required; no default path; no hidden persistence; no phrase tables; no regex NL understanding; no provider/local model truth authority; no embeddings/RAG/vector/graph; no PatternRecord; no raw_content exposure by default. `memory_confirmation_service.py` unchanged — existing API sufficient.
 
 **Files changed:**
 
 - `core/services/v4/text_cli.py`
-- `tests/test_v4_memory_correction_candidate.py` (new)
+- `tests/test_v4_memory_supersession_flow.py` (new)
 - `PROJECT_STATUS.md`
 
 **New files:** 1
@@ -152,12 +153,13 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 |---------|--------|
 | **Owner release acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **Daily-use memory acceptance** | Not accepted — S2C-M6..M9 remain |
+| **Daily-use memory acceptance** | Not accepted — S2C-M7..M9 remain |
 | **Persistence** | **Wired (S2C-M1)** — explicit `--memory-os-path` only |
 | **Memory recall command** | **Wired (S2C-M2)** — explicit `memory recall` only; requires path |
 | **Retrieval index** | **Wired (S2C-M3)** — `ConfirmedMemoryRetrievalIndex`; caller-supplied records only |
 | **Normal query memory retrieval** | **Wired (S2C-M4)** — gated recall with explicit `--memory-os-path` on normal v4 query |
 | **Correction candidate command** | **Wired (S2C-M5)** — explicit `memory correct`; pending TeachingCandidate only; requires path |
+| **Supersession command** | **Wired (S2C-M6)** — explicit `memory supersede`; old superseded + new confirmed; requires path |
 | **Shell auto-application from casual input** | Not wired |
 
 ---
@@ -173,8 +175,9 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2C-M3: COMPLETE (confirmed memory retrieval index)
     -> S2C-M4: COMPLETE (gated normal-query memory recall)
     -> S2C-M5: COMPLETE (correction to candidate loop)
-    -> S2C-M6: Conflict and Supersession Owner Flow (next allowed)
-    -> S2C-M6..M9: authorized; not started
+    -> S2C-M6: COMPLETE (conflict and supersession owner flow)
+    -> S2C-M7: Working Memory / Active Session State (next allowed)
+    -> S2C-M7..M9: authorized; not started
     -> no phrase-table intelligence
     -> no daily-use/release claim until S2C-M9 owner demo + explicit acceptance
 ```
@@ -182,6 +185,64 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2C-M6 — Conflict and Supersession Owner Flow
+
+**CLI syntax (exact):**
+
+```bash
+python main.py v4 memory supersede --memory-os-path <explicit_owner_path> --old <old_memory_id> --candidate <candidate_id> --note "owner approved supersession alpha"
+```
+
+**Alternative:** `--reason` instead of `--note`.
+
+**Full chain:**
+
+```bash
+python main.py v4 memory teach --memory-os-path <path> --type semantic --summary "original summary alpha" --statement "owner statement alpha"
+python main.py v4 memory confirm --memory-os-path <path> --candidate <teach_candidate_id> --note "owner confirmed alpha"
+python main.py v4 memory correct --memory-os-path <path> --memory <old_memory_id> --summary "corrected summary alpha" --statement "owner correction alpha" --policy may_suggest
+python main.py v4 memory supersede --memory-os-path <path> --old <old_memory_id> --candidate <correction_candidate_id> --note "owner approved supersession alpha"
+python main.py v4 memory recall --memory-os-path <path> --list
+python main.py v4 --memory-os-path <path> "alpha"
+```
+
+**Behavior:** old memory → `superseded` (not deleted); new memory → `confirmed`; lineage via `supersedes_memory_id` / `superseded_by_memory_id`; recall list excludes old; retrieval index excludes old; normal query uses new memory when application gate allows (e.g. `may_suggest` on correction candidate).
+
+**Recall --id on superseded memory:** blocked as inactive (`memory_not_found`).
+
+**Known remaining gaps:**
+
+- Working memory not implemented until **S2C-M7**
+- Memory management commands not implemented until **S2C-M8**
+- Daily memory demo pending **S2C-M9**
+
+**OWNER_VISIBLE_PROOF:**
+
+- Explicit `memory supersede` marks old memory superseded
+- New memory becomes confirmed through MemoryConfirmationService
+- Old memory excluded from active recall/retrieval
+- Normal query uses new memory after supersession (when use_policy passes gate)
+- Non-command replacement-like text does not supersede
+- No deletion; lineage preserved
+
+**Owner smokes (2026-06-13):**
+
+```bash
+set MEMORY_OS_TEST_PATH=%TEMP%\jarvis_memory_os_supersession_test.jsonl
+python main.py v4 memory teach --memory-os-path %MEMORY_OS_TEST_PATH% --type semantic --summary "original summary alpha" --statement "owner statement alpha" --policy may_suggest
+python main.py v4 memory confirm --memory-os-path %MEMORY_OS_TEST_PATH% --candidate <id> --note "owner confirmed alpha"
+python main.py v4 memory correct --memory-os-path %MEMORY_OS_TEST_PATH% --memory <old_id> --summary "corrected summary alpha" --statement "owner correction alpha" --policy may_suggest
+python main.py v4 memory supersede --memory-os-path %MEMORY_OS_TEST_PATH% --old <old_id> --candidate <correction_id> --note "owner approved supersession alpha"
+python main.py v4 memory recall --memory-os-path %MEMORY_OS_TEST_PATH% --list
+python main.py v4 --memory-os-path %MEMORY_OS_TEST_PATH% "alpha"
+python main.py v4 "replace this"
+python main.py v4 "yes correct it"
+python main.py v4 "haan isko badal do"
+python main.py v4 "hello jarvis"
+python main.py v4 "tum kya kar sakte ho"
+python main.py v4 "what is your status"
+```
 
 ### S2C-M5 — Correction to Candidate Loop
 
@@ -202,7 +263,7 @@ python main.py v4 memory correct --memory-os-path <explicit_owner_path> --summar
 
 **Known remaining gaps:**
 
-- Supersession owner flow not implemented until **S2C-M6**
+- Supersession wired in **S2C-M6**
 - Working memory not implemented until **S2C-M7**
 - Memory management commands not implemented until **S2C-M8**
 - Daily memory demo pending **S2C-M9**
@@ -251,7 +312,7 @@ python main.py v4 --memory-os-path <explicit_owner_path> "what do you know about
 
 **Known remaining gaps:**
 
-- Supersession owner flow not implemented until **S2C-M6**
+- Supersession wired in **S2C-M6**
 - Working memory not implemented until **S2C-M7**
 - Memory management commands not implemented until **S2C-M8**
 - Daily memory demo pending **S2C-M9**
@@ -428,8 +489,8 @@ python main.py v4 "what is your status"
 | 2 Explicit recall | `memory recall --memory-os-path`; list/read confirmed MemoryRecord | No normal-query recall | S2C-M4 | `semantic_intake.py`, `response_composer.py`, `test_v4_normal_query_memory_recall.py` | Unconfirmed memory answering; phrase-table matching |
 | 3 Retrieval index | `ConfirmedMemoryRetrievalIndex`; deterministic ranking over caller-supplied confirmed records | No normal-query shell wiring | S2C-M4 | `semantic_intake.py`, `response_composer.py`, `text_cli.py`, `test_v4_normal_query_memory_recall.py` | Slipping into embeddings/RAG/phrase tables |
 | 4 Normal query recall | `python main.py v4 --memory-os-path <path> "<query>"`; retrieval index + application gate | Supersession/working-memory not wired | S2C-M6..M8 | `text_cli.py`, `semantic_intake.py`, tests | Unconfirmed memory answering; phrase-table matching |
-| 5 Correction loop | `python main.py v4 memory correct --memory-os-path <path> ...` | Supersession not wired | S2C-M6 | `text_cli.py`, `test_v4_memory_correction_candidate.py` | Auto-correction from casual input |
-| 6 Supersession | `MemoryConfirmationService.supersede_memory()` API | No owner CLI supersede/conflict flow | S2C-M6 | `text_cli.py`, `response_composer.py`, `test_v4_memory_supersession_flow.py` | Silent supersession; lineage loss |
+| 5 Correction loop | `python main.py v4 memory correct --memory-os-path <path> ...` | Supersession wired in S2C-M6 | S2C-M6 | `text_cli.py`, `test_v4_memory_correction_candidate.py` | Auto-correction from casual input |
+| 6 Supersession | `python main.py v4 memory supersede --memory-os-path <path> --old <id> --candidate <id> --note ...` | Working memory/management not wired | S2C-M7..M8 | `text_cli.py`, `test_v4_memory_supersession_flow.py` | Silent supersession; lineage loss |
 | 7 Working memory | Long-term Memory OS contracts only | No session-scoped working memory service | S2C-M7 | `working_memory_service.py`, `test_v4_working_memory_service.py` | Temp context promoted to long-term truth |
 | 8 Management commands | Reject only | No inspect/audit/export/archive | S2C-M8 | `memory_management_service.py`, `text_cli.py`, `test_v4_memory_management_commands.py` | Silent deletion; unapproved export |
 | 9 Daily memory demo | S2B-M6 internal demo only | No end-to-end daily-use proof | S2C-M9 | `PROJECT_STATUS.md` only | Premature daily-use acceptance claim |
