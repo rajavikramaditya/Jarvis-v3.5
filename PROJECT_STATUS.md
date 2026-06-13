@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2C-M9 — Daily Memory Owner-Visible Demo).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2C-M9-F1 — Unified Memory JSONL Preservation Repair).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,17 +10,18 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `43c024a` — `feat: add memory management audit commands` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `docs: record stage 2c daily memory demo` |
+| **Start HEAD** | `6df1ec3` — `docs: record stage 2c daily memory demo` |
+| **Final HEAD** | verify: `git log -1 --oneline` — `fix: preserve unified memory jsonl records during recall` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **S2C-M9** — Daily Memory Owner-Visible Demo |
+| **Latest verified checkpoint** | **S2C-M9-F1** — Unified Memory JSONL Preservation Repair |
+| **Next allowed checkpoint** | **OWNER_DECISION** — `ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL` or `REQUEST_STAGE2C_FIX_REQUIRED` |
 | **Next required action** | **OWNER_DECISION_REQUIRED** — `ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL` or `REQUEST_STAGE2C_FIX_REQUIRED` |
-| **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — end-to-end demo recorded; **technical demo FAIL** |
-| **Stage 2C technical demo** | **FAIL** — normal-query observation flush drops `memory_record` rows from JSONL |
+| **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9 demo FAIL repaired in S2C-M9-F1 |
+| **Stage 2C technical demo** | **PASS (re-demo after S2C-M9-F1)** — unified JSONL preserves `memory_record` rows after normal-query observation flush |
 | **Daily-use assistant readiness** | **Not accepted** |
-| **Daily-use memory acceptance** | **NOT ACCEPTED** — owner decision required |
+| **Daily-use memory acceptance** | **WAITING_FOR_OWNER_DECISION** — repair tests + mini re-demo pass; owner must explicitly accept |
 | **Owner release acceptance** | **Pending** |
 | **Owner acceptance** | **Pending** |
 | **v5.0.0 tag** | **Blocked** |
@@ -49,7 +50,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | 6 | Conflict and supersession flow | **S2C-M6** | **COMPLETE (mechanism)** — owner CLI `memory supersede`; lineage preserved; not daily-use accepted |
 | 7 | Working memory / active session state | **S2C-M7** | **COMPLETE (mechanism)** — `WorkingMemoryService` + strict CLI; in-memory session-only; not daily-use accepted |
 | 8 | Memory management commands | **S2C-M8** | **COMPLETE (mechanism)** — inspect/candidates/audit/export/archive; not daily-use accepted |
-| 9 | Full daily memory owner demo | **S2C-M9** | **COMPLETE (demo recorded)** — end-to-end demo **FAIL**; fix required before acceptance |
+| 9 | Full daily memory owner demo | **S2C-M9** | **COMPLETE (demo recorded)** — initial demo **FAIL**; **S2C-M9-F1 repair PASS**; owner decision pending |
 
 ---
 
@@ -109,13 +110,14 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2C-M6** | `2efb398` | Complete — Conflict and Supersession Owner Flow |
 | **S2C-M7** | `5d77744` | Complete — Working Memory / Active Session State |
 | **S2C-M8** | `43c024a` | Complete — Memory Management and Audit Commands |
-| **S2C-M9** | verify: `git log -1 --oneline` | Complete — Daily Memory Owner-Visible Demo (technical demo **FAIL**) |
+| **S2C-M9** | `6df1ec3` | Complete — Daily Memory Owner-Visible Demo (initial technical demo **FAIL**) |
+| **S2C-M9-F1** | verify: `git log -1 --oneline` | Complete — Unified Memory JSONL Preservation Repair (re-demo **PASS**) |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2C-M9 — Daily Memory Owner-Visible Demo
+**Checkpoint ID:** S2C-M9-F1 — Unified Memory JSONL Preservation Repair
 
-**Status:** **S2C-M9 COMPLETE (demo recorded).** End-to-end owner demo executed 2026-06-13 using temp paths `%TEMP%\jarvis_memory_os_s2c_m9_demo.jsonl` and `%TEMP%\jarvis_memory_os_s2c_m9_export.json`. **Stage 2C technical demo: FAIL.** Steps 1–5 and 8–11 passed in isolation; step 5 normal-query gated recall works but **corrupts JSONL persistence** by calling `MemoryObservationStore.flush()` after `_try_render_normal_query_memory_recall` primes pipeline globals — flush writes observations/candidates only and **drops `memory_record` rows**. Steps 6–7 (correction/supersession) and 9 inspect/archive failed as cascade. **Recommended owner decision: `REQUEST_STAGE2C_FIX_REQUIRED`.** Daily-use memory **NOT ACCEPTED.** Owner release acceptance pending. Learning Brain L15 certification evidence intact. Stage 3 not started. v5.0.0 tag blocked. No source/test changes in this checkpoint.
+**Status:** **S2C-M9-F1 COMPLETE.** Repair started from HEAD `6df1ec3` (S2C-M9 demo FAIL). Root cause: `_run_v4_pipeline` → `_try_render_normal_query_memory_recall` loads unified Memory OS state, then `record_pipeline_observation` called `MemoryObservationStore.flush()`, which wrote observations/candidates only and **overwrote unified JSONL without `memory_record` rows**. Fix: `record_pipeline_observation` now resolves confirmation service and calls existing `_flush_memory_os_jsonl` when `--memory-os-path` is active; `_run_v4_pipeline` passes `memory_os_path` into observation-store resolution. Mini re-demo PASS on `%TEMP%\jarvis_memory_os_s2c_m9_fix_demo.jsonl` / `%TEMP%\jarvis_memory_os_s2c_m9_fix_export.json`: teach→confirm→normal query preserves memory rows; correction/supersession/recall/audit/export/archive succeed after normal query; archived memory excluded from subsequent normal-query recall; no-path `alpha` unchanged. Targeted tests **827/827 PASS**; Learning Brain eval **PASS (19/19)**; full suite **NOT RUN by design**. Daily-use memory **WAITING_FOR_OWNER_DECISION** (not self-accepted). Owner release acceptance pending. v5.0.0 tag blocked. Stage 3 not started.
 
 ---
 
@@ -125,9 +127,9 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 |----------|--------|
 | **Stage 2A** | **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** (2026-06-13) |
 | **Stage 2B** | **Technically complete** — teach/confirm/reject + application gates verified in S2B-M6 |
-| **Stage 2C** | **S2C-M9 demo recorded** — S2C-M1..M8 mechanisms wired; end-to-end demo **FAIL** (normal-query flush drops memory rows); owner decision required |
+| **Stage 2C** | **S2C-M9-F1 repair complete** — S2C-M9 demo FAIL fixed; re-demo **PASS**; owner decision required |
 | **Not accepted** | Daily-use assistant readiness |
-| **Not accepted** | Daily-use memory acceptance — demo failed; `REQUEST_STAGE2C_FIX_REQUIRED` recommended |
+| **Not accepted (pending owner)** | Daily-use memory acceptance — **WAITING_FOR_OWNER_DECISION** after repair PASS |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -135,19 +137,19 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2C-M9 — Daily Memory Owner-Visible Demo
+**Checkpoint ID:** S2C-M9-F1 — Unified Memory JSONL Preservation Repair
 
-**Result (targeted only, pre/post demo gate):** memory_management_commands 56/56; working_memory_service 48/48; memory_supersession_flow 51/51; memory_correction_candidate 49/49; normal_query_memory_recall 43/43; memory_retrieval_index 40/40; memory_recall_command 40/40; memory_persistence_config 34/34; pattern_application_gate 41/41; confirmed_memory_application 37/37; memory_confirmation_surface 40/40; teaching_candidate_surface 37/37; runtime_observation_capture 26/26; text_cli 40/40; reflex_purity 23/23; semantic_intake (module) pass; response_composer (module) pass; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; identity_status_state 25/25; knowledge_graph 19/19; combined targeted **804/804 PASS**; Learning Brain eval **PASS (19/19)** — S2C-M9 run 2026-06-13
+**Result (targeted only, post-repair):** memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; working_memory_service 48/48; memory_supersession_flow 51/51; memory_correction_candidate 49/49; normal_query_memory_recall 44/44; memory_retrieval_index 40/40; memory_recall_command 40/40; memory_persistence_config 35/35; pattern_application_gate 41/41; confirmed_memory_application 37/37; memory_confirmation_surface 40/40; teaching_candidate_surface 37/37; runtime_observation_capture 26/26; text_cli 40/40; reflex_purity 23/23; semantic_intake (module) pass; response_composer (module) pass; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; identity_status_state 25/25; knowledge_graph 19/19; combined targeted **827/827 PASS**; Learning Brain eval **PASS (19/19)** — S2C-M9-F1 run 2026-06-13
 
 **Full suite:** **NOT RUN by design** (Stage 2C owner speed policy; no release/tag claim)
 
-**Demo result:** **FAIL** — see §8 S2C-M9 demo table; blocker: normal-query `--memory-os-path` observation flush overwrites JSONL without `memory_record` rows
+**Demo result:** **PASS (re-demo)** — see §8 S2C-M9-F1 mini re-demo; `memory_record` rows preserved after normal-query observation flush
 
-**ANTI_HARDCODE / DEMO REVIEW:** required yes — pass. Docs-only checkpoint; no source/test changes; demo used strict CLI commands only; no NL memory management; no phrase tables; no provider/embeddings/RAG/vector/graph; demo failure is persistence flush bug not hardcoded intelligence.
+**ANTI_HARDCODE / DEMO REVIEW:** required yes — pass. Repair-only source/test changes; demo used strict CLI commands only; no NL memory management; no phrase tables; no provider/embeddings/RAG/vector/graph.
 
-**Files changed:** `PROJECT_STATUS.md` only
+**Files changed:** `core/services/v4/text_cli.py`, `tests/test_v4_normal_query_memory_recall.py`, `tests/test_v4_memory_persistence_config.py`, `tests/test_v4_memory_management_commands.py`, `PROJECT_STATUS.md`
 
-**New files:** 0
+**New files:** 1 — `tests/test_v4_memory_os_jsonl_preservation.py`
 
 ---
 
@@ -157,8 +159,8 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 |---------|--------|
 | **Owner release acceptance** | Pending |
 | **v5.0.0 tag** | Blocked |
-| **Daily-use memory acceptance** | **NOT ACCEPTED** — demo FAIL; owner must choose `ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL` or `REQUEST_STAGE2C_FIX_REQUIRED` |
-| **Stage 2C demo blocker** | Normal-query `--memory-os-path` triggers observation-only flush that drops persisted `memory_record` rows; breaks correction/supersession/management chain after first gated recall |
+| **Daily-use memory acceptance** | **WAITING_FOR_OWNER_DECISION** — S2C-M9-F1 repair + re-demo PASS; owner must choose `ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL` or `REQUEST_STAGE2C_FIX_REQUIRED` |
+| **Stage 2C demo blocker** | **Cleared by S2C-M9-F1** — normal-query observation flush now uses unified `_flush_memory_os_jsonl` |
 | **Persistence** | **Wired (S2C-M1)** — explicit `--memory-os-path` only |
 | **Memory recall command** | **Wired (S2C-M2)** — explicit `memory recall` only; requires path |
 | **Retrieval index** | **Wired (S2C-M3)** — `ConfirmedMemoryRetrievalIndex`; caller-supplied records only |
@@ -185,7 +187,8 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2C-M6: COMPLETE (conflict and supersession owner flow)
     -> S2C-M7: COMPLETE (working memory / active session state)
     -> S2C-M8: COMPLETE (memory management and audit commands)
-    -> S2C-M9: COMPLETE (daily memory owner demo recorded — technical demo FAIL)
+    -> S2C-M9: COMPLETE (daily memory owner demo recorded — initial technical demo FAIL)
+    -> S2C-M9-F1: COMPLETE (unified JSONL preservation repair — re-demo PASS)
     -> OWNER_DECISION_REQUIRED: ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL or REQUEST_STAGE2C_FIX_REQUIRED
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts after fix
@@ -195,7 +198,49 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 
 ## 8. Owner-Visible Proof
 
-### S2C-M9 — Daily Memory Owner-Visible Demo
+### S2C-M9-F1 — Unified Memory JSONL Preservation Repair
+
+**Start HEAD:** `6df1ec3` — `docs: record stage 2c daily memory demo`
+
+**Root cause:** `_run_v4_pipeline` loads Memory OS via `_try_render_normal_query_memory_recall`, then `record_pipeline_observation` → `MemoryObservationStore.flush()` wrote observations/candidates only, **overwriting unified JSONL without `memory_record` rows**.
+
+**Fix summary:** `record_pipeline_observation` now calls existing `_flush_memory_os_jsonl` (observations + candidates + memory records) when a Memory OS path is active; `_run_v4_pipeline` passes `memory_os_path` into observation-store resolution.
+
+**JSONL preservation proof:** after normal query with `--memory-os-path`, JSONL retains `memory_record` rows (`MEMORY_ROWS_AFTER_NQ1=1` in re-demo); observation and teaching_candidate rows also preserved.
+
+**Re-demo paths (temp, outside repo):** `%TEMP%\jarvis_memory_os_s2c_m9_fix_demo.jsonl`, `%TEMP%\jarvis_memory_os_s2c_m9_fix_export.json`
+
+| Step | Flow | Result | Evidence |
+|------|------|--------|----------|
+| 1 | Teach + confirm | **PASS** | `mem-ce1948c3c4122e7c` confirmed |
+| 2 | Normal query gated recall | **PASS** | recall rendered; JSONL retains `memory_record` row |
+| 3 | Correction after normal query | **PASS** | correction candidate created; no `memory_not_found` |
+| 4 | Supersession after normal query | **PASS** | `mem-b565341a2a0ed628` confirmed; old superseded |
+| 5 | Recall list | **PASS** | count 1; corrected summary |
+| 6 | Normal query before archive | **PASS** | uses new memory |
+| 7 | Audit / export | **PASS** | counts + explicit export path |
+| 8 | Archive | **PASS** | lifecycle archived; not deleted |
+| 9 | Normal query after archive | **PASS** | no archived memory recall |
+| 10 | No-path `alpha` | **PASS** | reflex_only; no memory recall |
+
+**Stage 2C technical demo (post-repair):** **PASS**
+
+**Daily-use memory acceptance:** **WAITING_FOR_OWNER_DECISION**
+
+**Next required action:** **OWNER_DECISION_REQUIRED** — `ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL` or `REQUEST_STAGE2C_FIX_REQUIRED`
+
+**OWNER_VISIBLE_PROOF:**
+
+- Normal query recall no longer drops `memory_record` rows
+- Correction after normal query succeeds
+- Supersession after normal query succeeds
+- Management inspect/audit/export/archive after normal query succeeds
+- No-path behavior unchanged
+- Source/test changes limited to repair scope
+
+**Known future deferred work:** bulk memory/rule import; project memory OS; UI/menu; release/tag blocked until owner accepts
+
+### S2C-M9 — Daily Memory Owner-Visible Demo (initial run — FAIL)
 
 **Demo paths (temp, outside repo):** `%TEMP%\jarvis_memory_os_s2c_m9_demo.jsonl`, `%TEMP%\jarvis_memory_os_s2c_m9_export.json`
 

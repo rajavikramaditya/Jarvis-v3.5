@@ -573,6 +573,16 @@ class NormalQueryMemoryRecallTests(unittest.TestCase):
         context = build_normal_query_memory_recall_context("alpha", confirmed_memories=[memory])
         self.assertIsNone(context)
 
+    def test_normal_query_with_observation_recording_preserves_memory_record_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "memory_os.jsonl"
+            memory_id = _setup_confirmed_memory(path)
+            reset_pipeline_observation_store()
+            process_v4_goal_text("alpha", memory_os_path=path, record_observation=True)
+            payloads = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+            memory_rows = [item for item in payloads if item["type"] == "memory_record"]
+            self.assertTrue(any(item["memory_id"] == memory_id for item in memory_rows))
+
 
 if __name__ == "__main__":
     unittest.main()

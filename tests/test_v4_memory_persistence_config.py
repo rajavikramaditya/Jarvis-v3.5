@@ -325,6 +325,19 @@ class MemoryPersistenceConfigTests(unittest.TestCase):
             )
             self.assertEqual(memory.provenance.source_type.value, "owner_confirmation")
 
+    def test_normal_query_observation_flush_preserves_memory_record_rows(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "memory_os.jsonl"
+            teach_out = _teach_with_path(path)
+            candidate_id = _candidate_id_from_output(teach_out)
+            confirm_out = _confirm_with_path(path, candidate_id)
+            memory_id = _memory_id_from_output(confirm_out)
+            reset_pipeline_observation_store()
+            process_v4_goal_text("alpha", memory_os_path=path, record_observation=True)
+            payloads = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+            memory_rows = [item for item in payloads if item["type"] == "memory_record"]
+            self.assertTrue(any(item["memory_id"] == memory_id for item in memory_rows))
+
     def test_invalid_row_safely_ignored_on_lenient_reload(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "memory_os.jsonl"

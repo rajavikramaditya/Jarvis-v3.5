@@ -763,6 +763,25 @@ class MemoryManagementCommandsTests(unittest.TestCase):
         )
         self.assertIn(memory_id, recall_out)
 
+    def test_management_inspect_after_normal_query_recall_still_finds_memory(self) -> None:
+        _candidate_id, memory_id = _setup_confirmed_memory(self.memory_path)
+        reset_pipeline_observation_store()
+        process_v4_goal_text("alpha", memory_os_path=self.memory_path, record_observation=True)
+        reset_pipeline_observation_store()
+        output = execute_memory_inspect_command(
+            "inspect",
+            inspect_argv=[
+                "memory",
+                "inspect",
+                MEMORY_OS_PATH_FLAG,
+                str(self.memory_path),
+                "--id",
+                memory_id,
+            ],
+        )
+        self.assertIn("Memory inspect.", output)
+        self.assertIn(f"record_id: {memory_id}", output)
+
     def test_no_hidden_default_path(self) -> None:
         parsed = parse_memory_audit_argv(["memory", "audit"])
         self.assertIsNotNone(parsed)

@@ -2709,6 +2709,8 @@ def record_pipeline_observation(
     observation_store: MemoryObservationStore,
     input_channel: str = "v4_cli",
     observation_jsonl_path: str | Path | None = None,
+    memory_os_path: str | Path | None = None,
+    confirmation_service: MemoryConfirmationService | None = None,
 ) -> ObservationRecord:
     observation = observation_store.record_observation(
         raw_input,
@@ -2730,7 +2732,23 @@ def record_pipeline_observation(
         raise ValueError("; ".join(errors))
     if observation_can_answer(observation):
         raise ValueError("observation_cannot_answer")
-    if observation_jsonl_path is not None or observation_store.jsonl_path is not None:
+    persist_path = _coalesce_memory_os_path(
+        memory_os_path=memory_os_path,
+        observation_jsonl_path=observation_jsonl_path or observation_store.jsonl_path,
+    )
+    if persist_path is not None:
+        service = _resolve_confirmation_service(
+            confirmation_service,
+            observation_store=observation_store,
+            memory_os_path=persist_path,
+            lenient_load=True,
+        )
+        _flush_memory_os_jsonl(
+            persist_path,
+            observation_store=observation_store,
+            confirmation_service=service,
+        )
+    elif observation_jsonl_path is not None or observation_store.jsonl_path is not None:
         observation_store.flush()
     return observation
 
@@ -3258,6 +3276,8 @@ def _run_v4_pipeline(
         store = _resolve_observation_store(
             observation_store,
             observation_jsonl_path=observation_jsonl_path,
+            memory_os_path=memory_os_path,
+            lenient_load=bool(memory_os_path),
         )
         record_pipeline_observation(
             raw_input=goal,
@@ -3266,6 +3286,7 @@ def _run_v4_pipeline(
             observation_store=store,
             input_channel=input_channel,
             observation_jsonl_path=observation_jsonl_path,
+            memory_os_path=memory_os_path,
         )
     return result, tool_result, research_result, coding_result, learning_result
 
