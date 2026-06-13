@@ -364,8 +364,8 @@ def _render_memory_teach_command_error(error: str) -> str:
             "",
             f"Error: {error}",
             "Required form: memory teach --type <memory_type> --summary \"<summary>\" --statement \"<owner statement>\"",
+            f"Required: {MEMORY_OS_PATH_FLAG} <explicit_owner_path>",
             "Optional: --policy needs_confirmation|may_suggest|may_route",
-            f"Optional: {MEMORY_OS_PATH_FLAG} <explicit_owner_path> (required for cross-process persistence)",
             "No action was executed.",
         ]
     )
@@ -437,10 +437,16 @@ def execute_memory_teach_command(
         return _render_memory_teach_command_error(parsed.error)
     assert parsed.command is not None
 
+    if parsed.memory_os_path is None and memory_os_path is None:
+        return _render_memory_teach_command_error("missing_required_flag:--memory-os-path")
+
     resolved_path = _coalesce_memory_os_path(
         memory_os_path=memory_os_path or parsed.memory_os_path,
         observation_jsonl_path=observation_jsonl_path,
     )
+    if resolved_path is None:
+        return _render_memory_teach_command_error("missing_required_flag:--memory-os-path")
+
     store = _resolve_observation_store(
         observation_store,
         observation_jsonl_path=resolved_path,

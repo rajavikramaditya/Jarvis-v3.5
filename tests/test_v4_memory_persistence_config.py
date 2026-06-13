@@ -137,21 +137,27 @@ class MemoryPersistenceConfigTests(unittest.TestCase):
     def tearDown(self) -> None:
         reset_pipeline_observation_store()
 
-    def test_no_memory_os_path_creates_no_file(self):
+    def test_no_memory_os_path_is_blocked(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
-            execute_memory_teach_command(TEACH_CMD, input_channel="v4_cli_test")
+            output = execute_memory_teach_command(TEACH_CMD, input_channel="v4_cli_test")
+            self.assertIn("Memory teach command error.", output)
+            self.assertIn("missing_required_flag:--memory-os-path", output)
+            self.assertNotIn("candidate_id:", output)
             self.assertEqual(list(tmp_path.iterdir()), [])
 
-    def test_in_memory_separate_session_cannot_confirm_prior_candidate(self):
-        teach_out = execute_memory_teach_command(TEACH_CMD, input_channel="v4_cli_test")
-        candidate_id = _candidate_id_from_output(teach_out)
+    def test_no_path_teach_does_not_create_in_memory_candidate(self):
         reset_pipeline_observation_store()
-        confirm_out = execute_memory_confirm_command(
-            f"memory confirm --candidate {candidate_id} --note owner_confirmed",
-            input_channel="v4_cli_test",
-        )
-        self.assertIn("candidate_not_found", confirm_out)
+        store = MemoryObservationStore()
+        output = execute_memory_teach_command(TEACH_CMD, observation_store=store, input_channel="v4_cli_test")
+        self.assertIn("missing_required_flag:--memory-os-path", output)
+        self.assertEqual(len(store.list_candidates()), 0)
+        self.assertEqual(len(store.list_observations()), 0)
+
+    def test_in_memory_separate_session_cannot_confirm_prior_candidate(self):
+        output = execute_memory_teach_command(TEACH_CMD, input_channel="v4_cli_test")
+        self.assertIn("missing_required_flag:--memory-os-path", output)
+        self.assertNotIn("candidate_id:", output)
 
     def test_explicit_path_persists_observation(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -358,8 +364,10 @@ class MemoryPersistenceConfigTests(unittest.TestCase):
     def test_no_auto_flush_without_explicit_path(self):
         store = MemoryObservationStore()
         self.assertIsNone(store.jsonl_path)
-        execute_memory_teach_command(TEACH_CMD, observation_store=store, input_channel="v4_cli_test")
+        output = execute_memory_teach_command(TEACH_CMD, observation_store=store, input_channel="v4_cli_test")
+        self.assertIn("missing_required_flag:--memory-os-path", output)
         self.assertIsNone(store.jsonl_path)
+        self.assertEqual(len(store.list_candidates()), 0)
 
     def test_no_normal_shell_output_change_without_explicit_path(self):
         before = process_v4_goal_text("hello jarvis", record_observation=False)
@@ -464,19 +472,9 @@ class MemoryPersistenceConfigTests(unittest.TestCase):
                 "owner statement A",
             ]
         )
-        self.assertEqual(teach.returncode, 0)
-        candidate_id = _candidate_id_from_output(teach.stdout)
-        confirm = _run_v4_cli_subprocess(
-            [
-                "memory",
-                "confirm",
-                "--candidate",
-                candidate_id,
-                "--note",
-                "owner confirmed",
-            ]
-        )
-        self.assertIn("candidate_not_found", confirm.stdout)
+        self.assertEqual(teach.returncode, 1)
+        self.assertIn("missing_required_flag:--memory-os-path", teach.stdout)
+        self.assertNotIn("candidate_id:", teach.stdout)
 
     def test_cross_process_confirm_with_path_succeeds(self):
         with tempfile.TemporaryDirectory() as tmp:
