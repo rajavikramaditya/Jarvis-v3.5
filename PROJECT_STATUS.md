@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M5 — Reflex Purity and Semantic Intake Demotion).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M6 — Memory OS Owner-Visible Demo).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,11 +10,12 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `41fd451` — `feat: add memory pattern builder` |
+| **Start HEAD** | `86dfd44` — `fix: demote baseline reflexes to blank-brain signals` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | S2-M5 — Reflex Purity and Semantic Intake Demotion |
-| **Next allowed checkpoint** | S2-M6 — Memory OS Owner-Visible Demo |
+| **Latest verified checkpoint** | S2-M6 — Memory OS Owner-Visible Demo |
+| **Next allowed checkpoint** | OWNER DECISION REQUIRED — see section 7 |
+| **Stage 2A technical demo** | **Recorded — owner decision pending** |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -47,14 +48,27 @@ Repository evidence wins over documentation when they disagree.
 
 | Checkpoint | Commit | Status |
 |------------|--------|--------|
+| **L8** | `ff8a763` | Complete — RAG Evidence System |
+| **L8-HV** | `e210abd` | Complete — owner-visible evidence answers |
+| **L9** | `9228074` | Complete — Graph Memory |
+| **L9-HV** | `ac9734f` | Complete — graph dependency answers |
+| **L14** | `9223866` | Complete — Local Model / Adapter Integration |
+| **L15** | `8eaa817` | Complete — Eval and Certification Hardening |
+| **PRE-O1-FIX** | `baeeb3f` | Complete — status graph seed and smoke routing |
+| **S2-M0** | `c037a59` | Complete — Memory OS roadmap amendment |
+| **S2-M1** | `f52e591` | Complete — Memory Taxonomy and Blank-Brain Contracts |
+| **S2-M2** | `cbc4216` | Complete — Observation and Teaching Candidate Store |
+| **S2-M3** | `94dd623` | Complete — Memory Confirmation and Promotion Gate |
+| **S2-M3A** | `0e822d1` | Complete — Text CLI checkpoint expectation alignment |
 | **S2-M4** | `41fd451` | Complete — Pattern Builder / Generalization Engine |
-| **S2-M5** | verify after commit | **Complete** — Reflex Purity and Semantic Intake Demotion |
+| **S2-M5** | `86dfd44` | Complete — Reflex Purity and Semantic Intake Demotion |
+| **S2-M6** | verify after commit | **Complete** — Memory OS Owner-Visible Demo (docs only) |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2-M5 — Reflex Purity and Semantic Intake Demotion
+**Checkpoint ID:** S2-M6 — Memory OS Owner-Visible Demo
 
-**Status:** **S2-M5 COMPLETE. Baseline greeting/casual-answer/knowledge-keyword reflexes demoted to reflex_only blank-brain signals via Memory OS contracts. No learned meaning, greeting policy, factual synthesis, or memory truth from phrase/keyword routing. Verified identity/capability/status/registry/evidence routes preserved. Runtime observation capture and confirmed memory/pattern application to shell not wired. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M6 — Memory OS Owner-Visible Demo only.**
+**Status:** **S2-M6 COMPLETE (demo recorded, no code changes). Owner-visible blank-brain shell smokes pass: unlearned inputs show reflex_only / learned:false with no factual synthesis; verified identity/capability/status routes preserved. Internal Memory OS chain demonstrated inline: ObservationRecord -> TeachingCandidate -> confirmed MemoryRecord -> PatternRecord; observation and candidate are not truth; pattern not answerable by default. Learning Brain L15 certification evidence intact. Stage 3 not started. Runtime observation capture and confirmed memory/pattern application to shell NOT wired. Owner manual acceptance pending. v5.0.0 tag blocked. OWNER DECISION REQUIRED.**
 
 ---
 
@@ -62,69 +76,61 @@ Repository evidence wins over documentation when they disagree.
 
 | Decision | Detail |
 |----------|--------|
-| O1 — Owner-Visible Acceptance Demo | Technical Learning Brain evidence path reviewed as close/acceptable; **not** owner release acceptance |
-| Daily-use / shell UX | **Deferred** — blank-brain demotion applied; owner-visible Memory OS demo pending S2-M6 |
-| Stage 2 direction | **Memory Organization System / Blank-Brain Learning Substrate** before daily-use or release |
-| Owner release acceptance | **Pending** |
+| S2-M6 technical demo | **Recorded** — blank-brain shell + internal Memory OS chain |
+| Owner must choose | **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** / **REQUEST_STAGE2A_FIX** / **PROCEED_TO_STAGE2B_DAILY_ASSISTANT_REPAIR_AFTER_ACCEPTANCE** |
+| Daily-use / shell UX | **Deferred** — not daily-use ready |
+| Owner release acceptance | **Pending** — not marked accepted |
 | v5.0.0 tag | **Blocked** |
 
 ---
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2-M5 — Reflex Purity and Semantic Intake Demotion
+**Checkpoint ID:** S2-M6 — Memory OS Owner-Visible Demo
 
-**Result (targeted only, per owner speed policy):** reflex purity 23/23; semantic_intake 18/18; response_composer 18/18; text_cli 40/40; memory pattern builder 35/35; memory confirmation service 35/35; memory observation store 30/30; memory organization contracts 25/25; identity/status 25/25; knowledge graph 19/19; combined targeted 262/262; Learning Brain eval PASS (19/19) — S2-M5 run 2026-06-13
+**Result (targeted only, per owner speed policy):** reflex_purity 23/23; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; text_cli 40/40; identity_status_state 25/25; knowledge_graph 19/19; combined targeted 227/227; Learning Brain eval PASS (19/19) — S2-M6 run 2026-06-13
 
 **Full suite:** **NOT RUN by design** (owner speed policy)
 
-**S2-M5 files changed:**
+**S2-M6 files changed:**
 
-- `core/services/v4/baseline_intent_resolver.py`
-- `core/services/v4/semantic_intake.py`
-- `core/services/v4/response_composer.py`
-- `tests/test_v4_reflex_purity.py` (new)
-- `tests/test_v4_semantic_intake.py`
-- `tests/test_v4_response_composer.py`
-- `tests/test_v4_text_cli.py`
-- `PROJECT_STATUS.md`
+- `PROJECT_STATUS.md` only
 
-**New files:** 1
+**New files:** 0
 
-**Reflex demotion summary:**
+**Blank-brain shell demo (11 smokes, all PASS_BLANK_BRAIN):**
 
-- Removed `greeting` from authoritative baseline intent types; structural reflex signals only via `detect_reflex_only_signal()`
-- `apply_baseline_semantic_intake()` demotes greeting/knowledge/memory-teaching/short-unknown inputs to `unlearned_reflex` with `blank_brain:` context using `MemorySourceType.baseline_reflex` and `InterpretationAuthority.reflex_only`
-- Verified routes (`identity`, `capabilities`, `status_request`, evidence queries) preempt demotion
-- `response_composer` renders `_render_unlearned_reflex_limitation()` with `Learned: false`, no execution claim, no hardcoded answers; provider not invoked for demoted reflex-only inputs
+| Input | Classification | Evidence |
+|-------|----------------|----------|
+| hello jarvis / good morning | PASS_BLANK_BRAIN | Unlearned reflex-only; social_reflex; Learned: false |
+| ram ram | PASS_BLANK_BRAIN | Unlearned reflex-only; unknown_social_reflex |
+| what is python / kya hai style | PASS_BLANK_BRAIN | Unlearned reflex-only; knowledge_question_reflex; no factual synthesis |
+| what is your name / tumhara nam kya hai | PASS_BLANK_BRAIN | Identity state facts (verified route) |
+| remember… / mera nam… | PASS_BLANK_BRAIN | Unlearned reflex; memory teaching not wired; no MemoryRecord |
+| tum kya kar sakte ho | PASS_BLANK_BRAIN | Capability registry facts (verified route) |
+| what is your status | PASS_BLANK_BRAIN | PROJECT_STATUS/status evidence (verified route) |
 
-**Memory OS authority integration:**
+**Memory OS internal chain demo (inline Python, neutral strings):**
 
-- `blank_brain_context_entry()` serializes baseline_reflex + reflex_only + learned:false
-- `baseline_reflex_authority()` / `classify_blank_brain_source()` used; no parallel authority enums
+| Check | Result |
+|-------|--------|
+| OBSERVATION_1_CAN_ANSWER | False |
+| CANDIDATE_1_ACTIVE_MEMORY | False |
+| MEMORY_1_CAN_ANSWER | False (may_suggest; not answerable without owner-confirmed may_answer policy) |
+| PATTERN_CAN_ANSWER_DEFAULT | False |
+| LINEAGE_OK | True |
+| Chain | ObservationRecord -> TeachingCandidate -> confirmed MemoryRecord -> PatternRecord |
 
-**Owner smoke before → after (shell `python main.py v4`):**
+**ANTI_HARDCODE_REVIEW:** no code changes; baseline_reflex reflex_only; no phrase tables; no runtime memory application claimed. PASS.
 
-| Input | Before | After |
-|-------|--------|-------|
-| hello jarvis / good morning | goal_type greeting; degraded limitation | Unlearned reflex-only; Learned: false; no greeting answer |
-| ram ram | Clarification needed | Unlearned reflex-only (unknown_social_reflex) |
-| what is python / kya hai style | casual_answer; "simple knowledge question" | Unlearned reflex-only; no factual synthesis |
-| what is your name / tumhara nam kya hai | identity OK / casual_answer wrong | Both identity state facts |
-| remember… / mera nam… | Clarification needed | Unlearned reflex; memory teaching not wired |
-| tum kya kar sakte ho | capability registry | capability registry (unchanged) |
-| what is your status | status facts | status facts (unchanged) |
+**BLANK_BRAIN_REVIEW:** shell smokes prove demotion; internal chain proves observation/candidate not truth; pattern not answerable by default. PASS.
 
-**Known remaining gaps (deferred):**
+**Known remaining gaps:**
 
 - Runtime observation capture not wired to shell
 - Confirmed memory/pattern application not wired to shell
-- S2-M6 owner-visible Memory OS demo pending
-- Daily-use acceptance still deferred
-
-**ANTI_HARDCODE_REVIEW:** greeting/casual keyword authority demoted; no new phrase tables or owner answer templates; GREETING_LEMMAS remain structural reflex detection only (not learned meaning). PASS.
-
-**BLANK_BRAIN_REVIEW:** baseline_reflex is reflex_only; no memory truth without confirmation; provider/local model not authoritative for demoted inputs. PASS.
+- Daily-use acceptance requires explicit owner decision
+- Release/tag still blocked
 
 ---
 
@@ -132,10 +138,10 @@ Repository evidence wins over documentation when they disagree.
 
 | Blocker | Detail |
 |---------|--------|
-| **Owner manual acceptance** | Pending |
+| **Owner manual acceptance** | Pending — owner must choose next action |
 | **v5.0.0 tag** | Blocked |
-| **Daily-use acceptance** | Deferred until Stage 2A complete |
-| **Memory OS shell demo** | Pending S2-M6 |
+| **Daily-use acceptance** | Deferred until Stage 2A owner decision |
+| **Runtime Memory OS wiring** | Not wired to shell |
 | **Real local model / production routing** | Not enabled |
 
 ---
@@ -143,24 +149,39 @@ Repository evidence wins over documentation when they disagree.
 ## 7. Current Active Work Path
 
 ```
-S2-M6 (next) → Stage 2B (blocked)
+OWNER DECISION REQUIRED -> Stage 2B (blocked until acceptance)
 ```
+
+**Owner options:**
+
+1. **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** — accept Stage 2A Memory OS technical demo as recorded
+2. **REQUEST_STAGE2A_FIX** — request specific corrections before acceptance
+3. **PROCEED_TO_STAGE2B_DAILY_ASSISTANT_REPAIR_AFTER_ACCEPTANCE** — only after explicit Stage 2A acceptance
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### S2-M5 — What changed
+### S2-M6 — What owner can verify
 
-- Owner can run manual shell smokes above
-- `hello` / `good morning` / `what is` / `kya hai` no longer claim learned meaning from keyword tables
-- Capability/status/identity verified paths still work from registry/state/evidence
-- `baseline_reflex` maps to `reflex_only` via Memory OS contract
-- No runtime execution or memory truth is claimed for demoted inputs
+**Shell (`python main.py v4`):**
 
-### Limitation remaining
+- Unlearned inputs show `Unlearned reflex-only input`, `Learned: false`, `baseline_reflex (reflex_only)`
+- No hardcoded greeting/factual answers from keyword tables
+- Identity/capability/status still cite state/registry/PROJECT_STATUS
 
-- Observation capture and confirmed memory/pattern application not wired to runtime shell until S2-M6+
+**Internal chain (inline demo, no files):**
+
+```text
+ObservationRecord -> TeachingCandidate -> confirmed MemoryRecord -> PatternRecord
+observation_can_answer=False; candidate not active memory; pattern_can_answer=False
+```
+
+**Not claimed:**
+
+- Runtime shell memory application
+- Daily-use readiness
+- Owner acceptance or v5.0.0 tag
 
 ---
 
