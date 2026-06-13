@@ -427,7 +427,14 @@ A0 Operability Cleanup
    → S2-M4 Pattern Builder / Generalization Engine
    → S2-M5 Reflex Purity and Semantic Intake Demotion
    → S2-M6 Memory OS Owner-Visible Demo
-→ Stage 2B — Practical Daily Assistant Repair / Acceptance (blocked until Stage 2A owner-visible demo accepted)
+→ S2B-M0 Stage 2B Roadmap Amendment + Wiring Readiness Audit (governance only)
+→ Stage 2B — Daily Assistant Repair over Memory OS
+   → S2B-M1 Runtime Observation Capture Bridge
+   → S2B-M2 Explicit Teaching Candidate Command Surface
+   → S2B-M3 Owner Confirmation / Rejection Command Surface
+   → S2B-M4 Confirmed Memory Retrieval and Application Gate
+   → S2B-M5 Learned Pattern Suggestion Gate
+   → S2B-M6 Daily Assistant Owner-Visible Demo
 ```
 
 Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
@@ -2378,34 +2385,583 @@ Stage 2A complete only when owner manually accepts Memory OS demo or gives speci
 
 ---
 
-# Stage 2B Repair — Practical Daily Assistant Acceptance
+# S2B-M0 — Stage 2B Roadmap Amendment + Wiring Readiness Audit
 
-## Purpose
+## S2B-M0.1 Purpose
 
-Only after Stage 2A Memory OS is owner-accepted, repair the daily assistant layer that was historically certified but owner-rejected due product experience.
+Governance-only checkpoint. Record Stage 2A technical acceptance as the Stage 2B dependency, audit Memory OS wiring readiness, and amend this roadmap with exact Stage 2B checkpoints and file budgets. **No Stage 2B runtime implementation.**
 
-## Entry condition
+## S2B-M0.2 New files allowed
 
-Do not start until:
+New files allowed total: **0**
 
-- Stage 2A (S2-M6) owner result recorded;
-- owner explicitly chooses daily assistant repair.
+## S2B-M0.3 Existing files allowed to edit
 
-## New files allowed
+| File | Allowed change |
+|---|---|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Add Stage 2B section, principles, checkpoints, test policy |
+| `PROJECT_STATUS.md` | Record S2B-M0 proof, next checkpoint S2B-M1 |
 
-Not authorized yet.
+## S2B-M0.4 Forbidden actions
 
-When owner chooses Stage 2B, this roadmap must be amended with exact file budgets before coding starts.
+- implement Stage 2B runtime wiring
+- change source code or tests
+- add phrase-table intelligence
+- mark daily-use ready, owner release accepted, or `v5.0.0` tag
 
-## Expected feature areas
+## S2B-M0.5 Required verification
 
-- natural dashboard instead of numeric IVR;
-- readable memory browser;
-- task history with simple summaries;
-- approval queue readable by owner;
-- artifact browser;
-- daily project status;
-- no hidden backend-only success.
+- git clean tree; HEAD at Stage 2A acceptance commit or newer equivalent
+- `PROJECT_STATUS.md` records Stage 2A technical acceptance
+- wiring readiness audit recorded in checkpoint report
+- targeted checks only (no full suite by default)
+
+## S2B-M0.6 Exit criteria
+
+- Stage 2B checkpoints S2B-M1..S2B-M6 authorized with exact file budgets
+- Stage 2B test policy recorded
+- `PROJECT_STATUS.md` updated; next allowed checkpoint: **S2B-M1**
+- no source/test/runtime files changed
+
+---
+
+# Stage 2B — Daily Assistant Repair over Memory OS
+
+## Stage 2B.1 Purpose
+
+Make JARVIS gradually usable as a daily assistant by wiring the accepted Stage 2A Memory OS into shell behavior safely:
+
+- runtime observation capture
+- explicit teaching candidate creation
+- owner confirmation/rejection flow
+- confirmed memory retrieval/application
+- learned response behavior
+- daily assistant owner demo
+
+Stage 2B preserves blank-brain discipline. It does not restore chatbot-style phrase-table intelligence.
+
+## Stage 2B.2 Mandatory principles
+
+1. Stage 2B may wire Memory OS into runtime only after Stage 2A technical acceptance.
+2. Runtime observation capture must not create meaning.
+3. Observation capture must not persist data unless explicit store path/base-dir is configured.
+4. Teaching commands create `TeachingCandidate` only.
+5. `TeachingCandidate` is not truth.
+6. Confirmation must require explicit owner confirmation.
+7. Confirmed `MemoryRecord` can influence behavior only through `use_policy`, confidence, provenance, and safety gates.
+8. `PatternRecord` cannot answer by default.
+9. Learned response behavior must cite memory/provenance.
+10. Unknown/unlearned input remains `reflex_only` / `learned:false`.
+11. Verified identity/capability/status routes remain state/registry/status-backed.
+12. No new phrase tables.
+13. No regex semantic understanding.
+14. No provider/local model truth authority.
+15. No release/tag/daily-use acceptance claim until owner demo passes.
+
+## Stage 2B.3 Entry condition
+
+Do not start S2B-M1 until:
+
+- Stage 2A technical acceptance recorded in `PROJECT_STATUS.md`;
+- S2B-M0 committed;
+- working tree clean.
+
+## Stage 2B.4 Stop condition
+
+Stop and report conflict if:
+
+- an agent wires unconfirmed memory or candidates into shell answers;
+- phrase-table intelligence or regex NL understanding is reintroduced;
+- observation capture writes hidden runtime files without explicit configured path;
+- provider/local model output is treated as memory truth;
+- daily-use or release acceptance is claimed before S2B-M6 owner demo passes.
+
+## Stage 2B.5 Wiring readiness audit (repository evidence)
+
+| Surface | Current state | Stage 2B attach point |
+|---|---|---|
+| `core/services/v4/text_cli.py` | v4 shell entry; `_run_v4_pipeline` orchestrates bridge + render | Primary observation bridge after `bridge.bridge()` returns |
+| `core/services/v4/runtime_bridge.py` | planning/policy bridge; no Memory OS imports | Optional secondary hook post-planning if observation needs intake metadata |
+| `core/services/v4/semantic_intake.py` | blank-brain reflex demotion; no Memory OS store | Teaching command routing + confirmed memory lookup (S2B-M2..M5) |
+| `core/services/v4/response_composer.py` | renders reflex limitation; cites state/registry/status | Learned memory/pattern rendering with provenance (S2B-M4..M5) |
+| Memory OS services | exist; not imported by shell | injected via optional constructor/config seam only |
+
+Safe write rule: reuse `MemoryObservationStore` in-memory default; call `flush()` only when `jsonl_path` is explicitly configured through checkpoint-authorized CLI/config path. No hidden runtime data writes.
+
+---
+
+# S2B-M1 — Runtime Observation Capture Bridge
+
+## S2B-M1.1 Purpose
+
+Wire shell/v4 intake to record observations without creating meaning or persistent writes by default.
+
+## S2B-M1.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2B section
+- `core/services/v4/text_cli.py`
+- `core/services/v4/text_interface.py`
+- `core/services/v4/runtime_bridge.py`
+- `core/services/v4/semantic_intake.py` (reference only)
+- `core/services/v4/memory_observation_store.py`
+- `core/contracts/v4/memory_organization.py`
+
+## S2B-M1.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_runtime_observation_capture.py` | yes | Observation bridge tests: in-memory default, no auto-persist, no shell answer from memory |
+
+New files allowed total: **1**
+
+## S2B-M1.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/text_cli.py` | Inject optional observation store; record observation after bridge returns |
+| `core/services/v4/semantic_intake.py` | Only if needed for observation metadata passthrough; no teaching/confirmation |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2B-M1.5 Forbidden actions
+
+- teaching candidate creation unless explicit command (deferred to S2B-M2)
+- confirmation or pattern application
+- shell answer from memory
+- auto `flush()` without explicit configured store path
+- phrase-table intelligence
+
+## S2B-M1.6 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_runtime_observation_capture
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v4_reflex_purity
+python scripts/learning_brain_eval_suite.py
+```
+
+Full suite trigger: only if files outside this checkpoint's allowed edit set are changed, targeted tests fail with suspected regression, or owner explicitly requests full gate.
+
+## S2B-M1.7 Owner-visible proof
+
+- `python main.py v4 "hello jarvis"` still shows unlearned reflex-only output
+- debug/inspection can show observation recorded in-memory when bridge enabled
+- no new greeting/name answers from observation capture
+
+## S2B-M1.8 PROJECT_STATUS update requirement
+
+Record files changed, targeted test results, observation bridge behavior, blockers, next checkpoint S2B-M2.
+
+## S2B-M1.9 Stop conditions
+
+Stop if observation capture creates meaning, persists without configured path, or changes reflex-only shell answers.
+
+## S2B-M1.10 Exit criteria
+
+- observations recorded in-memory after v4 shell turns when bridge enabled
+- no persistent writes by default
+- no memory-influenced answers
+- next allowed: S2B-M2
+
+---
+
+# S2B-M2 — Explicit Teaching Candidate Command Surface
+
+## S2B-M2.1 Purpose
+
+Owner can explicitly create pending `TeachingCandidate` from shell/intake. Candidate remains inactive.
+
+## S2B-M2.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2B section
+- `core/services/v4/text_cli.py`
+- `core/services/v4/semantic_intake.py`
+- `core/services/v4/response_composer.py`
+- `core/services/v4/memory_observation_store.py`
+- `core/contracts/v4/memory_organization.py`
+
+## S2B-M2.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_teaching_candidate_surface.py` | yes | Explicit command surface tests; candidate not active memory |
+
+New files allowed total: **1**
+
+## S2B-M2.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/text_cli.py` | Optional explicit command flags/prefix routing to candidate creation |
+| `core/services/v4/semantic_intake.py` | Structural explicit-command detection only; no NL phrase tables |
+| `core/services/v4/response_composer.py` | Render pending-candidate status only from supplied facts |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2B-M2.5 Forbidden actions
+
+- auto memory truth from natural language paraphrase
+- phrase examples as intelligence (`hello`, `remember my name`, etc.)
+- `may_answer` from candidate
+- confirmation (deferred to S2B-M3)
+
+## S2B-M2.6 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_teaching_candidate_surface
+python -m unittest tests.test_v4_runtime_observation_capture
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v4_reflex_purity
+python scripts/learning_brain_eval_suite.py
+```
+
+Full suite trigger: same Stage 2B policy (see Stage 2B.6).
+
+## S2B-M2.7 Owner-visible proof
+
+- explicit `teach:` / `correction:` / `remember:` style commands create pending candidate IDs
+- normal unlearned inputs still reflex-only
+- candidate status visible; no learned answer yet
+
+## S2B-M2.8 PROJECT_STATUS update requirement
+
+Record command surface, candidate creation proof, anti-hardcode review, next checkpoint S2B-M3.
+
+## S2B-M2.9 Stop conditions
+
+Stop if natural-language paraphrase auto-creates candidates or phrase-table shortcuts appear.
+
+## S2B-M2.10 Exit criteria
+
+- explicit commands create pending candidates only
+- candidates cannot answer
+- next allowed: S2B-M3
+
+---
+
+# S2B-M3 — Owner Confirmation / Rejection Command Surface
+
+## S2B-M3.1 Purpose
+
+Owner can explicitly confirm/reject pending candidates through `MemoryConfirmationService`.
+
+## S2B-M3.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2B section
+- `core/services/v4/text_cli.py`
+- `core/services/v4/response_composer.py`
+- `core/services/v4/memory_confirmation_service.py`
+- `core/services/v4/memory_observation_store.py`
+- `core/contracts/v4/memory_organization.py`
+
+## S2B-M3.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_memory_confirmation_surface.py` | yes | Confirm/reject command surface; no auto-confirm |
+
+New files allowed total: **1**
+
+## S2B-M3.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/text_cli.py` | Explicit confirm/reject command routing |
+| `core/services/v4/response_composer.py` | Render confirmation/rejection status from supplied service facts |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2B-M3.5 Forbidden actions
+
+- auto-confirm
+- pattern application
+- shell learned answers from confirmed memory (deferred to S2B-M4)
+- release/daily-use claim
+
+## S2B-M3.6 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_memory_confirmation_surface
+python -m unittest tests.test_v4_teaching_candidate_surface
+python -m unittest tests.test_v4_memory_confirmation_service
+python -m unittest tests.test_v4_text_cli
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2B-M3.7 Owner-visible proof
+
+- owner can confirm or reject a pending candidate by explicit command
+- confirmed memory exists in service but does not yet change casual shell answers until S2B-M4
+
+## S2B-M3.8 PROJECT_STATUS update requirement
+
+Record confirm/reject commands, service promotion proof, next checkpoint S2B-M4.
+
+## S2B-M3.9 Stop conditions
+
+Stop if confirmation happens without explicit owner command or rejected candidates influence behavior.
+
+## S2B-M3.10 Exit criteria
+
+- explicit confirm/reject works through shell
+- no auto-confirm
+- no pattern/shell answer wiring yet
+- next allowed: S2B-M4
+
+---
+
+# S2B-M4 — Confirmed Memory Retrieval and Application Gate
+
+## S2B-M4.1 Purpose
+
+Allow confirmed `MemoryRecord` to influence shell responses only when `use_policy`/confidence/provenance allow.
+
+## S2B-M4.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2B section
+- `core/services/v4/semantic_intake.py`
+- `core/services/v4/response_composer.py`
+- `core/services/v4/memory_confirmation_service.py`
+- `core/contracts/v4/memory_organization.py`
+- `core/services/v4/baseline_intent_resolver.py` (reference only)
+
+## S2B-M4.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_confirmed_memory_application.py` | yes | Confirmed-memory gate tests; provenance visible; no unconfirmed use |
+
+New files allowed total: **1**
+
+## S2B-M4.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/semantic_intake.py` | Lookup confirmed memories through confirmation service gate only |
+| `core/services/v4/response_composer.py` | Render learned answers with memory/provenance/confidence citations |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2B-M4.5 Forbidden actions
+
+- unconfirmed/candidate memory use
+- pattern answer by default (deferred to S2B-M5)
+- provider/local model authority over memory truth
+- phrase-table fallback answers
+
+## S2B-M4.6 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_confirmed_memory_application
+python -m unittest tests.test_v4_memory_confirmation_surface
+python -m unittest tests.test_v4_reflex_purity
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v4_response_composer
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2B-M4.7 Owner-visible proof
+
+- after explicit teach + confirm flow, later matching input shows learned response with memory citation
+- unlearned inputs without confirmed memory remain reflex-only
+- identity/status/capability still cite state/registry/status evidence
+
+## S2B-M4.8 PROJECT_STATUS update requirement
+
+Record memory application gate behavior, anti-hardcode review, next checkpoint S2B-M5.
+
+## S2B-M4.9 Stop conditions
+
+Stop if candidates, observations, provider output, or patterns answer without confirmed memory gate.
+
+## S2B-M4.10 Exit criteria
+
+- confirmed memory can influence answers only through gate
+- provenance and confidence visible
+- next allowed: S2B-M5
+
+---
+
+# S2B-M5 — Learned Pattern Suggestion Gate
+
+## S2B-M5.1 Purpose
+
+Allow `PatternRecord` to suggest/route only when confirmed pattern policy allows; no default answer.
+
+## S2B-M5.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- this Stage 2B section
+- `core/services/v4/semantic_intake.py`
+- `core/services/v4/response_composer.py`
+- `core/services/v4/memory_pattern_builder.py`
+- `core/services/v4/memory_confirmation_service.py`
+- `core/contracts/v4/memory_organization.py`
+
+## S2B-M5.3 New files allowed
+
+| New file | Required? | Purpose |
+|---|---:|---|
+| `tests/test_v4_pattern_application_gate.py` | yes | Pattern suggest/route gate; no default may_answer |
+
+New files allowed total: **1**
+
+## S2B-M5.4 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `core/services/v4/semantic_intake.py` | Pattern lookup/routing gate only; no phrase-table matching |
+| `core/services/v4/response_composer.py` | Render pattern suggestions with provenance; not default answers |
+| `PROJECT_STATUS.md` | Checkpoint proof only |
+
+## S2B-M5.5 Forbidden actions
+
+- pattern `may_answer` unless owner-confirmed and source memories answerable
+- phrase-table fallback
+- bypass of S2B-M4 memory gate
+
+## S2B-M5.6 Required targeted tests
+
+```bash
+python -m unittest tests.test_v4_pattern_application_gate
+python -m unittest tests.test_v4_confirmed_memory_application
+python -m unittest tests.test_v4_memory_pattern_builder
+python -m unittest tests.test_v4_reflex_purity
+python scripts/learning_brain_eval_suite.py
+```
+
+## S2B-M5.7 Owner-visible proof
+
+- patterns may suggest/route with visible provenance
+- patterns do not answer by default
+- confirmed memory remains primary answer path
+
+## S2B-M5.8 PROJECT_STATUS update requirement
+
+Record pattern gate behavior, next checkpoint S2B-M6.
+
+## S2B-M5.9 Stop conditions
+
+Stop if patterns answer by default or substitute for unconfirmed memory.
+
+## S2B-M5.10 Exit criteria
+
+- pattern gate enforced
+- next allowed: S2B-M6
+
+---
+
+# S2B-M6 — Daily Assistant Owner-Visible Demo
+
+## S2B-M6.1 Purpose
+
+Show end-to-end learning:
+
+```text
+unknown input -> observation -> teaching candidate -> owner confirmation -> confirmed memory -> later response influenced by confirmed memory
+```
+
+No code changes in this checkpoint unless shell routing is broken and only then with owner approval to amend this card.
+
+## S2B-M6.2 New files allowed
+
+New files allowed total: **0**
+
+## S2B-M6.3 Existing files allowed to edit
+
+| File | Allowed change |
+|---|---|
+| `PROJECT_STATUS.md` | Record owner demo result only |
+
+## S2B-M6.4 Forbidden actions
+
+- code changes (default)
+- tag `v5.0.0`
+- release or daily-use acceptance claim without owner manual pass
+
+## S2B-M6.5 Required demo properties
+
+- blank brain on first contact for unlearned social/knowledge inputs
+- observation + teaching candidate + confirmation visible
+- confirmed memory changes later behavior with provenance
+- identity/status/capability still from state/registry/status evidence
+- no phrase-table intelligence restored
+
+## S2B-M6.6 Required targeted tests (pre-demo verification)
+
+```bash
+python -m unittest tests.test_v4_runtime_observation_capture
+python -m unittest tests.test_v4_teaching_candidate_surface
+python -m unittest tests.test_v4_memory_confirmation_surface
+python -m unittest tests.test_v4_confirmed_memory_application
+python -m unittest tests.test_v4_pattern_application_gate
+python -m unittest tests.test_v4_text_cli
+python -m unittest tests.test_v4_reflex_purity
+python -m unittest tests.test_v4_identity_status_state
+python scripts/learning_brain_eval_suite.py
+```
+
+Full suite: run only if owner requests before Stage 2B acceptance.
+
+Owner smokes:
+
+```bash
+python main.py v4 "hello jarvis"
+python main.py v4 "tum kya kar sakte ho"
+python main.py v4 "what is your status"
+```
+
+## S2B-M6.7 Exit criteria
+
+Stage 2B complete only when owner manually accepts daily assistant demo or gives specific corrections. Until then: owner release acceptance pending; `v5.0.0` tag blocked.
+
+---
+
+## Stage 2B.6 Test strategy policy
+
+Default for every Stage 2B coding checkpoint (S2B-M1..S2B-M5):
+
+```text
+targeted tests only
+Memory OS dependency tests for touched services
+focused text/status/graph tests if PROJECT_STATUS changes beyond status wording
+owner smokes where shell behavior may change
+Learning Brain eval when Learning Brain behavior may be affected
+```
+
+Full suite required only when:
+
+- runtime behavior files outside the active checkpoint allowed set are changed;
+- targeted tests fail and wider regression is suspected;
+- `PROJECT_STATUS` graph/status seed rows are changed beyond a status update;
+- release/tag readiness is claimed;
+- owner explicitly requests full gate;
+- before final Stage 2B acceptance if owner requests.
+
+Default full-suite commands when triggered:
+
+```bash
+python -m unittest discover -s tests -p "test_*.py"
+python scripts/v4_eval_suite.py
+python scripts/v5_eval_suite.py
+python scripts/ci_replay_gate.py
+python scripts/learning_brain_eval_suite.py
+```
 
 ---
 
@@ -2470,10 +3026,19 @@ If any new file is created outside the checkpoint list, the checkpoint fails.
 | S2-M4 | 1 | 1 | 0 | 2 |
 | S2-M5 | 0 | 1 | 0 | 1 |
 | S2-M6 | 0 | 0 | 0 | 0 |
+| S2B-M0 | 0 | 0 | 0 | 0 |
+| S2B-M1 | 0 | 1 | 0 | 1 |
+| S2B-M2 | 0 | 1 | 0 | 1 |
+| S2B-M3 | 0 | 1 | 0 | 1 |
+| S2B-M4 | 0 | 1 | 0 | 1 |
+| S2B-M5 | 0 | 1 | 0 | 1 |
+| S2B-M6 | 0 | 0 | 0 | 0 |
 
 Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
 
 Maximum new planned files through Stage 2A Memory OS: **9** (S2-M1..S2-M5 only; S2-M0/S2-M6 docs/demo only).
+
+Maximum new planned files through Stage 2B Daily Assistant Repair: **5** (S2B-M1..S2B-M5 test files only; S2B-M0/S2B-M6 docs/demo only).
 
 Any additional file requires owner approval and roadmap amendment before coding.
 
@@ -2508,7 +3073,7 @@ Do not:
 The next prompt to a coding agent must be:
 
 ```text
-Execute A0 — Repository Operability Cleanup from docs/master/JARVIS_MASTER_ROADMAP.md. Do not start Learning Brain L5. Do not create files except .gitattributes if absent. Fix the failing deterministic TTS test and line-ending/noise issue, then run the required A0 focused and global gates. Update PROJECT_STATUS.md with exact evidence and set next allowed checkpoint to A1 only if all gates pass.
+Execute S2B-M1 — Runtime Observation Capture Bridge from docs/master/JARVIS_MASTER_ROADMAP.md. Stage 2A is technically accepted; Stage 2B roadmap is amended. Do not create files except tests/test_v4_runtime_observation_capture.py. Do not wire teaching, confirmation, pattern application, or memory-influenced shell answers. Run targeted tests only unless full suite is triggered by Stage 2B test policy. Update PROJECT_STATUS.md with exact evidence and set next allowed checkpoint to S2B-M2 only if S2B-M1 exit criteria pass.
 ```
 
 ---

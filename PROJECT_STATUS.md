@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (Stage 2A — Owner Technical Acceptance Recorded).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2B-M0 — Stage 2B Roadmap Amendment + Wiring Readiness Audit).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `b758bcd` — `docs: record memory os owner visible demo` |
-| **Final HEAD** | verify: `git log -1 --oneline` |
+| **Start HEAD** | `a58f573` — `docs: record stage 2a memory os technical acceptance` |
+| **Final HEAD** | verify: `git log -1 --oneline` (S2B-M0 governance commit) |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
-| **Latest verified checkpoint** | S2-M6 — Memory OS Owner-Visible Demo |
-| **Next allowed direction** | Stage 2B — Daily Assistant Repair (roadmap amendment + exact file budget required before coding) |
+| **Latest verified checkpoint** | **S2B-M0** — Stage 2B Roadmap Amendment + Wiring Readiness Audit |
+| **Next allowed checkpoint** | **S2B-M1** — Runtime Observation Capture Bridge |
+| **Stage 2B coding** | **Not started** (roadmap amended; runtime wiring blocked until S2B-M1) |
 | **Daily-use assistant readiness** | **Not accepted** |
 | **Owner release acceptance** | **Pending** |
+| **Owner acceptance** | **Pending** |
 | **v5.0.0 tag** | **Blocked** |
 
 ## v5 Certification
@@ -25,6 +27,8 @@ Repository evidence wins over documentation when they disagree.
 **Tag `v5.0.0`:** **BLOCKED** — not created, not pushed.
 
 **Owner manual release acceptance:** **Pending** (Stage 2A technical scope only is accepted; not daily-use or release)
+
+**Owner manual acceptance:** **Pending**
 
 ---
 
@@ -34,7 +38,7 @@ Repository evidence wins over documentation when they disagree.
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, owner acceptance record |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2B requires amendment before coding |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2B checkpoints S2B-M1..S2B-M6 authorized with exact file budgets |
 | `core/contracts/v4/memory_organization.py` | Memory OS blank-brain contracts (S2-M1) |
 | `core/services/v4/memory_observation_store.py` | Observation and teaching-candidate store (S2-M2) |
 | `core/services/v4/memory_confirmation_service.py` | Confirmation and promotion gate (S2-M3) |
@@ -64,13 +68,14 @@ Repository evidence wins over documentation when they disagree.
 | **S2-M4** | `41fd451` | Complete — Pattern Builder / Generalization Engine |
 | **S2-M5** | `86dfd44` | Complete — Reflex Purity and Semantic Intake Demotion |
 | **S2-M6** | `b758bcd` | Complete — Memory OS Owner-Visible Demo |
-| **Stage 2A** | owner decision 2026-06-13 | **Technically accepted** — Memory OS / Blank-Brain substrate |
+| **Stage 2A** | `a58f573` / owner decision 2026-06-13 | **Technically accepted** — Memory OS / Blank-Brain substrate |
+| **S2B-M0** | `8145c91` | Complete — Stage 2B roadmap amendment + wiring readiness audit |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** Stage 2A — Memory OS / Blank-Brain Learning Substrate (owner technical acceptance recorded)
+**Checkpoint ID:** S2B-M0 — Stage 2B Roadmap Amendment + Wiring Readiness Audit
 
-**Status:** **STAGE 2A TECHNICALLY ACCEPTED.** Owner decision: `ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL`. Accepted scope: Memory OS contracts (S2-M1), observation store (S2-M2), confirmation gate (S2-M3), pattern builder (S2-M4), reflex purity demotion (S2-M5), owner-visible demo (S2-M6). Blank-brain discipline accepted: unlearned input stays reflex_only / learned:false. Verified identity, capability, and status routes accepted (approved state/registry/status evidence). Learning Brain L15 certification evidence intact. Stage 3 not started. Runtime observation capture and confirmed memory/pattern application to shell NOT wired — deferred to next authorized stage. Daily-use assistant readiness NOT accepted. Owner release acceptance pending. v5.0.0 tag blocked. Next direction: Stage 2B Daily Assistant Repair only after roadmap amendment with exact file budgets; no phrase-table intelligence.
+**Status:** **S2B-M0 COMPLETE (governance/docs/audit only).** Owner decision: `ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL`. Stage 2A Memory OS / Blank-Brain substrate technically accepted. Learning Brain L15 certification evidence intact. Stage 3 not started. Stage 2B roadmap amended with exact checkpoints S2B-M1..S2B-M6, mandatory principles, wiring readiness audit, and Stage 2B test policy. No runtime behavior changed. Stage 2B coding not started. Runtime observation capture and confirmed memory/pattern application to shell NOT wired — authorized by Stage 2B roadmap; coding starts at S2B-M1. Daily-use assistant readiness NOT accepted. Owner acceptance pending. Owner-ready intelligence blocked. v5.0.0 tag blocked. Next allowed checkpoint: **S2B-M1 — Runtime Observation Capture Bridge**. No phrase-table intelligence.
 
 ---
 
@@ -83,7 +88,7 @@ Repository evidence wins over documentation when they disagree.
 | **Accepted** | Blank-brain discipline: reflex_only / learned:false for unlearned input |
 | **Accepted** | Verified identity/capability/status routes citing state/registry/status evidence |
 | **Not accepted** | Daily-use assistant readiness |
-| **Not wired / deferred** | Runtime observation capture; confirmed memory/pattern application to shell |
+| **Not wired / deferred** | Runtime observation capture; confirmed memory/pattern application to shell (authorized by Stage 2B roadmap; coding starts at S2B-M1) |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -91,15 +96,18 @@ Repository evidence wins over documentation when they disagree.
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2-M6 — Memory OS Owner-Visible Demo (basis for Stage 2A acceptance)
+**Checkpoint ID:** S2B-M0 — Stage 2B Roadmap Amendment + Wiring Readiness Audit
 
-**Result (targeted only, per owner speed policy):** reflex_purity 23/23; memory_pattern_builder 35/35; memory_confirmation_service 35/35; memory_observation_store 30/30; memory_organization_contracts 25/25; text_cli 40/40; identity_status_state 25/25; knowledge_graph 19/19; combined targeted 227/227; Learning Brain eval PASS (19/19) — S2-M6 run 2026-06-13
+**Result (targeted only, per Stage 2B test policy):** text_cli 40/40; identity_status_state 25/25; knowledge_graph 19/19; combined targeted 84/84; Learning Brain eval PASS (19/19) — S2B-M0 run 2026-06-13
 
-**Full suite:** **NOT RUN by design** (owner speed policy)
+**ANTI_HARDCODE_REVIEW:** not required (docs-only checkpoint); Stage 2B roadmap forbids phrase-table intelligence and regex NL understanding in authorized coding checkpoints
+
+**Full suite:** **NOT RUN by design** (Stage 2B governance checkpoint)
 
 **Acceptance record files changed:**
 
-- `PROJECT_STATUS.md` only
+- `docs/master/JARVIS_MASTER_ROADMAP.md`
+- `PROJECT_STATUS.md`
 
 **New files:** 0
 
@@ -112,8 +120,7 @@ Repository evidence wins over documentation when they disagree.
 | **Owner release acceptance** | Pending — not daily-use or v5 release |
 | **v5.0.0 tag** | Blocked |
 | **Daily-use acceptance** | Not accepted |
-| **Stage 2B coding** | Blocked until roadmap amended with exact file budgets |
-| **Runtime Memory OS wiring** | Not wired to shell — next authorized stage |
+| **Stage 2B runtime wiring** | Blocked until S2B-M1 begins under authorized file budget |
 | **Real local model / production routing** | Not enabled |
 
 ---
@@ -122,22 +129,42 @@ Repository evidence wins over documentation when they disagree.
 
 ```
 Stage 2A: TECHNICALLY ACCEPTED
-    -> Stage 2B Daily Assistant Repair (next direction)
-    -> requires roadmap amendment + exact file budget before any coding
+    -> S2B-M0: COMPLETE (roadmap amended, wiring audit recorded)
+    -> S2B-M1: Runtime Observation Capture Bridge (next allowed coding checkpoint)
     -> no phrase-table intelligence
+    -> no daily-use/release claim until S2B-M6 owner demo passes
 ```
 
-**Stage 2B entry conditions (from roadmap):**
+**Stage 2B entry conditions:**
 
-- Stage 2A owner result recorded — **done**
-- Roadmap must be amended with exact file budgets before coding starts — **required**
-- Owner explicitly chose daily assistant repair direction — **implicit via acceptance scope**
+- Stage 2A owner technical acceptance recorded — **done**
+- Roadmap amended with exact file budgets — **done (S2B-M0)**
+- Stage 2B coding — **not started**
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### Stage 2A acceptance — what was verified before acceptance
+### S2B-M0 — what changed
+
+**Runtime behavior changed:** no
+
+**Owner-visible change:**
+
+- `docs/master/JARVIS_MASTER_ROADMAP.md` now contains Stage 2B — Daily Assistant Repair over Memory OS with checkpoints S2B-M0..S2B-M6, exact file budgets, forbidden actions, and Stage 2B test policy
+- `PROJECT_STATUS.md` records S2B-M0 complete and next allowed checkpoint S2B-M1
+
+**How to verify:**
+
+- Open `docs/master/JARVIS_MASTER_ROADMAP.md` and inspect the Stage 2B section (principles, S2B-M1..S2B-M6 cards, test policy)
+- Open `PROJECT_STATUS.md` and confirm S2B-M0 complete, S2B-M1 next, daily-use/release still pending
+
+**Limitation remains:**
+
+- Memory OS is not wired to shell runtime yet
+- Teaching, confirmation, confirmed memory application, and pattern gates remain future checkpoints S2B-M2..S2B-M5
+
+### Stage 2A acceptance — prior verified boundary
 
 **Shell (`python main.py v4`):**
 
@@ -151,11 +178,6 @@ Stage 2A: TECHNICALLY ACCEPTED
 ObservationRecord -> TeachingCandidate -> confirmed MemoryRecord -> PatternRecord
 observation_can_answer=False; candidate not active memory; pattern_can_answer=False
 ```
-
-**Owner acceptance boundary:**
-
-- Stage 2A Memory OS / Blank-Brain substrate: **accepted technically**
-- Daily-use readiness, release tag, runtime shell memory application: **not accepted / not wired**
 
 ---
 
