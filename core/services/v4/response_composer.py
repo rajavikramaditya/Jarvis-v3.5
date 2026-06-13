@@ -9,6 +9,7 @@
 # - Optional provider-backed answer generation via FinalResponsePlan contract
 # - Honest degraded limitation when verified facts/state/provider are unavailable
 # - No Python-owned assistant knowledge; no execution claims
+# - Stage 2B S2B-M4: render explicit confirmed-memory application gate payloads only
 # =========================================================
 
 from __future__ import annotations
@@ -26,6 +27,12 @@ from core.contracts.v4.runtime_bridge import V4RuntimeBridgeResult
 from core.services.v4.capability_registry import load_capability_fact_bundle
 from core.services.v4.identity_state import try_load_identity_state
 from core.services.v4.semantic_intake import (
+    APPLICATION_MODE_ANSWER,
+    APPLICATION_MODE_BLOCKED,
+    APPLICATION_MODE_NEEDS_CONFIRMATION,
+    APPLICATION_MODE_ROUTE,
+    APPLICATION_MODE_SUGGEST,
+    ConfirmedMemoryApplicationContext,
     UNLEARNED_REFLEX_INTERPRETED_GOAL,
     parse_blank_brain_context,
     provider_teacher_metadata_from_context,
@@ -123,6 +130,67 @@ class ComposedResponse:
     mode: str
     body: str
     provider_used: bool = False
+
+
+CONFIRMED_MEMORY_APPLICATION_SOURCE_LABEL = "confirmed memory application gate"
+
+
+def render_confirmed_memory_application(
+    application: ConfirmedMemoryApplicationContext,
+) -> str:
+    """Render supplied confirmed-memory application context; no raw_content exposure."""
+    lines = [
+        "Confirmed memory application gate:",
+        "",
+        f"subject_kind: {application.subject_kind}",
+        f"subject_id: {application.subject_id}",
+    ]
+    if application.memory_id:
+        lines.append(f"memory_id: {application.memory_id}")
+    if application.memory_type:
+        lines.append(f"memory_type: {application.memory_type}")
+    if application.lifecycle_state:
+        lines.append(f"lifecycle_state: {application.lifecycle_state}")
+    if application.use_policy:
+        lines.append(f"use_policy: {application.use_policy}")
+    if application.confidence:
+        lines.append(f"confidence: {application.confidence}")
+    lines.append(f"application_mode: {application.application_mode}")
+    lines.append(f"allowed: {'yes' if application.allowed else 'no'}")
+    if application.provenance_source_type:
+        lines.append(f"provenance source_type: {application.provenance_source_type}")
+    if application.source_event_id:
+        lines.append(f"source_event_id: {application.source_event_id}")
+    if application.linked_memory_ids:
+        lines.append(f"linked_memory_ids: {', '.join(application.linked_memory_ids)}")
+    if application.requested_use:
+        lines.append(f"requested_use: {application.requested_use}")
+    if application.block_reason:
+        lines.append(f"block_reason: {application.block_reason}")
+    if application.allowed and application.content_summary:
+        lines.append(f"content_summary: {application.content_summary}")
+    lines.extend(
+        [
+            "",
+            f"Answer source: {CONFIRMED_MEMORY_APPLICATION_SOURCE_LABEL}",
+            "raw_content: not exposed",
+            "Pattern application: not wired until S2B-M5",
+            "Result: confirmed memory evidence rendered; no execution claimed.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def confirmed_memory_application_mode_label(application_mode: str) -> str:
+    if application_mode == APPLICATION_MODE_ANSWER:
+        return "answer-level memory evidence"
+    if application_mode == APPLICATION_MODE_SUGGEST:
+        return "suggestion-level memory evidence"
+    if application_mode == APPLICATION_MODE_ROUTE:
+        return "routing-level memory evidence"
+    if application_mode == APPLICATION_MODE_NEEDS_CONFIRMATION:
+        return "needs confirmation; not active answer"
+    return "blocked memory application"
 
 
 def determine_response_mode(result: V4RuntimeBridgeResult) -> str:

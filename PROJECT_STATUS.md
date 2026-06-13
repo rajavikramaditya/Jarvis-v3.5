@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2B-M3 — Owner Confirmation / Rejection Command Surface).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2B-M4 — Confirmed Memory Retrieval and Application Gate).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,13 +10,13 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `299e47c` — `feat: add explicit teaching candidate command` |
-| **Final HEAD** | verify: `git log -1 --oneline` (S2B-M3 commit) |
+| **Start HEAD** | `6a8649b` — `feat: add explicit memory confirmation command` |
+| **Final HEAD** | verify: `git log -1 --oneline` (S2B-M4 commit) |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
-| **Latest verified checkpoint** | **S2B-M3** — Owner Confirmation / Rejection Command Surface |
-| **Next allowed checkpoint** | **S2B-M4** — Confirmed Memory Retrieval and Application Gate |
-| **Stage 2B coding** | **In progress** — observation capture + teaching + confirm/reject wired; confirmed memory application not wired |
+| **Latest verified checkpoint** | **S2B-M4** — Confirmed Memory Retrieval and Application Gate |
+| **Next allowed checkpoint** | **S2B-M5** — Learned Pattern Suggestion Gate |
+| **Stage 2B coding** | **In progress** — teach/confirm/reject + confirmed-memory application gate wired; pattern gate not wired |
 | **Daily-use assistant readiness** | **Not accepted** |
 | **Owner release acceptance** | **Pending** |
 | **Owner acceptance** | **Pending** |
@@ -38,15 +38,15 @@ Repository evidence wins over documentation when they disagree.
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, owner acceptance record |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2B checkpoints S2B-M4..S2B-M6 authorized with exact file budgets |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2B checkpoints S2B-M5..S2B-M6 authorized with exact file budgets |
 | `core/services/v4/text_cli.py` | v4 shell pipeline + S2B-M1 observation + S2B-M2 teach + S2B-M3 confirm/reject commands |
+| `core/services/v4/semantic_intake.py` | Blank-brain intake + S2B-M4 confirmed-memory application gate evaluation |
+| `core/services/v4/response_composer.py` | Evidence/status rendering + S2B-M4 confirmed-memory application renderer |
 | `core/contracts/v4/memory_organization.py` | Memory OS blank-brain contracts (S2-M1) |
 | `core/services/v4/memory_observation_store.py` | Observation and teaching-candidate store (S2-M2) |
 | `core/services/v4/memory_confirmation_service.py` | Confirmation and promotion gate (S2-M3) |
 | `core/services/v4/memory_pattern_builder.py` | Pattern builder from confirmed memory (S2-M4) |
 | `core/services/v4/baseline_intent_resolver.py` | Structural reflex detection (demoted, S2-M5) |
-| `core/services/v4/semantic_intake.py` | Blank-brain reflex demotion intake (S2-M5) |
-| `core/services/v4/response_composer.py` | Unlearned reflex limitation rendering (S2-M5) |
 
 ---
 
@@ -73,13 +73,14 @@ Repository evidence wins over documentation when they disagree.
 | **S2B-M0** | `f23ef0d` | Complete — Stage 2B roadmap amendment + wiring readiness audit |
 | **S2B-M1** | `cf97ac5` | Complete — Runtime Observation Capture Bridge |
 | **S2B-M2** | `299e47c` | Complete — Explicit Teaching Candidate Command Surface |
-| **S2B-M3** | verify: `git log -1 --oneline` | Complete — Owner Confirmation / Rejection Command Surface |
+| **S2B-M3** | `6a8649b` | Complete — Owner Confirmation / Rejection Command Surface |
+| **S2B-M4** | verify: `git log -1 --oneline` | Complete — Confirmed Memory Retrieval and Application Gate |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2B-M3 — Owner Confirmation / Rejection Command Surface
+**Checkpoint ID:** S2B-M4 — Confirmed Memory Retrieval and Application Gate
 
-**Status:** **S2B-M3 COMPLETE.** Strict explicit commands `memory confirm --candidate <candidate_id> [--note "<confirmation note>"]` and `memory reject --candidate <candidate_id> [--reason "<rejection reason>"]` route through existing `MemoryConfirmationService.confirm_candidate()` / `reject_candidate()` on the same session-scoped `MemoryObservationStore` as S2B-M2 teach. Confirm creates confirmed `MemoryRecord` only via service; reject creates no memory. Confirmed memory is not applied to shell answers (deferred S2B-M4). No PatternRecord, no auto-confirm, no NL phrase/regex parsing, no hidden persistence. In-memory by default; `flush()` only with explicit `jsonl_path`. One-shot separate-process confirm/reject cannot see prior in-memory candidates without shared session or future explicit persistence. Learning Brain L15 certification evidence intact. Stage 3 not started. Daily-use assistant readiness NOT accepted. Owner acceptance pending. Owner-ready intelligence blocked. v5.0.0 tag blocked. Next allowed checkpoint: **S2B-M4 — Confirmed Memory Retrieval and Application Gate**.
+**Status:** **S2B-M4 COMPLETE.** Added explicit confirmed-memory application gate in `semantic_intake.py` (`build_confirmed_memory_application`) and renderer in `response_composer.py` (`render_confirmed_memory_application`). Gate accepts explicit `MemoryRecord` / rejects `ObservationRecord` / `TeachingCandidate` / inactive or advisory-only records. Enforces S2-M1 `can_memory_answer`, use_policy modes (`answer` / `suggest` / `route` / `blocked` / `needs_confirmation`), provenance/confidence visibility, no raw_content exposure, no automatic raw-input→memory matching, no PatternRecord application, no hidden persistence. **Owner-facing shell auto-application not wired** (roadmap did not authorize `text_cli.py` edit); gate is service/composer level and testable via explicit caller-supplied records. Normal shell inputs unchanged. Learning Brain L15 certification evidence intact. Stage 3 not started. Daily-use assistant readiness NOT accepted. Owner acceptance pending. Owner-ready intelligence blocked. v5.0.0 tag blocked. Next allowed checkpoint: **S2B-M5 — Learned Pattern Suggestion Gate**.
 
 ---
 
@@ -95,7 +96,8 @@ Repository evidence wins over documentation when they disagree.
 | **Wired (S2B-M1)** | Runtime observation capture into v4 pipeline (in-memory by default) |
 | **Wired (S2B-M2)** | Explicit `memory teach` command creates pending TeachingCandidate linked to observation |
 | **Wired (S2B-M3)** | Explicit `memory confirm` / `memory reject` commands via MemoryConfirmationService |
-| **Not wired / deferred** | Confirmed memory application (S2B-M4); pattern gate (S2B-M5); daily-use demo (S2B-M6) |
+| **Wired (S2B-M4)** | Confirmed-memory application gate + renderer (explicit record only; no shell auto-match) |
+| **Not wired / deferred** | Pattern suggestion gate (S2B-M5); daily-use demo (S2B-M6); shell auto-application from raw input |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -103,18 +105,19 @@ Repository evidence wins over documentation when they disagree.
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2B-M3 — Owner Confirmation / Rejection Command Surface
+**Checkpoint ID:** S2B-M4 — Confirmed Memory Retrieval and Application Gate
 
-**Result (targeted only, per Stage 2B test policy):** memory_confirmation_surface 40/40; teaching_candidate_surface 37/37; runtime_observation_capture 26/26; text_cli 40/40; reflex_purity 23/23; semantic_intake (module) pass; response_composer (module) pass; memory_observation_store 30/30; memory_organization_contracts 25/25; memory_confirmation_service 35/35; memory_pattern_builder 35/35; identity_status_state 25/25; knowledge_graph 19/19; combined targeted 365/365; Learning Brain eval PASS (19/19) — S2B-M3 run 2026-06-13
+**Result (targeted only, per Stage 2B test policy):** confirmed_memory_application 37/37; memory_confirmation_surface 40/40; teaching_candidate_surface 37/37; runtime_observation_capture 26/26; text_cli 40/40; reflex_purity 23/23; semantic_intake (module) pass; response_composer (module) pass; memory_observation_store 30/30; memory_organization_contracts 25/25; memory_confirmation_service 35/35; memory_pattern_builder 35/35; identity_status_state 25/25; knowledge_graph 19/19; combined targeted 402/402; Learning Brain eval PASS (19/19) — S2B-M4 run 2026-06-13
 
 **Full suite:** **NOT RUN by design** (Stage 2B owner speed policy)
 
-**ANTI_HARDCODE_REVIEW:** required yes — pass. `text_cli.py` adds strict `memory confirm` / `memory reject` command parsers only; no greeting/name/knowledge phrase tables; no regex NL understanding; non-command remember/confirm inputs do not confirm or create memory; no owner NL answer templates; no pattern application; no hidden persistence; confirmed memory not applied to shell answers.
+**ANTI_HARDCODE_REVIEW:** required yes — pass. Gate uses explicit Memory OS record evaluation only; no greeting/name/knowledge phrase tables added; no regex NL memory matching; no raw-input→memory lookup; no PatternRecord application; no owner NL answer templates; no hidden persistence; normal shell behavior unchanged without explicit application context.
 
 **Files changed:**
 
-- `core/services/v4/text_cli.py`
-- `tests/test_v4_memory_confirmation_surface.py` (new)
+- `core/services/v4/semantic_intake.py`
+- `core/services/v4/response_composer.py`
+- `tests/test_v4_confirmed_memory_application.py` (new)
 - `PROJECT_STATUS.md`
 
 **New files:** 1
@@ -128,8 +131,8 @@ Repository evidence wins over documentation when they disagree.
 | **Owner release acceptance** | Pending — not daily-use or v5 release |
 | **v5.0.0 tag** | Blocked |
 | **Daily-use acceptance** | Not accepted |
-| **Confirmed memory application** | Deferred to S2B-M4 |
 | **Pattern suggestion gate** | Deferred to S2B-M5 |
+| **Shell auto-application from raw input** | Not wired; requires future roadmap-authorized wiring |
 | **Real local model / production routing** | Not enabled |
 
 ---
@@ -142,52 +145,43 @@ Stage 2A: TECHNICALLY ACCEPTED
     -> S2B-M1: COMPLETE (runtime observation capture)
     -> S2B-M2: COMPLETE (explicit teaching candidate command)
     -> S2B-M3: COMPLETE (explicit confirm/reject command surface)
-    -> S2B-M4: Confirmed Memory Retrieval and Application Gate (next allowed)
+    -> S2B-M4: COMPLETE (confirmed-memory application gate)
+    -> S2B-M5: Learned Pattern Suggestion Gate (next allowed)
     -> no phrase-table intelligence
     -> no daily-use/release claim until S2B-M6 owner demo passes
 ```
 
-**Known remaining gaps after S2B-M3:**
+**Known remaining gaps after S2B-M4:**
 
-- Confirmed memory retrieval/application — S2B-M4
 - Pattern suggestion gate — S2B-M5
 - Daily assistant owner demo — S2B-M6
+- Shell command/auto-application from casual input — roadmap-bound (text_cli not authorized in S2B-M4)
 - Hidden persistence still not allowed without explicit store path
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### S2B-M3 — what changed
+### S2B-M4 — what changed
 
-**Runtime behavior changed:** non-command shell output unchanged; new strict confirm/reject command surface only; confirmed memory does not change casual answers yet
+**Runtime behavior changed:** normal shell output unchanged; confirmed-memory application available only when caller supplies explicit `MemoryRecord` to gate helpers
 
-**Strict command syntax:**
+**Application gate attach point:**
 
-```text
-memory confirm --candidate <candidate_id> [--note "<confirmation note>"]
-memory reject --candidate <candidate_id> [--reason "<rejection reason>"]
-```
+- Evaluate: `build_confirmed_memory_application(record, requested_use=...)`
+- Render: `render_confirmed_memory_application(application_context)`
 
-**Same-session example (interactive shell or injected store):**
+**Owner-facing shell command added:** **No** — S2B-M4 roadmap did not authorize `text_cli.py` edits
 
-```text
-memory teach --type semantic --summary "memory summary A" --statement "owner statement A"
-memory confirm --candidate <candidate_id> --note "confirmation note A"
-```
+**Allowed output fields:** `memory_id`, `memory_type`, `lifecycle_state`, `use_policy`, `confidence`, `application_mode`, `provenance source_type`, `linked_memory_ids`, `content_summary` (not `raw_content`)
 
-**Confirm output shows:** `Memory confirmed`, `memory_id`, `candidate_id`, `lifecycle_state: confirmed`, `use_policy`, `Shell answer application: not wired until S2B-M4`, `Active memory in shell: no`
+**Blocked subjects:** observation, teaching candidate, rejected/superseded/expired/archived memory, baseline_reflex-only, provider_teacher-only, local_model_suggestion-only, needs_confirmation/blocked/approval_required policies
 
-**Reject output shows:** `Candidate rejected`, `candidate_id`, `memory created: no`, `active memory: no`
-
-**Session boundary:** one-shot separate process cannot confirm a candidate created in a prior process (in-memory store only). Same-session/injected tests prove confirmation works.
-
-**Non-command inputs do NOT confirm or create memory:**
+**Non-command inputs unchanged:**
 
 ```bash
-python main.py v4 "yes remember this"
 python main.py v4 "remember you are a artificial inteligent model"
-python main.py v4 "confirm this"
+python main.py v4 "hello jarvis"
 ```
 
 **Verified routes still work:**
@@ -199,8 +193,9 @@ python main.py v4 "what is your status"
 
 **Limitation remains:**
 
-- Confirmed memory exists in service but is not applied to shell answers until S2B-M4
+- No automatic semantic matching from raw shell input to memory
 - Pattern suggestion gate not wired until S2B-M5
+- Daily-use demo pending S2B-M6
 
 ---
 

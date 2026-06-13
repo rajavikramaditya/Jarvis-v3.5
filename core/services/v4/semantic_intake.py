@@ -8,14 +8,27 @@
 # - Provider-backed path when configured; structural baseline routing fallback otherwise
 # - Baseline classification is degraded routing only, not owner-ready intelligence
 # - Does not override strong workflow signals from goal_intake_analyzer
+# - Stage 2B S2B-M4: confirmed MemoryRecord application gate (explicit record only; no NL matching)
 # =========================================================
+
+from dataclasses import dataclass
 
 import json
 import re
 
 from core.contracts.v4.memory_organization import (
+    ADVISORY_SOURCE_TYPES,
+    InterpretationAuthority,
+    MemoryLifecycleState,
+    MemoryRecord,
     MemorySourceType,
+    MemoryUsePolicy,
+    ObservationRecord,
+    REFLEX_SOURCE_TYPES,
+    TeachingCandidate,
+    can_memory_answer,
     classify_blank_brain_source,
+    validate_memory_record,
 )
 from core.contracts.v4.provider import ProviderRequest
 from core.contracts.v4.provider_config import ProviderConfig
@@ -1057,3 +1070,359 @@ def semantic_intake_source_label(
     if provider_status == "success" and not used_fallback:
         return "reasoning provider"
     return "structural baseline routing fallback"
+
+
+CONFIRMED_MEMORY_APPLICATION_CONTEXT_PREFIX = "confirmed_memory_application:"
+
+APPLICATION_MODE_ANSWER = "answer"
+APPLICATION_MODE_SUGGEST = "suggest"
+APPLICATION_MODE_ROUTE = "route"
+APPLICATION_MODE_BLOCKED = "blocked"
+APPLICATION_MODE_NEEDS_CONFIRMATION = "needs_confirmation"
+
+INACTIVE_MEMORY_LIFECYCLE_STATES = frozenset(
+    {
+        MemoryLifecycleState.rejected,
+        MemoryLifecycleState.superseded,
+        MemoryLifecycleState.expired,
+        MemoryLifecycleState.archived,
+        MemoryLifecycleState.observed,
+        MemoryLifecycleState.candidate,
+        MemoryLifecycleState.pending_confirmation,
+    }
+)
+
+
+@dataclass(frozen=True)
+class ConfirmedMemoryApplicationContext:
+    allowed: bool
+    application_mode: str
+    subject_kind: str
+    subject_id: str
+    memory_id: str | None = None
+    memory_type: str | None = None
+    lifecycle_state: str | None = None
+    use_policy: str | None = None
+    confidence: str | None = None
+    content_summary: str | None = None
+    provenance_source_type: str | None = None
+    source_event_id: str | None = None
+    linked_memory_ids: tuple[str, ...] = ()
+    block_reason: str | None = None
+    requested_use: str | None = None
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "allowed": self.allowed,
+            "application_mode": self.application_mode,
+            "subject_kind": self.subject_kind,
+            "subject_id": self.subject_id,
+            "memory_id": self.memory_id,
+            "memory_type": self.memory_type,
+            "lifecycle_state": self.lifecycle_state,
+            "use_policy": self.use_policy,
+            "confidence": self.confidence,
+            "content_summary": self.content_summary,
+            "provenance_source_type": self.provenance_source_type,
+            "source_event_id": self.source_event_id,
+            "linked_memory_ids": list(self.linked_memory_ids),
+            "block_reason": self.block_reason,
+            "requested_use": self.requested_use,
+        }
+
+
+def _blocked_memory_application(
+    *,
+    subject_kind: str,
+    subject_id: str,
+    block_reason: str,
+    application_mode: str = APPLICATION_MODE_BLOCKED,
+    requested_use: str | None = None,
+    record: MemoryRecord | None = None,
+) -> ConfirmedMemoryApplicationContext:
+    memory_id = record.memory_id if record is not None else None
+    memory_type = record.memory_type.value if record is not None else None
+    lifecycle_state = record.lifecycle_state.value if record is not None else None
+    use_policy = record.use_policy.value if record is not None else None
+    confidence = record.confidence.value if record is not None else None
+    content_summary = record.content_summary if record is not None else None
+    provenance_source_type = (
+        record.provenance.source_type.value if record is not None else None
+    )
+    source_event_id = record.source_event_id if record is not None else None
+    linked_memory_ids = record.linked_memory_ids if record is not None else ()
+    return ConfirmedMemoryApplicationContext(
+        allowed=False,
+        application_mode=application_mode,
+        subject_kind=subject_kind,
+        subject_id=subject_id,
+        memory_id=memory_id,
+        memory_type=memory_type,
+        lifecycle_state=lifecycle_state,
+        use_policy=use_policy,
+        confidence=confidence,
+        content_summary=content_summary,
+        provenance_source_type=provenance_source_type,
+        source_event_id=source_event_id,
+        linked_memory_ids=linked_memory_ids,
+        block_reason=block_reason,
+        requested_use=requested_use,
+    )
+
+
+def _memory_is_reflex_only(record: MemoryRecord) -> bool:
+    if not record.interpretation_sources:
+        return False
+    return all(
+        item.source_type in REFLEX_SOURCE_TYPES
+        and item.authority is InterpretationAuthority.reflex_only
+        for item in record.interpretation_sources
+    )
+
+
+def _memory_has_only_source_type(
+    record: MemoryRecord,
+    source_type: MemorySourceType,
+) -> bool:
+    if not record.interpretation_sources:
+        return False
+    return all(item.source_type is source_type for item in record.interpretation_sources)
+
+
+def _memory_is_advisory_only_without_owner_confirmation(record: MemoryRecord) -> bool:
+    if not record.interpretation_sources:
+        return True
+    if any(
+        item.source_type is MemorySourceType.owner_confirmation
+        for item in record.interpretation_sources
+    ):
+        return False
+    return all(
+        item.source_type in ADVISORY_SOURCE_TYPES or item.source_type in REFLEX_SOURCE_TYPES
+        for item in record.interpretation_sources
+    )
+
+
+def _resolve_application_mode_for_policy(
+    record: MemoryRecord,
+) -> tuple[str, bool, str | None]:
+    policy = record.use_policy
+    if policy is MemoryUsePolicy.needs_confirmation:
+        return APPLICATION_MODE_NEEDS_CONFIRMATION, False, "needs_confirmation_use_policy"
+    if policy is MemoryUsePolicy.needs_clarification:
+        return APPLICATION_MODE_BLOCKED, False, "needs_clarification_use_policy"
+    if policy is MemoryUsePolicy.blocked:
+        return APPLICATION_MODE_BLOCKED, False, "blocked_use_policy"
+    if policy is MemoryUsePolicy.approval_required:
+        return APPLICATION_MODE_BLOCKED, False, "approval_required_use_policy"
+    if policy is MemoryUsePolicy.may_suggest:
+        return APPLICATION_MODE_SUGGEST, True, None
+    if policy is MemoryUsePolicy.may_route:
+        return APPLICATION_MODE_ROUTE, True, None
+    if policy is MemoryUsePolicy.may_answer:
+        if can_memory_answer(record):
+            return APPLICATION_MODE_ANSWER, True, None
+        return APPLICATION_MODE_BLOCKED, False, "may_answer_not_allowed_by_memory_gate"
+    return APPLICATION_MODE_BLOCKED, False, "unsupported_use_policy"
+
+
+def build_confirmed_memory_application(
+    subject: MemoryRecord | ObservationRecord | TeachingCandidate,
+    *,
+    requested_use: MemoryUsePolicy | None = None,
+) -> ConfirmedMemoryApplicationContext:
+    """Evaluate explicit Memory OS subject for gated application; no raw-input matching."""
+    requested_label = requested_use.value if requested_use is not None else None
+
+    if isinstance(subject, ObservationRecord):
+        return _blocked_memory_application(
+            subject_kind="observation_record",
+            subject_id=subject.observation_id,
+            block_reason="observation_cannot_apply",
+            requested_use=requested_label,
+        )
+
+    if isinstance(subject, TeachingCandidate):
+        block_reason = "teaching_candidate_cannot_apply"
+        if subject.status == "rejected":
+            block_reason = "rejected_candidate_cannot_apply"
+        return _blocked_memory_application(
+            subject_kind="teaching_candidate",
+            subject_id=subject.candidate_id,
+            block_reason=block_reason,
+            requested_use=requested_label,
+        )
+
+    record = subject
+    if record.lifecycle_state in INACTIVE_MEMORY_LIFECYCLE_STATES:
+        return _blocked_memory_application(
+            subject_kind="memory_record",
+            subject_id=record.memory_id,
+            block_reason=f"{record.lifecycle_state.value}_memory_cannot_apply",
+            record=record,
+            requested_use=requested_label,
+        )
+
+    if record.owner_confirmation_status != "confirmed":
+        return _blocked_memory_application(
+            subject_kind="memory_record",
+            subject_id=record.memory_id,
+            block_reason="unconfirmed_memory_cannot_apply",
+            application_mode=APPLICATION_MODE_NEEDS_CONFIRMATION,
+            record=record,
+            requested_use=requested_label,
+        )
+
+    if _memory_is_reflex_only(record):
+        return _blocked_memory_application(
+            subject_kind="memory_record",
+            subject_id=record.memory_id,
+            block_reason="baseline_reflex_only_memory_cannot_apply_as_truth",
+            record=record,
+            requested_use=requested_label,
+        )
+
+    if _memory_has_only_source_type(record, MemorySourceType.provider_teacher):
+        return _blocked_memory_application(
+            subject_kind="memory_record",
+            subject_id=record.memory_id,
+            block_reason="provider_teacher_only_memory_cannot_apply_as_truth",
+            record=record,
+            requested_use=requested_label,
+        )
+
+    if _memory_has_only_source_type(record, MemorySourceType.local_model_suggestion):
+        return _blocked_memory_application(
+            subject_kind="memory_record",
+            subject_id=record.memory_id,
+            block_reason="local_model_suggestion_only_memory_cannot_apply_as_truth",
+            record=record,
+            requested_use=requested_label,
+        )
+
+    if _memory_is_advisory_only_without_owner_confirmation(record):
+        return _blocked_memory_application(
+            subject_kind="memory_record",
+            subject_id=record.memory_id,
+            block_reason="advisory_only_memory_cannot_apply_as_truth",
+            record=record,
+            requested_use=requested_label,
+        )
+
+    validation_errors = validate_memory_record(record)
+    if validation_errors:
+        return _blocked_memory_application(
+            subject_kind="memory_record",
+            subject_id=record.memory_id,
+            block_reason=validation_errors[0],
+            record=record,
+            requested_use=requested_label,
+        )
+
+    if requested_use is not None and requested_use is not record.use_policy:
+        return _blocked_memory_application(
+            subject_kind="memory_record",
+            subject_id=record.memory_id,
+            block_reason="requested_use_policy_mismatch",
+            record=record,
+            requested_use=requested_label,
+        )
+
+    application_mode, allowed, block_reason = _resolve_application_mode_for_policy(record)
+    if not allowed:
+        mode = (
+            APPLICATION_MODE_NEEDS_CONFIRMATION
+            if block_reason == "needs_confirmation_use_policy"
+            else APPLICATION_MODE_BLOCKED
+        )
+        return _blocked_memory_application(
+            subject_kind="memory_record",
+            subject_id=record.memory_id,
+            block_reason=block_reason or "memory_application_blocked",
+            application_mode=mode,
+            record=record,
+            requested_use=requested_label,
+        )
+
+    return ConfirmedMemoryApplicationContext(
+        allowed=True,
+        application_mode=application_mode,
+        subject_kind="memory_record",
+        subject_id=record.memory_id,
+        memory_id=record.memory_id,
+        memory_type=record.memory_type.value,
+        lifecycle_state=record.lifecycle_state.value,
+        use_policy=record.use_policy.value,
+        confidence=record.confidence.value,
+        content_summary=record.content_summary,
+        provenance_source_type=record.provenance.source_type.value,
+        source_event_id=record.source_event_id,
+        linked_memory_ids=record.linked_memory_ids,
+        block_reason=None,
+        requested_use=requested_label,
+    )
+
+
+def confirmed_memory_application_context_marker(
+    application: ConfirmedMemoryApplicationContext,
+) -> str:
+    return CONFIRMED_MEMORY_APPLICATION_CONTEXT_PREFIX + json.dumps(
+        application.to_dict(),
+        sort_keys=True,
+    )
+
+
+def parse_confirmed_memory_application_context(
+    known_context: list[str] | tuple[str, ...],
+) -> ConfirmedMemoryApplicationContext | None:
+    for item in known_context:
+        if not isinstance(item, str) or not item.startswith(
+            CONFIRMED_MEMORY_APPLICATION_CONTEXT_PREFIX,
+        ):
+            continue
+        payload = json.loads(item[len(CONFIRMED_MEMORY_APPLICATION_CONTEXT_PREFIX) :])
+        linked_ids = payload.get("linked_memory_ids") or []
+        return ConfirmedMemoryApplicationContext(
+            allowed=bool(payload.get("allowed")),
+            application_mode=str(payload.get("application_mode") or APPLICATION_MODE_BLOCKED),
+            subject_kind=str(payload.get("subject_kind") or "memory_record"),
+            subject_id=str(payload.get("subject_id") or "unknown"),
+            memory_id=payload.get("memory_id"),
+            memory_type=payload.get("memory_type"),
+            lifecycle_state=payload.get("lifecycle_state"),
+            use_policy=payload.get("use_policy"),
+            confidence=payload.get("confidence"),
+            content_summary=payload.get("content_summary"),
+            provenance_source_type=payload.get("provenance_source_type"),
+            source_event_id=payload.get("source_event_id"),
+            linked_memory_ids=tuple(str(item) for item in linked_ids),
+            block_reason=payload.get("block_reason"),
+            requested_use=payload.get("requested_use"),
+        )
+    return None
+
+
+def attach_confirmed_memory_application_context(
+    intake: GoalIntakeResult,
+    application: ConfirmedMemoryApplicationContext,
+) -> GoalIntakeResult:
+    marker = confirmed_memory_application_context_marker(application)
+    known_context = list(intake.known_context)
+    if marker not in known_context:
+        known_context.append(marker)
+    return GoalIntakeResult(
+        raw_input=intake.raw_input,
+        interpreted_goal=intake.interpreted_goal,
+        goal_type=intake.goal_type,
+        domain=intake.domain,
+        expected_output=intake.expected_output,
+        intake_id=intake.intake_id,
+        created_at=intake.created_at,
+        constraints=list(intake.constraints),
+        known_context=known_context,
+        missing_information=list(intake.missing_information),
+        risk_hint=intake.risk_hint,
+        memory_need=intake.memory_need,
+        tool_need=intake.tool_need,
+        clarification_required=intake.clarification_required,
+    )
