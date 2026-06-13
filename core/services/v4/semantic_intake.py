@@ -10,9 +10,11 @@
 # - Does not override strong workflow signals from goal_intake_analyzer
 # - Stage 2B S2B-M4: confirmed MemoryRecord application gate (explicit record only; no NL matching)
 # - Stage 2B S2B-M5: PatternRecord application gate (explicit pattern + sources only; no NL matching)
+# - Stage 2C S2C-M4: normal-query gated memory recall context (explicit records + retrieval index only)
 # =========================================================
 
 from dataclasses import dataclass
+from typing import Iterable
 
 import json
 import re
@@ -45,6 +47,10 @@ from core.services.v4.baseline_intent_resolver import (
     resolve_baseline_intent,
 )
 from core.services.v4.goal_intake_analyzer import normalize_text
+from core.services.v4.memory_retrieval_index import (
+    ConfirmedMemoryRetrievalIndex,
+    MemoryRetrievalQuery,
+)
 from core.services.v4.reasoning_provider import (
     FakeReasoningProvider,
     ReasoningProviderBase,
@@ -1429,6 +1435,79 @@ def attach_confirmed_memory_application_context(
         tool_need=intake.tool_need,
         clarification_required=intake.clarification_required,
     )
+
+
+VERIFIED_ROUTE_GOAL_TYPES_FOR_MEMORY_RECALL = frozenset(
+    {
+        "identity",
+        "capabilities",
+        "status_request",
+    }
+)
+
+
+@dataclass(frozen=True)
+class NormalQueryMemoryRecallContext:
+    query_text: str
+    memory_id: str
+    memory_type: str
+    content_summary: str
+    confidence: str
+    use_policy: str
+    provenance_source_type: str
+    lifecycle_state: str
+    application_mode: str
+    allowed: bool
+    retrieval_score: float
+    retrieval_rank: int
+    retrieval_reasons: tuple[str, ...]
+    block_reason: str | None = None
+
+
+def build_normal_query_memory_recall_context(
+    query_text: str,
+    *,
+    confirmed_memories: Iterable[MemoryRecord],
+) -> NormalQueryMemoryRecallContext | None:
+    """Build gated normal-query recall context from explicit confirmed memories only."""
+    memories = tuple(confirmed_memories)
+    if not memories:
+        return None
+
+    index = ConfirmedMemoryRetrievalIndex(memories)
+    record_by_id = {record.memory_id: record for record in memories}
+    retrieval_results = index.search(
+        MemoryRetrievalQuery(
+            query_text=str(query_text or "").strip(),
+            max_results=5,
+        )
+    )
+    for retrieval in retrieval_results:
+        memory = record_by_id.get(retrieval.memory_id)
+        if memory is None:
+            continue
+        application = build_confirmed_memory_application(memory)
+        if application.application_mode == APPLICATION_MODE_NEEDS_CONFIRMATION:
+            continue
+        if not application.allowed:
+            continue
+        return NormalQueryMemoryRecallContext(
+            query_text=str(query_text or "").strip(),
+            memory_id=retrieval.memory_id,
+            memory_type=retrieval.memory_type.value,
+            content_summary=retrieval.content_summary,
+            confidence=retrieval.confidence.value,
+            use_policy=retrieval.use_policy.value,
+            provenance_source_type=retrieval.provenance_source_type.value,
+            lifecycle_state=retrieval.lifecycle_state.value,
+            application_mode=application.application_mode,
+            allowed=application.allowed,
+            retrieval_score=retrieval.score,
+            retrieval_rank=retrieval.rank,
+            retrieval_reasons=retrieval.reasons,
+            block_reason=application.block_reason,
+        )
+    return None
 
 
 PATTERN_APPLICATION_CONTEXT_PREFIX = "pattern_application:"

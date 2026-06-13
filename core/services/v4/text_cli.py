@@ -11,6 +11,7 @@
 # - Stage 2B S2B-M3: strict `memory confirm` / `memory reject` via MemoryConfirmationService
 # - Stage 2C S2C-M1: explicit `--memory-os-path` owner-approved Memory OS persistence only
 # - Stage 2C S2C-M2: strict `memory recall` command lists/reads confirmed MemoryRecord only
+# - Stage 2C S2C-M4: gated normal-query memory recall when explicit `--memory-os-path` is supplied
 # =========================================================
 
 import argparse
@@ -44,7 +45,13 @@ from core.services.v4.baseline_intent_resolver import detect_reflex_only_signal
 from core.services.v4.goal_intake_analyzer import normalize_text
 from core.services.v4.memory_confirmation_service import MemoryConfirmationService
 from core.services.v4.memory_observation_store import MemoryObservationStore
+from core.services.v4.memory_retrieval_index import memory_is_indexable
+from core.services.v4.response_composer import render_normal_query_memory_recall
 from core.services.v4.runtime_bridge import V4RuntimeBridgeService
+from core.services.v4.semantic_intake import (
+    VERIFIED_ROUTE_GOAL_TYPES_FOR_MEMORY_RECALL,
+    build_normal_query_memory_recall_context,
+)
 from core.services.v4.text_interface import (
     exit_code_for_result,
     render_json_response,
@@ -934,6 +941,51 @@ def execute_memory_recall_command(
     return render_memory_recall_list(memories)
 
 
+def _load_confirmed_memories_for_normal_query(
+    memory_os_path: str | Path,
+) -> list[MemoryRecord]:
+    resolved = Path(memory_os_path)
+    store = _resolve_observation_store(
+        None,
+        observation_jsonl_path=resolved,
+        memory_os_path=resolved,
+        lenient_load=True,
+    )
+    service = _resolve_confirmation_service(
+        None,
+        observation_store=store,
+        memory_os_path=resolved,
+        lenient_load=True,
+    )
+    memories: list[MemoryRecord] = []
+    for record in service.list_memories(lifecycle_state=MemoryLifecycleState.confirmed):
+        indexable, _reason = memory_is_indexable(record)
+        if indexable:
+            memories.append(record)
+    return memories
+
+
+def _try_render_normal_query_memory_recall(
+    goal: str,
+    result: V4RuntimeBridgeResult,
+    *,
+    memory_os_path: str | Path | None,
+) -> str | None:
+    if memory_os_path is None:
+        return None
+    goal_type = str(result.goal_intake_summary.get("goal_type") or "")
+    if goal_type in VERIFIED_ROUTE_GOAL_TYPES_FOR_MEMORY_RECALL:
+        return None
+    memories = _load_confirmed_memories_for_normal_query(memory_os_path)
+    context = build_normal_query_memory_recall_context(
+        goal,
+        confirmed_memories=memories,
+    )
+    if context is None:
+        return None
+    return render_normal_query_memory_recall(context)
+
+
 def configure_pipeline_memory_confirmation_service(
     service: MemoryConfirmationService | None = None,
     *,
@@ -1339,6 +1391,11 @@ def v4_cli_main(argv=None) -> int:
         default=None,
         help="Optional memory store path for --execute.",
     )
+    parser.add_argument(
+        MEMORY_OS_PATH_FLAG,
+        default=None,
+        help="Explicit Memory OS JSONL path for gated normal-query memory recall.",
+    )
     parser.add_argument("--json", action="store_true", help="Print structured JSON summary.")
     parser.add_argument("--debug", action="store_true", help="Include debug details in output.")
     parser.add_argument(
@@ -1400,6 +1457,7 @@ def v4_cli_main(argv=None) -> int:
             base_dir=args.base_dir,
             store_path=args.store_path,
             memory_path=args.memory_path,
+            memory_os_path=args.memory_os_path,
             approve=args.approve,
             learn_approve=args.learn_approve,
             input_channel="v4_cli",
@@ -1420,16 +1478,24 @@ def v4_cli_main(argv=None) -> int:
             )
         )
     else:
-        print(
-            render_user_response(
-                result,
-                tool_result=tool_result,
-                research_result=research_result,
-                coding_result=coding_result,
-                learning_result=learning_result,
-                debug=args.debug,
-            )
+        recall_output = _try_render_normal_query_memory_recall(
+            goal,
+            result,
+            memory_os_path=args.memory_os_path,
         )
+        if recall_output is not None:
+            print(recall_output)
+        else:
+            print(
+                render_user_response(
+                    result,
+                    tool_result=tool_result,
+                    research_result=research_result,
+                    coding_result=coding_result,
+                    learning_result=learning_result,
+                    debug=args.debug,
+                )
+            )
 
     code = exit_code_for_result(result)
     if research_result is not None:
@@ -1450,7 +1516,8 @@ def v4_cli_main(argv=None) -> int:
 def v4_command_help_line() -> str:
     return (
         f"  {V4_COMMAND} \"<natural goal>\"   Natural-language v4 intake/plan/bridge "
-        "(optional: --execute --base-dir <dir> --approve --learn-approve --json --debug)"
+        f"(optional: {MEMORY_OS_PATH_FLAG} <path> --execute --base-dir <dir> "
+        "--approve --learn-approve --json --debug)"
     )
 
 
@@ -1460,6 +1527,7 @@ def process_v4_goal_text(
     base_dir: str | None = None,
     store_path: str | None = None,
     memory_path: str | None = None,
+    memory_os_path: str | Path | None = None,
     debug: bool = False,
     observation_store: MemoryObservationStore | None = None,
     record_observation: bool = True,
@@ -1502,12 +1570,20 @@ def process_v4_goal_text(
         base_dir=base_dir,
         store_path=store_path,
         memory_path=memory_path,
+        memory_os_path=memory_os_path,
         approve=False,
         learn_approve=False,
         observation_store=observation_store,
         record_observation=record_observation,
         input_channel="v4_shell",
     )
+    recall_output = _try_render_normal_query_memory_recall(
+        goal,
+        result,
+        memory_os_path=memory_os_path,
+    )
+    if recall_output is not None:
+        return recall_output
     return render_user_response(
         result,
         tool_result=tool_result,
@@ -1525,6 +1601,7 @@ def _run_v4_pipeline(
     base_dir: str | None = None,
     store_path: str | None = None,
     memory_path: str | None = None,
+    memory_os_path: str | Path | None = None,
     approve: bool = False,
     learn_approve: bool = False,
     observation_store: MemoryObservationStore | None = None,
@@ -1568,7 +1645,12 @@ def _run_v4_pipeline(
         memory_path=memory_path,
     )
     if record_observation:
-        rendered = render_user_response(
+        recall_output = _try_render_normal_query_memory_recall(
+            goal,
+            result,
+            memory_os_path=memory_os_path,
+        )
+        rendered = recall_output or render_user_response(
             result,
             tool_result=tool_result,
             research_result=research_result,

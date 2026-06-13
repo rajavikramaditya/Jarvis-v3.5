@@ -11,6 +11,7 @@
 # - No Python-owned assistant knowledge; no execution claims
 # - Stage 2B S2B-M4: render explicit confirmed-memory application gate payloads only
 # - Stage 2B S2B-M5: render explicit pattern application gate payloads only
+# - Stage 2C S2C-M4: render gated normal-query memory recall with provenance fields
 # =========================================================
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from core.services.v4.semantic_intake import (
     APPLICATION_MODE_ROUTE,
     APPLICATION_MODE_SUGGEST,
     ConfirmedMemoryApplicationContext,
+    NormalQueryMemoryRecallContext,
     PatternApplicationContext,
     UNLEARNED_REFLEX_INTERPRETED_GOAL,
     parse_blank_brain_context,
@@ -135,6 +137,49 @@ class ComposedResponse:
 
 
 CONFIRMED_MEMORY_APPLICATION_SOURCE_LABEL = "confirmed memory application gate"
+NORMAL_QUERY_MEMORY_RECALL_SOURCE_LABEL = (
+    "confirmed memory retrieval and application gate"
+)
+
+
+def render_normal_query_memory_recall(context: NormalQueryMemoryRecallContext) -> str:
+    """Render gated normal-query memory recall; no raw_content exposure."""
+    if context.application_mode == APPLICATION_MODE_ANSWER:
+        header = "Confirmed memory-backed answer"
+    elif context.application_mode == APPLICATION_MODE_SUGGEST:
+        header = "Confirmed memory suggestion"
+    elif context.application_mode == APPLICATION_MODE_ROUTE:
+        header = "Confirmed memory routing hint"
+    else:
+        header = "Confirmed memory recall"
+
+    mode_label = confirmed_memory_application_mode_label(context.application_mode)
+    lines = [
+        header,
+        "",
+        f"I understood: {context.query_text}",
+        "",
+        f"memory_id: {context.memory_id}",
+        f"memory_type: {context.memory_type}",
+        f"lifecycle_state: {context.lifecycle_state}",
+        f"use_policy: {context.use_policy}",
+        f"confidence: {context.confidence}",
+        f"content_summary: {context.content_summary}",
+        f"provenance source_type: {context.provenance_source_type}",
+        f"application_mode: {context.application_mode}",
+        f"application_label: {mode_label}",
+        f"retrieval_score: {context.retrieval_score}",
+        f"retrieval_rank: {context.retrieval_rank}",
+        f"retrieval_reasons: {', '.join(context.retrieval_reasons)}",
+        "",
+        f"Answer source: {NORMAL_QUERY_MEMORY_RECALL_SOURCE_LABEL}",
+        "Owner-confirmed memory: yes",
+        "Provider/local model authority: no",
+        "raw_content: not exposed",
+        "Pattern shell auto-application: not wired",
+        "Result: confirmed memory evidence rendered; no execution claimed.",
+    ]
+    return "\n".join(lines)
 
 
 def render_confirmed_memory_application(
