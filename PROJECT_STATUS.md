@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M2 — Observation and Teaching Candidate Store).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2-M3 — Memory Confirmation and Promotion Gate).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,11 +10,11 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `f52e591` — `feat: add memory organization contracts` |
+| **Start HEAD** | `cbc4216` — `feat: add memory observation store` |
 | **Final HEAD** | verify: `git log -1 --oneline` |
 | **Working tree** | Clean after commit |
-| **Latest verified checkpoint** | S2-M2 — Observation and Teaching Candidate Store |
-| **Next allowed checkpoint** | S2-M3 — Memory Confirmation and Promotion Gate |
+| **Latest verified checkpoint** | S2-M3 — Memory Confirmation and Promotion Gate |
+| **Next allowed checkpoint** | S2-M4 — Pattern Builder / Generalization Engine |
 | **Owner acceptance** | **Not accepted** |
 | **v5.0.0 tag** | **Blocked** |
 
@@ -35,6 +35,7 @@ Repository evidence wins over documentation when they disagree.
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2A Memory OS) |
 | `core/contracts/v4/memory_organization.py` | Memory OS blank-brain contracts (S2-M1) |
 | `core/services/v4/memory_observation_store.py` | Observation and teaching-candidate store (S2-M2) |
+| `core/services/v4/memory_confirmation_service.py` | Confirmation and promotion gate (S2-M3) |
 
 ---
 
@@ -51,13 +52,14 @@ Repository evidence wins over documentation when they disagree.
 | **PRE-O1-FIX** | `baeeb3f` | Complete — status graph seed and smoke routing |
 | **S2-M0** | `c037a59` | Complete — Memory OS roadmap amendment |
 | **S2-M1** | `f52e591` | Complete — Memory Taxonomy and Blank-Brain Contracts |
-| **S2-M2** | verify after commit | **Complete** — Observation and Teaching Candidate Store |
+| **S2-M2** | `cbc4216` | Complete — Observation and Teaching Candidate Store |
+| **S2-M3** | verify after commit | **Complete** — Memory Confirmation and Promotion Gate |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2-M2 — Observation and Teaching Candidate Store
+**Checkpoint ID:** S2-M3 — Memory Confirmation and Promotion Gate
 
-**Status:** **S2-M2 COMPLETE. Memory observation store records raw observations and owner teaching candidates using S2-M1 contracts. Observations and candidates are not truth; accepted candidates remain inactive until S2-M3 confirmation service. Optional JSONL persistence only when path injected. Blank-brain rules enforced in store validators. No runtime behavior change. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M3 — Memory Confirmation and Promotion Gate only.**
+**Status:** **S2-M3 COMPLETE. Memory confirmation service promotes owner-confirmed teaching candidates into validated MemoryRecord objects via explicit confirm/reject/supersede gate. Connects S2-M2 store to S2-M1 contracts. ObservationRecord → TeachingCandidate → confirmed MemoryRecord lineage preserved. Rejected/superseded memory cannot answer. Learning Brain L15 certification evidence intact. Stage 3 not started. No runtime shell wiring. Owner manual acceptance pending. v5.0.0 tag blocked. Next allowed: S2-M4 — Pattern Builder / Generalization Engine only.**
 
 ---
 
@@ -75,53 +77,55 @@ Repository evidence wins over documentation when they disagree.
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2-M2 — Observation and Teaching Candidate Store
+**Checkpoint ID:** S2-M3 — Memory Confirmation and Promotion Gate
 
-**Result:** 2690 tests OK (1 skipped); replay gate 4/4; v4 eval 47/47; v5 eval 29/29; Learning Brain eval PASS (19/19); memory observation store 30/30; memory organization contracts 25/25 — S2-M2 run 2026-06-13
+**Result (targeted only, per owner speed policy):** memory confirmation service 35/35; memory observation store 30/30; memory organization contracts 25/25; identity/status 25/25; knowledge graph 19/19; text_cli 39/40 (1 pre-existing: `test_next_checkpoint_after_dataset_prep_in_cli` expects O1; Stage 2A path active); Learning Brain eval PASS (19/19) — S2-M3 run 2026-06-13
 
-**S2-M2 files changed:**
+**Full suite:** **NOT RUN by design** (owner speed policy for S2-M3)
 
-- `core/services/v4/memory_observation_store.py` (new)
-- `tests/test_v4_memory_observation_store.py` (new)
+**S2-M3 files changed:**
+
+- `core/services/v4/memory_confirmation_service.py` (new)
+- `tests/test_v4_memory_confirmation_service.py` (new)
 - `PROJECT_STATUS.md`
 
 **New files:** 2
 
-**Observation store summary:**
+**Confirmation service summary:**
 
-- `MemoryObservationStore`: in-memory observations and teaching candidates by default
-- `record_observation`, `create_teaching_candidate`, get/list/query, `mark_candidate_status`, `validate_all`
-- Optional JSONL `flush`/`load` only when constructor path supplied; no file writes without path
-- Uses S2-M1 validators; preserves schema_version, record_version, provenance, source links
-- Deterministic IDs via `new_memory_id`; no NL inference or classification
+- `MemoryConfirmationService`: consumes `MemoryObservationStore`; explicit `confirm_candidate`, `reject_candidate`, `supersede_memory`
+- Promotes to `MemoryRecord` with `lifecycle_state=confirmed`, `owner_confirmation_status=confirmed`, owner_confirmation interpretation source
+- Validates via S2-M1 `validate_memory_record`; blocks baseline_reflex-only lineage, needs_clarification/rejected candidates
+- Social norm / risk policy constraints enforced; optional JSONL persistence when path injected
+- `can_answer()` uses S2-M1 `can_memory_answer`; no shell retrieval/application
 
-**Teaching candidate store summary:**
+**Integration chain (ObservationRecord → TeachingCandidate → MemoryRecord):**
 
-- Candidates created `pending` by default; lifecycle: pending, accepted, rejected, needs_clarification
-- Accepted/rejected candidates remain inactive (`teaching_candidate_is_active_memory` → False)
-- `source_observation_id` links preserved; list filters by status, proposed_memory_type, source_observation_id
-- No promotion to `MemoryRecord` or active truth in S2-M2
+- `source_observation_id` and `candidate_id` linked in `MemoryRecord.linked_memory_ids`
+- Provenance includes `owner_confirmation` with candidate lineage
+- Candidate object remains separate and inactive after confirmation
+- No parallel schema; S2-M1 contracts only
 
-**Blank-brain rules enforced (store):**
+**Blank-brain rules enforced (confirmation gate):**
 
-- Observations cannot answer; not truth
-- Teaching candidates not active memory; accepted still awaits S2-M3
-- Caller-supplied interpretation sources preserved; baseline_reflex reflex_only; provider/local advisory
-- Owner statement preserved as source, not auto-truth
-- No phrase tables, regex meaning, or runtime shell imports
+- Explicit owner confirmation required; no auto-confirm
+- Accepted S2-M2 candidate inactive until S2-M3 creates MemoryRecord
+- Provider/local/baseline_reflex not copied as authoritative memory sources
+- Rejected/superseded memory cannot answer
+- No NL inference or phrase tables
 
-**No runtime behavior change:** semantic_intake, baseline_intent_resolver, goal_intake_analyzer, response_composer, text_interface untouched.
+**No runtime behavior change:** semantic_intake, baseline_intent_resolver, goal_intake_analyzer, response_composer, text_interface, main.py untouched.
 
 **Known remaining gaps (deferred):**
 
 - Greeting/casual_answer preloads remain until **S2-M5**
-- Confirmation service not implemented until **S2-M3**
 - Pattern builder not implemented until **S2-M4**
 - Reflex demotion not implemented until **S2-M5**
+- Runtime memory application not wired until later demo/approved checkpoint
 
-**ANTI_HARDCODE_REVIEW:** store/tests only; no NL phrase tables, greeting examples, or owner-facing answer templates. PASS.
+**ANTI_HARDCODE_REVIEW:** confirmation service/tests only; no NL phrase tables or owner-facing answer templates. PASS.
 
-**BLANK_BRAIN_REVIEW:** store records observations/candidates without inferring meaning; no promotion/confirmation in S2-M2. PASS.
+**BLANK_BRAIN_REVIEW:** explicit confirmation gate; candidates not truth; confirmed memory governed by use_policy validators. PASS.
 
 ---
 
@@ -134,30 +138,31 @@ Repository evidence wins over documentation when they disagree.
 | **Daily-use acceptance** | Deferred until Stage 2A complete |
 | **Reflex purity runtime** | Greeting/casual_answer tables remain until S2-M5 |
 | **Real local model / production routing** | Not enabled |
+| **text_cli O1 expectation** | Pre-existing: `test_next_checkpoint_after_dataset_prep_in_cli` expects O1; Stage 2A path shows S2-M4 next after S2-M3 |
 
 ---
 
 ## 7. Current Active Work Path
 
 ```
-S2-M3 (next) → S2-M4 → S2-M5 → S2-M6 → Stage 2B (blocked)
+S2-M4 (next) → S2-M5 → S2-M6 → Stage 2B (blocked)
 ```
 
 ---
 
 ## 8. Owner-Visible Proof
 
-### S2-M2 — What changed
+### S2-M3 — What changed
 
-- Owner can inspect [`core/services/v4/memory_observation_store.py`](core/services/v4/memory_observation_store.py)
-- Proves observations are recorded with provenance but `observation_can_answer` → False
-- Proves teaching candidates start pending and remain inactive (`teaching_candidate_is_active_memory` → False)
-- Proves accepted candidate is not active memory until S2-M3 confirmation service
+- Owner can inspect [`core/services/v4/memory_confirmation_service.py`](core/services/v4/memory_confirmation_service.py)
+- Proves S2-M1/S2-M2 connected: ObservationRecord → TeachingCandidate → confirmed MemoryRecord
+- Proves explicit `confirm_candidate()` required; rejected/superseded memory cannot answer
+- Proves accepted S2-M2 candidate still inactive until confirmation creates MemoryRecord
 - **No runtime behavior changed yet**
 
 ### Limitation remaining
 
-- Store is standalone service; not wired into runtime shell until future checkpoints
+- Confirmation service standalone; not wired into runtime shell until future checkpoints
 - Greeting/casual preload routing unchanged until **S2-M5**
 
 ---
