@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M1 — Memory OS Hardening / Smell Repair Plan).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,14 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `100464b` — `docs: record owner-style memory os validation` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `docs: audit memory os maturity and runtime integration` |
+| **Start HEAD** | `cecca44` — `docs: audit memory os maturity and runtime integration` |
+| **Final HEAD** | verify: `git log -1 --oneline` — `docs: plan memory os hardening before advanced ingestion` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **S2D-M0** — Memory OS Master Maturity + Runtime Integration Audit |
-| **Next allowed checkpoint** | **S2D-M1** — Memory OS Hardening / Smell Repair Plan (recommended) or owner Stage 2C acceptance decision |
-| **Next required action** | **S2D-M1 — Memory OS Hardening / Smell Repair Plan** — address P0 dual-store clarity + teach-path enforcement; owner daily-use decision still pending; **no tag/release** |
+| **Latest verified checkpoint** | **S2D-M1** — Memory OS Hardening / Smell Repair Plan |
+| **Next allowed checkpoint** | **S2D-M2** — Teach Path Persistence Enforcement |
+| **Next required action** | **S2D-M2 — Teach Path Persistence Enforcement** — block `memory teach` without `--memory-os-path`; no tag/release; bulk import blocked until P0 hardening complete |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
 | **Stage 2C owner usability validation** | **COMPLETE** — core flows usable; command-heavy UX; bulk import/UI deferred |
@@ -61,7 +61,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, owner acceptance record |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2C S2C-M1..S2C-M9 authorized |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2C S2C-M1..S2C-M9; Stage 2D S2D-M1..S2D-M7 hardening |
 | `core/services/v4/memory_retrieval_index.py` | Deterministic confirmed-memory retrieval index (S2C-M3) |
 | `core/services/v4/working_memory_service.py` | Session-scoped temporary working memory (S2C-M7) |
 | `core/services/v4/memory_management_service.py` | Memory inspect/audit/export/archive management (S2C-M8) |
@@ -114,13 +114,16 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2C-M9** | `6df1ec3` | Complete — Daily Memory Owner-Visible Demo (initial technical demo **FAIL**) |
 | **S2C-M9-F1** | `ad39372` | Complete — Unified Memory JSONL Preservation Repair (re-demo **PASS**) |
 | **POST-S2C-M9-F1** | `100464b` | Complete — Owner-Style Memory OS Usability Validation |
-| **S2D-M0** | verify: `git log -1 --oneline` | Complete — Memory OS Master Maturity + Runtime Integration Audit |
+| **S2D-M0** | `cecca44` | Complete — Memory OS Master Maturity + Runtime Integration Audit |
+| **S2D-M1** | verify: `git log -1 --oneline` | Complete — Memory OS Hardening / Smell Repair Plan |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit
+**Checkpoint ID:** S2D-M1 — Memory OS Hardening / Smell Repair Plan
 
-**Status:** **S2D-M0 COMPLETE.** Audit-only checkpoint from HEAD `100464b`. No source/test changes. No tag/release. **Executive verdict:** Stage 2C Memory OS core is **connected and usable** via `main.py v4` with explicit `--memory-os-path`; not dead scaffolding. **P0 risks:** dual memory stores (v3.5 `MemoryService` JSON vs v4 Memory OS JSONL); teach without `--memory-os-path` silently in-memory. **P1 risks:** `MemoryPatternBuilder`/pattern application built but not runtime-wired; v5 chat shell lacks `memory_os_path`; v5 `show memory` reads v3 store only; command/ID UX friction. **Sanity tests PASS:** core memory 221/221; required extended modules 348/348. **Learning Brain eval:** 18/19 PASS (1 FAIL: PROJECT_STATUS missing anti-hardcode review marker — pre-existing docs hygiene, not memory regression). Daily-use memory **WAITING_FOR_OWNER_DECISION**. Bulk import, Project Memory OS, UI/menu not started. **Recommended next:** S2D-M1 — Memory OS Hardening / Smell Repair Plan. Full audit: `docs/audits/JARVIS_MEMORY_OS_MASTER_MATURITY_AUDIT.md`.
+**Status:** **S2D-M1 COMPLETE.** Planning-only checkpoint from HEAD `cecca44`. No source/test changes. No tag/release. **Hardening roadmap added:** Stage 2D S2D-M2..S2D-M7 in `docs/master/JARVIS_MASTER_ROADMAP.md`. **Hardening plan:** `docs/audits/JARVIS_MEMORY_OS_HARDENING_PLAN.md`. **P0 plan:** S2D-M2 teach-path hard error; S2D-M3 store authority boundary doc. **P1 plan:** S2D-M4 v5 memory_os_path; S2D-M5 pattern defer (default); S2D-M6 UX help/last-id. **Bulk import / Project Memory OS / UI/menu:** blocked until P0 hardening + S2D-M7 re-demo. Daily-use memory **WAITING_FOR_OWNER_DECISION**. **Next allowed:** S2D-M2 only.
+
+### S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit (prior)
 
 ### POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation (prior)
 
@@ -144,21 +147,19 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit
+**Checkpoint ID:** S2D-M1 — Memory OS Hardening / Smell Repair Plan
 
-**Result (sanity):** memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; normal_query_memory_recall 44/44; memory_supersession_flow 51/51; memory_correction_candidate 49/49; combined core sanity **221/221 PASS**; working_memory_service 48/48; text_cli 40/40; identity_status_state 21/21; knowledge_graph 18/18; required extended **348/348 PASS** — S2D-M0 run 2026-06-13
+**Result (targeted):** text_cli 40/40; memory_os_jsonl_preservation 20/20; memory_management_commands 57/57; normal_query_memory_recall 44/44 — **161/161 PASS** — S2D-M1 run 2026-06-13
 
-**Optional memory modules:** retrieval_index 40/40; recall_command 40/40; persistence_config 35/35; confirmation_service 35/35; observation_store 30/30; organization_contracts 25/25 — **PASS**
-
-**Learning Brain eval:** **18/19 PASS, 1 FAIL** — `owner_visible_proof_present`: missing_anti_hardcode_review in PROJECT_STATUS (docs marker; not memory regression)
-
-**Full targeted batch (827):** **NOT RE-RUN by design**
+**Learning Brain eval:** **19/19 PASS** — S2D-M1 run 2026-06-13 (anti-hardcode marker added to PROJECT_STATUS)
 
 **Full suite:** **NOT RUN by design**
 
-**Files changed:** `docs/audits/JARVIS_MEMORY_OS_MASTER_MATURITY_AUDIT.md`, `PROJECT_STATUS.md`
+**Files changed:** `docs/master/JARVIS_MASTER_ROADMAP.md`, `docs/audits/JARVIS_MEMORY_OS_HARDENING_PLAN.md`, `PROJECT_STATUS.md`
 
 **New files:** 1
+
+**ANTI_HARDCODE_REVIEW:** not applicable — docs-only checkpoint; no Python source/test files changed
 
 ---
 
@@ -203,8 +204,9 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2C-M9: COMPLETE (daily memory owner demo recorded — initial technical demo FAIL)
     -> S2C-M9-F1: COMPLETE (unified JSONL preservation repair — re-demo PASS)
     -> POST-S2C-M9-F1: COMPLETE (owner-style usability validation — core flows PASS)
-    -> S2D-M0: COMPLETE (memory os maturity + runtime integration audit — core connected; P0/P1 smells recorded)
-    -> S2D-M1: RECOMMENDED (Memory OS Hardening / Smell Repair Plan)
+    -> S2D-M0: COMPLETE (memory os maturity + runtime integration audit)
+    -> S2D-M1: COMPLETE (hardening / smell repair plan — Stage 2D S2D-M2..M7 authorized)
+    -> S2D-M2: NEXT (teach path persistence enforcement)
     -> OWNER_DECISION_REQUIRED: ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL_WITH_DEFERRED_ADVANCED_IMPORT or REQUEST_STAGE2C_FIX_REQUIRED
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts
@@ -214,6 +216,49 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2D-M1 — Memory OS Hardening / Smell Repair Plan
+
+**Start HEAD:** `cecca44` — `docs: audit memory os maturity and runtime integration`
+
+**Scope:** Planning only — no source/test changes; no tag/release; no bulk import; no Project Memory OS; no UI/menu.
+
+**Hardening verdict:** Do not build advanced memory until P0 hardening (S2D-M2 + S2D-M3) complete.
+
+**P0 plan:**
+
+| Item | Checkpoint | Decision |
+|------|------------|----------|
+| Dual memory stores | S2D-M3 | Keep separate; document authority; label v5 surfaces |
+| Teach without path | S2D-M2 | Hard error `missing_required_flag:--memory-os-path` |
+
+**P1 plan:**
+
+| Item | Checkpoint | Decision |
+|------|------------|----------|
+| v5 shell Memory OS path | S2D-M4 | Explicit config only; no hidden default |
+| v5 show memory v3-only | S2D-M3 + S2D-M4 | Label clearly; defer unified browser |
+| Pattern builder unwired | S2D-M5 | Defer (default) or explicit owner command |
+| UX friction | S2D-M6 | memory help, last-id display before bulk |
+
+**Roadmap:** Stage 2D S2D-M2..S2D-M7 in `docs/master/JARVIS_MASTER_ROADMAP.md`
+
+**Hardening plan:** `docs/audits/JARVIS_MEMORY_OS_HARDENING_PLAN.md`
+
+**Next allowed checkpoint:** **S2D-M2 — Teach Path Persistence Enforcement**
+
+**Daily-use memory acceptance:** **WAITING_FOR_OWNER_DECISION**
+
+**Release/tag:** **Blocked**
+
+**ANTI_HARDCODE_REVIEW:** not applicable — docs-only checkpoint; no owner-facing Python intelligence files changed
+
+**OWNER_VISIBLE_PROOF:**
+
+- Stage 2D hardening sequence authorized with exact file budgets
+- Bulk import blocked until P0 hardening + S2D-M7
+- No v5.0.0 tag
+- Targeted sanity tests recorded in §5
 
 ### S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit
 

@@ -446,6 +446,15 @@ A0 Operability Cleanup
    → S2C-M7 Working Memory / Active Session State
    → S2C-M8 Memory Management and Audit Commands
    → S2C-M9 Daily Memory Owner-Visible Demo
+→ S2D-M0 Memory OS Master Maturity + Runtime Integration Audit (audit only)
+→ S2D-M1 Memory OS Hardening / Smell Repair Plan (governance only)
+→ Stage 2D — Memory OS Hardening Before Advanced Knowledge Ingestion
+   → S2D-M2 Teach Path Persistence Enforcement
+   → S2D-M3 Memory Store Authority Boundary Decision
+   → S2D-M4 v5 Owner Shell Memory OS Path Surface
+   → S2D-M5 Pattern Builder Runtime Decision
+   → S2D-M6 Owner Memory UX Command Help + ID Friction Reduction Plan
+   → S2D-M7 Hardening Re-demo
 ```
 
 Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
@@ -3636,6 +3645,335 @@ python scripts/learning_brain_eval_suite.py
 
 ---
 
+# Stage 2D — Memory OS Hardening Before Advanced Knowledge Ingestion
+
+## Stage 2D.1 Purpose
+
+Harden the connected Stage 2C Memory OS before bulk import, Project Memory OS, internet/tool learning, or UI/menu work. Address S2D-M0 audit P0/P1 smells: dual memory stores, teach-without-path, v5 shell Memory OS gap, pattern runtime ambiguity, and owner UX friction.
+
+**No advanced memory features until P0 hardening (S2D-M2 + S2D-M3) is complete.**
+
+## Stage 2D.2 Dependencies
+
+Do not start S2D-M2 until:
+
+- S2D-M0 audit committed and recorded in `PROJECT_STATUS.md`;
+- S2D-M1 hardening plan committed;
+- working tree clean;
+- daily-use/release/tag not claimed.
+
+Stage 2D depends on:
+
+- completed Stage 2C mechanisms S2C-M1..M8;
+- S2C-M9-F1 JSONL preservation repair;
+- S2D-M0 audit evidence (`docs/audits/JARVIS_MEMORY_OS_MASTER_MATURITY_AUDIT.md`).
+
+## Stage 2D.3 Mandatory principles
+
+1. No release/tag until owner explicitly accepts.
+2. No bulk knowledge injection until P0 hardening is complete.
+3. No Project Memory OS until memory authority boundaries are clear.
+4. No UI/menu until command semantics are stable.
+5. No hidden persistence.
+6. No silent in-memory teaching for owner memory commands.
+7. No v3/v4/v5 memory ambiguity in owner-facing surfaces.
+8. No pattern auto-answering.
+9. No migration or unification without owner-visible proof.
+10. Repository evidence wins over docs.
+
+## Stage 2D.4 Stop condition
+
+Stop and report conflict if:
+
+- bulk import or Project Memory OS coding starts before S2D-M7;
+- teach-without-path silent behavior is reintroduced after S2D-M2;
+- v5 views imply unified memory without labels;
+- pattern application enters normal query pipeline without S2D-M5 authorization;
+- release/tag acceptance is claimed before owner decision.
+
+---
+
+# S2D-M0 — Memory OS Master Maturity + Runtime Integration Audit
+
+Governance-only audit checkpoint. **Complete.** See `docs/audits/JARVIS_MEMORY_OS_MASTER_MATURITY_AUDIT.md`.
+
+---
+
+# S2D-M1 — Memory OS Hardening / Smell Repair Plan
+
+## S2D-M1.1 Purpose
+
+Turn S2D-M0 audit findings into a strict hardening roadmap. **Docs/status only. No source/test changes.**
+
+## S2D-M1.2 Agent read set
+
+Read only:
+
+- `PROJECT_STATUS.md`
+- `AGENTS.md`
+- `docs/audits/JARVIS_MEMORY_OS_MASTER_MATURITY_AUDIT.md`
+- this Stage 2D section
+
+## S2D-M1.3 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Add Stage 2D section |
+| `PROJECT_STATUS.md` | Record S2D-M1 |
+| `docs/audits/JARVIS_MEMORY_OS_HARDENING_PLAN.md` | Optional (0 or 1 new doc) |
+
+## S2D-M1.4 Forbidden
+
+- source/test changes
+- tag/release
+- bulk import / Project Memory OS / UI implementation
+
+## S2D-M1.5 Exit criteria
+
+- hardening plan doc created or roadmap-only plan recorded;
+- S2D-M2..S2D-M7 authorized with file budgets;
+- PROJECT_STATUS updated;
+- next allowed checkpoint = S2D-M2 only.
+
+---
+
+# S2D-M2 — Teach Path Persistence Enforcement
+
+## S2D-M2.1 Purpose
+
+Remove confusing teach-without-path behavior. Owner `memory teach` without `--memory-os-path` must fail safely.
+
+## S2D-M2.2 Recommended behavior
+
+- `memory teach` without `--memory-os-path` → error: `missing_required_flag:--memory-os-path`
+- Optional: `--session-only` for explicit in-memory teaching (only if implemented)
+- Do not silently create in-memory candidate from owner command
+- NL `remember ...` remains reflex/blank-brain unchanged
+
+## S2D-M2.3 Allowed files
+
+| File | Change |
+|------|--------|
+| `core/services/v4/text_cli.py` | yes |
+| `PROJECT_STATUS.md` | yes |
+| `tests/test_v4_memory_persistence_config.py` | yes |
+| `tests/test_v4_teaching_candidate_surface.py` | yes |
+| `tests/test_v4_memory_teach_path_enforcement.py` | optional new (0 or 1) |
+
+New source files: **0**
+
+## S2D-M2.4 Required tests
+
+- teach without path blocked
+- teach with explicit path still works
+- optional session-only only if implemented
+- non-command remember remains reflex/blank-brain
+- confirm/recall/management unchanged
+- no hidden persistence
+
+## S2D-M2.5 Exit criteria
+
+- targeted tests PASS;
+- owner smoke: teach without path fails; teach with path succeeds;
+- PROJECT_STATUS updated;
+- next allowed checkpoint = S2D-M3 only.
+
+---
+
+# S2D-M3 — Memory Store Authority Boundary Decision
+
+## S2D-M3.1 Purpose
+
+Document owner-facing boundary between v3.5 MemoryService JSON, v4 Memory OS JSONL, and v5 memory views. **Docs/status only unless later checkpoint authorizes code.**
+
+## S2D-M3.2 Must decide
+
+- which store is authoritative for owner Memory OS
+- what v3 memory remains responsible for
+- what v5 show memory must label
+- what must not be merged yet
+- migration/adapter future plan
+
+## S2D-M3.3 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/MEMORY_STORE_AUTHORITY_BOUNDARY.md` | new (1 doc) |
+| `PROJECT_STATUS.md` | yes |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | if needed |
+
+No source/test changes.
+
+## S2D-M3.4 Exit criteria
+
+- authority boundary doc committed;
+- PROJECT_STATUS updated;
+- next allowed checkpoint = S2D-M4 only.
+
+---
+
+# S2D-M4 — v5 Owner Shell Memory OS Path Surface
+
+## S2D-M4.1 Purpose
+
+Expose or configure Memory OS path in owner-facing shell without hidden persistence.
+
+## S2D-M4.2 Required behavior
+
+- v5 shell can pass explicit Memory OS path to `process_v4_goal_text` only after owner config/command
+- no default hidden memory path
+- v5 show memory clearly labels v3 vs v4 Memory OS
+- no release/tag claim
+
+## S2D-M4.3 Allowed files
+
+| File | Change |
+|------|--------|
+| `core/services/v5/chat_shell.py` | yes |
+| `core/services/v5/cli_render.py` | labels only if needed |
+| `core/services/v4/text_cli.py` | interface seam only if needed |
+| `PROJECT_STATUS.md` | yes |
+| `tests/test_v5_chat_shell.py` | yes |
+| `tests/test_v5_memory_os_path_surface.py` | optional new (0 or 1) |
+
+New source files: **0**
+
+## S2D-M4.4 Exit criteria
+
+- targeted tests PASS;
+- owner smoke: v5 shell with configured path passes recall-capable query;
+- PROJECT_STATUS updated;
+- next allowed checkpoint = S2D-M5 only.
+
+---
+
+# S2D-M5 — Pattern Builder Runtime Decision
+
+## S2D-M5.1 Purpose
+
+Either wire pattern builder behind explicit owner command or explicitly defer.
+
+## S2D-M5.2 Options
+
+**A (default):** Defer pattern runtime wiring; document why in PROJECT_STATUS.
+
+**B (owner opt-in):** Strict owner command:
+
+```bash
+python main.py v4 memory pattern build --memory-os-path <path> --from <memory_id> [--from <memory_id>...]
+```
+
+Output PatternRecord as suggestion/route only; not answer mode by default.
+
+## S2D-M5.3 Allowed files (if wired)
+
+| File | Change |
+|------|--------|
+| `core/services/v4/text_cli.py` | yes |
+| `core/services/v4/memory_pattern_builder.py` | only if needed |
+| `core/services/v4/semantic_intake.py` | gate integration only if needed |
+| `PROJECT_STATUS.md` | yes |
+| `tests/test_v4_memory_pattern_builder.py` | yes |
+| `tests/test_v4_pattern_application_gate.py` | yes |
+| `tests/test_v4_memory_pattern_runtime_surface.py` | optional new (0 or 1) |
+
+## S2D-M5.4 Required
+
+- no auto pattern from casual input
+- no answer mode by default
+- provenance preserved
+- pattern not truth unless future owner-confirmed flow allows
+
+## S2D-M5.5 Exit criteria
+
+- decision recorded (defer or wire);
+- if wired: targeted tests PASS;
+- PROJECT_STATUS updated;
+- next allowed checkpoint = S2D-M6 only.
+
+---
+
+# S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction Plan
+
+## S2D-M6.1 Purpose
+
+Improve usability without bulk import. May be docs-only or limited implementation per S2D-M1 plan.
+
+## S2D-M6.2 Possible behavior
+
+- `memory help`
+- clearer command examples
+- `last candidate id` / `last memory id` display after teach/confirm
+- owner-readable output mode
+- working memory session-only hint in help
+- no hidden automation
+
+## S2D-M6.3 File budget
+
+Classify exact file budget at S2D-M6 start based on docs-only vs implementation choice. Default allowed if implementing:
+
+| File | Change |
+|------|--------|
+| `core/services/v4/text_cli.py` | yes |
+| `PROJECT_STATUS.md` | yes |
+| optional new test | 0 or 1 |
+
+## S2D-M6.4 Exit criteria
+
+- UX improvements documented or implemented;
+- targeted tests PASS if code changed;
+- PROJECT_STATUS updated;
+- next allowed checkpoint = S2D-M7 only.
+
+---
+
+# S2D-M7 — Hardening Re-demo
+
+## S2D-M7.1 Purpose
+
+Owner-visible proof after P0/P1 hardening. **Docs/status only.**
+
+## S2D-M7.2 Demo scope
+
+- teach path enforcement demo
+- v3/v4/v5 boundary demo
+- v5 shell path demo (if S2D-M4 implemented)
+- pattern defer/wire proof
+- sanity tests
+- no tag/release unless owner explicitly accepts
+
+## S2D-M7.3 Allowed files
+
+| File | Change |
+|------|--------|
+| `PROJECT_STATUS.md` | yes |
+
+New files: **0**
+
+## S2D-M7.4 Exit criteria
+
+- re-demo recorded with OWNER_VISIBLE_PROOF;
+- sanity tests PASS;
+- owner decision on next stage (bulk import roadmap vs further UX);
+- bulk import remains blocked until owner authorizes next stage amendment.
+
+---
+
+## Stage 2D.5 Test strategy policy
+
+Default for Stage 2D coding checkpoints (S2D-M2, S2D-M4, S2D-M5, S2D-M6):
+
+```text
+targeted tests only
+relevant Stage 2C memory tests
+Learning Brain eval when behavior changes
+owner smokes where shell behavior changes
+```
+
+Full suite: not required by default; same triggers as Stage 2C policy.
+
+---
+
 # Future Stage Lock
 
 Stages 3–12 remain locked.
@@ -3714,6 +4052,14 @@ If any new file is created outside the checkpoint list, the checkpoint fails.
 | S2C-M7 | 1 | 1 | 0 | 2 |
 | S2C-M8 | 1 | 1 | 0 | 2 |
 | S2C-M9 | 0 | 0 | 0 | 0 |
+| S2D-M0 | 0 | 0 | 0 | 1 |
+| S2D-M1 | 0 | 0 | 0 | 1 |
+| S2D-M2 | 0 | 1 | 0 | 1 |
+| S2D-M3 | 0 | 0 | 0 | 1 |
+| S2D-M4 | 0 | 2 | 0 | 1 |
+| S2D-M5 | 0 | 0–3 | 0 | 1 |
+| S2D-M6 | 0 | 1 | 0 | 1 |
+| S2D-M7 | 0 | 0 | 0 | 0 |
 
 Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
 
@@ -3722,6 +4068,8 @@ Maximum new planned files through Stage 2A Memory OS: **9** (S2-M1..S2-M5 only; 
 Maximum new planned files through Stage 2B Daily Assistant Repair: **5** (S2B-M1..S2B-M5 test files only; S2B-M0/S2B-M6 docs/demo only).
 
 Maximum new planned files through Stage 2C Daily Memory Use Wiring: **11** (S2C-M1..S2C-M8 source/test files; S2C-M0/S2C-M9 docs/demo only).
+
+Maximum new planned files through Stage 2D Memory OS Hardening: **8** (S2D-M2/M4/M5/M6 optional tests; S2D-M0/M1/M3/M7 docs only).
 
 Any additional file requires owner approval and roadmap amendment before coding.
 
@@ -3756,7 +4104,7 @@ Do not:
 The next prompt to a coding agent must be:
 
 ```text
-Execute S2C-M1 — Safe Persistent Memory Store Config from docs/master/JARVIS_MASTER_ROADMAP.md. Stage 2B is technically complete; Stage 2C roadmap is amended. Do not create files except tests/test_v4_memory_persistence_config.py. Do not wire normal-query recall, correction, supersession, or management commands. Run targeted tests only unless full suite is triggered by Stage 2C test policy. Update PROJECT_STATUS.md with exact evidence and set next allowed checkpoint to S2C-M2 only if S2C-M1 exit criteria pass.
+Execute S2D-M2 — Teach Path Persistence Enforcement from docs/master/JARVIS_MASTER_ROADMAP.md. S2D-M1 hardening plan is committed. Do not start bulk import, Project Memory OS, UI/menu, or tag/release. Block memory teach without --memory-os-path with missing_required_flag:--memory-os-path. Allowed edits: core/services/v4/text_cli.py, PROJECT_STATUS.md, tests/test_v4_memory_persistence_config.py, tests/test_v4_teaching_candidate_surface.py, optional tests/test_v4_memory_teach_path_enforcement.py. Run targeted tests only. Update PROJECT_STATUS.md with exact evidence and set next allowed checkpoint to S2D-M3 only if S2D-M2 exit criteria pass.
 ```
 
 ---
