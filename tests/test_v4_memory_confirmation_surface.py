@@ -19,6 +19,7 @@ from core.contracts.v4.memory_organization import (
 from core.services.v4.memory_confirmation_service import MemoryConfirmationService
 from core.services.v4.memory_observation_store import MemoryObservationStore
 from core.services.v4.text_cli import (
+    MEMORY_OS_PATH_FLAG,
     configure_pipeline_observation_store,
     execute_memory_confirm_command,
     execute_memory_reject_command,
@@ -37,31 +38,42 @@ from core.services.v4.text_cli import (
 REPO_ROOT = Path(__file__).resolve().parents[1]
 TEXT_CLI_PATH = REPO_ROOT / "core" / "services" / "v4" / "text_cli.py"
 
-COMMAND_A = (
-    'memory teach --type semantic --summary "memory summary A" '
-    '--statement "owner statement A"'
-)
-COMMAND_B = (
-    'memory teach --type preference --summary "memory summary B" '
-    '--statement "owner statement B" --policy may_suggest'
-)
 CONFIRM_NOTE = 'memory confirm --candidate {candidate_id} --note "confirmation note A"'
 REJECT_REASON = 'memory reject --candidate {candidate_id} --reason "rejection reason A"'
+
+
+def _command_a(path: Path) -> str:
+    return (
+        f"memory teach {MEMORY_OS_PATH_FLAG} {path} --type semantic "
+        '--summary "memory summary A" --statement "owner statement A"'
+    )
+
+
+def _command_b(path: Path) -> str:
+    return (
+        f"memory teach {MEMORY_OS_PATH_FLAG} {path} --type preference "
+        '--summary "memory summary B" --statement "owner statement B" --policy may_suggest'
+    )
 
 
 class MemoryConfirmationSurfaceTests(unittest.TestCase):
     def setUp(self) -> None:
         reset_pipeline_observation_store()
+        self._temp_dir = tempfile.TemporaryDirectory()
+        self.memory_path = Path(self._temp_dir.name) / "memory_os_confirmation.jsonl"
         self.store = MemoryObservationStore()
         self.service = MemoryConfirmationService(observation_store=self.store)
 
     def tearDown(self) -> None:
         reset_pipeline_observation_store()
+        self._temp_dir.cleanup()
 
-    def _teach(self, command: str = COMMAND_A) -> str:
+    def _teach(self, command: str | None = None) -> str:
+        teach_command = command or _command_a(self.memory_path)
         execute_memory_teach_command(
-            command,
+            teach_command,
             observation_store=self.store,
+            memory_os_path=self.memory_path,
             input_channel="v4_cli_test",
         )
         candidates = self.store.list_candidates()
@@ -144,7 +156,7 @@ class MemoryConfirmationSurfaceTests(unittest.TestCase):
             self.assertIn(candidate.source_observation_id, memory.linked_memory_ids)
 
     def test_confirmed_memory_does_not_answer_for_needs_confirmation_or_may_suggest(self):
-        candidate_id = self._teach(COMMAND_A)
+        candidate_id = self._teach(_command_a(self.memory_path))
         self._confirm(candidate_id)
         memory = self.service.list_memories()[0]
         self.assertEqual(memory.use_policy, MemoryUsePolicy.needs_confirmation)
@@ -153,7 +165,7 @@ class MemoryConfirmationSurfaceTests(unittest.TestCase):
 
         self.store = MemoryObservationStore()
         self.service = MemoryConfirmationService(observation_store=self.store)
-        candidate_id_b = self._teach(COMMAND_B)
+        candidate_id_b = self._teach(_command_b(self.memory_path))
         self._confirm(candidate_id_b)
         memory_b = self.service.list_memories()[0]
         self.assertEqual(memory_b.use_policy, MemoryUsePolicy.may_suggest)
@@ -225,7 +237,12 @@ class MemoryConfirmationSurfaceTests(unittest.TestCase):
         store = configure_pipeline_observation_store(MemoryObservationStore())
         service = MemoryConfirmationService(observation_store=store)
         configure_pipeline_memory_confirmation_service(service, observation_store=store)
-        execute_memory_teach_command(COMMAND_A, observation_store=store)
+        execute_memory_teach_command(
+            _command_a(self.memory_path),
+            observation_store=store,
+            memory_os_path=self.memory_path,
+            input_channel="v4_cli_test",
+        )
         self.assertEqual(len(store.list_candidates()), 1)
         process_v4_goal_text("confirm this")
         self.assertEqual(len(service.list_memories()), 0)
@@ -298,8 +315,9 @@ class MemoryConfirmationSurfaceTests(unittest.TestCase):
             store = MemoryObservationStore()
             service = MemoryConfirmationService(observation_store=store)
             execute_memory_teach_command(
-                COMMAND_A,
+                _command_a(self.memory_path),
                 observation_store=store,
+                memory_os_path=self.memory_path,
                 input_channel="v4_cli_test",
             )
             candidate_id = store.list_candidates()[0].candidate_id
@@ -331,11 +349,15 @@ class MemoryConfirmationSurfaceTests(unittest.TestCase):
 
     def test_same_session_injected_store_boundary_is_testable(self):
         session_store = configure_pipeline_observation_store(MemoryObservationStore())
-        teach_output = process_v4_goal_text(COMMAND_A)
+        teach_output = process_v4_goal_text(
+            _command_a(self.memory_path),
+            observation_store=session_store,
+        )
         self.assertIn("Teaching candidate created.", teach_output)
         candidate_id = session_store.list_candidates()[0].candidate_id
         confirm_output = process_v4_goal_text(
             CONFIRM_NOTE.format(candidate_id=candidate_id),
+            observation_store=session_store,
         )
         self.assertIn("Memory confirmed.", confirm_output)
         service = get_pipeline_memory_confirmation_service()
@@ -388,9 +410,15 @@ class MemoryConfirmationSurfaceTests(unittest.TestCase):
 
     def test_same_session_shell_reject_flow(self):
         session_store = configure_pipeline_observation_store(MemoryObservationStore())
-        process_v4_goal_text(COMMAND_B)
+        process_v4_goal_text(
+            _command_b(self.memory_path),
+            observation_store=session_store,
+        )
         candidate_id = session_store.list_candidates()[0].candidate_id
-        output = process_v4_goal_text(REJECT_REASON.format(candidate_id=candidate_id))
+        output = process_v4_goal_text(
+            REJECT_REASON.format(candidate_id=candidate_id),
+            observation_store=session_store,
+        )
         self.assertIn("Candidate rejected.", output)
         candidate = session_store.get_candidate(candidate_id)
         assert candidate is not None
@@ -400,7 +428,7 @@ class MemoryConfirmationSurfaceTests(unittest.TestCase):
     def test_one_shot_cli_supports_memory_confirm_in_same_process(self):
         stdout = io.StringIO()
         with redirect_stdout(stdout):
-            code_teach = v4_cli_main([COMMAND_A])
+            code_teach = v4_cli_main([_command_a(self.memory_path)])
         store = get_pipeline_observation_store()
         self.assertIsNotNone(store)
         assert store is not None

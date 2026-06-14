@@ -22,6 +22,7 @@ from core.services.v4.semantic_intake import (
     build_working_memory_context,
 )
 from core.services.v4.text_cli import (
+    MEMORY_OS_PATH_FLAG,
     configure_pipeline_observation_store,
     configure_pipeline_working_memory_service,
     execute_memory_teach_command,
@@ -344,11 +345,18 @@ class WorkingMemoryServiceTests(unittest.TestCase):
 
     def test_previous_teach_command_still_works(self):
         store = configure_pipeline_observation_store(MemoryObservationStore())
-        output = execute_memory_teach_command(
-            'memory teach --type semantic --summary "original summary alpha" --statement "owner statement alpha"',
-            observation_store=store,
-            input_channel="v4_cli_test",
-        )
+        with tempfile.TemporaryDirectory() as tmp:
+            memory_path = Path(tmp) / "memory_os_working_memory.jsonl"
+            teach_command = (
+                f"memory teach {MEMORY_OS_PATH_FLAG} {memory_path} --type semantic "
+                '--summary "original summary alpha" --statement "owner statement alpha"'
+            )
+            output = execute_memory_teach_command(
+                teach_command,
+                observation_store=store,
+                memory_os_path=memory_path,
+                input_channel="v4_cli_test",
+            )
         self.assertIn("Teaching candidate created.", output)
 
     def test_cli_output_says_temporary_session_only(self):
