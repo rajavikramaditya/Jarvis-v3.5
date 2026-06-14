@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2E-M10 — Tool / Internet Learning Candidate Safety Plan).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2E-M11 — JARVIS Memory OS Completion Demo Plan).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,17 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `3ab707b` — `docs: plan tool internet learning safety` |
-| **Start HEAD (S2E-M10)** | `bd266df` — `docs: plan memory retrieval maturity` |
-| **Working tree** | Clean after S2E-M10 commit |
+| **HEAD** | `88a34f5` — `docs: plan jarvis memory os completion demo` |
+| **Start HEAD (S2E-M11)** | `6404482` — `docs: plan tool internet learning safety` |
+| **Working tree** | Clean after S2E-M11 commit |
 | **Active stage** | **Stage 2E** — JARVIS Memory OS Completion |
-| **Latest completed checkpoint** | **S2E-M10** — Tool / Internet Learning Candidate Safety Plan |
-| **Current checkpoint ID** | **S2E-M10** — complete |
-| **Next allowed checkpoint** | **S2E-M11** — JARVIS Memory OS Completion Demo Plan |
+| **Latest completed checkpoint** | **S2E-M11** — JARVIS Memory OS Completion Demo Plan |
+| **Stage 2E design sequence** | **COMPLETE** (S2E-M0..M11) |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** S2E-M11 — Memory OS completion demo plan (docs only per roadmap).
+**Next allowed action:** `OWNER_DECISION_REQUIRED_AFTER_S2E_M11` — no automatic implementation.
 
 ---
 
@@ -32,25 +31,25 @@ Repository evidence wins over documentation when they disagree.
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2E S2E-M0..M11) |
 | `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
 | `AGENTS.md` | Agent execution rules |
-| `docs/audits/*` | Evidence/design/plans (S2E-M10 safety plan active) |
+| `docs/audits/*` | S2E-M1..M11 design/plan evidence |
 | Repository + test output | Wins over docs when they disagree |
 
 ---
 
 ## 3. Latest Completed Work
 
-**S2E-M10** — Tool / Internet Learning Candidate Safety Plan (docs only)
+**S2E-M11** — JARVIS Memory OS Completion Demo Plan (docs only)
 
-- **Start HEAD:** `bd266df`
-- **New file:** `docs/audits/TOOL_INTERNET_LEARNING_CANDIDATE_SAFETY_PLAN.md`
-- **Files changed:** 2 (`TOOL_INTERNET_LEARNING_CANDIDATE_SAFETY_PLAN.md`, `PROJECT_STATUS.md`)
+- **Start HEAD:** `6404482`
+- **New file:** `docs/audits/JARVIS_MEMORY_OS_COMPLETION_DEMO_PLAN.md`
+- **Files changed:** 2 (`JARVIS_MEMORY_OS_COMPLETION_DEMO_PLAN.md`, `PROJECT_STATUS.md`)
 - **New files count:** 1
 - **Source/test/contract changes:** 0
-- **Planned:** external source taxonomy, candidate-only rule, trust hierarchy, citation/staleness/owner-confirmation policies, provider/tool/internet policies, autonomous-learning ban, S2E-M11 demo proof requirements
-- **Not implemented:** web/tool learning, internet ingestion, provider ingestion, background learning, CLI, persistence, retrieval/indexing
-- **S2E-M11 not started**
+- **Planned:** 50% Memory OS demo criteria, 11 proof areas, pass/fail verdicts, future demo commands, owner decision options
+- **Not implemented:** demo execution, runtime, ingestion, bulk import, UI/menu, release/tag
+- **Owner decision:** Not recorded — awaiting owner choice
 
-**S2E-M9** — Memory Retrieval Maturity Plan (`bd266df`)
+**S2E-M10** — Tool / Internet Learning Candidate Safety Plan (`6404482`)
 
 ---
 
@@ -58,11 +57,11 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
-| Learning Brain eval (S2E-M10) | **19/19 PASS** |
+| Learning Brain eval (S2E-M11) | **19/19 PASS** |
 | `tests.test_v4_project_memory_contracts` (sanity) | **17/17 PASS** |
 | Full `unittest discover` (F6 baseline) | **3394 run; 0 FAIL; 0 ERROR; 1 SKIP** |
 
-Full discover not re-run in S2E-M10.
+Full discover not re-run in S2E-M11.
 
 ---
 
@@ -70,36 +69,41 @@ Full discover not re-run in S2E-M10.
 
 | Blocker | Detail |
 |---------|--------|
-| **Internet/tool learning implementation** | Blocked — safety plan only complete |
-| **Provider ingestion / background learning** | Blocked |
-| **Retrieval runtime** | Blocked |
-| **Embeddings / RAG / vector / graph** | Blocked |
+| **Implementation (all Memory OS runtime)** | Blocked until owner authorizes next stage |
+| **Demo execution** | Blocked — plan only complete |
+| **Bulk import / ingestion runtime** | Blocked |
 | **UI/menu** | Blocked |
-| **Ingestion runtime / bulk import** | Blocked |
-| **Project Memory OS implementation** | Blocked |
-| **Persistence / indexing** | Blocked |
+| **Internet/tool learning** | Blocked |
+| **Retrieval/embeddings/RAG/graph runtime** | Blocked |
 | **LoRA/QLoRA** | Blocked |
 | **v5.0.0 tag / release** | **BLOCKED** |
 | **Owner release acceptance** | Pending |
 
 ---
 
-## 6. Next Allowed Action
+## 6. Owner Decision Required
 
-**S2E-M11 — JARVIS Memory OS Completion Demo Plan** — docs only; no release/tag.
+After S2E-M11, owner must choose (not auto-selected):
 
-**Forbidden now:** web/tool implementation, internet ingestion, provider ingestion, background learning, retrieval runtime, bulk import, persistence, tag/release.
+| Option | Meaning |
+|--------|---------|
+| `AUTHORIZE_NEXT_MEMORY_OS_IMPLEMENTATION_STAGE` | Approve implementation roadmap amendment |
+| `REQUEST_MORE_DESIGN_OR_UX_HARDENING` | More design before coding |
+| `HOLD_STAGE2E_NO_IMPLEMENTATION` | Freeze; no implementation |
+| `REJECT_STAGE2E_DIRECTION` | Reject direction; new roadmap needed |
+
+**Forbidden now:** automatic implementation, demo execution, tag/release, bulk import, UI/menu.
 
 ---
 
-## 7. Owner-Visible Proof (S2E-M10)
+## 7. Owner-Visible Proof (S2E-M11)
 
-**What changed:** one tool/internet learning candidate safety plan doc; compact status update.
+**What changed:** one Memory OS completion demo plan doc; compact status update; Stage 2E design sequence closed.
 
 **Owner can verify:**
 
 ```bash
-type docs\audits\TOOL_INTERNET_LEARNING_CANDIDATE_SAFETY_PLAN.md
+type docs\audits\JARVIS_MEMORY_OS_COMPLETION_DEMO_PLAN.md
 python scripts\learning_brain_eval_suite.py
 python -m unittest tests.test_v4_project_memory_contracts
 ```
