@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M2 — Project Memory OS Minimal Contracts).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M3 — Evidence / Citation Memory Design).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,16 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `0886c87` — `feat: add project memory contracts` |
-| **Working tree** | Clean after S2E-M2 commit |
+| **HEAD** | `7fb964d` — `docs: design evidence citation memory` |
+| **Working tree** | Clean after S2E-M3 commit |
 | **Active stage** | **Stage 2E** — JARVIS Memory OS Completion |
-| **Latest completed checkpoint** | **S2E-M2** — Project Memory OS Minimal Contracts |
-| **Current checkpoint ID** | **S2E-M2** — complete |
-| **Next allowed checkpoint** | **S2E-M3** — Evidence / Citation Memory Design |
+| **Latest completed checkpoint** | **S2E-M3** — Evidence / Citation Memory Design |
+| **Current checkpoint ID** | **S2E-M3** — complete |
+| **Next allowed checkpoint** | **S2E-M4** — Memory Health and Self-Audit Plan |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** S2E-M3 — evidence/citation memory design (docs/design only per roadmap).
+**Next allowed action:** S2E-M4 — memory health/self-audit plan (docs only per roadmap).
 
 ---
 
@@ -31,22 +31,22 @@ Repository evidence wins over documentation when they disagree.
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2E S2E-M0..M11) |
 | `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
 | `AGENTS.md` | Agent execution rules |
-| `docs/audits/*` | Evidence/history (S2E-M1 audit informs contracts) |
+| `docs/audits/*` | Evidence/design (S2E-M3 design active) |
 | Repository + test output | Wins over docs when they disagree |
 
 ---
 
 ## 3. Latest Completed Work
 
-**S2E-M2** — Project Memory OS Minimal Contracts
+**S2E-M3** — Evidence / Citation Memory Design (docs only)
 
-- **New files:** `core/contracts/v4/project_memory.py`, `tests/test_v4_project_memory_contracts.py`
-- **Contract types:** ProjectMemoryRecord, CheckpointMemoryRecord, OwnerDecisionRecord, RepoEvidenceRecord, TestEvidenceRecord, ConflictMarker, StaleMarker
-- **Runtime wiring:** none | **Persistence:** none | **CLI/shell:** none
-- **Integration:** extends `memory_organization` provenance/lifecycle; separate from owner-confirmed MemoryRecord truth
-- **S2E-M3 not started**
+- **New file:** `docs/audits/EVIDENCE_CITATION_MEMORY_DESIGN.md`
+- **Source/test changes:** 0
+- **Designed:** source taxonomy, citation/provenance, quote/summary boundary, authority/freshness/uncertainty, candidate lifecycle, S2E-M2 mapping
+- **Not implemented:** ingestion, persistence, retrieval, CLI, internet/tool learning
+- **S2E-M4 not started**
 
-**S2E-M1** — Architecture audit (`9e4e004`)
+**S2E-M2** — Project memory contracts (`0b87aed`)
 
 ---
 
@@ -54,11 +54,11 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
-| `tests.test_v4_project_memory_contracts` | **17/17 PASS** |
-| Learning Brain eval (S2E-M2) | **19/19 PASS** |
+| Learning Brain eval (S2E-M3) | **19/19 PASS** |
+| `tests.test_v4_project_memory_contracts` (sanity) | **17/17 PASS** |
 | Full `unittest discover` (F6 baseline) | **3394 run; 0 FAIL; 0 ERROR; 1 SKIP** |
 
-Full discover not re-run in S2E-M2 (targeted contract tests only).
+Full discover not re-run in S2E-M3.
 
 ---
 
@@ -66,12 +66,13 @@ Full discover not re-run in S2E-M2 (targeted contract tests only).
 
 | Blocker | Detail |
 |---------|--------|
-| **Project Memory OS implementation** | Blocked until S2E-M3+ design and later checkpoints |
-| **S2E-M3** | Not started — next allowed |
+| **Evidence ingestion** | Blocked until S2E-M7+ |
+| **Citation memory runtime** | Blocked — design only complete |
+| **Project Memory OS implementation** | Blocked |
+| **S2E-M4** | Not started — next allowed |
 | **Bulk import** | Blocked |
 | **UI/menu** | Blocked |
-| **Conversational memory save** | Blocked |
-| **Provider/vector/RAG/graph expansion** | Blocked for project truth |
+| **Provider/vector/RAG/graph expansion** | Blocked |
 | **Internet/tool learning** | Blocked |
 | **LoRA/QLoRA** | Blocked |
 | **v5.0.0 tag / release** | **BLOCKED** |
@@ -81,24 +82,25 @@ Full discover not re-run in S2E-M2 (targeted contract tests only).
 
 ## 6. Next Allowed Action
 
-**S2E-M3 — Evidence / Citation Memory Design** (design/docs per roadmap; no runtime wiring).
+**S2E-M4 — Memory Health and Self-Audit Plan** — docs/plan only; no auto-fix, no ingestion.
 
-**Forbidden now:** Project Memory OS runtime, persistence, bulk import, UI/menu, tag/release.
+**Forbidden now:** evidence ingestion, persistence, runtime wiring, bulk import, UI/menu, tag/release.
 
 ---
 
-## 7. Owner-Visible Proof (S2E-M2)
+## 7. Owner-Visible Proof (S2E-M3)
 
-**What changed:** project memory contract dataclasses/enums + 17 contract tests; no services.
+**What changed:** one evidence/citation design doc; compact status update.
 
 **Owner can verify:**
 
 ```bash
-python -m unittest tests.test_v4_project_memory_contracts
+type docs\audits\EVIDENCE_CITATION_MEMORY_DESIGN.md
 python scripts\learning_brain_eval_suite.py
+python -m unittest tests.test_v4_project_memory_contracts
 ```
 
-**Anti-hardcode review:** Contracts only; no phrase-table, hidden paths, or runtime truth promotion.
+**Anti-hardcode review:** N/A — no Python changes.
 
 ---
 
