@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M6 — Large-Scale Conflict Detection Design).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M7 — Knowledge Ingestion Candidate Pipeline Design).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,16 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `84572b7` — `docs: design memory conflict detection` |
-| **Working tree** | Clean after S2E-M6 commit |
+| **HEAD** | `6165aa1` — `docs: design knowledge ingestion candidate pipeline` |
+| **Working tree** | Clean after S2E-M7 commit |
 | **Active stage** | **Stage 2E** — JARVIS Memory OS Completion |
-| **Latest completed checkpoint** | **S2E-M6** — Large-Scale Conflict Detection Design |
-| **Current checkpoint ID** | **S2E-M6** — complete |
-| **Next allowed checkpoint** | **S2E-M7** — Knowledge Ingestion Candidate Pipeline Design |
+| **Latest completed checkpoint** | **S2E-M7** — Knowledge Ingestion Candidate Pipeline Design |
+| **Current checkpoint ID** | **S2E-M7** — complete |
+| **Next allowed checkpoint** | **S2E-M8** — Owner Control UX Roadmap |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** S2E-M7 — ingestion candidate pipeline design (docs only per roadmap).
+**Next allowed action:** S2E-M8 — owner control UX roadmap (docs only per roadmap).
 
 ---
 
@@ -31,22 +31,22 @@ Repository evidence wins over documentation when they disagree.
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2E S2E-M0..M11) |
 | `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
 | `AGENTS.md` | Agent execution rules |
-| `docs/audits/*` | Evidence/design/plans (S2E-M6 design active) |
+| `docs/audits/*` | Evidence/design/plans (S2E-M7 design active) |
 | Repository + test output | Wins over docs when they disagree |
 
 ---
 
 ## 3. Latest Completed Work
 
-**S2E-M6** — Large-Scale Conflict Detection Design (docs only)
+**S2E-M7** — Knowledge Ingestion Candidate Pipeline Design (docs only)
 
-- **New file:** `docs/audits/MEMORY_CONFLICT_DETECTION_DESIGN.md`
+- **New file:** `docs/audits/KNOWLEDGE_INGESTION_CANDIDATE_PIPELINE_DESIGN.md`
 - **Source/test/contract changes:** 0
-- **Designed:** conflict taxonomy, marker model, severity/uncertainty, stale vs current rules, authority-aware comparison, owner preview format, no-auto-resolution rule
-- **Not implemented:** conflict detection runtime, conflict resolver, auto-resolution, consolidation runtime, ingestion, persistence, retrieval, CLI
-- **S2E-M7 not started**
+- **Designed:** source taxonomy, pipeline stages, chunking, candidate records, quality gate, dedupe/conflict integration, dry-run preview, owner review model
+- **Not implemented:** ingestion runtime, bulk import, parsers, persistence, retrieval, CLI, tool/internet learning
+- **S2E-M8 not started**
 
-**S2E-M5** — Consolidation / Deduplication Design (`f1ba0a2`)
+**S2E-M6** — Conflict Detection Design (`8a68a45`)
 
 ---
 
@@ -54,11 +54,11 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
-| Learning Brain eval (S2E-M6) | **19/19 PASS** |
+| Learning Brain eval (S2E-M7) | **19/19 PASS** |
 | `tests.test_v4_project_memory_contracts` (sanity) | **17/17 PASS** |
 | Full `unittest discover` (F6 baseline) | **3394 run; 0 FAIL; 0 ERROR; 1 SKIP** |
 
-Full discover not re-run in S2E-M6.
+Full discover not re-run in S2E-M7.
 
 ---
 
@@ -66,12 +66,11 @@ Full discover not re-run in S2E-M6.
 
 | Blocker | Detail |
 |---------|--------|
-| **Conflict detection runtime** | Blocked — design only complete |
-| **Conflict resolver / auto-resolution** | Blocked |
+| **Ingestion runtime / bulk import** | Blocked — design only complete |
+| **Conflict detection runtime** | Blocked |
 | **Consolidation/dedup runtime** | Blocked |
 | **Project Memory OS implementation** | Blocked |
-| **S2E-M7** | Not started — next allowed |
-| **Bulk import** | Blocked |
+| **S2E-M8** | Not started — next allowed |
 | **UI/menu** | Blocked |
 | **Provider/vector/RAG/graph expansion** | Blocked |
 | **Internet/tool learning** | Blocked |
@@ -83,20 +82,20 @@ Full discover not re-run in S2E-M6.
 
 ## 6. Next Allowed Action
 
-**S2E-M7 — Knowledge Ingestion Candidate Pipeline Design** — docs only; no bulk import implementation.
+**S2E-M8 — Owner Control UX Roadmap** — docs only; no UI/menu implementation.
 
-**Forbidden now:** conflict runtime, auto-resolution, consolidation runtime, ingestion implementation, persistence, bulk import, UI/menu, tag/release.
+**Forbidden now:** ingestion runtime, bulk import, persistence, retrieval, UI/menu, tag/release.
 
 ---
 
-## 7. Owner-Visible Proof (S2E-M6)
+## 7. Owner-Visible Proof (S2E-M7)
 
-**What changed:** one conflict detection design doc; compact status update.
+**What changed:** one ingestion candidate pipeline design doc; compact status update.
 
 **Owner can verify:**
 
 ```bash
-type docs\audits\MEMORY_CONFLICT_DETECTION_DESIGN.md
+type docs\audits\KNOWLEDGE_INGESTION_CANDIDATE_PIPELINE_DESIGN.md
 python scripts\learning_brain_eval_suite.py
 python -m unittest tests.test_v4_project_memory_contracts
 ```
