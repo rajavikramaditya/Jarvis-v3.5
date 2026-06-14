@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-13 (S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2D-M7 — Memory OS Hardening Re-demo).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,14 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `dafe7f2` — `docs: defer memory pattern runtime wiring` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `feat: improve memory os owner command help` |
+| **Start HEAD** | `deeb218` — `feat: improve memory os owner command help` |
+| **Final HEAD** | verify: `git log -1 --oneline` — `docs: record memory os hardening redemo` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
-| **Latest verified checkpoint** | **S2D-M6** — Owner Memory UX Command Help + ID Friction Reduction |
-| **Next allowed checkpoint** | **S2D-M7** — Hardening Re-demo |
-| **Next required action** | **S2D-M7 — Hardening Re-demo** — owner-visible end-to-end hardening proof; no tag/release; bulk import blocked |
+| **Latest verified checkpoint** | **S2D-M7** — Memory OS Hardening Re-demo |
+| **Stage 2D hardening (S2D-M1..M7)** | **COMPLETE** — technical re-demo **PASS** |
+| **Next required action** | **OWNER_DECISION_REQUIRED** — `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG` or `REQUEST_S2D_FIX_REQUIRED`; bulk import / Project Memory OS / UI / tag blocked |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
 | **Stage 2C owner usability validation** | **COMPLETE** — core flows usable; command-heavy UX; bulk import/UI deferred |
@@ -122,15 +122,16 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2D-M3** | `253f4f6` | Complete — Memory Store Authority Boundary Decision |
 | **S2D-M4** | `bbc72db` | Complete — v5 Owner Shell Memory OS Path Surface |
 | **S2D-M5** | `dafe7f2` | Complete — Pattern Builder Runtime Decision (DEFER) |
-| **S2D-M6** | verify: `git log -1 --oneline` | Complete — Owner Memory UX Command Help + ID Friction Reduction |
+| **S2D-M6** | `deeb218` | Complete — Owner Memory UX Command Help + ID Friction Reduction |
+| **S2D-M7** | verify: `git log -1 --oneline` | Complete — Memory OS Hardening Re-demo (**PASS**) |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction
+**Checkpoint ID:** S2D-M7 — Memory OS Hardening Re-demo
 
-**Status:** **S2D-M6 COMPLETE.** From HEAD `dafe7f2`. **Behavior:** `python main.py v4 memory help` added; teach/confirm/correct/supersede outputs include `NEXT_STEP` + `COPY_*_ID` hints; working memory outputs include session-only / non-persistent warnings; v5 shell help notes explicit Memory OS path + v3-only show memory. No NL memory save, bulk import, pattern runtime, or store migration. Daily-use memory **WAITING_FOR_OWNER_DECISION**. **Next allowed:** S2D-M7 only.
+**Status:** **S2D-M7 COMPLETE.** Docs-only from HEAD `deeb218`. **S2D hardening technical demo: PASS.** Re-demo verified S2D-M2..M6 hardening (help/UX, teach path enforcement, explicit path flow, correct/supersede, audit/export/archive, working memory warnings, v5 Memory OS path surface, pattern defer, NL safety). **No source/test changes.** Daily-use memory **WAITING_FOR_OWNER_DECISION**. Release/tag **BLOCKED**. **Recommended owner decision:** `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG`.
 
-### S2D-M5 — Pattern Builder Runtime Decision (prior)
+### S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction (prior)
 
 ### POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation (prior)
 
@@ -154,23 +155,25 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction
+**Checkpoint ID:** S2D-M7 — Memory OS Hardening Re-demo
 
-**Result (targeted):** test_v4_memory_help_ux 15/15; test_v4_text_cli 40/40; test_v4_memory_teach_path_enforcement 8/8; test_v4_memory_os_jsonl_preservation 20/20; test_v4_memory_management_commands 57/57; test_v4_normal_query_memory_recall 44/44; test_v5_memory_os_path_surface 16/16; test_v5_chat_shell 24/24; combined **230/230 PASS** — S2D-M6 run 2026-06-13
+**Result (targeted):** test_v4_memory_help_ux 15/15; test_v4_memory_teach_path_enforcement 8/8; test_v4_memory_os_jsonl_preservation 20/20; test_v4_memory_management_commands 57/57; test_v4_normal_query_memory_recall 44/44; test_v5_memory_os_path_surface 16/16; test_v5_chat_shell 24/24; test_v4_memory_pattern_builder 35/35; test_v4_pattern_application_gate 41/41; combined **266/266 PASS** — S2D-M7 run 2026-06-14
 
-**Learning Brain eval:** **19/19 PASS** — S2D-M6 run 2026-06-13
+**Learning Brain eval:** **19/19 PASS** — S2D-M7 run 2026-06-14
 
 **Full suite:** **NOT RUN by design**
 
-**Files changed:** `core/services/v4/text_cli.py`, `core/services/v5/chat_shell.py`, `PROJECT_STATUS.md`
+**Files changed:** `PROJECT_STATUS.md`
 
-**New files:** 1 — `tests/test_v4_memory_help_ux.py`
+**New files:** 0
 
-**ANTI_HARDCODE_REVIEW:** help text + copy-ID UX only; no phrase-table intelligence; no hardcoded identity/capability/status answers added.
+**Source/test changes:** **None** — demo/status checkpoint only
+
+**ANTI_HARDCODE_REVIEW:** not applicable — no Python behavior changed
 
 ---
 
-**Prior checkpoint (S2D-M5):** combined targeted **176/176 PASS**; Learning Brain eval **19/19 PASS**
+**Prior checkpoint (S2D-M6):** combined targeted **230/230 PASS**; Learning Brain eval **19/19 PASS**
 
 ---
 
@@ -218,8 +221,8 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2D-M4: COMPLETE (v5 owner shell memory os path surface)
     -> S2D-M5: COMPLETE (pattern builder runtime decision — DEFER)
     -> S2D-M6: COMPLETE (owner memory UX command help + ID friction reduction)
-    -> S2D-M7: NEXT (hardening re-demo)
-    -> OWNER_DECISION_REQUIRED: ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL_WITH_DEFERRED_ADVANCED_IMPORT or REQUEST_STAGE2C_FIX_REQUIRED
+    -> S2D-M7: COMPLETE (memory os hardening re-demo — PASS)
+    -> OWNER_DECISION_REQUIRED: ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG or REQUEST_S2D_FIX_REQUIRED
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts
     -> no bulk import / Project Memory OS / UI until authorized
@@ -228,6 +231,40 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2D-M7 — Memory OS Hardening Re-demo
+
+**Start HEAD:** `deeb218` — feat: improve memory os owner command help
+
+**Demo paths:** `%TEMP%\jarvis_s2d_m7_hardening_demo.jsonl`, `%TEMP%\jarvis_s2d_m7_hardening_export.json`
+
+**Result:** **S2D hardening technical demo PASS**
+
+| Step | Result | Evidence |
+|------|--------|----------|
+| 1 Help/UX | **PASS** | `memory help`, bare `memory`, unknown subcommand — readable help; `--memory-os-path`; teach/confirm/recall examples; working memory session-only; NL remember not supported; bulk/Project Memory OS/UI not available |
+| 2 Teach path enforcement | **PASS** | teach without path → `missing_required_flag:--memory-os-path`; no candidate_id; no JSONL created |
+| 3 Explicit path flow | **PASS** | teach → COPY_CANDIDATE_ID + NEXT_STEP; confirm → COPY_MEMORY_ID; recall list + normal query `alpha` with provenance |
+| 4 Correct/supersede | **PASS** | correct → COPY_CANDIDATE_ID; supersede → COPY_MEMORY_ID + old superseded not deleted; query uses corrected memory |
+| 5 Management/archive | **PASS** | audit/export OK; archive excludes from active recall; post-archive normal query does not use archived memory |
+| 6 Working memory | **PASS** | session-only / not Memory OS JSONL / not MemoryRecord warnings visible |
+| 7 v5 shell path | **PASS** | path show (unset) → set → query `beta` recalls → clear → query reflex-only; show memory v3-labeled; help mentions explicit path (beta memory confirmed after archive step; v5 demo order recorded) |
+| 8 Pattern defer | **PASS** | code evidence: no pattern CLI in `text_cli.py`; pattern builder/gate tests 76/76 PASS; answer mode blocked |
+| 9 NL safety | **PASS** | remember/learn/forget/delete phrases — no candidate/MemoryRecord created |
+
+**Tests:** 266/266 targeted PASS; Learning Brain 19/19 PASS.
+
+**Recommended owner decision:** `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG`
+
+**Not started / blocked:** release acceptance; v5.0.0 tag; bulk import; Project Memory OS; UI/menu; pattern runtime wiring; NL memory save
+
+**ANTI_HARDCODE_REVIEW:** no behavior changed — demo/status only
+
+**OWNER_VISIBLE_PROOF:**
+
+- Stage 2D hardening (S2D-M2..M6) verified end-to-end without breaking core memory behavior
+- Authority boundary, path enforcement, v5 path surface, and UX help all demonstrated
+- Pattern runtime remains deferred; NL phrases do not mutate memory
 
 ### S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction
 
