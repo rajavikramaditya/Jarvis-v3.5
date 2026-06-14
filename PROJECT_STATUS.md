@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M0A — Mandatory Memory Intelligence Layers Roadmap Amendment).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,15 +10,15 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `7df69af` — `docs: record owner accept s2d hardening technical` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `docs: authorize jarvis memory os completion roadmap` |
+| **Start HEAD** | `75ea121` — `docs: authorize jarvis memory os completion roadmap` |
+| **Final HEAD** | verify: `git log -1 --oneline` after S2E-M0A commit |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
 | **Stage 2D (Memory OS Hardening)** | **Technically accepted by owner** (2026-06-14) — `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG` |
-| **Stage 2E (JARVIS Memory OS Completion)** | **Roadmap authorized** — `AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT` (2026-06-14) |
-| **Latest verified checkpoint** | **S2E-M0** — JARVIS Memory OS Completion Roadmap Amendment |
-| **Next allowed checkpoint** | **S2E-M1** — Project Memory OS Architecture Audit |
+| **Stage 2E (JARVIS Memory OS Completion)** | **Roadmap authorized** — `AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT` + `AUTHORIZE_MANDATORY_MEMORY_INTELLIGENCE_LAYERS_ROADMAP_AMENDMENT` (2026-06-14) |
+| **Latest verified checkpoint** | **S2E-M0A** — Mandatory Memory Intelligence Layers Roadmap Amendment |
+| **Next allowed checkpoint** | **S2E-M1** — Project Memory OS Architecture Audit (must include temporal awareness and mandatory layer audit) |
 | **Next required action** | **S2E-M1 — Project Memory OS Architecture Audit** — docs/audit only; bulk import / Project Memory OS implementation / UI / tag **blocked** |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
@@ -63,7 +63,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, owner acceptance record |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2C S2C-M1..S2C-M9; Stage 2D S2D-M1..S2D-M7; Stage 2E S2E-M0..S2E-M11 |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2C S2C-M1..S2C-M9; Stage 2D S2D-M1..S2D-M7; Stage 2E S2E-M0..S2E-M0A..S2E-M11 |
 | `core/services/v4/memory_retrieval_index.py` | Deterministic confirmed-memory retrieval index (S2C-M3) |
 | `core/services/v4/working_memory_service.py` | Session-scoped temporary working memory (S2C-M7) |
 | `core/services/v4/memory_management_service.py` | Memory inspect/audit/export/archive management (S2C-M8) |
@@ -126,13 +126,16 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2D-M5** | `dafe7f2` | Complete — Pattern Builder Runtime Decision (DEFER) |
 | **S2D-M6** | `deeb218` | Complete — Owner Memory UX Command Help + ID Friction Reduction |
 | **S2D-M7** | `0dbd2f6` | Complete — Memory OS Hardening Re-demo (**PASS**) |
-| **S2E-M0** | verify: `git log -1 --oneline` | Complete — JARVIS Memory OS Completion Roadmap Amendment |
+| **S2E-M0** | `75ea121` | Complete — JARVIS Memory OS Completion Roadmap Amendment |
+| **S2E-M0A** | verify: `git log -1 --oneline` after commit | Complete — Mandatory Memory Intelligence Layers Roadmap Amendment |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment (MEMORY-OS-NEXT-M0)
+**Checkpoint ID:** S2E-M0A — Mandatory Memory Intelligence Layers Roadmap Amendment (MEMORY-OS-NEXT-M0A)
 
-**Status:** **S2E-M0 COMPLETE.** Docs-only from HEAD `7df69af`. **Owner authorization:** `AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT`. Stage 2E added to `JARVIS_MASTER_ROADMAP.md` with checkpoints S2E-M1..S2E-M11 toward JARVIS-level Memory OS (design/audit first; no bulk import jump). **No source/test changes.** Daily-use memory **WAITING_FOR_OWNER_DECISION** (separate). Release/tag **BLOCKED**. **Next allowed:** S2E-M1 only.
+**Status:** **S2E-M0A COMPLETE.** Docs-only from HEAD `75ea121`. **Owner authorization:** `AUTHORIZE_MANDATORY_MEMORY_INTELLIGENCE_LAYERS_ROADMAP_AMENDMENT`. Stage 2E amended with Stage 2E.4A Mandatory Memory Intelligence Layers (20 layers) and S2E-M1..M11 layer mapping. **Owner correction:** Memory OS roadmap must proactively include mandatory smart-memory layers, not only user-mentioned examples. **No source/test changes.** Daily-use memory **WAITING_FOR_OWNER_DECISION** (separate). Release/tag **BLOCKED**. **Next allowed:** S2E-M1 only (must include temporal awareness and mandatory layer audit).
+
+### S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment (prior)
 
 ### S2D-M7 — Memory OS Hardening Re-demo (prior)
 
@@ -150,7 +153,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **Stage 2B** | **Technically complete** — teach/confirm/reject + application gates verified in S2B-M6 |
 | **Stage 2C** | **POST-S2C-M9-F1 validation complete** — owner-style flows PASS; UX friction recorded; technical accept-with-deferred-import recommended |
 | **Stage 2D** | **ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG** (2026-06-14) — S2D-M7 re-demo PASS; evidence HEAD `0dbd2f6`; **no release tag** |
-| **Stage 2E roadmap** | **AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT** (2026-06-14) — S2E-M0 committed; design path S2E-M1..M11 |
+| **Stage 2E roadmap** | **AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT** + **AUTHORIZE_MANDATORY_MEMORY_INTELLIGENCE_LAYERS_ROADMAP_AMENDMENT** (2026-06-14) — S2E-M0/M0A committed; design path S2E-M1..M11 with 20 mandatory intelligence layers |
 | **Not accepted** | Daily-use assistant readiness |
 | **Not accepted (pending owner)** | Daily-use memory acceptance — **WAITING_FOR_OWNER_DECISION** |
 | **Not accepted** | Owner release acceptance |
@@ -161,11 +164,11 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment
+**Checkpoint ID:** S2E-M0A — Mandatory Memory Intelligence Layers Roadmap Amendment
 
-**Result:** docs-only — Learning Brain **19/19 PASS**; optional sanity tests test_v4_memory_help_ux 15/15 + test_v5_memory_os_path_surface 16/16 = **31/31 PASS** — S2E-M0 run 2026-06-14
+**Result:** docs-only — Learning Brain **19/19 PASS**; optional sanity tests test_v4_memory_help_ux 15/15 + test_v5_memory_os_path_surface 16/16 = **31/31 PASS** — S2E-M0A run 2026-06-14
 
-**Learning Brain eval:** **19/19 PASS** — S2E-M0 run 2026-06-14
+**Learning Brain eval:** **19/19 PASS** — S2E-M0A run 2026-06-14
 
 **Full suite:** **NOT RUN by design**
 
@@ -193,9 +196,12 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **Bulk import** | **Blocked** — S2E-M7 design only; implementation requires later authorized checkpoint |
 | **Project Memory OS implementation** | **Blocked** until S2E-M1 audit + S2E-M2 contracts |
 | **UI/menu** | **Blocked** until S2E-M8 and later authorized implementation |
+| **Conversational memory save** | **Blocked** unless later roadmap checkpoint explicitly authorizes |
 | **Pattern runtime wiring** | **Blocked** — S2D-M5 DEFER |
 | **Internet/tool learning** | **Blocked** — S2E-M10 plan only |
 | **LoRA/QLoRA / fine-tuning** | **Blocked** |
+| **Memory migration/unification** | **Blocked** without owner decision |
+| **Phrase-table intelligence** | **Blocked** |
 | **Stage 2C demo blocker** | **Cleared by S2C-M9-F1** — normal-query observation flush now uses unified `_flush_memory_os_jsonl` |
 | **Persistence** | **Wired (S2C-M1)** — explicit `--memory-os-path` only |
 | **Memory recall command** | **Wired (S2C-M2)** — explicit `memory recall` only; requires path |
@@ -237,8 +243,9 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> OWNER_DECISION: ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG (2026-06-14)
     -> Stage 2D: TECHNICALLY ACCEPTED (hardening only; no tag/release)
     -> S2E-M0: COMPLETE (jarvis memory os completion roadmap amendment)
-    -> Stage 2E: ROADMAP AUTHORIZED (S2E-M1..M11 design/audit path)
-    -> S2E-M1: NEXT (project memory os architecture audit)
+    -> S2E-M0A: COMPLETE (mandatory memory intelligence layers roadmap amendment)
+    -> Stage 2E: ROADMAP AUTHORIZED (S2E-M1..M11 design/audit path; 20 mandatory intelligence layers)
+    -> S2E-M1: NEXT (project memory os architecture audit + mandatory layer audit)
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts
     -> no bulk import / Project Memory OS / UI until authorized
@@ -247,6 +254,28 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2E-M0A — Mandatory Memory Intelligence Layers Roadmap Amendment
+
+**Start HEAD:** `75ea121` — docs: authorize jarvis memory os completion roadmap
+
+**Owner authorization:** `AUTHORIZE_MANDATORY_MEMORY_INTELLIGENCE_LAYERS_ROADMAP_AMENDMENT` (2026-06-14)
+
+**Owner correction:** Memory OS roadmap must proactively include mandatory smart-memory layers, not only user-mentioned examples (bulk import, conversational UX, project memory in isolation).
+
+**Roadmap amendment:** Stage 2E.4A added with 20 Mandatory Memory Intelligence Layers (temporal awareness, salience, scope, authority, uncertainty, intent, consolidation, relationships, goals, episodic timeline, health, retrieval discipline, compression, self-model, permission/safety, quality gate, action outcome, negative memory, explainability, dry-run). S2E-M1..M11 checkpoint descriptions updated with layer mapping.
+
+**Blocked:** v5.0.0 tag; release; bulk import implementation; Project Memory OS implementation (until S2E-M1/M2); UI/menu; conversational memory save; pattern runtime; internet/tool learning; LoRA/QLoRA; memory migration/unification; phrase-table intelligence.
+
+**Next allowed:** **S2E-M1 — Project Memory OS Architecture Audit** (must include temporal awareness and mandatory layer audit)
+
+**ANTI_HARDCODE_REVIEW:** docs-only — no behavior changed
+
+**OWNER_VISIBLE_PROOF:**
+
+- JARVIS-level Memory OS now explicitly requires 20 intelligence layers, not only feature checkpoints
+- Each layer mapped to S2E checkpoint sequence with forbidden shortcuts
+- Implementation remains blocked until each checkpoint authorizes its scope
 
 ### S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment
 

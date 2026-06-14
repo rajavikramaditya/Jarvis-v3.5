@@ -457,6 +457,7 @@ A0 Operability Cleanup
    → S2D-M7 Hardening Re-demo
 → Stage 2E — JARVIS Memory OS Completion Roadmap
    → S2E-M0 JARVIS Memory OS Completion Roadmap Amendment
+   → S2E-M0A Mandatory Memory Intelligence Layers Roadmap Amendment
    → S2E-M1 Project Memory OS Architecture Audit
    → S2E-M2 Project Memory OS Minimal Contracts
    → S2E-M3 Evidence / Citation Memory Design
@@ -4004,6 +4005,7 @@ Do not start S2E-M1 until:
 - Stage 2D S2D-M0..M7 complete and recorded in `PROJECT_STATUS.md`;
 - owner decision `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG` recorded;
 - S2E-M0 roadmap amendment committed;
+- S2E-M0A mandatory intelligence layers amendment committed;
 - working tree clean;
 - daily-use/release/tag not claimed.
 
@@ -4051,6 +4053,237 @@ Stage 2E advances toward these capabilities (not all implemented in Stage 2E —
 | 14 | Owner Control UX | S2E-M8 roadmap (no UI/menu implementation yet) |
 | 15 | Tool / Internet Learning Candidate Pipeline | S2E-M10 safety plan |
 
+## Stage 2E.4A Mandatory Memory Intelligence Layers
+
+JARVIS-level Memory OS requires explicit intelligence layers — not only feature checkpoints (bulk import, conversational UX, project memory). Each layer below is **mandatory** for Stage 2E completion. Status reflects repository evidence as of S2E-M0A (HEAD `75ea121`).
+
+**Owner authorization:** `AUTHORIZE_MANDATORY_MEMORY_INTELLIGENCE_LAYERS_ROADMAP_AMENDMENT` (2026-06-14).
+
+### Layer 1 — Temporal Awareness / Time Model
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Track current runtime time, project/kernel/Memory OS age, memory age, checkpoint `completed_at` / `accepted_at`, source timestamps, stale vs current truth, expiry/decay, timezone/runtime clock rules. |
+| **Why mandatory** | Without time model, memories cannot be ranked, expired, or distinguished as current vs historical; project timeline and stale-truth risks grow unchecked. |
+| **Current status** | **partial** — `MemoryRecord` lifecycle timestamps and provenance recency in retrieval index; no unified temporal model, checkpoint timeline, or decay policy. |
+| **S2E checkpoints** | S2E-M1 (audit), S2E-M2 (contract fields), S2E-M3 (evidence freshness), S2E-M9 (time-aware retrieval) |
+| **Forbidden shortcuts** | No implicit “now” without runtime clock rules; no treating old checkpoint state as current without staleness marker; no hardcoded project age strings in Python responses. |
+
+### Layer 2 — Salience / Importance Ranking
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Rank critical vs normal vs low-value memory; distinguish owner rules vs preferences vs observations; retrieval priority; noise suppression. |
+| **Why mandatory** | Unranked memory floods context and hides critical owner rules behind casual observations. |
+| **Current status** | **partial** — deterministic retrieval scoring (type match, confidence, owner_confirmation boost); no salience taxonomy or noise-suppression policy. |
+| **S2E checkpoints** | S2E-M2 (salience field), S2E-M7 (salience scoring on candidates), S2E-M9 (salience ranking at retrieval) |
+| **Forbidden shortcuts** | No phrase-table priority hacks; no treating all memories as equal weight; no provider-assigned importance as truth. |
+
+### Layer 3 — Scope Model
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Classify global, project, session, owner preference, temporary task, historical-only, and future-stage/deferred memory scopes. |
+| **Why mandatory** | Scope errors cause session context to become permanent truth or project facts to leak into casual chat. |
+| **Current status** | **partial** — working memory (session-only) vs confirmed Memory OS JSONL; `MEMORY_STORE_AUTHORITY_BOUNDARY.md`; no full scope taxonomy on records. |
+| **S2E checkpoints** | S2E-M1 (scope audit), S2E-M2 (scope contract field), S2E-M7 (scope assignment on ingestion), S2E-M9 (scope filtering) |
+| **Forbidden shortcuts** | No auto-promotion of session/working memory to confirmed truth; no hidden global scope without owner confirmation. |
+
+### Layer 4 — Source Trust / Authority Hierarchy
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Rank owner statement, repo evidence, test output, `PROJECT_STATUS`, roadmap, blueprint, `AGENTS.md`, tool output, provider/LLM output, internet source, inferred memory; define conflict behavior. |
+| **Why mandatory** | Without authority hierarchy, provider output or inferred guesses can override owner-confirmed truth. |
+| **Current status** | **partial** — `provenance_source_type`, S2D-M3 store authority boundary, owner_confirmation retrieval boost; no full hierarchy or conflict-resolution policy. |
+| **S2E checkpoints** | S2E-M1 (project-fact authority), S2E-M2 (authority source field), S2E-M3 (trust hierarchy design), S2E-M9 (authority-aware retrieval), S2E-M10 (tool/internet as low authority) |
+| **Forbidden shortcuts** | No provider/LLM output as MemoryRecord truth; no internet source as confirmed memory without owner gate; no inferred memory promoted without review. |
+
+### Layer 5 — Uncertainty Model
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Classify confirmed, likely, inferred, needs review, conflicting, stale, blocked, unknown. |
+| **Why mandatory** | Binary confirmed/unconfirmed hides conflicts and stale truths that mislead owner-facing answers. |
+| **Current status** | **partial** — `confidence` field and lifecycle states; no full uncertainty taxonomy or conflicting/stale markers on records. |
+| **S2E checkpoints** | S2E-M2 (confidence + lifecycle), S2E-M3 (uncertainty on evidence), S2E-M6 (conflict uncertainty), S2E-M9 (uncertainty-aware retrieval) |
+| **Forbidden shortcuts** | No collapsing uncertainty to boolean; no fake “confirmed” without owner gate; no hiding conflicting state. |
+
+### Layer 6 — Memory Intent Classifier
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Distinguish remember request, correction request, temporary context, recall question, project-status question, rule/policy input, casual statement; instruction vs fact distinction. |
+| **Why mandatory** | Misclassified intent causes silent memory mutation or missed learning opportunities. |
+| **Current status** | **partial** — explicit CLI commands (teach/correct/recall); `baseline_intent_resolver` for identity/status; NL phrases do not auto-mutate memory (S2D-M7). No full intent taxonomy wired to memory gates. |
+| **S2E checkpoints** | S2E-M1 (intent requirements audit), S2E-M8 (owner UX intent surfaces), S2E-M11 (demo proof) |
+| **Forbidden shortcuts** | No phrase-table remember/learn/forget triggers; no casual NL auto-save; no instruction treated as confirmed fact without explicit command + confirmation. |
+
+### Layer 7 — Reflection / Consolidation Loop
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Duplicate merge planning, noisy memory compression, stale summary replacement, owner-review candidates; **no auto-merge**. |
+| **Why mandatory** | Memory stores degrade without periodic consolidation; duplicates and noise accumulate at scale. |
+| **Current status** | **missing** — supersession exists for explicit owner flow; no consolidation loop or merge-preview pipeline. |
+| **S2E checkpoints** | S2E-M5 (consolidation design), S2E-M8 (owner review of merge previews), S2E-M11 (consolidation preview demo) |
+| **Forbidden shortcuts** | No auto-delete; no auto-merge without owner review; no silent compression overwriting raw evidence. |
+
+### Layer 8 — Causal / Relationship Memory
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Link checkpoint-to-commit, decision-to-blocker, memory-supersedes-memory, test-failure-to-feature, roadmap-rule-blocks-action, owner-decision-authorizes-stage relations. |
+| **Why mandatory** | Isolated facts cannot explain *why* project state changed or what blocked progress. |
+| **Current status** | **partial** — supersession lineage (`supersedes_memory_id`); no general relationship graph or causal links to checkpoints/commits/tests. |
+| **S2E checkpoints** | S2E-M1 (project causal audit), S2E-M2 (relationship link fields), S2E-M6 (relationship-aware conflict) |
+| **Forbidden shortcuts** | No orphan facts without linkable provenance; no causal claims without evidence-backed links. |
+
+### Layer 9 — Goal / Task Memory
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Track long-term project goal, current stage goal, current checkpoint goal, blocked goals, deferred goals, owner priorities. |
+| **Why mandatory** | Memory OS must know what JARVIS is trying to accomplish, not only isolated facts. |
+| **Current status** | **partial** — `PROJECT_STATUS.md` and roadmap as external docs; not modeled as queryable Memory OS goal memory. |
+| **S2E checkpoints** | S2E-M1 (goal/task audit), S2E-M2 (goal record contracts), S2E-M11 (demo proof) |
+| **Forbidden shortcuts** | No hardcoded goal strings in Python responses; no treating roadmap text as runtime truth without evidence layer. |
+
+### Layer 10 — Episodic Timeline
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Record what happened, when, in which checkpoint, what decision followed, what failed and what repaired it; current vs historical timeline. |
+| **Why mandatory** | JARVIS must narrate project history with evidence, not only present-state facts. |
+| **Current status** | **missing** — checkpoint table in `PROJECT_STATUS.md`; no episodic timeline memory layer or query surface. |
+| **S2E checkpoints** | S2E-M1 (timeline audit), S2E-M2 (checkpoint/episodic record contracts), S2E-M11 (timeline demo proof) |
+| **Forbidden shortcuts** | No fabricated timeline entries; no mixing current and historical events without temporal markers. |
+
+### Layer 11 — Memory Health Monitor
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Detect stale memories, duplicates, conflicts, orphan candidates, missing provenance, missing timestamps, JSONL integrity, store boundary violations, pending review count. |
+| **Why mandatory** | Unhealthy memory stores silently corrupt owner trust and retrieval quality. |
+| **Current status** | **partial** — `memory audit` command (counts, lifecycle summary); no full health monitor, duplicate/conflict detection, or boundary-violation scan. |
+| **S2E checkpoints** | S2E-M4 (health plan), S2E-M11 (health report demo) |
+| **Forbidden shortcuts** | No auto-fix without owner review; no health claims without runnable audit evidence. |
+
+### Layer 12 — Retrieval Discipline / Attention Control
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Recall only relevant memories; do not over-inject context; authority-aware, time-aware, scope-filtered ranking; context budget control; irrelevant memory suppression. |
+| **Why mandatory** | Over-recall degrades answer quality and leaks irrelevant or stale context. |
+| **Current status** | **partial** — `ConfirmedMemoryRetrievalIndex` with exclusion rules and lexical ranking; no context budget, salience-aware suppression, or scope filter at retrieval. |
+| **S2E checkpoints** | S2E-M9 (retrieval maturity plan), S2E-M11 (retrieval discipline demo) |
+| **Forbidden shortcuts** | No inject-all-memories into context; no retrieval without authority/time/scope gates; no phrase-table recall matching. |
+
+### Layer 13 — Compression / Summary Memory
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Long history summarization, checkpoint summary compression, conversation summary, project summary, memory pack generation; raw evidence retained separately. |
+| **Why mandatory** | Scale requires summaries without destroying auditable raw evidence. |
+| **Current status** | **missing** — `content_summary` on records; no compression pipeline or memory pack generation. |
+| **S2E checkpoints** | S2E-M5 (compression design), S2E-M11 (summary demo proof) |
+| **Forbidden shortcuts** | No summary replacing raw evidence; no lossy compression without provenance link to source records. |
+
+### Layer 14 — Self-Model / Identity Memory
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | JARVIS identity, kernel version, owner, boundaries, capabilities, limitations; evidence-backed self-answers; no hardcoded identity hacks. |
+| **Why mandatory** | Self-knowledge must be evidence-backed and updatable, not fixed Python strings posing as intelligence. |
+| **Current status** | **partial** — capability registry and status routes render `PROJECT_STATUS`/registry facts; no durable self-model memory layer. |
+| **S2E checkpoints** | S2E-M1 (self-model scope audit), S2E-M2 (identity/boundary record types), S2E-M11 (evidence-backed self-answer demo) |
+| **Forbidden shortcuts** | No hardcoded owner-facing identity/capability strings in response paths; no provider-invented self-description as truth. |
+
+### Layer 15 — Permission / Safety Memory
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Owner-only, private, safe-to-answer, sensitive, blocked memory; answer exposure control. |
+| **Why mandatory** | Memory without permission model risks leaking sensitive or blocked facts in owner-facing answers. |
+| **Current status** | **partial** — `use_policy` gates (`blocked`, `approval_required`, `needs_confirmation`); no full permission/safety taxonomy or exposure control layer. |
+| **S2E checkpoints** | S2E-M2 (permission markers), S2E-M8 (safety display in owner UX), S2E-M10 (sensitive source handling) |
+| **Forbidden shortcuts** | No exposing blocked/sensitive memory in normal answers; no hidden save of owner-only facts without explicit scope. |
+
+### Layer 16 — Learning Quality Gate
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Before candidate/truth promotion: source present?, duplicate?, conflict?, stale?, scope clear?, owner confirmed?, provenance sufficient?, confidence acceptable? |
+| **Why mandatory** | Without quality gate, low-quality or conflicting inputs become durable truth. |
+| **Current status** | **partial** — teach→confirm gate, rejection path; no full multi-check quality gate on ingestion pipeline. |
+| **S2E checkpoints** | S2E-M7 (quality gate design), S2E-M10 (tool/internet quality checks), S2E-M11 (gate demo proof) |
+| **Forbidden shortcuts** | No bypassing confirmation; no permanent truth without quality gate pass + owner confirm where required. |
+
+### Layer 17 — Action Outcome Memory
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Record prompt worked/failed, tests passed/failed, repair successful/failed, owner accepted/rejected; enable repeated-mistake prevention. |
+| **Why mandatory** | JARVIS must learn from operational outcomes, not only static facts. |
+| **Current status** | **partial** — kernel event log and checkpoint table in `PROJECT_STATUS`; not integrated as Memory OS action-outcome layer. |
+| **S2E checkpoints** | S2E-M1 (outcome memory audit), S2E-M2 (test/action outcome record types), S2E-M11 (outcome-linked demo) |
+| **Forbidden shortcuts** | No fake test-pass claims; no outcome memory without evidence link to test/run output. |
+
+### Layer 18 — Negative Memory / Don't-Do Rules
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Encode forbidden actions: no tag, no release, no bulk import direct, no phrase-table intelligence, no checkpoint skip, no hidden persistence, no provider output as truth, no fake test claims. |
+| **Why mandatory** | Negative rules prevent regression into unsafe shortcuts already blocked by owner and `AGENTS.md`. |
+| **Current status** | **partial** — roadmap/`AGENTS.md`/`PROJECT_STATUS` blockers documented; not modeled as queryable negative-memory layer in Memory OS. |
+| **S2E checkpoints** | S2E-M1 (forbidden-action audit), S2E-M2 (forbidden action markers on records), S2E-M11 (negative-rule demo proof) |
+| **Forbidden shortcuts** | No implementing blocked work “temporarily”; no negative rules only in docs without retrieval surfacing at decision time. |
+
+### Layer 19 — Memory Explainability
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Explain why memory was used, source/provenance, confidence, lifecycle, current vs historical status; owner-readable explanation. |
+| **Why mandatory** | Owner trust requires transparent memory use, not black-box recall. |
+| **Current status** | **partial** — recall output includes memory_id, provenance, confidence, use_policy, retrieval_reasons; no full lifecycle/explainability surface for all memory operations. |
+| **S2E checkpoints** | S2E-M3 (citation explainability), S2E-M8 (owner details view), S2E-M9 (retrieval reason discipline), S2E-M11 (explainability demo) |
+| **Forbidden shortcuts** | No recall without provenance; no hiding why a memory influenced a response. |
+
+### Layer 20 — Memory Simulation / Dry Run
+
+| Field | Detail |
+|-------|--------|
+| **Purpose** | Preview candidates before permanent save; preview conflicts, dedupe/merge, archive/supersession; confirm before mutation. |
+| **Why mandatory** | Irreversible memory mutations at scale require preview-and-confirm, not silent writes. |
+| **Current status** | **missing** — teach creates pending candidate (partial preview); no dry-run preview for conflicts, dedupe, merge, or bulk ingestion. |
+| **S2E checkpoints** | S2E-M7 (candidate dry-run preview), S2E-M8 (owner confirm/reject after preview), S2E-M11 (dry-run demo proof) |
+| **Forbidden shortcuts** | No permanent save without preview where checkpoint requires it; no hidden mutation paths bypassing dry-run. |
+
+### Layer-to-checkpoint summary
+
+| Layer | Primary S2E checkpoints |
+|-------|-------------------------|
+| 1 Temporal Awareness | M1, M2, M3, M9, M11 |
+| 2 Salience | M2, M7, M9 |
+| 3 Scope | M1, M2, M7, M9 |
+| 4 Source Trust / Authority | M1, M2, M3, M9, M10 |
+| 5 Uncertainty | M2, M3, M6, M9 |
+| 6 Memory Intent | M1, M8, M11 |
+| 7 Reflection / Consolidation | M5, M8, M11 |
+| 8 Causal / Relationship | M1, M2, M6 |
+| 9 Goal / Task | M1, M2, M11 |
+| 10 Episodic Timeline | M1, M2, M11 |
+| 11 Memory Health | M4, M11 |
+| 12 Retrieval Discipline | M9, M11 |
+| 13 Compression / Summary | M5, M11 |
+| 14 Self-Model / Identity | M1, M2, M11 |
+| 15 Permission / Safety | M2, M8, M10 |
+| 16 Learning Quality Gate | M7, M10, M11 |
+| 17 Action Outcome | M1, M2, M11 |
+| 18 Negative Memory | M1, M2, M11 |
+| 19 Explainability | M3, M8, M9, M11 |
+| 20 Simulation / Dry Run | M7, M8, M11 |
+
 ## Stage 2E.5 Completed foundation (pre-Stage 2E)
 
 - working memory basic (S2C-M7)
@@ -4074,6 +4307,7 @@ Stage 2E advances toward these capabilities (not all implemented in Stage 2E —
 - bulk import **implementation**
 - Project Memory OS **implementation** before S2E-M1/M2 complete
 - UI/menu **implementation**
+- conversational memory save **implementation** unless a later checkpoint explicitly authorizes
 - internet/tool learning **implementation**
 - pattern runtime wiring
 - LoRA/QLoRA / fine-tuning
@@ -4081,6 +4315,7 @@ Stage 2E advances toward these capabilities (not all implemented in Stage 2E —
 - auto memory truth from provider/tool output
 - conversational NL memory save
 - phrase-table intelligence
+- memory migration/unification without owner decision
 
 ## Stage 2E.7 Stop condition
 
@@ -4134,6 +4369,35 @@ New files: **0**
 - Stage 2E section committed with S2E-M1..M11 sequence;
 - blocked work explicitly recorded;
 - PROJECT_STATUS updated;
+- next allowed checkpoint = **S2E-M0A only** (then **S2E-M1** after M0A).
+
+---
+
+# S2E-M0A — Mandatory Memory Intelligence Layers Roadmap Amendment
+
+## S2E-M0A.1 Purpose
+
+Amend Stage 2E so mandatory Memory OS intelligence layers are explicitly tracked and mapped to checkpoints — not only feature-oriented items (bulk import, conversational UX, project memory in isolation). **Docs/status only. No code.**
+
+**Owner authorization:** `AUTHORIZE_MANDATORY_MEMORY_INTELLIGENCE_LAYERS_ROADMAP_AMENDMENT` (2026-06-14).
+
+**Owner correction:** Memory OS roadmap must proactively include mandatory smart-memory layers, not only user-mentioned examples.
+
+## S2E-M0A.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Add Stage 2E.4A mandatory layers; update S2E-M1..M11 layer mapping |
+| `PROJECT_STATUS.md` | Record S2E-M0A |
+
+New files: **0**
+
+## S2E-M0A.3 Exit criteria
+
+- Stage 2E.4A Mandatory Memory Intelligence Layers section committed with all 20 layers;
+- S2E-M1..M11 checkpoint descriptions updated with mandatory layer requirements;
+- blocked work unchanged in intent (still blocks tag/release/bulk import/implementation);
+- PROJECT_STATUS updated;
 - next allowed checkpoint = **S2E-M1 only**.
 
 ---
@@ -4143,6 +4407,22 @@ New files: **0**
 ## S2E-M1.1 Purpose
 
 Audit what project-level memory must store: roadmap state, checkpoint state, commits, test history, branch status, forbidden actions, owner decisions, docs/repo conflicts. **Docs/audit only. No implementation.**
+
+**Mandatory intelligence layers (must audit):**
+
+| Layer | Audit scope |
+|-------|-------------|
+| Temporal awareness | Current runtime time rules; project age; kernel age; Memory OS age; memory age; checkpoint `completed_at` / `accepted_at`; source timestamps; stale vs current truth; expiry/decay; timezone/runtime clock rules |
+| Goal / task memory | Long-term project goal; current stage goal; current checkpoint goal; blocked goals; deferred goals; owner priorities |
+| Episodic timeline | What happened; when; in which checkpoint; what decision followed; what failed and what repaired it; current vs historical timeline |
+| Negative memory | Forbidden actions (no tag, no release, no bulk import direct, no phrase-table intelligence, no checkpoint skip, no hidden persistence, no provider output as truth, no fake test claims) |
+| Source trust / authority | Authority hierarchy for project facts: owner statement, repo evidence, test output, `PROJECT_STATUS`, roadmap, blueprint, `AGENTS.md`, tool output, provider/LLM output, internet source, inferred memory; conflict behavior |
+| Stale/current status | How project facts age; when roadmap/checkpoint state becomes stale vs current |
+| Causal / relationship (audit) | Checkpoint-to-commit; decision-to-blocker; owner-decision-authorizes-stage links |
+| Action outcome (audit) | Test pass/fail; repair outcomes; owner accept/reject history as project evidence |
+| Self-model / identity (audit) | What identity/boundary/capability facts belong in project memory vs external docs |
+| Scope model (audit) | Project memory vs global vs session vs historical-only boundaries |
+| Memory intent (audit) | How project-status questions vs recall vs rule input should route |
 
 ## S2E-M1.2 Allowed files
 
@@ -4156,6 +4436,8 @@ New source/test files: **0**
 ## S2E-M1.3 Exit criteria
 
 - audit documents project-memory scope and authority vs owner-confirmed Memory OS JSONL;
+- mandatory layers 1, 8, 9, 10, 14, 17, 18 audited with evidence;
+- temporal awareness and stale/current status documented;
 - no runtime wiring;
 - next allowed checkpoint = **S2E-M2 only**.
 
@@ -4166,6 +4448,23 @@ New source/test files: **0**
 ## S2E-M2.1 Purpose
 
 Define contracts for project-level memories without wiring runtime behavior. Must include: project fact, checkpoint record, owner decision, test evidence, repo evidence, conflict marker, stale marker.
+
+**Mandatory contract fields (must define):**
+
+| Field category | Contract requirement |
+|----------------|---------------------|
+| Scope | `global` \| `project` \| `session` \| `owner_preference` \| `temporary_task` \| `historical_only` \| `future_deferred` |
+| Authority source | Ranked source type per Layer 4 hierarchy |
+| Confidence / uncertainty | Confidence score + uncertainty state: confirmed, likely, inferred, needs_review, conflicting, stale, blocked, unknown |
+| Lifecycle | created, confirmed, superseded, archived, expired, rejected |
+| Timestamps | `created_at`, `updated_at`, `source_timestamp`, `checkpoint_completed_at`, `checkpoint_accepted_at` |
+| Staleness | `stale` marker, `current_truth` flag, optional `expires_at` / decay policy reference |
+| Salience | critical \| normal \| low_value |
+| Relationship links | `supersedes`, `related_checkpoint`, `related_commit`, `related_test`, `related_decision`, `blocks_action` |
+| Owner decision links | `owner_decision_id`, `authorizes_checkpoint`, `rejects_checkpoint` |
+| Repo evidence links | `repo_path`, `commit_hash`, `file_evidence_ref` |
+| Test evidence links | `test_run_id`, `test_result`, `test_output_ref` |
+| Forbidden action markers | negative-memory flags: `no_tag`, `no_release`, `no_bulk_import`, `no_phrase_table`, `no_checkpoint_skip`, `no_hidden_persistence`, `no_provider_truth`, `no_fake_test_claim` |
 
 ## S2E-M2.2 Allowed files
 
@@ -4191,6 +4490,17 @@ No normal-query auto-use. No hidden persistence.
 
 Design source-backed memory: source type, source path/url/tool output, quote/summary boundary, confidence, expiry/staleness, owner confirmation, citation/provenance fields. **No internet/tool ingestion yet.**
 
+**Mandatory intelligence layers (must design):**
+
+| Layer | Design scope |
+|-------|--------------|
+| Source trust hierarchy | Full authority ranking and conflict behavior for evidence sources |
+| Source timestamp | Per-source capture time; evidence freshness rules |
+| Citation / provenance model | Quote vs summary boundary; auditable citation chain |
+| Uncertainty model | Evidence confidence states; needs_review and conflicting evidence handling |
+| Evidence freshness | Stale evidence detection; re-validation requirements |
+| Provider/tool output | Candidate-only status — never direct MemoryRecord truth |
+
 ## S2E-M3.2 Allowed files
 
 | File | Change |
@@ -4213,6 +4523,20 @@ Design source-backed memory: source type, source path/url/tool output, quote/sum
 
 Define memory health checks: stale memories, duplicates, conflicts, archived/superseded counts, orphan candidates, missing provenance, JSONL integrity, store boundary violations. **No auto-fix yet.**
 
+**Mandatory intelligence layers (must plan):**
+
+| Layer | Health monitor scope |
+|-------|---------------------|
+| Memory health monitor | Runnable health report covering all checks below |
+| Stale memory detection | Age/decay/staleness marker violations |
+| Duplicate detection | Near-duplicate and exact-duplicate candidate identification |
+| Conflict counts | Conflicting memory pairs/groups |
+| Missing provenance | Records without sufficient source chain |
+| Missing timestamp | Records without required temporal fields |
+| Orphan candidates | Pending candidates without valid source or target |
+| Store boundary violations | v3/v4/working-memory cross-contamination per S2D-M3 |
+| Self-audit report | Owner-readable health summary format |
+
 ## S2E-M4.2 Allowed files
 
 | File | Change |
@@ -4232,6 +4556,16 @@ Define memory health checks: stale memories, duplicates, conflicts, archived/sup
 ## S2E-M5.1 Purpose
 
 Plan safe merge/compression of duplicate or noisy memories. Must not delete truth. Must produce owner-review candidates. **No auto-merge.**
+
+**Mandatory intelligence layers (must design):**
+
+| Layer | Consolidation scope |
+|-------|---------------------|
+| Reflection / consolidation loop | Periodic review cycle; duplicate merge planning; noisy compression; stale summary replacement |
+| Compression / summary memory | Long history, checkpoint, conversation, and project summaries; memory pack generation |
+| Duplicate merge candidates | Identify merge candidates without executing merge |
+| No auto-delete | Archive/supersede only; raw evidence retained |
+| Owner-review merge previews | Preview merge outcome before any mutation |
 
 ## S2E-M5.2 Allowed files
 
@@ -4253,6 +4587,19 @@ Plan safe merge/compression of duplicate or noisy memories. Must not delete trut
 
 Plan conflict detection across many memories. Distinguish: direct contradiction, supersession, stale memory, preference change, project status change, uncertain conflict. **No auto-resolution.**
 
+**Mandatory intelligence layers (must design):**
+
+| Layer | Conflict scope |
+|-------|----------------|
+| Uncertainty model | Conflicting and uncertain states in conflict reports |
+| Relationship memory | Conflict linked to causal/relationship edges (supersedes, blocks, authorizes) |
+| Direct contradiction | Mutually exclusive facts |
+| Stale vs current conflict | Old truth vs updated truth without supersession |
+| Preference change | Owner preference drift detection |
+| Project status change | `PROJECT_STATUS`/roadmap fact conflicts |
+| Owner decision conflict | Contradictory owner decisions |
+| Conflict preview | Dry-run conflict report before resolution action |
+
 ## S2E-M6.2 Allowed files
 
 | File | Change |
@@ -4272,6 +4619,19 @@ Plan conflict detection across many memories. Distinguish: direct contradiction,
 ## S2E-M7.1 Purpose
 
 Design how documents/lists/tool outputs become **pending candidates** — not bulk import implementation. Covers: chunking, candidate creation, source tracking, dedupe, conflict scan, owner review, batch confirm/reject later.
+
+**Mandatory intelligence layers (must design):**
+
+| Layer | Ingestion scope |
+|-------|-----------------|
+| Learning quality gate | Source present, duplicate, conflict, stale, scope, owner confirmed, provenance, confidence checks before promotion |
+| Candidate dry-run preview | Preview candidates, conflicts, dedupe before permanent save |
+| Chunking | Document chunk boundaries with provenance per chunk |
+| Scope assignment | Per-candidate scope classification |
+| Authority source assignment | Per-candidate authority ranking |
+| Salience scoring | Importance rank on ingestion |
+| Dedupe before candidate creation | Prevent duplicate candidate flood |
+| No permanent truth without confirmation | All ingestion stops at pending candidate unless owner confirms |
 
 ## S2E-M7.2 Allowed files
 
@@ -4294,6 +4654,18 @@ Design how documents/lists/tool outputs become **pending candidates** — not bu
 
 Design owner-facing controls: compact chat memory UX, candidate review, confirm/reject selected, inspect details, memory summary, no hidden permanent save. **No UI/menu implementation** unless a later checkpoint authorizes.
 
+**Mandatory intelligence layers (must design):**
+
+| Layer | Owner UX scope |
+|-------|----------------|
+| Compact owner UX | Minimal-command review flow; no developer-field leakage |
+| Confirm/reject selected | Batch and single candidate decisions |
+| Details view | Full provenance, lifecycle, scope, authority display |
+| Explainability | Why memory was suggested/used; confidence; current vs historical |
+| Memory simulation / dry-run | Preview save/conflict/dedupe/merge/archive before mutation |
+| Safety / permission display | Owner-only, sensitive, blocked memory visibility rules |
+| No hidden save | Every permanent mutation requires explicit owner-visible step |
+
 ## S2E-M8.2 Allowed files
 
 | File | Change |
@@ -4315,6 +4687,19 @@ Design owner-facing controls: compact chat memory UX, candidate review, confirm/
 
 Plan retrieval beyond lexical search: semantic retrieval, evidence ranking, project scope selection, recency, authority priority, context budget, irrelevant-memory exclusion. **No embeddings/RAG implementation** unless a future stage authorizes.
 
+**Mandatory intelligence layers (must plan):**
+
+| Layer | Retrieval scope |
+|-------|-----------------|
+| Salience ranking | Critical vs normal vs low-value retrieval priority |
+| Scope filtering | Project/session/global/historical filter before ranking |
+| Authority ranking | Higher-authority memories win ties |
+| Time-aware retrieval | Recency, staleness, and decay influence rank |
+| Uncertainty-aware retrieval | Suppress or flag conflicting/stale/unknown memories |
+| Context budget | Maximum memory tokens/items injected per query |
+| Attention control | Relevance threshold; irrelevant memory suppression |
+| Do not recall irrelevant memory | Explicit exclusion rules; no inject-all behavior |
+
 ## S2E-M9.2 Allowed files
 
 | File | Change |
@@ -4335,6 +4720,18 @@ Plan retrieval beyond lexical search: semantic retrieval, evidence ranking, proj
 
 Plan tool/internet knowledge learning safely. Rule: tool/internet/LLM output may create evidence/candidates only; cannot create permanent truth without owner confirmation or future approved trust policy. **No web/tool implementation.**
 
+**Mandatory intelligence layers (must plan):**
+
+| Layer | Tool/internet scope |
+|-------|---------------------|
+| Tool/internet candidate only | Never direct MemoryRecord truth from external sources |
+| Source trust | Internet and tool sources ranked below owner/repo/test evidence |
+| Citation requirement | URL/path/tool-output ref mandatory on candidates |
+| Staleness | External evidence expiry and re-fetch policy |
+| Owner confirmation | Required before any promotion to confirmed memory |
+| No provider output as truth | LLM/provider text is candidate input only |
+| No autonomous permanent learning | No background ingestion without owner-visible gate |
+
 ## S2E-M10.2 Allowed files
 
 | File | Change |
@@ -4354,6 +4751,22 @@ Plan tool/internet knowledge learning safely. Rule: tool/internet/LLM output may
 ## S2E-M11.1 Purpose
 
 Define demo criteria for “50% JARVIS-level Memory OS.” Demo must prove: project memory, evidence memory, candidate ingestion, conflict detection, self-audit, owner review, retrieval accuracy, no hidden truth creation. **No release/tag unless owner accepts.**
+
+**Mandatory demo proof (must include):**
+
+| Proof area | Demo requirement |
+|------------|------------------|
+| Temporal awareness | Show memory age, checkpoint timeline, stale vs current |
+| Project memory | Query project facts with authority and provenance |
+| Evidence memory | Citation-backed evidence recall |
+| Health report | Runnable stale/duplicate/conflict/orphan/boundary report |
+| Conflict detection | Surface direct and stale-vs-current conflicts |
+| Consolidation preview | Show merge/compression preview without auto-merge |
+| Ingestion dry-run | Preview candidates before save |
+| Owner review | Confirm/reject flow with explainability |
+| Retrieval discipline | Relevant-only recall within context budget |
+| Explainability | Why each memory was used; source and confidence shown |
+| No hidden truth creation | Every mutation owner-visible; no silent save |
 
 ## S2E-M11.2 Allowed files
 
