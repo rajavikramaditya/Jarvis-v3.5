@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2D-M7 — Memory OS Hardening Re-demo).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (Owner decision — ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -11,13 +11,13 @@ Repository evidence wins over documentation when they disagree.
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
 | **Start HEAD** | `deeb218` — `feat: improve memory os owner command help` |
-| **Final HEAD** | verify: `git log -1 --oneline` — `docs: record memory os hardening redemo` |
+| **Final HEAD** | verify: `git log -1 --oneline` — owner decision recorded after `0dbd2f6` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
+| **Stage 2D (Memory OS Hardening)** | **Technically accepted by owner** (2026-06-14) — `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG` |
 | **Latest verified checkpoint** | **S2D-M7** — Memory OS Hardening Re-demo |
-| **Stage 2D hardening (S2D-M1..M7)** | **COMPLETE** — technical re-demo **PASS** |
-| **Next required action** | **OWNER_DECISION_REQUIRED** — `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG` or `REQUEST_S2D_FIX_REQUIRED`; bulk import / Project Memory OS / UI / tag blocked |
+| **Next required action** | **Await next owner-approved roadmap checkpoint** for advanced memory work; bulk import / Project Memory OS / UI / pattern runtime / tag **blocked** |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
 | **Stage 2C owner usability validation** | **COMPLETE** — core flows usable; command-heavy UX; bulk import/UI deferred |
@@ -129,7 +129,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 **Checkpoint ID:** S2D-M7 — Memory OS Hardening Re-demo
 
-**Status:** **S2D-M7 COMPLETE.** Docs-only from HEAD `deeb218`. **S2D hardening technical demo: PASS.** Re-demo verified S2D-M2..M6 hardening (help/UX, teach path enforcement, explicit path flow, correct/supersede, audit/export/archive, working memory warnings, v5 Memory OS path surface, pattern defer, NL safety). **No source/test changes.** Daily-use memory **WAITING_FOR_OWNER_DECISION**. Release/tag **BLOCKED**. **Recommended owner decision:** `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG`.
+**Status:** **S2D-M7 COMPLETE.** **Owner decision (2026-06-14):** `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG` — Stage 2D Memory OS hardening **technically accepted**; scope is hardening only (S2D-M2..M7 evidence at `0dbd2f6`). **Not accepted:** release, v5.0.0 tag, daily-use memory, bulk import, Project Memory OS, UI/menu, pattern runtime wiring. Advanced memory work blocked until next owner-approved roadmap checkpoint.
 
 ### S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction (prior)
 
@@ -139,17 +139,19 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ---
 
-## 4. Owner Decision (Stage 2A / 2B / 2C)
+## 4. Owner Decision (Stage 2A / 2B / 2C / 2D)
 
 | Decision | Detail |
 |----------|--------|
 | **Stage 2A** | **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** (2026-06-13) |
 | **Stage 2B** | **Technically complete** — teach/confirm/reject + application gates verified in S2B-M6 |
 | **Stage 2C** | **POST-S2C-M9-F1 validation complete** — owner-style flows PASS; UX friction recorded; technical accept-with-deferred-import recommended |
+| **Stage 2D** | **ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG** (2026-06-14) — S2D-M7 re-demo PASS (9/9); tests 266/266; Learning Brain 19/19; evidence HEAD `0dbd2f6`; **no release tag** |
 | **Not accepted** | Daily-use assistant readiness |
-| **Not accepted (pending owner)** | Daily-use memory acceptance — **WAITING_FOR_OWNER_DECISION**; owner requested no tag yet |
-| **Owner release acceptance** | **Pending** |
-| **v5.0.0 tag** | **Blocked** |
+| **Not accepted (pending owner)** | Daily-use memory acceptance — **WAITING_FOR_OWNER_DECISION** |
+| **Not accepted** | Owner release acceptance |
+| **Not accepted** | v5.0.0 tag creation / push |
+| **Blocked until next owner-approved roadmap checkpoint** | Bulk import; Project Memory OS; UI/menu; pattern runtime wiring |
 
 ---
 
@@ -181,9 +183,13 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 | Blocker | Detail |
 |---------|--------|
-| **Owner release acceptance** | Pending |
-| **v5.0.0 tag** | Blocked |
-| **Daily-use memory acceptance** | **WAITING_FOR_OWNER_DECISION** — S2C-M9-F1 repair + re-demo PASS; owner must choose `ACCEPT_STAGE2C_DAILY_MEMORY_TECHNICAL` or `REQUEST_STAGE2C_FIX_REQUIRED` |
+| **Owner release acceptance** | Pending — not accepted with Stage 2D decision |
+| **v5.0.0 tag** | Blocked — owner explicitly declined tag with Stage 2D acceptance |
+| **Daily-use memory acceptance** | **WAITING_FOR_OWNER_DECISION** — separate from Stage 2D hardening technical accept |
+| **Bulk import** | **Blocked** — requires next owner-approved roadmap checkpoint |
+| **Project Memory OS** | **Blocked** — requires next owner-approved roadmap checkpoint |
+| **UI/menu** | **Blocked** — requires next owner-approved roadmap checkpoint |
+| **Pattern runtime wiring** | **Blocked** — S2D-M5 DEFER; requires future explicit checkpoint |
 | **Stage 2C demo blocker** | **Cleared by S2C-M9-F1** — normal-query observation flush now uses unified `_flush_memory_os_jsonl` |
 | **Persistence** | **Wired (S2C-M1)** — explicit `--memory-os-path` only |
 | **Memory recall command** | **Wired (S2C-M2)** — explicit `memory recall` only; requires path |
@@ -222,7 +228,9 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2D-M5: COMPLETE (pattern builder runtime decision — DEFER)
     -> S2D-M6: COMPLETE (owner memory UX command help + ID friction reduction)
     -> S2D-M7: COMPLETE (memory os hardening re-demo — PASS)
-    -> OWNER_DECISION_REQUIRED: ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG or REQUEST_S2D_FIX_REQUIRED
+    -> OWNER_DECISION: ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG (2026-06-14)
+    -> Stage 2D: TECHNICALLY ACCEPTED (hardening only; no tag/release)
+    -> NEXT: await owner-approved roadmap checkpoint for advanced memory work
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts
     -> no bulk import / Project Memory OS / UI until authorized
@@ -255,6 +263,8 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 **Tests:** 266/266 targeted PASS; Learning Brain 19/19 PASS.
 
 **Recommended owner decision:** `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG`
+
+**Owner decision (2026-06-14):** **ACCEPTED** — Stage 2D hardening technical only; no v5.0.0 tag; no release acceptance; advanced memory blocked until next owner-approved roadmap checkpoint.
 
 **Not started / blocked:** release acceptance; v5.0.0 tag; bulk import; Project Memory OS; UI/menu; pattern runtime wiring; NL memory save
 
