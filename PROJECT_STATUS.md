@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2E-M9 — Memory Retrieval Maturity Plan).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2E-M10 — Tool / Internet Learning Candidate Safety Plan).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,17 +10,17 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `ee50eb3` — `docs: plan memory retrieval maturity` |
-| **Start HEAD (S2E-M9)** | `ad08bf2` — `docs: roadmap owner memory control ux` |
-| **Working tree** | Clean after S2E-M9 commit |
+| **HEAD** | `3ab707b` — `docs: plan tool internet learning safety` |
+| **Start HEAD (S2E-M10)** | `bd266df` — `docs: plan memory retrieval maturity` |
+| **Working tree** | Clean after S2E-M10 commit |
 | **Active stage** | **Stage 2E** — JARVIS Memory OS Completion |
-| **Latest completed checkpoint** | **S2E-M9** — Memory Retrieval Maturity Plan |
-| **Current checkpoint ID** | **S2E-M9** — complete |
-| **Next allowed checkpoint** | **S2E-M10** — Tool / Internet Learning Candidate Safety Plan |
+| **Latest completed checkpoint** | **S2E-M10** — Tool / Internet Learning Candidate Safety Plan |
+| **Current checkpoint ID** | **S2E-M10** — complete |
+| **Next allowed checkpoint** | **S2E-M11** — JARVIS Memory OS Completion Demo Plan |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** S2E-M10 — tool/internet learning candidate safety plan (docs only per roadmap).
+**Next allowed action:** S2E-M11 — Memory OS completion demo plan (docs only per roadmap).
 
 ---
 
@@ -32,25 +32,25 @@ Repository evidence wins over documentation when they disagree.
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2E S2E-M0..M11) |
 | `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
 | `AGENTS.md` | Agent execution rules |
-| `docs/audits/*` | Evidence/design/plans (S2E-M9 plan active) |
+| `docs/audits/*` | Evidence/design/plans (S2E-M10 safety plan active) |
 | Repository + test output | Wins over docs when they disagree |
 
 ---
 
 ## 3. Latest Completed Work
 
-**S2E-M9** — Memory Retrieval Maturity Plan (docs only)
+**S2E-M10** — Tool / Internet Learning Candidate Safety Plan (docs only)
 
-- **Start HEAD:** `ad08bf2`
-- **New file:** `docs/audits/MEMORY_RETRIEVAL_MATURITY_PLAN.md`
-- **Files changed:** 2 (`MEMORY_RETRIEVAL_MATURITY_PLAN.md`, `PROJECT_STATUS.md`)
+- **Start HEAD:** `bd266df`
+- **New file:** `docs/audits/TOOL_INTERNET_LEARNING_CANDIDATE_SAFETY_PLAN.md`
+- **Files changed:** 2 (`TOOL_INTERNET_LEARNING_CANDIDATE_SAFETY_PLAN.md`, `PROJECT_STATUS.md`)
 - **New files count:** 1
 - **Source/test/contract changes:** 0
-- **Planned:** scope filtering, salience/authority/time/uncertainty ranking, context budget, attention control, irrelevant-memory exclusion, scoring dimensions, explainability, health/dedupe/conflict/evidence integration
-- **Not implemented:** retrieval runtime, embeddings, RAG, vector/graph retrieval, CLI wiring, persistence, indexing, bulk import
-- **S2E-M10 not started**
+- **Planned:** external source taxonomy, candidate-only rule, trust hierarchy, citation/staleness/owner-confirmation policies, provider/tool/internet policies, autonomous-learning ban, S2E-M11 demo proof requirements
+- **Not implemented:** web/tool learning, internet ingestion, provider ingestion, background learning, CLI, persistence, retrieval/indexing
+- **S2E-M11 not started**
 
-**S2E-M8** — Owner Control UX Roadmap (`ad08bf2`)
+**S2E-M9** — Memory Retrieval Maturity Plan (`bd266df`)
 
 ---
 
@@ -58,11 +58,11 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
-| Learning Brain eval (S2E-M9) | **19/19 PASS** |
+| Learning Brain eval (S2E-M10) | **19/19 PASS** |
 | `tests.test_v4_project_memory_contracts` (sanity) | **17/17 PASS** |
 | Full `unittest discover` (F6 baseline) | **3394 run; 0 FAIL; 0 ERROR; 1 SKIP** |
 
-Full discover not re-run in S2E-M9.
+Full discover not re-run in S2E-M10.
 
 ---
 
@@ -70,14 +70,14 @@ Full discover not re-run in S2E-M9.
 
 | Blocker | Detail |
 |---------|--------|
-| **Retrieval runtime** | Blocked — plan only complete |
+| **Internet/tool learning implementation** | Blocked — safety plan only complete |
+| **Provider ingestion / background learning** | Blocked |
+| **Retrieval runtime** | Blocked |
 | **Embeddings / RAG / vector / graph** | Blocked |
 | **UI/menu** | Blocked |
 | **Ingestion runtime / bulk import** | Blocked |
 | **Project Memory OS implementation** | Blocked |
-| **Conflict/consolidation/health runtime** | Blocked |
 | **Persistence / indexing** | Blocked |
-| **Internet/tool learning** | Blocked |
 | **LoRA/QLoRA** | Blocked |
 | **v5.0.0 tag / release** | **BLOCKED** |
 | **Owner release acceptance** | Pending |
@@ -86,20 +86,20 @@ Full discover not re-run in S2E-M9.
 
 ## 6. Next Allowed Action
 
-**S2E-M10 — Tool / Internet Learning Candidate Safety Plan** — docs only; no web/tool implementation.
+**S2E-M11 — JARVIS Memory OS Completion Demo Plan** — docs only; no release/tag.
 
-**Forbidden now:** retrieval runtime, embeddings/RAG, UI/menu, ingestion runtime, bulk import, persistence, tag/release.
+**Forbidden now:** web/tool implementation, internet ingestion, provider ingestion, background learning, retrieval runtime, bulk import, persistence, tag/release.
 
 ---
 
-## 7. Owner-Visible Proof (S2E-M9)
+## 7. Owner-Visible Proof (S2E-M10)
 
-**What changed:** one memory retrieval maturity plan doc; compact status update.
+**What changed:** one tool/internet learning candidate safety plan doc; compact status update.
 
 **Owner can verify:**
 
 ```bash
-type docs\audits\MEMORY_RETRIEVAL_MATURITY_PLAN.md
+type docs\audits\TOOL_INTERNET_LEARNING_CANDIDATE_SAFETY_PLAN.md
 python scripts\learning_brain_eval_suite.py
 python -m unittest tests.test_v4_project_memory_contracts
 ```
