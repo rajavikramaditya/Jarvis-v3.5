@@ -221,25 +221,35 @@ class ReflexPurityAntiHardcodeTests(unittest.TestCase):
                         self.fail(f"regex compile found in {path.name}")
 
     def test_memory_os_chain_contracts_still_importable_after_s2_m5(self):
+        import importlib
+
         from core.services.v4.memory_observation_store import MemoryObservationStore
         from core.services.v4.memory_confirmation_service import MemoryConfirmationService
         from core.services.v4.memory_pattern_builder import MemoryPatternBuilder
-        from core.contracts.v4.memory_organization import InterpretationSource, ConfidenceLabel, MemoryProvenance
+
+        memory_org = importlib.import_module("core.contracts.v4.memory_organization")
+        InterpretationSource = memory_org.InterpretationSource
+        ConfidenceLabel = memory_org.ConfidenceLabel
+        MemoryProvenance = memory_org.MemoryProvenance
+        MemorySourceType = memory_org.MemorySourceType
+        classify_blank_brain_source = memory_org.classify_blank_brain_source
+        is_authoritative_source = memory_org.is_authoritative_source
 
         self.assertIsNotNone(MemoryObservationStore)
         self.assertIsNotNone(MemoryConfirmationService)
         self.assertIsNotNone(MemoryPatternBuilder)
+        baseline_reflex = MemorySourceType.baseline_reflex
         source = InterpretationSource(
             schema_version="1.0",
-            source_type=MemorySourceType.baseline_reflex,
-            authority=classify_blank_brain_source(MemorySourceType.baseline_reflex),
+            source_type=baseline_reflex,
+            authority=classify_blank_brain_source(baseline_reflex),
             confidence=ConfidenceLabel.weak,
             learned=False,
             verified=False,
             limitations=("reflex_only",),
             provenance=MemoryProvenance(
                 schema_version="1.0",
-                source_type=MemorySourceType.baseline_reflex,
+                source_type=baseline_reflex,
                 source_event_id=None,
                 created_at="2026-06-13T00:00:00+00:00",
                 created_by="reflex_purity_test",

@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import importlib
 import io
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
@@ -309,8 +310,11 @@ class RuntimeObservationCaptureBridgeTests(unittest.TestCase):
 
     def test_no_import_time_side_effects(self):
         reset_pipeline_observation_store()
-        importlib.reload(text_cli_module)
-        self.assertIsNone(get_pipeline_observation_store())
+        module_name = "core.services.v4.text_cli"
+        if module_name not in sys.modules:
+            importlib.import_module(module_name)
+        reloaded = importlib.reload(sys.modules[module_name])
+        self.assertIsNone(reloaded.get_pipeline_observation_store())
 
     def test_run_v4_cli_smoke_output_unchanged_for_reflex_input(self):
         _, out = run_v4_cli("hello jarvis")

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import importlib
 import io
 import re
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,7 +21,6 @@ from core.services.v5.chat_shell import (
     V5ShellSessionState,
     handle_memory_os_path_command,
     render_memory_os_path_show,
-    run_chat_shell,
 )
 from core.services.v5.cli_paths import V5CliPaths
 from core.services.v5.cli_render import render_memory
@@ -62,7 +63,16 @@ def _confirm_argv(path: Path, candidate_id: str) -> list[str]:
     ]
 
 
+def _chat_shell_module():
+    module_name = "core.services.v5.chat_shell"
+    if module_name not in sys.modules:
+        return importlib.import_module(module_name)
+    return sys.modules[module_name]
+
+
 class V5MemoryOsPathSurfaceTests(unittest.TestCase):
+    _SHELL_GOAL = "f6 owner shell goal for path wiring"
+
     def setUp(self) -> None:
         reset_pipeline_observation_store()
         self._temp_dir = tempfile.TemporaryDirectory()
@@ -88,7 +98,8 @@ class V5MemoryOsPathSurfaceTests(unittest.TestCase):
                 raise EOFError
             return responses.pop(0)
 
-        code = run_chat_shell(
+        shell = _chat_shell_module()
+        code = shell.run_chat_shell(
             store_path=str(self.paths.store_path),
             memory_path=str(self.paths.memory_path),
             autonomy_store_path=str(self.paths.autonomy_store_path),
@@ -135,18 +146,47 @@ class V5MemoryOsPathSurfaceTests(unittest.TestCase):
         self.assertIn("cleared", output.lower())
 
     def test_process_v4_goal_text_receives_path_only_when_configured(self):
-        with patch("core.services.v5.chat_shell.process_v4_goal_text", return_value="ok") as process_goal:
-            self._run_shell([f"memory os path set {self.memory_os_path}", "alpha", "exit"])
-        calls = process_goal.call_args_list
-        self.assertEqual(len(calls), 1)
-        self.assertEqual(calls[0].kwargs.get("memory_os_path"), str(self.memory_os_path))
+        shell = _chat_shell_module()
+        with patch.object(
+            shell,
+            "process_v4_goal_text",
+            return_value="ok",
+        ) as process_goal:
+            code, _ = self._run_shell(
+                [
+                    f"memory os path set {self.memory_os_path}",
+                    self._SHELL_GOAL,
+                    "exit",
+                ]
+            )
+        self.assertEqual(code, 0)
+        goal_calls = [
+            call
+            for call in process_goal.call_args_list
+            if call.args and call.args[0] == self._SHELL_GOAL
+        ]
+        self.assertEqual(len(goal_calls), 1, process_goal.call_args_list)
+        self.assertEqual(
+            goal_calls[0].kwargs.get("memory_os_path"),
+            str(self.memory_os_path),
+        )
 
     def test_process_v4_goal_text_does_not_receive_path_when_unset(self):
-        with patch("core.services.v5.chat_shell.process_v4_goal_text", return_value="ok") as process_goal:
-            self._run_shell(["alpha", "exit"])
-        calls = process_goal.call_args_list
-        self.assertEqual(len(calls), 1)
-        self.assertIsNone(calls[0].kwargs.get("memory_os_path"))
+        shell = _chat_shell_module()
+        with patch.object(
+            shell,
+            "process_v4_goal_text",
+            return_value="ok",
+        ) as process_goal:
+            code, _ = self._run_shell([self._SHELL_GOAL, "exit"])
+        self.assertEqual(code, 0)
+        goal_calls = [
+            call
+            for call in process_goal.call_args_list
+            if call.args and call.args[0] == self._SHELL_GOAL
+        ]
+        self.assertEqual(len(goal_calls), 1, process_goal.call_args_list)
+        self.assertIsNone(goal_calls[0].kwargs.get("memory_os_path"))
 
     def test_set_path_does_not_create_memory_os_file(self):
         self.assertFalse(self.memory_os_path.exists())

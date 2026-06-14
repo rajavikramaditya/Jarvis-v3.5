@@ -4,6 +4,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import core.services.v4.knowledge_graph as knowledge_graph_module
+import core.services.v4.planning_service as planning_service_module
+
 from core.contracts.v4.knowledge_graph import (
     KNOWLEDGE_GRAPH_SCHEMA_VERSION,
     KnowledgeGraphEdge,
@@ -44,6 +47,45 @@ class KnowledgeGraphTests(unittest.TestCase):
             current_or_historical="current",
             provenance={"source": "unit_test"},
         )
+
+    def _write_l9_fixture_repo(self, root: Path) -> None:
+        status = root / "PROJECT_STATUS.md"
+        status.write_text(
+            "\n".join(
+                [
+                    "# PROJECT_STATUS",
+                    "",
+                    "| **L8** | `abc` | Complete |",
+                    "| **L9** | — | **Next** — Graph Memory |",
+                    "",
+                    "## 5. Blockers",
+                    "",
+                    "| Blocker | Detail |",
+                    "| Owner release acceptance | Pending |",
+                    "",
+                    "## 6. Current Active Work Path",
+                    "",
+                    "```",
+                    "L8 → L9 → L10",
+                    "```",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        (root / "docs/master").mkdir(parents=True)
+        (root / "docs/master/JARVIS_MASTER_ROADMAP.md").write_text(
+            "→ L8\n→ L9\n→ L10\n",
+            encoding="utf-8",
+        )
+
+    def _build_l9_fixture_graph(self, root: Path) -> LocalKnowledgeGraphStore:
+        graph = LocalKnowledgeGraphStore(repo_root=root)
+        seed_knowledge_graph_from_repo(
+            graph,
+            repo_root=root,
+            evidence_index=LocalEvidenceIndex(repo_root=root),
+        )
+        return graph
 
     def _sample_edge(
         self,
@@ -214,27 +256,55 @@ class KnowledgeGraphTests(unittest.TestCase):
         self.assertEqual(ordered[0].current_or_historical, "current")
 
     def test_graph_does_not_override_project_status(self):
-        graph = build_default_knowledge_graph(repo_root=self.repo_root)
-        l9 = graph.find_nodes_by_label("L9")
-        self.assertTrue(l9)
-        self.assertFalse(l9[0].attributes.get("completion_claimed_by_graph"))
-        result = graph.query_dependency_chain(label="L9")
-        self.assertIn(GRAPH_AUTHORITY_LIMITATION, result.limitations)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_l9_fixture_repo(root)
+            graph = self._build_l9_fixture_graph(root)
+            l9 = graph.find_nodes_by_label("L9")
+            self.assertTrue(l9)
+            self.assertFalse(l9[0].attributes.get("completion_claimed_by_graph"))
+            result = graph.query_dependency_chain(label="L9")
+            self.assertIn(GRAPH_AUTHORITY_LIMITATION, result.limitations)
 
     def test_planning_service_consumes_graph_without_roadmap_authority(self):
-        service = PlanningService()
-        result = service.plan(
-            "Jarvis, mere project ka next best step batao aur L9 dependencies explain karo."
+        goal = (
+            "Jarvis, mere project ka next best step batao aur "
+            "L9 dependencies explain karo."
         )
-        self.assertEqual(result.status, "ready")
-        self.assertIsNotNone(result.plan)
-        combined = " ".join(result.plan.dependencies + [result.plan.goal_summary])
-        self.assertTrue(
-            "Graph context" in combined
-            or "depends_on" in combined
-            or "knowledge_graph_explanation" in result.plan.memory_needs
-        )
-        self.assertNotIn("next allowed checkpoint is L10 because graph says so", combined.lower())
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_l9_fixture_repo(root)
+            fixture_graph = self._build_l9_fixture_graph(root)
+            knowledge_graph_module._DEFAULT_GRAPH_CACHE.clear()
+            reasoning_context = PlanningService(provider=None).memory_reasoning.evaluate(goal)
+            with patch.object(
+                planning_service_module,
+                "build_default_knowledge_graph",
+                return_value=fixture_graph,
+            ), patch.object(
+                knowledge_graph_module,
+                "build_default_knowledge_graph",
+                return_value=fixture_graph,
+            ), patch.object(
+                PlanningService,
+                "_provider_plan",
+                return_value=None,
+            ):
+                result = PlanningService(provider=None).plan_from_context(reasoning_context)
+            self.assertEqual(result.status, "ready")
+            self.assertIsNotNone(result.plan)
+            combined = " ".join(result.plan.dependencies + [result.plan.goal_summary])
+            self.assertTrue(
+                "Graph context" in combined
+                or "depends_on" in combined
+                or "knowledge_graph_explanation" in result.plan.memory_needs,
+                combined,
+            )
+            self.assertNotIn(
+                "next allowed checkpoint is L10 because graph says so",
+                combined.lower(),
+            )
+            knowledge_graph_module._DEFAULT_GRAPH_CACHE.clear()
 
     def test_status_aggregator_exposes_graph_context(self):
         bundle = aggregate_status_facts(repo_root=self.repo_root)
@@ -308,38 +378,44 @@ class KnowledgeGraphTests(unittest.TestCase):
         self.assertIn(f"lesson:{lesson.lesson_id}", created)
 
     def test_plan_enrichment_keeps_project_status_authority(self):
-        graph = build_default_knowledge_graph(repo_root=self.repo_root)
-        plan = PlanDraft.from_dict(
-            {
-                "goal_summary": "Explain L9 dependencies",
-                "success_criteria": ["Use repository evidence"],
-                "verification_approach": "Read PROJECT_STATUS.md",
-            }
-        )
-        verification = VerificationStrategy(
-            intake_id="intake-1",
-            verification_approach="Read PROJECT_STATUS.md",
-            evidence_required=["PROJECT_STATUS.md"],
-            checks=["status_check"],
-        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_l9_fixture_repo(root)
+            graph = self._build_l9_fixture_graph(root)
+            plan = PlanDraft.from_dict(
+                {
+                    "goal_summary": "Explain L9 dependencies",
+                    "success_criteria": ["Use repository evidence"],
+                    "verification_approach": "Read PROJECT_STATUS.md",
+                }
+            )
+            verification = VerificationStrategy(
+                intake_id="intake-1",
+                verification_approach="Read PROJECT_STATUS.md",
+                evidence_required=["PROJECT_STATUS.md"],
+                checks=["status_check"],
+            )
 
-        class _Intake:
-            raw_input = "Mere project me L9 kis cheez par depend karta hai?"
+            class _Intake:
+                raw_input = "Mere project me L9 kis cheez par depend karta hai?"
 
-        enriched_plan, _ = enrich_plan_with_graph_context(plan, verification, _Intake(), graph)
-        self.assertIn("PROJECT_STATUS is authority", enriched_plan.goal_summary)
+            enriched_plan, _ = enrich_plan_with_graph_context(plan, verification, _Intake(), graph)
+            self.assertIn("PROJECT_STATUS is authority", enriched_plan.goal_summary)
 
     def test_build_graph_dependency_bundle_from_repo(self):
-        bundle = build_graph_dependency_bundle(
-            "Mere project me L9 kis cheez par depend karta hai?",
-            repo_root=self.repo_root,
-        )
-        self.assertEqual(bundle["checkpoint_label"], "L9")
-        lines = bundle["explanation_lines"]
-        self.assertTrue(lines)
-        self.assertIn(GRAPH_AUTHORITY_LIMITATION, bundle["limitations"])
-        combined = " ".join(lines)
-        self.assertIn("depends_on", combined)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_l9_fixture_repo(root)
+            bundle = build_graph_dependency_bundle(
+                "Mere project me L9 kis cheez par depend karta hai?",
+                repo_root=root,
+            )
+            self.assertEqual(bundle["checkpoint_label"], "L9")
+            lines = bundle["explanation_lines"]
+            self.assertTrue(lines)
+            self.assertIn(GRAPH_AUTHORITY_LIMITATION, bundle["limitations"])
+            combined = " ".join(lines)
+            self.assertIn("depends_on", combined)
 
     def test_semantic_intake_routes_dependency_question_to_status(self):
         goal_type = resolve_evidence_answer_goal_type(

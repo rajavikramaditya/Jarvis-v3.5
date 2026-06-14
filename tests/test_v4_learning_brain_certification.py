@@ -350,12 +350,12 @@ class SchemaProvenanceAndEnablementTests(unittest.TestCase):
 class GovernanceStatusTests(unittest.TestCase):
     def test_owner_manual_acceptance_remains_pending_in_project_status(self):
         text = PROJECT_STATUS_PATH.read_text(encoding="utf-8").lower()
-        self.assertIn("owner manual acceptance", text)
+        self.assertIn("owner release acceptance", text)
         self.assertTrue(
             "pending" in text or "not accepted" in text,
-            msg="owner acceptance must remain pending/not accepted",
+            msg="owner release acceptance must remain pending/not accepted",
         )
-        self.assertNotIn("owner manual acceptance:** **accepted**", text)
+        self.assertNotIn("owner release acceptance:** **accepted**", text)
 
     def test_v5_tag_remains_blocked_not_auto_created(self):
         text = PROJECT_STATUS_PATH.read_text(encoding="utf-8").lower()
