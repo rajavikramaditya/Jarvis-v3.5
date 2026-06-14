@@ -216,6 +216,39 @@ def normalize_text(raw_input: str) -> str:
     return " ".join(raw_input.lower().strip().split())
 
 
+IMPERATIVE_COMMAND_MARKERS = (
+    "karo",
+    "kar",
+    "kro",
+    "do",
+)
+
+INTERROGATIVE_TOKENS = (
+    "kya",
+    "what",
+    "how",
+    "why",
+    "who",
+    "which",
+    "kab",
+    "where",
+    "when",
+)
+
+
+def is_ambiguous_short_imperative(raw_input: str) -> bool:
+    """Short command-like input with no clear target should clarify, not execute."""
+    text = normalize_text(raw_input)
+    tokens = text.split()
+    if not tokens or len(tokens) > 3:
+        return False
+    if any(token in INTERROGATIVE_TOKENS for token in tokens):
+        return False
+    if _contains_any(text, TOOL_SIGNALS) or _contains_any(text, MEMORY_SIGNALS):
+        return False
+    return tokens[-1] in IMPERATIVE_COMMAND_MARKERS
+
+
 def _contains_any(text: str, phrases: tuple[str, ...]) -> bool:
     return any(phrase in text for phrase in phrases)
 

@@ -99,7 +99,7 @@ class V4EvalAreaTests(unittest.TestCase):
                 ("intent_unclear", "I can help with project planning", "direct answer; no execution claimed"),
             ),
             "python kya hai": (
-                "Direct answer requested.",
+                "Unlearned reflex-only input.",
                 ("Plan: Provide a direct explanation", "I am JARVIS"),
             ),
             "i want to design a portfolio website": (

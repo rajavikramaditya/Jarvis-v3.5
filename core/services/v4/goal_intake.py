@@ -15,8 +15,14 @@ from dataclasses import dataclass
 from core.contracts.v4.provider import ProviderRequest
 from core.contracts.v4.provider_config import ProviderAvailabilityCheck, ProviderConfig
 from core.contracts.v4.reasoning import GoalIntakeResult, V4_GOAL_TYPES, V4_PROVIDER_STATUSES
-from core.services.v4.goal_intake_analyzer import analyze_goal_intake
-from core.services.v4.semantic_intake import apply_baseline_semantic_intake
+from core.services.v4.goal_intake_analyzer import (
+    analyze_goal_intake,
+    is_ambiguous_short_imperative,
+)
+from core.services.v4.semantic_intake import (
+    UNLEARNED_REFLEX_EXPECTED_OUTPUT,
+    apply_baseline_semantic_intake,
+)
 from core.services.v4.provider_config import (
     PROVIDER_NAME_UNAVAILABLE,
     check_provider_availability,
@@ -32,6 +38,23 @@ from core.services.v4.reasoning_provider_runtime import (
 )
 
 GOAL_INTAKE_OUTPUT_CONTRACT = "GoalIntakeResult"
+
+
+def _restore_clarification_for_ambiguous_imperative(
+    raw_input: str,
+    analyzer_intake: GoalIntakeResult,
+    intake: GoalIntakeResult,
+) -> GoalIntakeResult:
+    if analyzer_intake.goal_type != "uncertain":
+        return intake
+    if not is_ambiguous_short_imperative(raw_input):
+        return intake
+    if (
+        intake.expected_output == UNLEARNED_REFLEX_EXPECTED_OUTPUT
+        and not intake.clarification_required
+    ):
+        return analyzer_intake
+    return intake
 
 
 @dataclass
@@ -82,6 +105,11 @@ class GoalIntakeService:
 
         analyzer_intake = analyze_goal_intake(raw_input)
         fallback_intake = apply_baseline_semantic_intake(raw_input, analyzer_intake)
+        fallback_intake = _restore_clarification_for_ambiguous_imperative(
+            raw_input,
+            analyzer_intake,
+            fallback_intake,
+        )
         provider, availability = self._resolve_provider()
 
         if provider is None or not availability.available:
@@ -123,6 +151,11 @@ class GoalIntakeService:
             )
             if intake.goal_type == "uncertain":
                 intake = apply_baseline_semantic_intake(raw_input.strip(), intake)
+                intake = _restore_clarification_for_ambiguous_imperative(
+                    raw_input.strip(),
+                    analyzer_intake,
+                    intake,
+                )
             return GoalIntakeServiceResult(
                 intake=intake,
                 provider_status="success",
@@ -142,6 +175,11 @@ class GoalIntakeService:
             )
             if intake.goal_type == "uncertain":
                 intake = apply_baseline_semantic_intake(raw_input.strip(), intake)
+                intake = _restore_clarification_for_ambiguous_imperative(
+                    raw_input.strip(),
+                    analyzer_intake,
+                    intake,
+                )
             return GoalIntakeServiceResult(
                 intake=intake,
                 provider_status="failure",

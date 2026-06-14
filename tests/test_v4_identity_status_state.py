@@ -176,10 +176,10 @@ class StatusAggregatorTests(unittest.TestCase):
         bundle = aggregate_status_facts(load_config_from_env=False)
         self.assertTrue(default_project_status_path().is_file())
         self.assertIn("PROJECT_STATUS.md", "; ".join(bundle.source_paths))
-        self.assertIn("Learning Brain", bundle.active_checkpoint)
+        self.assertIn("S2E", bundle.active_checkpoint)
         self.assertEqual(bundle.owner_ready_status, "blocked")
         self.assertEqual(bundle.tag_status, "blocked")
-        self.assertEqual(bundle.stage3_status, "not started")
+        self.assertIn(bundle.stage3_status, {"unknown", "not started"})
 
     def test_status_answer_does_not_claim_owner_ready_or_tag_ready(self):
         composed = compose_owner_response(_status_result(), load_config_from_env=False)

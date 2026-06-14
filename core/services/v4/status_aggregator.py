@@ -143,8 +143,20 @@ def _parse_project_status(text: str) -> dict[str, str]:
     active_checkpoint = checkpoint_id
     if checkpoint_status != "unknown":
         active_checkpoint = f"{checkpoint_id} — {checkpoint_status}"
+    else:
+        snapshot_checkpoint = (
+            _snapshot_table_field(text, "Latest completed checkpoint")
+            or _snapshot_table_field(text, "Active stage")
+        )
+        if snapshot_checkpoint:
+            active_checkpoint = snapshot_checkpoint
 
-    tag_status = _field_value(v5_section, "Tag `v5.0.0`") or "unknown"
+    tag_raw = (
+        _field_value(v5_section, "Tag `v5.0.0`")
+        or _snapshot_table_field(text, "v5.0.0 tag")
+        or "unknown"
+    )
+    tag_status = tag_raw
     if "BLOCKED" in tag_status.upper():
         tag_status = "blocked"
 
@@ -158,8 +170,10 @@ def _parse_project_status(text: str) -> dict[str, str]:
             owner_ready_status = "blocked"
         elif "accepted" in current_section.lower():
             owner_ready_status = "not_blocked"
-    owner_acceptance_field = _snapshot_table_field(text, "Owner acceptance") or _snapshot_table_field(
-        text, "Owner manual acceptance"
+    owner_acceptance_field = (
+        _snapshot_table_field(text, "Owner release acceptance")
+        or _snapshot_table_field(text, "Owner acceptance")
+        or _snapshot_table_field(text, "Owner manual acceptance")
     )
     if owner_acceptance_field:
         lowered_acceptance = owner_acceptance_field.lower()
@@ -311,12 +325,23 @@ def load_project_status_snapshot(
     return {
         "next_allowed_checkpoint": _snapshot_table_field(text, "Next allowed checkpoint")
         or "unknown",
-        "current_checkpoint_id": _field_value(current_section, "Checkpoint ID") or "unknown",
+        "current_checkpoint_id": (
+            _field_value(current_section, "Checkpoint ID")
+            or _snapshot_table_field(text, "Current checkpoint ID")
+            or "unknown"
+        ),
         "current_checkpoint_status": _field_value(current_section, "Status") or "unknown",
-        "tag_status": _field_value(v5_section, "Tag `v5.0.0`") or "unknown",
-        "owner_manual_acceptance": _snapshot_table_field(text, "Owner manual acceptance")
-        or _snapshot_table_field(text, "Owner acceptance")
-        or "unknown",
+        "tag_status": (
+            _field_value(v5_section, "Tag `v5.0.0`")
+            or _snapshot_table_field(text, "v5.0.0 tag")
+            or "unknown"
+        ),
+        "owner_manual_acceptance": (
+            _snapshot_table_field(text, "Owner release acceptance")
+            or _snapshot_table_field(text, "Owner manual acceptance")
+            or _snapshot_table_field(text, "Owner acceptance")
+            or "unknown"
+        ),
         "source_path": str(path),
     }
 
