@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M0B-R1-F6 — Discover-Only Isolation Repair).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M1 — Project Memory OS Architecture Audit).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,16 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit after F6 |
-| **Working tree** | Clean after F6 commit |
-| **Active stage** | **Stage 2E** — JARVIS Memory OS Completion (roadmap authorized) |
-| **Latest completed checkpoint** | **S2E-M0B-R1-F6** — Discover-Only Isolation Repair |
-| **Current checkpoint ID** | **S2E-M0B-R1-F6** — complete |
-| **Next allowed checkpoint** | **S2E-M1** — Project Memory OS Architecture Audit |
+| **HEAD** | `cb57f98` — `docs: audit project memory os architecture` |
+| **Working tree** | Clean after S2E-M1 commit |
+| **Active stage** | **Stage 2E** — JARVIS Memory OS Completion |
+| **Latest completed checkpoint** | **S2E-M1** — Project Memory OS Architecture Audit |
+| **Current checkpoint ID** | **S2E-M1** — complete |
+| **Next allowed checkpoint** | **S2E-M2** — Project Memory OS Minimal Contracts |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** S2E-M1 — Project Memory OS Architecture Audit (docs/audit only; no implementation).
+**Next allowed action:** S2E-M2 — define project memory contracts only (no runtime wiring).
 
 ---
 
@@ -31,21 +31,22 @@ Repository evidence wins over documentation when they disagree.
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2E S2E-M0..M11) |
 | `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
 | `AGENTS.md` | Agent execution rules |
-| `docs/audits/*` | Historical evidence only — not live status |
+| `docs/audits/*` | Evidence/history (S2E-M1 audit active evidence) |
 | Repository + test output | Wins over docs when they disagree |
 
 ---
 
 ## 3. Latest Completed Work
 
-**S2E-M0B-R1-F6** — Discover-Only Isolation Repair (F5+F6 combined test-only)
+**S2E-M1** — Project Memory OS Architecture Audit (docs only)
 
-- F5 (preserved): test-local L9 graph fixtures; `owner release acceptance` phrase alignment
-- F6: test isolation for order/import/mock pollution in 5 discover-only failures
-- **Source files changed: 0**
-- **S2E-M1 not started**
+- **New file:** `docs/audits/JARVIS_PROJECT_MEMORY_OS_ARCHITECTURE_AUDIT.md`
+- **Source/test changes:** 0
+- **Executive verdict:** Project Memory OS needed for project-fact layer; implementation blocked until S2E-M2+ contracts
+- **Storage recommendation:** Separate project-memory JSONL (future); read-only status/repo/test ingestion first (S2E-M3)
+- **S2E-M2 not started**
 
-**S2E-M0B-R1-F4** — Memory Path Contract Test Repair (`7dad220`)
+**S2E-M0B-R1-F6** — Full discover green (`9ab0a48` base)
 
 ---
 
@@ -53,21 +54,13 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
-| Targeted F5/F6 modules + memory path suites | **209/209 PASS** |
-| v4 eval suite | **47/47 PASS** |
-| v5 eval suite | **29/29 PASS** |
-| Learning Brain eval | **19/19 PASS** |
-| Replay gate | **4/4 PASS** |
-| Full `unittest discover` | **3394 run; 0 FAIL; 0 ERROR; 1 SKIP** (2026-06-14) |
+| Full `unittest discover` (F6) | **3394 run; 0 FAIL; 0 ERROR; 1 SKIP** |
+| v4 eval suite (F6) | **47/47 PASS** |
+| v5 eval suite (F6) | **29/29 PASS** |
+| Learning Brain eval (S2E-M1) | **19/19 PASS** |
+| Replay gate (F6) | **4/4 PASS** |
 
-**F6 isolation repairs:**
-
-| Module | Fix |
-|--------|-----|
-| `test_v4_knowledge_graph` | Fixture graph + cache clear + `plan_from_context` with provider blocked |
-| `test_v5_memory_os_path_surface` | Safe module re-import + `patch.object` on live shell binding |
-| `test_v4_reflex_purity` | Fresh `memory_organization` import for enum/provenance alignment |
-| `test_v4_runtime_observation_capture` | Guarded `text_cli` reload when evicted from `sys.modules` |
+Full discover not re-run in S2E-M1 (per checkpoint rules).
 
 ---
 
@@ -75,8 +68,14 @@ Repository evidence wins over documentation when they disagree.
 
 | Blocker | Detail |
 |---------|--------|
-| **Project Memory OS implementation** | Blocked until S2E-M1 audit + later checkpoints |
-| **Bulk import / UI/menu** | Blocked |
+| **Project Memory OS implementation** | Blocked until S2E-M2 contracts + later checkpoints |
+| **S2E-M2 contracts** | Not started — next allowed |
+| **Bulk import** | Blocked |
+| **UI/menu** | Blocked |
+| **Conversational memory save** | Blocked |
+| **Provider/vector/RAG/graph expansion** | Blocked for project truth |
+| **Internet/tool learning** | Blocked |
+| **LoRA/QLoRA** | Blocked |
 | **v5.0.0 tag / release** | **BLOCKED** |
 | **Owner release acceptance** | Pending |
 
@@ -84,30 +83,28 @@ Repository evidence wins over documentation when they disagree.
 
 ## 6. Next Allowed Action
 
-**S2E-M1 — Project Memory OS Architecture Audit** (audit/docs only per roadmap; no source implementation).
+**S2E-M2 — Project Memory OS Minimal Contracts** — contracts + optional contract tests only; no runtime wiring, no persistence, no normal-query auto-use.
 
-**Forbidden now:** Project Memory OS implementation, bulk import, UI/menu, tag/release.
+**Forbidden now:** implementation, bulk import, UI/menu, tag/release.
 
 ---
 
-## 7. Owner-Visible Proof (S2E-M0B-R1-F6)
+## 7. Owner-Visible Proof (S2E-M1)
 
-**What changed:** test-only isolation repairs; no source edits.
+**What changed:** one architecture audit doc; compact status update.
 
 **Owner can verify:**
 
 ```bash
-python -m unittest discover -s tests -p "test_*.py"
-python scripts/v4_eval_suite.py
-python scripts/ci_replay_gate.py
+type docs\audits\JARVIS_PROJECT_MEMORY_OS_ARCHITECTURE_AUDIT.md
+python scripts\learning_brain_eval_suite.py
 ```
 
-**Anti-hardcode review:** Test fixtures and isolation guards only; no phrase-table or hidden persistence paths added.
+**Anti-hardcode review:** N/A — no Python changes.
 
 ---
 
 ## 8. Status File Rules
 
 - Max target **250 lines**; current truth only
-- No long historical checkpoint logs, demo transcripts, or prompt dumps
-- Historical detail lives in git history and `docs/audits/*`
+- Historical detail in git history and `docs/audits/*`
