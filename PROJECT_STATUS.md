@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M3 — Evidence / Citation Memory Design).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M4 — Memory Health and Self-Audit Plan).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,16 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `7fb964d` — `docs: design evidence citation memory` |
-| **Working tree** | Clean after S2E-M3 commit |
+| **HEAD** | `c3aee2d` — `docs: plan memory health self audit` |
+| **Working tree** | Clean after S2E-M4 commit |
 | **Active stage** | **Stage 2E** — JARVIS Memory OS Completion |
-| **Latest completed checkpoint** | **S2E-M3** — Evidence / Citation Memory Design |
-| **Current checkpoint ID** | **S2E-M3** — complete |
-| **Next allowed checkpoint** | **S2E-M4** — Memory Health and Self-Audit Plan |
+| **Latest completed checkpoint** | **S2E-M4** — Memory Health and Self-Audit Plan |
+| **Current checkpoint ID** | **S2E-M4** — complete |
+| **Next allowed checkpoint** | **S2E-M5** — Consolidation / Deduplication Design |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** S2E-M4 — memory health/self-audit plan (docs only per roadmap).
+**Next allowed action:** S2E-M5 — consolidation/dedup design (docs only per roadmap).
 
 ---
 
@@ -31,22 +31,22 @@ Repository evidence wins over documentation when they disagree.
 | `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2E S2E-M0..M11) |
 | `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
 | `AGENTS.md` | Agent execution rules |
-| `docs/audits/*` | Evidence/design (S2E-M3 design active) |
+| `docs/audits/*` | Evidence/design/plans (S2E-M4 plan active) |
 | Repository + test output | Wins over docs when they disagree |
 
 ---
 
 ## 3. Latest Completed Work
 
-**S2E-M3** — Evidence / Citation Memory Design (docs only)
+**S2E-M4** — Memory Health and Self-Audit Plan (docs only)
 
-- **New file:** `docs/audits/EVIDENCE_CITATION_MEMORY_DESIGN.md`
-- **Source/test changes:** 0
-- **Designed:** source taxonomy, citation/provenance, quote/summary boundary, authority/freshness/uncertainty, candidate lifecycle, S2E-M2 mapping
-- **Not implemented:** ingestion, persistence, retrieval, CLI, internet/tool learning
-- **S2E-M4 not started**
+- **New file:** `docs/audits/MEMORY_HEALTH_SELF_AUDIT_PLAN.md`
+- **Source/test/contract changes:** 0
+- **Planned:** health taxonomy, severity model, stale/dup/conflict pre-checks, JSONL/boundary integrity, owner report format, no-auto-fix rule
+- **Not implemented:** health runtime, self-audit service, auto-fix, CLI
+- **S2E-M5 not started**
 
-**S2E-M2** — Project memory contracts (`0b87aed`)
+**S2E-M3** — Evidence/citation design (`baaea16`)
 
 ---
 
@@ -54,11 +54,11 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
-| Learning Brain eval (S2E-M3) | **19/19 PASS** |
+| Learning Brain eval (S2E-M4) | **19/19 PASS** |
 | `tests.test_v4_project_memory_contracts` (sanity) | **17/17 PASS** |
 | Full `unittest discover` (F6 baseline) | **3394 run; 0 FAIL; 0 ERROR; 1 SKIP** |
 
-Full discover not re-run in S2E-M3.
+Full discover not re-run in S2E-M4.
 
 ---
 
@@ -66,10 +66,11 @@ Full discover not re-run in S2E-M3.
 
 | Blocker | Detail |
 |---------|--------|
-| **Evidence ingestion** | Blocked until S2E-M7+ |
-| **Citation memory runtime** | Blocked — design only complete |
+| **Memory health runtime** | Blocked — plan only complete |
+| **Self-audit service** | Blocked |
+| **Auto-fix / dedup / conflict runtime** | Blocked until S2E-M5/M6+ |
 | **Project Memory OS implementation** | Blocked |
-| **S2E-M4** | Not started — next allowed |
+| **S2E-M5** | Not started — next allowed |
 | **Bulk import** | Blocked |
 | **UI/menu** | Blocked |
 | **Provider/vector/RAG/graph expansion** | Blocked |
@@ -82,20 +83,20 @@ Full discover not re-run in S2E-M3.
 
 ## 6. Next Allowed Action
 
-**S2E-M4 — Memory Health and Self-Audit Plan** — docs/plan only; no auto-fix, no ingestion.
+**S2E-M5 — Consolidation / Deduplication Design** — docs only; no auto-merge, no deletion.
 
-**Forbidden now:** evidence ingestion, persistence, runtime wiring, bulk import, UI/menu, tag/release.
+**Forbidden now:** health runtime, auto-fix, ingestion, persistence, bulk import, UI/menu, tag/release.
 
 ---
 
-## 7. Owner-Visible Proof (S2E-M3)
+## 7. Owner-Visible Proof (S2E-M4)
 
-**What changed:** one evidence/citation design doc; compact status update.
+**What changed:** one memory health/self-audit plan doc; compact status update.
 
 **Owner can verify:**
 
 ```bash
-type docs\audits\EVIDENCE_CITATION_MEMORY_DESIGN.md
+type docs\audits\MEMORY_HEALTH_SELF_AUDIT_PLAN.md
 python scripts\learning_brain_eval_suite.py
 python -m unittest tests.test_v4_project_memory_contracts
 ```
