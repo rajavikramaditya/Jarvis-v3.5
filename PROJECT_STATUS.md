@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (Owner decision — ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **Start HEAD** | `deeb218` — `feat: improve memory os owner command help` |
-| **Final HEAD** | verify: `git log -1 --oneline` — owner decision recorded after `0dbd2f6` |
+| **Start HEAD** | `7df69af` — `docs: record owner accept s2d hardening technical` |
+| **Final HEAD** | verify: `git log -1 --oneline` — `docs: authorize jarvis memory os completion roadmap` |
 | **Working tree** | Clean after commit |
 | **Stage 2A (Memory OS / Blank-Brain)** | **Technically accepted by owner** |
 | **Stage 2B (Daily Assistant Repair)** | **Technically complete** |
 | **Stage 2D (Memory OS Hardening)** | **Technically accepted by owner** (2026-06-14) — `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG` |
-| **Latest verified checkpoint** | **S2D-M7** — Memory OS Hardening Re-demo |
-| **Next required action** | **Await next owner-approved roadmap checkpoint** for advanced memory work; bulk import / Project Memory OS / UI / pattern runtime / tag **blocked** |
+| **Stage 2E (JARVIS Memory OS Completion)** | **Roadmap authorized** — `AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT` (2026-06-14) |
+| **Latest verified checkpoint** | **S2E-M0** — JARVIS Memory OS Completion Roadmap Amendment |
+| **Next allowed checkpoint** | **S2E-M1** — Project Memory OS Architecture Audit |
+| **Next required action** | **S2E-M1 — Project Memory OS Architecture Audit** — docs/audit only; bulk import / Project Memory OS implementation / UI / tag **blocked** |
 | **Stage 2C coding** | **Mechanisms complete (S2C-M1..M8)** — S2C-M9-F1 repair PASS; owner-style validation PASS (core flows) |
 | **Stage 2C technical demo** | **PASS** — unified JSONL + owner-style end-to-end flows verified |
 | **Stage 2C owner usability validation** | **COMPLETE** — core flows usable; command-heavy UX; bulk import/UI deferred |
@@ -61,7 +63,7 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 |------|------|
 | `AGENTS.md` | Agent execution rules |
 | `PROJECT_STATUS.md` | Current checkpoint, blockers, owner acceptance record |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2C S2C-M1..S2C-M9; Stage 2D S2D-M1..S2D-M7 hardening |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order; Stage 2C S2C-M1..S2C-M9; Stage 2D S2D-M1..S2D-M7; Stage 2E S2E-M0..S2E-M11 |
 | `core/services/v4/memory_retrieval_index.py` | Deterministic confirmed-memory retrieval index (S2C-M3) |
 | `core/services/v4/working_memory_service.py` | Session-scoped temporary working memory (S2C-M7) |
 | `core/services/v4/memory_management_service.py` | Memory inspect/audit/export/archive management (S2C-M8) |
@@ -123,15 +125,16 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **S2D-M4** | `bbc72db` | Complete — v5 Owner Shell Memory OS Path Surface |
 | **S2D-M5** | `dafe7f2` | Complete — Pattern Builder Runtime Decision (DEFER) |
 | **S2D-M6** | `deeb218` | Complete — Owner Memory UX Command Help + ID Friction Reduction |
-| **S2D-M7** | verify: `git log -1 --oneline` | Complete — Memory OS Hardening Re-demo (**PASS**) |
+| **S2D-M7** | `0dbd2f6` | Complete — Memory OS Hardening Re-demo (**PASS**) |
+| **S2E-M0** | verify: `git log -1 --oneline` | Complete — JARVIS Memory OS Completion Roadmap Amendment |
 
 ## Current Checkpoint
 
-**Checkpoint ID:** S2D-M7 — Memory OS Hardening Re-demo
+**Checkpoint ID:** S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment (MEMORY-OS-NEXT-M0)
 
-**Status:** **S2D-M7 COMPLETE.** **Owner decision (2026-06-14):** `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG` — Stage 2D Memory OS hardening **technically accepted**; scope is hardening only (S2D-M2..M7 evidence at `0dbd2f6`). **Not accepted:** release, v5.0.0 tag, daily-use memory, bulk import, Project Memory OS, UI/menu, pattern runtime wiring. Advanced memory work blocked until next owner-approved roadmap checkpoint.
+**Status:** **S2E-M0 COMPLETE.** Docs-only from HEAD `7df69af`. **Owner authorization:** `AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT`. Stage 2E added to `JARVIS_MASTER_ROADMAP.md` with checkpoints S2E-M1..S2E-M11 toward JARVIS-level Memory OS (design/audit first; no bulk import jump). **No source/test changes.** Daily-use memory **WAITING_FOR_OWNER_DECISION** (separate). Release/tag **BLOCKED**. **Next allowed:** S2E-M1 only.
 
-### S2D-M6 — Owner Memory UX Command Help + ID Friction Reduction (prior)
+### S2D-M7 — Memory OS Hardening Re-demo (prior)
 
 ### POST-S2C-M9-F1 — Owner-Style Memory OS Usability Validation (prior)
 
@@ -146,7 +149,8 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **Stage 2A** | **ACCEPT_STAGE2A_MEMORY_OS_TECHNICAL** (2026-06-13) |
 | **Stage 2B** | **Technically complete** — teach/confirm/reject + application gates verified in S2B-M6 |
 | **Stage 2C** | **POST-S2C-M9-F1 validation complete** — owner-style flows PASS; UX friction recorded; technical accept-with-deferred-import recommended |
-| **Stage 2D** | **ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG** (2026-06-14) — S2D-M7 re-demo PASS (9/9); tests 266/266; Learning Brain 19/19; evidence HEAD `0dbd2f6`; **no release tag** |
+| **Stage 2D** | **ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG** (2026-06-14) — S2D-M7 re-demo PASS; evidence HEAD `0dbd2f6`; **no release tag** |
+| **Stage 2E roadmap** | **AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT** (2026-06-14) — S2E-M0 committed; design path S2E-M1..M11 |
 | **Not accepted** | Daily-use assistant readiness |
 | **Not accepted (pending owner)** | Daily-use memory acceptance — **WAITING_FOR_OWNER_DECISION** |
 | **Not accepted** | Owner release acceptance |
@@ -157,25 +161,25 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 
 ## 5. Last Verified Test Evidence
 
-**Checkpoint ID:** S2D-M7 — Memory OS Hardening Re-demo
+**Checkpoint ID:** S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment
 
-**Result (targeted):** test_v4_memory_help_ux 15/15; test_v4_memory_teach_path_enforcement 8/8; test_v4_memory_os_jsonl_preservation 20/20; test_v4_memory_management_commands 57/57; test_v4_normal_query_memory_recall 44/44; test_v5_memory_os_path_surface 16/16; test_v5_chat_shell 24/24; test_v4_memory_pattern_builder 35/35; test_v4_pattern_application_gate 41/41; combined **266/266 PASS** — S2D-M7 run 2026-06-14
+**Result:** docs-only — Learning Brain **19/19 PASS**; optional sanity tests test_v4_memory_help_ux 15/15 + test_v5_memory_os_path_surface 16/16 = **31/31 PASS** — S2E-M0 run 2026-06-14
 
-**Learning Brain eval:** **19/19 PASS** — S2D-M7 run 2026-06-14
+**Learning Brain eval:** **19/19 PASS** — S2E-M0 run 2026-06-14
 
 **Full suite:** **NOT RUN by design**
 
-**Files changed:** `PROJECT_STATUS.md`
+**Files changed:** `docs/master/JARVIS_MASTER_ROADMAP.md`, `PROJECT_STATUS.md`
 
 **New files:** 0
 
-**Source/test changes:** **None** — demo/status checkpoint only
+**Source/test changes:** **None**
 
-**ANTI_HARDCODE_REVIEW:** not applicable — no Python behavior changed
+**ANTI_HARDCODE_REVIEW:** docs-only — no Python behavior changed
 
 ---
 
-**Prior checkpoint (S2D-M6):** combined targeted **230/230 PASS**; Learning Brain eval **19/19 PASS**
+**Prior checkpoint (S2D-M7):** combined targeted **266/266 PASS**; Learning Brain eval **19/19 PASS**; owner accept `7df69af`
 
 ---
 
@@ -186,10 +190,12 @@ Mapped to Stage 2C checkpoints (authorized in S2C-M0). **NOT completed.** Coding
 | **Owner release acceptance** | Pending — not accepted with Stage 2D decision |
 | **v5.0.0 tag** | Blocked — owner explicitly declined tag with Stage 2D acceptance |
 | **Daily-use memory acceptance** | **WAITING_FOR_OWNER_DECISION** — separate from Stage 2D hardening technical accept |
-| **Bulk import** | **Blocked** — requires next owner-approved roadmap checkpoint |
-| **Project Memory OS** | **Blocked** — requires next owner-approved roadmap checkpoint |
-| **UI/menu** | **Blocked** — requires next owner-approved roadmap checkpoint |
-| **Pattern runtime wiring** | **Blocked** — S2D-M5 DEFER; requires future explicit checkpoint |
+| **Bulk import** | **Blocked** — S2E-M7 design only; implementation requires later authorized checkpoint |
+| **Project Memory OS implementation** | **Blocked** until S2E-M1 audit + S2E-M2 contracts |
+| **UI/menu** | **Blocked** until S2E-M8 and later authorized implementation |
+| **Pattern runtime wiring** | **Blocked** — S2D-M5 DEFER |
+| **Internet/tool learning** | **Blocked** — S2E-M10 plan only |
+| **LoRA/QLoRA / fine-tuning** | **Blocked** |
 | **Stage 2C demo blocker** | **Cleared by S2C-M9-F1** — normal-query observation flush now uses unified `_flush_memory_os_jsonl` |
 | **Persistence** | **Wired (S2C-M1)** — explicit `--memory-os-path` only |
 | **Memory recall command** | **Wired (S2C-M2)** — explicit `memory recall` only; requires path |
@@ -230,7 +236,9 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
     -> S2D-M7: COMPLETE (memory os hardening re-demo — PASS)
     -> OWNER_DECISION: ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG (2026-06-14)
     -> Stage 2D: TECHNICALLY ACCEPTED (hardening only; no tag/release)
-    -> NEXT: await owner-approved roadmap checkpoint for advanced memory work
+    -> S2E-M0: COMPLETE (jarvis memory os completion roadmap amendment)
+    -> Stage 2E: ROADMAP AUTHORIZED (S2E-M1..M11 design/audit path)
+    -> S2E-M1: NEXT (project memory os architecture audit)
     -> no phrase-table intelligence
     -> no daily-use/release claim until owner explicitly accepts
     -> no bulk import / Project Memory OS / UI until authorized
@@ -239,6 +247,30 @@ Stage 2B: TECHNICALLY COMPLETE (S2B-M1..M6)
 ---
 
 ## 8. Owner-Visible Proof
+
+### S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment
+
+**Start HEAD:** `7df69af` — docs: record owner accept s2d hardening technical
+
+**Owner authorization:** `AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT` (2026-06-14)
+
+**Why:** Stage 2D ended at S2D-M7 with no next checkpoint; owner authorized Memory OS completion roadmap toward JARVIS-level memory without jumping to bulk import or UI.
+
+**Roadmap amendment:** Stage 2E added with S2E-M1..S2E-M11 sequence covering project memory audit, contracts, evidence/citation design, health/self-audit, consolidation, conflict detection, ingestion candidate pipeline design, owner UX roadmap, retrieval maturity, tool/internet safety, and completion demo plan.
+
+**Blocked:** bulk import implementation; Project Memory OS implementation (until S2E-M1/M2); UI/menu; pattern runtime; internet/tool learning; LoRA/QLoRA; tag/release.
+
+**Learning Brain eval:** 19/19 PASS — S2E-M0 run 2026-06-14
+
+**Next allowed:** **S2E-M1 — Project Memory OS Architecture Audit**
+
+**ANTI_HARDCODE_REVIEW:** docs-only — no behavior changed
+
+**OWNER_VISIBLE_PROOF:**
+
+- Post–Stage 2D Memory OS path is now defined in master roadmap
+- JARVIS-level memory capabilities mapped to ordered checkpoints
+- Implementation remains blocked until each checkpoint authorizes its scope
 
 ### S2D-M7 — Memory OS Hardening Re-demo
 

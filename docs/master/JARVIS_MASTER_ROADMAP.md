@@ -455,6 +455,19 @@ A0 Operability Cleanup
    → S2D-M5 Pattern Builder Runtime Decision
    → S2D-M6 Owner Memory UX Command Help + ID Friction Reduction Plan
    → S2D-M7 Hardening Re-demo
+→ Stage 2E — JARVIS Memory OS Completion Roadmap
+   → S2E-M0 JARVIS Memory OS Completion Roadmap Amendment
+   → S2E-M1 Project Memory OS Architecture Audit
+   → S2E-M2 Project Memory OS Minimal Contracts
+   → S2E-M3 Evidence / Citation Memory Design
+   → S2E-M4 Memory Health and Self-Audit Plan
+   → S2E-M5 Consolidation / Deduplication Design
+   → S2E-M6 Large-Scale Conflict Detection Design
+   → S2E-M7 Knowledge Ingestion Candidate Pipeline Design
+   → S2E-M8 Owner Control UX Roadmap
+   → S2E-M9 Memory Retrieval Maturity Plan
+   → S2E-M10 Tool / Internet Learning Candidate Safety Plan
+   → S2E-M11 JARVIS Memory OS Completion Demo Plan
 ```
 
 Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
@@ -3974,6 +3987,395 @@ Full suite: not required by default; same triggers as Stage 2C policy.
 
 ---
 
+# Stage 2E — JARVIS Memory OS Completion Roadmap
+
+## Stage 2E.1 Purpose
+
+Move Memory OS beyond the Stage 2D hardened daily core toward **JARVIS-level memory**, without jumping directly to bulk import, UI/menu, or release/tag work.
+
+Stage 2E defines the ordered completion path for project memory, evidence memory, ingestion candidates, conflict/health/consolidation design, retrieval maturity, owner control UX planning, and tool/internet learning safety — **design and audit first, implementation only in later authorized checkpoints**.
+
+**Owner authorization:** `AUTHORIZE_MEMORY_OS_COMPLETION_ROADMAP_AMENDMENT` (2026-06-14).
+
+## Stage 2E.2 Dependencies
+
+Do not start S2E-M1 until:
+
+- Stage 2D S2D-M0..M7 complete and recorded in `PROJECT_STATUS.md`;
+- owner decision `ACCEPT_S2D_HARDENING_TECHNICAL_WITH_NO_RELEASE_TAG` recorded;
+- S2E-M0 roadmap amendment committed;
+- working tree clean;
+- daily-use/release/tag not claimed.
+
+Stage 2E depends on:
+
+- completed Stage 2C mechanisms S2C-M1..M8;
+- completed Stage 2D hardening S2D-M2..M7;
+- authority docs: `docs/audits/MEMORY_STORE_AUTHORITY_BOUNDARY.md`, `docs/audits/MEMORY_PATTERN_RUNTIME_DECISION.md`;
+- S2D-M0 maturity audit (`docs/audits/JARVIS_MEMORY_OS_MASTER_MATURITY_AUDIT.md`).
+
+## Stage 2E.3 Mandatory principles
+
+1. No tag/release without explicit owner release acceptance.
+2. No bulk import until project/evidence/validation boundaries are ready (not before S2E-M7 design + later authorized implementation checkpoints).
+3. No Project Memory OS **implementation** until S2E-M1 audit and S2E-M2 contracts authorize it.
+4. No tool/internet learning truth without owner confirmation.
+5. No LoRA/QLoRA until verified memory/evidence dataset exists.
+6. No pattern runtime wiring unless explicitly authorized in a future checkpoint.
+7. No hidden persistence.
+8. No phrase-table fake intelligence.
+9. Every memory truth must have provenance, confidence, lifecycle, and owner/authority source.
+10. Repository evidence and tests win over documentation.
+11. Cursor/dev tests continue deep verification; owner UX must stay compact.
+12. Advanced memory features must be staged and demoed.
+
+## Stage 2E.4 JARVIS-level Memory OS coverage map
+
+Stage 2E advances toward these capabilities (not all implemented in Stage 2E — design/audit/plan checkpoints first):
+
+| # | Capability | Stage 2E focus |
+|---|------------|----------------|
+| 1 | Working Memory | Extend plan only; S2C-M7 basic exists |
+| 2 | Short-term Episodic Memory | Design in ingestion/retrieval plans |
+| 3 | Long-term Semantic Memory | Existing confirmed MemoryRecord; maturity in S2E-M9 |
+| 4 | Procedural Memory | Deferred; pattern runtime DEFER (S2D-M5) |
+| 5 | Project Memory | S2E-M1 audit + S2E-M2 contracts |
+| 6 | Evidence / Citation Memory | S2E-M3 design |
+| 7 | Knowledge Ingestion | S2E-M7 candidate pipeline **design only** |
+| 8 | Validation / Confirmation Layer | Existing teach/confirm; extend in plans |
+| 9 | Conflict / Supersession Layer | S2E-M6 design; S2C-M6 mechanism exists |
+| 10 | Consolidation / Deduplication | S2E-M5 design |
+| 11 | Retrieval / Context Selection | S2E-M9 plan |
+| 12 | Forgetting / Archive / Decay | S2E-M4 health plan; S2C-M8 archive exists |
+| 13 | Memory Health / Self-Audit | S2E-M4 plan |
+| 14 | Owner Control UX | S2E-M8 roadmap (no UI/menu implementation yet) |
+| 15 | Tool / Internet Learning Candidate Pipeline | S2E-M10 safety plan |
+
+## Stage 2E.5 Completed foundation (pre-Stage 2E)
+
+- working memory basic (S2C-M7)
+- persistent confirmed memory (S2C-M1..M3)
+- explicit recall (S2C-M2)
+- normal query recall (S2C-M4)
+- correction candidate (S2C-M5)
+- supersession (S2C-M6)
+- inspect/audit/export/archive (S2C-M8)
+- teach path enforcement (S2D-M2)
+- v3/v4/v5 memory authority boundary (S2D-M3)
+- v5 explicit Memory OS path surface (S2D-M4)
+- pattern runtime deferred (S2D-M5)
+- memory help / owner command UX (S2D-M6)
+- hardening re-demo passed (S2D-M7)
+
+## Stage 2E.6 Blocked work (remains blocked through Stage 2E design checkpoints)
+
+- `v5.0.0` tag creation or push
+- owner release acceptance claim
+- bulk import **implementation**
+- Project Memory OS **implementation** before S2E-M1/M2 complete
+- UI/menu **implementation**
+- internet/tool learning **implementation**
+- pattern runtime wiring
+- LoRA/QLoRA / fine-tuning
+- hidden memory persistence
+- auto memory truth from provider/tool output
+- conversational NL memory save
+- phrase-table intelligence
+
+## Stage 2E.7 Stop condition
+
+Stop and report conflict if:
+
+- bulk import coding starts before S2E-M7 design and a later authorized implementation checkpoint;
+- Project Memory OS runtime wiring starts before S2E-M2 contracts;
+- UI/menu implementation starts before S2E-M8 and a later authorized implementation checkpoint;
+- pattern application enters normal query without explicit checkpoint authorization;
+- tool/internet output promotes to MemoryRecord truth without confirmation;
+- release/tag acceptance is claimed before owner decision;
+- a new stage or checkpoint is invented outside this roadmap amendment.
+
+## Stage 2E.8 Test strategy policy
+
+Default for Stage 2E **design/audit/docs** checkpoints (S2E-M0, M1, M3–M11):
+
+```text
+Learning Brain eval when PROJECT_STATUS changes
+optional targeted memory sanity tests
+no full suite by default
+```
+
+Default for Stage 2E **contracts** checkpoint (S2E-M2):
+
+```text
+targeted contract tests only
+Learning Brain eval
+no runtime wiring
+```
+
+---
+
+# S2E-M0 — JARVIS Memory OS Completion Roadmap Amendment
+
+## S2E-M0.1 Purpose
+
+Authorize the post–Stage 2D Memory OS completion path. **Docs/status only. No code.**
+
+## S2E-M0.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Add Stage 2E section |
+| `PROJECT_STATUS.md` | Record S2E-M0 |
+
+New files: **0**
+
+## S2E-M0.3 Exit criteria
+
+- Stage 2E section committed with S2E-M1..M11 sequence;
+- blocked work explicitly recorded;
+- PROJECT_STATUS updated;
+- next allowed checkpoint = **S2E-M1 only**.
+
+---
+
+# S2E-M1 — Project Memory OS Architecture Audit
+
+## S2E-M1.1 Purpose
+
+Audit what project-level memory must store: roadmap state, checkpoint state, commits, test history, branch status, forbidden actions, owner decisions, docs/repo conflicts. **Docs/audit only. No implementation.**
+
+## S2E-M1.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/JARVIS_PROJECT_MEMORY_OS_ARCHITECTURE_AUDIT.md` | Optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+New source/test files: **0**
+
+## S2E-M1.3 Exit criteria
+
+- audit documents project-memory scope and authority vs owner-confirmed Memory OS JSONL;
+- no runtime wiring;
+- next allowed checkpoint = **S2E-M2 only**.
+
+---
+
+# S2E-M2 — Project Memory OS Minimal Contracts
+
+## S2E-M2.1 Purpose
+
+Define contracts for project-level memories without wiring runtime behavior. Must include: project fact, checkpoint record, owner decision, test evidence, repo evidence, conflict marker, stale marker.
+
+## S2E-M2.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `core/contracts/v4/project_memory.py` or equivalent listed at checkpoint start | contracts only |
+| `tests/test_v4_project_memory_contracts.py` | optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+No normal-query auto-use. No hidden persistence.
+
+## S2E-M2.3 Exit criteria
+
+- contracts validated by tests;
+- no runtime CLI wiring;
+- next allowed checkpoint = **S2E-M3 only**.
+
+---
+
+# S2E-M3 — Evidence / Citation Memory Design
+
+## S2E-M3.1 Purpose
+
+Design source-backed memory: source type, source path/url/tool output, quote/summary boundary, confidence, expiry/staleness, owner confirmation, citation/provenance fields. **No internet/tool ingestion yet.**
+
+## S2E-M3.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/EVIDENCE_CITATION_MEMORY_DESIGN.md` | optional new (0 or 1) |
+| `core/contracts/v4/` | contracts only if listed at checkpoint start |
+| `PROJECT_STATUS.md` | yes |
+
+## S2E-M3.3 Exit criteria
+
+- design doc committed or recorded in PROJECT_STATUS;
+- no ingestion implementation;
+- next allowed checkpoint = **S2E-M4 only**.
+
+---
+
+# S2E-M4 — Memory Health and Self-Audit Plan
+
+## S2E-M4.1 Purpose
+
+Define memory health checks: stale memories, duplicates, conflicts, archived/superseded counts, orphan candidates, missing provenance, JSONL integrity, store boundary violations. **No auto-fix yet.**
+
+## S2E-M4.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/MEMORY_HEALTH_SELF_AUDIT_PLAN.md` | optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+## S2E-M4.3 Exit criteria
+
+- plan committed;
+- next allowed checkpoint = **S2E-M5 only**.
+
+---
+
+# S2E-M5 — Consolidation / Deduplication Design
+
+## S2E-M5.1 Purpose
+
+Plan safe merge/compression of duplicate or noisy memories. Must not delete truth. Must produce owner-review candidates. **No auto-merge.**
+
+## S2E-M5.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/MEMORY_CONSOLIDATION_DEDUP_DESIGN.md` | optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+## S2E-M5.3 Exit criteria
+
+- design committed;
+- next allowed checkpoint = **S2E-M6 only**.
+
+---
+
+# S2E-M6 — Large-Scale Conflict Detection Design
+
+## S2E-M6.1 Purpose
+
+Plan conflict detection across many memories. Distinguish: direct contradiction, supersession, stale memory, preference change, project status change, uncertain conflict. **No auto-resolution.**
+
+## S2E-M6.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/MEMORY_CONFLICT_DETECTION_DESIGN.md` | optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+## S2E-M6.3 Exit criteria
+
+- design committed;
+- next allowed checkpoint = **S2E-M7 only**.
+
+---
+
+# S2E-M7 — Knowledge Ingestion Candidate Pipeline Design
+
+## S2E-M7.1 Purpose
+
+Design how documents/lists/tool outputs become **pending candidates** — not bulk import implementation. Covers: chunking, candidate creation, source tracking, dedupe, conflict scan, owner review, batch confirm/reject later.
+
+## S2E-M7.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/KNOWLEDGE_INGESTION_CANDIDATE_PIPELINE_DESIGN.md` | optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+## S2E-M7.3 Exit criteria
+
+- pipeline design committed;
+- bulk import **implementation** not started;
+- next allowed checkpoint = **S2E-M8 only**.
+
+---
+
+# S2E-M8 — Owner Control UX Roadmap
+
+## S2E-M8.1 Purpose
+
+Design owner-facing controls: compact chat memory UX, candidate review, confirm/reject selected, inspect details, memory summary, no hidden permanent save. **No UI/menu implementation** unless a later checkpoint authorizes.
+
+## S2E-M8.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/OWNER_CONTROL_UX_ROADMAP.md` | optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+## S2E-M8.3 Exit criteria
+
+- UX roadmap committed;
+- no UI/menu coding;
+- next allowed checkpoint = **S2E-M9 only**.
+
+---
+
+# S2E-M9 — Memory Retrieval Maturity Plan
+
+## S2E-M9.1 Purpose
+
+Plan retrieval beyond lexical search: semantic retrieval, evidence ranking, project scope selection, recency, authority priority, context budget, irrelevant-memory exclusion. **No embeddings/RAG implementation** unless a future stage authorizes.
+
+## S2E-M9.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/MEMORY_RETRIEVAL_MATURITY_PLAN.md` | optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+## S2E-M9.3 Exit criteria
+
+- plan committed;
+- next allowed checkpoint = **S2E-M10 only**.
+
+---
+
+# S2E-M10 — Tool / Internet Learning Candidate Safety Plan
+
+## S2E-M10.1 Purpose
+
+Plan tool/internet knowledge learning safely. Rule: tool/internet/LLM output may create evidence/candidates only; cannot create permanent truth without owner confirmation or future approved trust policy. **No web/tool implementation.**
+
+## S2E-M10.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/TOOL_INTERNET_LEARNING_CANDIDATE_SAFETY_PLAN.md` | optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+## S2E-M10.3 Exit criteria
+
+- safety plan committed;
+- next allowed checkpoint = **S2E-M11 only**.
+
+---
+
+# S2E-M11 — JARVIS Memory OS Completion Demo Plan
+
+## S2E-M11.1 Purpose
+
+Define demo criteria for “50% JARVIS-level Memory OS.” Demo must prove: project memory, evidence memory, candidate ingestion, conflict detection, self-audit, owner review, retrieval accuracy, no hidden truth creation. **No release/tag unless owner accepts.**
+
+## S2E-M11.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/audits/JARVIS_MEMORY_OS_COMPLETION_DEMO_PLAN.md` | optional new (0 or 1) |
+| `PROJECT_STATUS.md` | yes |
+
+## S2E-M11.3 Exit criteria
+
+- demo plan committed;
+- owner decision required on next stage (implementation vs further design);
+- bulk import / release / tag remain blocked until owner authorizes next stage amendment after S2E-M11.
+
+---
+
+## Stage 2E.9 Test strategy policy (summary)
+
+See Stage 2E.8. Full suite not required by default for design checkpoints.
+
+---
+
 # Future Stage Lock
 
 Stages 3–12 remain locked.
@@ -4060,6 +4462,18 @@ If any new file is created outside the checkpoint list, the checkpoint fails.
 | S2D-M5 | 0 | 0–3 | 0 | 1 |
 | S2D-M6 | 0 | 1 | 0 | 1 |
 | S2D-M7 | 0 | 0 | 0 | 0 |
+| S2E-M0 | 0 | 0 | 0 | 0 |
+| S2E-M1 | 0 | 0 | 0 | 1 |
+| S2E-M2 | 0–1 | 0–1 | 0 | 2 |
+| S2E-M3 | 0 | 0 | 0–1 | 1 |
+| S2E-M4 | 0 | 0 | 0–1 | 1 |
+| S2E-M5 | 0 | 0 | 0–1 | 1 |
+| S2E-M6 | 0 | 0 | 0–1 | 1 |
+| S2E-M7 | 0 | 0 | 0–1 | 1 |
+| S2E-M8 | 0 | 0 | 0–1 | 1 |
+| S2E-M9 | 0 | 0 | 0–1 | 1 |
+| S2E-M10 | 0 | 0 | 0–1 | 1 |
+| S2E-M11 | 0 | 0 | 0–1 | 1 |
 
 Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
 
@@ -4070,6 +4484,8 @@ Maximum new planned files through Stage 2B Daily Assistant Repair: **5** (S2B-M1
 Maximum new planned files through Stage 2C Daily Memory Use Wiring: **11** (S2C-M1..S2C-M8 source/test files; S2C-M0/S2C-M9 docs/demo only).
 
 Maximum new planned files through Stage 2D Memory OS Hardening: **8** (S2D-M2/M4/M5/M6 optional tests; S2D-M0/M1/M3/M7 docs only).
+
+Maximum new planned files through Stage 2E JARVIS Memory OS Completion: **12** (mostly optional audit/design docs; S2E-M2 optional contracts + test).
 
 Any additional file requires owner approval and roadmap amendment before coding.
 
@@ -4104,7 +4520,7 @@ Do not:
 The next prompt to a coding agent must be:
 
 ```text
-Execute S2D-M2 — Teach Path Persistence Enforcement from docs/master/JARVIS_MASTER_ROADMAP.md. S2D-M1 hardening plan is committed. Do not start bulk import, Project Memory OS, UI/menu, or tag/release. Block memory teach without --memory-os-path with missing_required_flag:--memory-os-path. Allowed edits: core/services/v4/text_cli.py, PROJECT_STATUS.md, tests/test_v4_memory_persistence_config.py, tests/test_v4_teaching_candidate_surface.py, optional tests/test_v4_memory_teach_path_enforcement.py. Run targeted tests only. Update PROJECT_STATUS.md with exact evidence and set next allowed checkpoint to S2D-M3 only if S2D-M2 exit criteria pass.
+Execute S2E-M1 — Project Memory OS Architecture Audit from docs/master/JARVIS_MASTER_ROADMAP.md. S2E-M0 roadmap amendment is committed. Stage 2D hardening is owner-accepted. Do not start bulk import, Project Memory OS implementation, UI/menu, pattern runtime wiring, internet/tool learning, LoRA/QLoRA, or tag/release. Allowed edits: optional docs/audits/JARVIS_PROJECT_MEMORY_OS_ARCHITECTURE_AUDIT.md, PROJECT_STATUS.md. Run Learning Brain eval. Update PROJECT_STATUS.md and set next allowed checkpoint to S2E-M2 only if S2E-M1 exit criteria pass.
 ```
 
 ---
