@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M0B-R1-F1 — Minimal v4 Eval and Tag Status Repair).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-14 (S2E-M0B-R1-F2 — Full Discover Single Run Gate).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,16 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `d1b1c44` — `docs: restore memory os stage2e authority` |
+| **HEAD** | `2118784` — `fix: reconcile pre-s2e v4 eval readiness` |
 | **Working tree** | Clean |
 | **Active stage** | **Stage 2E** — JARVIS Memory OS Completion (roadmap authorized) |
-| **Latest completed checkpoint** | **S2E-M0A** — Mandatory Memory Intelligence Layers Roadmap Amendment |
-| **Current checkpoint ID** | **S2E-M0B-R1-F1** — Minimal v4 Eval and Tag Status Repair |
-| **Next allowed checkpoint** | **S2E-M0B-R1-F2** — Full Discover Single Run Gate |
+| **Latest completed checkpoint** | **S2E-M0B-R1-F1** — Minimal v4 Eval and Tag Status Repair |
+| **Current checkpoint ID** | **S2E-M0B-R1-F2** — Full Discover Single Run Gate (**BLOCKED**) |
+| **Next allowed checkpoint** | Targeted failure isolation prompt (not S2E-M1) |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** **S2E-M0B-R1-F2** — Full Discover Single Run Gate (after S2E-M0B-R1-F1 commit). **S2E-M1 blocked** until full discover passes once.
+**Next allowed action:** Targeted failure isolation on full-discover failures. **S2E-M1 blocked** until full discover passes once.
 
 ---
 
@@ -38,12 +38,18 @@ Repository evidence wins over documentation when they disagree.
 
 ## 3. Latest Completed Work
 
-**S2E-M0B-R1-F1** — Minimal v4 Eval and Tag Status Repair (in progress at status write)
+**S2E-M0B-R1-F1** — Minimal v4 Eval and Tag Status Repair (complete at `2118784`)
 
 - Ambiguous short imperative intake → clarification (not greeting reflex)
 - v5.0.0 tag status reads BLOCKED from snapshot table
 - Stale `python kya hai` eval expectation reconciled to blank-brain reflex-only contract
 - **S2E-M1 not started**
+
+**S2E-M0B-R1-F2** — Full Discover Single Run Gate (**BLOCKED**)
+
+- Full discover run once: **3394 tests — 33 failures, 4 errors, 1 skipped**
+- Confirmation gates **not run** (discover failed)
+- No source/test changes in this checkpoint
 
 **Prior substrate (summary):** Stage 2A–2D accepted/complete; S2E-M0A roadmap amendment (`19ebb08`); AUTH-RECOVERY-M1 restored Stage 2E line at `d1b1c44`.
 
@@ -53,11 +59,23 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
-| Learning Brain eval | **19/19 PASS** (fresh, 2026-06-14) |
+| Full `unittest discover` | **BLOCKED** — 3394 run; **33 FAIL, 4 ERROR, 1 SKIP** (2026-06-14) |
 | v4 eval suite | **47/47 PASS** (S2E-M0B-R1-F1 targeted) |
-| v5 eval suite | **29/29 PASS** |
-| Replay gate | **4/4 PASS** |
-| Full `unittest discover` | **NOT RUN** — next gate S2E-M0B-R1-F2 |
+| v5 eval suite | **29/29 PASS** (prior F1 gate; not re-run at F2) |
+| Learning Brain eval | **19/19 PASS** (prior F1 gate; not re-run at F2) |
+| Replay gate | **4/4 PASS** (prior F1 gate; not re-run at F2) |
+
+**Full-discover failure modules (37 total):**
+
+| Module | Fail | Error |
+|--------|------|-------|
+| `test_v4_memory_confirmation_surface` | 26 | 2 |
+| `test_v4_knowledge_graph` | 4 | 0 |
+| `test_v5_memory_os_path_surface` | 2 | 0 |
+| `test_v4_learning_brain_certification` | 1 | 0 |
+| `test_v4_working_memory_service` | 1 | 0 |
+| `test_v4_reflex_purity` | 0 | 1 |
+| `test_v4_runtime_observation_capture` | 0 | 1 |
 
 **Prior S2D-M7 targeted regression:** 266/266 PASS (historical; git history).
 
@@ -67,7 +85,8 @@ Repository evidence wins over documentation when they disagree.
 
 | Blocker | Detail |
 |---------|--------|
-| **S2E-M1** | Blocked until S2E-M0B-R1-F2 full discover passes once |
+| **S2E-M0B-R1-F2** | Full discover did not pass — gate blocked |
+| **S2E-M1** | Blocked until full discover passes once |
 | **L7 / vector memory** | Blocked — owner did not reauthorize L6/L7 line |
 | **Provider/vector/RAG/graph as truth** | Blocked |
 | **Project Memory OS implementation** | Blocked until S2E-M1 audit + later authorized checkpoints |
@@ -79,29 +98,24 @@ Repository evidence wins over documentation when they disagree.
 
 ## 6. Next Allowed Action
 
-**S2E-M0B-R1-F2 — Full Discover Single Run Gate**
+**Targeted failure isolation prompt** — isolate and repair full-discover failures module-by-module. Do not re-run full discover until repairs authorized.
 
-Run full `unittest discover` once after S2E-M0B-R1-F1 commit. Do not start S2E-M1 until green.
-
-**Forbidden now:** L7, S2E-M1, bulk import, Project Memory OS implementation, UI, tag/release, provider/vector/RAG expansion.
+**Forbidden now:** L7, S2E-M1, bulk import, Project Memory OS implementation, UI, tag/release, provider/vector/RAG expansion, repeated full-discover loops.
 
 ---
 
-## 7. Owner-Visible Proof (S2E-M0B-R1-F1)
+## 7. Owner-Visible Proof (S2E-M0B-R1-F2)
 
-**What changed:** clarification routing for ambiguous short imperatives; tag status from PROJECT_STATUS snapshot; eval test reconciliation.
+**What ran:** `python -m unittest discover -s tests -p "test_*.py"` once.
 
-**Owner can verify:**
+**Result:** 3394 tests in ~657s — **FAILED (failures=33, errors=4, skipped=1)**. Primary cluster: `test_v4_memory_confirmation_surface` (28 issues). Secondary: `test_v4_knowledge_graph` (4), `test_v5_memory_os_path_surface` (2), others (3).
+
+**Owner can verify gate state:**
 
 ```bash
-python main.py v4 "kuch karo"
-python main.py v4 "python kya hai"
-python main.py v4 "Kya v5.0.0 tag create ho chuka hai? source ke sath jawab do."
-python main.py v4 memory teach --type semantic --summary "x" --statement "Owner says x."
-python scripts/v4_eval_suite.py
+git log -1 --oneline
+python -m unittest discover -s tests -p "test_*.py"  # do not repeat unless authorized
 ```
-
-**Anti-hardcode review:** Changed intake analyzer structural imperative detection and status snapshot parsing only; no canned factual answers, phrase-table intelligence, or hardcoded v5.0.0-only renderer truth added.
 
 ---
 
