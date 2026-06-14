@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2E-M11 — JARVIS Memory OS Completion Demo Plan).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (POST-S2E-M0 — Stage 2F Authorization).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,16 +10,18 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `88a34f5` — `docs: plan jarvis memory os completion demo` |
-| **Start HEAD (S2E-M11)** | `6404482` — `docs: plan tool internet learning safety` |
-| **Working tree** | Clean after S2E-M11 commit |
-| **Active stage** | **Stage 2E** — JARVIS Memory OS Completion |
-| **Latest completed checkpoint** | **S2E-M11** — JARVIS Memory OS Completion Demo Plan |
-| **Stage 2E design sequence** | **COMPLETE** (S2E-M0..M11) |
+| **HEAD** | `cdbfce6` — `docs: authorize memory os implementation stage` |
+| **Start HEAD (POST-S2E-M0)** | `3c0c9bf` — `docs: plan jarvis memory os completion demo` |
+| **Working tree** | Clean after POST-S2E-M0 commit |
+| **Active stage** | **Stage 2F** — Memory OS Implementation Wiring (authorized) |
+| **Stage 2E design** | **COMPLETE** (S2E-M0..M11) |
+| **Latest governance checkpoint** | **POST-S2E-M0** — Owner Authorization + Stage 2F Roadmap Amendment |
+| **Owner decision** | `AUTHORIZE_NEXT_MEMORY_OS_IMPLEMENTATION_STAGE` |
+| **Next allowed checkpoint** | **S2F-M1** — Temporal Awareness Runtime Foundation |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** `OWNER_DECISION_REQUIRED_AFTER_S2E_M11` — no automatic implementation.
+**Next allowed action:** S2F-M1 — temporal awareness runtime (implementation; finalize file budget at start).
 
 ---
 
@@ -28,28 +30,27 @@ Repository evidence wins over documentation when they disagree.
 | Source | Role |
 |--------|------|
 | `PROJECT_STATUS.md` | Current snapshot, blockers, next action |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Checkpoint order (Stage 2E S2E-M0..M11) |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Stage 2F S2F-M1..M10 implementation order |
 | `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
 | `AGENTS.md` | Agent execution rules |
-| `docs/audits/*` | S2E-M1..M11 design/plan evidence |
+| `docs/audits/*` | S2E-M1..M11 design evidence (implement, do not extend with new audits) |
 | Repository + test output | Wins over docs when they disagree |
 
 ---
 
 ## 3. Latest Completed Work
 
-**S2E-M11** — JARVIS Memory OS Completion Demo Plan (docs only)
+**POST-S2E-M0** — Owner Authorization + Stage 2F Roadmap Amendment (docs only)
 
-- **Start HEAD:** `6404482`
-- **New file:** `docs/audits/JARVIS_MEMORY_OS_COMPLETION_DEMO_PLAN.md`
-- **Files changed:** 2 (`JARVIS_MEMORY_OS_COMPLETION_DEMO_PLAN.md`, `PROJECT_STATUS.md`)
-- **New files count:** 1
+- **Start HEAD:** `3c0c9bf`
+- **Owner decision:** `AUTHORIZE_NEXT_MEMORY_OS_IMPLEMENTATION_STAGE`
+- **Files changed:** 2 (`JARVIS_MASTER_ROADMAP.md`, `PROJECT_STATUS.md`)
+- **New files count:** 0
 - **Source/test/contract changes:** 0
-- **Planned:** 50% Memory OS demo criteria, 11 proof areas, pass/fail verdicts, future demo commands, owner decision options
-- **Not implemented:** demo execution, runtime, ingestion, bulk import, UI/menu, release/tag
-- **Owner decision:** Not recorded — awaiting owner choice
+- **Added:** Stage 2F S2F-M1..M10 implementation checkpoints with file budgets, integration rules, temporal-first dependency
+- **S2F-M1 not started**
 
-**S2E-M10** — Tool / Internet Learning Candidate Safety Plan (`6404482`)
+**S2E-M11** — JARVIS Memory OS Completion Demo Plan (`3c0c9bf`)
 
 ---
 
@@ -57,58 +58,58 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
-| Learning Brain eval (S2E-M11) | **19/19 PASS** |
-| `tests.test_v4_project_memory_contracts` (sanity) | **17/17 PASS** |
+| Learning Brain eval (POST-S2E-M0) | **19/19 PASS** |
 | Full `unittest discover` (F6 baseline) | **3394 run; 0 FAIL; 0 ERROR; 1 SKIP** |
 
-Full discover not re-run in S2E-M11.
+Full discover not re-run in POST-S2E-M0.
 
 ---
 
 ## 5. Blocked Work
 
-| Blocker | Detail |
-|---------|--------|
-| **Implementation (all Memory OS runtime)** | Blocked until owner authorizes next stage |
-| **Demo execution** | Blocked — plan only complete |
-| **Bulk import / ingestion runtime** | Blocked |
-| **UI/menu** | Blocked |
-| **Internet/tool learning** | Blocked |
-| **Retrieval/embeddings/RAG/graph runtime** | Blocked |
+| Blocker | Until |
+|---------|-------|
+| **S2F-M2+** | Blocked until S2F-M1 complete |
+| **Bulk import** | S2F-M6+ dry-run only; blocked through S2F-M6 |
+| **UI/menu** | Blocked — S2F-M7 CLI only when reached |
+| **Internet/tool autonomous learning** | Blocked until S2F-M9 safety gate |
+| **Embeddings/RAG/vector/graph** | Blocked |
 | **LoRA/QLoRA** | Blocked |
-| **v5.0.0 tag / release** | **BLOCKED** |
-| **Owner release acceptance** | Pending |
+| **v5.0.0 tag / release** | **BLOCKED** until S2F-M10 owner accepts demo |
+| **New audit/design docs** | Blocked — implement wiring only |
 
 ---
 
-## 6. Owner Decision Required
+## 6. Stage 2F Implementation Order
 
-After S2E-M11, owner must choose (not auto-selected):
+1. **S2F-M1** Temporal Awareness (first dependency)
+2. **S2F-M2** Project Memory Store + Loader
+3. **S2F-M3** Evidence Citation Candidate Runtime
+4. **S2F-M4** Health Self-Audit Runtime
+5. **S2F-M5** Conflict + Dedupe Preview
+6. **S2F-M6** Ingestion Dry-Run Pipeline
+7. **S2F-M7** Owner Review CLI Surface
+8. **S2F-M8** Retrieval Discipline Gate
+9. **S2F-M9** Tool/Internet Safety Gate
+10. **S2F-M10** Implementation Demo
 
-| Option | Meaning |
-|--------|---------|
-| `AUTHORIZE_NEXT_MEMORY_OS_IMPLEMENTATION_STAGE` | Approve implementation roadmap amendment |
-| `REQUEST_MORE_DESIGN_OR_UX_HARDENING` | More design before coding |
-| `HOLD_STAGE2E_NO_IMPLEMENTATION` | Freeze; no implementation |
-| `REJECT_STAGE2E_DIRECTION` | Reject direction; new roadmap needed |
-
-**Forbidden now:** automatic implementation, demo execution, tag/release, bulk import, UI/menu.
+**Rule:** Each checkpoint wires to prior 2C/2D/S2E/S2F foundations. Exact files finalized at checkpoint start.
 
 ---
 
-## 7. Owner-Visible Proof (S2E-M11)
+## 7. Owner-Visible Proof (POST-S2E-M0)
 
-**What changed:** one Memory OS completion demo plan doc; compact status update; Stage 2E design sequence closed.
+**What changed:** Stage 2F roadmap amendment; owner decision recorded; no runtime code.
 
 **Owner can verify:**
 
 ```bash
-type docs\audits\JARVIS_MEMORY_OS_COMPLETION_DEMO_PLAN.md
+findstr /C:"Stage 2F" docs\master\JARVIS_MASTER_ROADMAP.md
+findstr /C:"S2F-M1" docs\master\JARVIS_MASTER_ROADMAP.md
 python scripts\learning_brain_eval_suite.py
-python -m unittest tests.test_v4_project_memory_contracts
 ```
 
-**Anti-hardcode review:** N/A — no Python changes.
+**Anti-hardcode review:** N/A — no Python changes; roadmap/status amendment only.
 
 ---
 

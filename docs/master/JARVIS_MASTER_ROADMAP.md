@@ -469,6 +469,18 @@ A0 Operability Cleanup
    → S2E-M9 Memory Retrieval Maturity Plan
    → S2E-M10 Tool / Internet Learning Candidate Safety Plan
    → S2E-M11 JARVIS Memory OS Completion Demo Plan
+   → POST-S2E-M0 Owner Authorization + Stage 2F Roadmap Amendment (governance only)
+   → Stage 2F — Memory OS Implementation Wiring
+   → S2F-M1 Temporal Awareness Runtime Foundation
+   → S2F-M2 Project Memory Store and Evidence Loader
+   → S2F-M3 Evidence Citation Candidate Runtime
+   → S2F-M4 Memory Health Self-Audit Runtime
+   → S2F-M5 Conflict and Dedupe Preview Runtime
+   → S2F-M6 Knowledge Ingestion Dry-Run Pipeline
+   → S2F-M7 Owner Review Control Surface
+   → S2F-M8 Retrieval Discipline Gate
+   → S2F-M9 Tool / Internet Candidate Safety Gate
+   → S2F-M10 Memory OS Implementation Demo
 ```
 
 Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
@@ -4789,6 +4801,464 @@ See Stage 2E.8. Full suite not required by default for design checkpoints.
 
 ---
 
+# POST-S2E-M0 — Owner Authorization + Stage 2F Roadmap Amendment
+
+## POST-S2E-M0.1 Purpose
+
+Record owner decision `AUTHORIZE_NEXT_MEMORY_OS_IMPLEMENTATION_STAGE` after S2E-M11 and amend this roadmap with **Stage 2F — Memory OS Implementation Wiring** checkpoints. **No runtime implementation** in this checkpoint.
+
+## POST-S2E-M0.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Stage 2F section + sequence update |
+| `PROJECT_STATUS.md` | owner decision + next checkpoint |
+
+## POST-S2E-M0.3 Exit criteria
+
+- owner decision recorded;
+- Stage 2F S2F-M1..M10 committed in roadmap;
+- next allowed checkpoint = **S2F-M1 only**;
+- release/tag remain blocked.
+
+---
+
+# Stage 2F — Memory OS Implementation Wiring Stage
+
+## Stage 2F.1 Purpose
+
+Implement the Stage 2E design (S2E-M1..M11) in **small connected checkpoints** — wiring checkpoint-by-checkpoint into existing Stage 2C/2D/S2E foundations. **No isolated modules.** **No new audit/design doc checkpoints** unless owner amends roadmap again.
+
+**Owner direction:** Temporal awareness is the **first implementation dependency**, not delayed.
+
+## Stage 2F.2 Dependencies
+
+Stage 2F depends on:
+
+- Stage 2C confirmed Memory OS (teach/confirm/recall/correct/supersede/inspect/audit)
+- Stage 2D hardening (`--memory-os-path`, store boundaries)
+- Stage 2E design complete (S2E-M1..M11 audits/plans)
+- POST-S2E-M0 owner authorization committed
+- F6 full-discover green baseline preserved
+
+## Stage 2F.3 Mandatory implementation rules
+
+1. Every checkpoint must **wire into** previous completed foundations (2C/2D/S2E + prior S2F).
+2. **Temporal awareness first** — S2F-M1 before project-memory store or ingestion.
+3. **No hidden persistence** — explicit paths only (Stage 2D).
+4. **No provider/tool/internet truth** — candidate-only until owner gate (S2E-M10).
+5. **No bulk import** before S2F-M6 dry-run + S2F-M7 owner review gates exist.
+6. **No UI/menu** before S2F-M7 owner control surface.
+7. **No release/tag** until owner explicitly accepts S2F-M10 demo.
+8. **Repo/test evidence wins** over docs (S2E-M1/M3/M9).
+9. Each checkpoint includes **owner-visible runtime proof**.
+10. `PROJECT_STATUS.md` remains compact (< 250 lines).
+
+**File budget rule (all S2F checkpoints):** Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop and report `ROADMAP_BLOCKED_FILE_BUDGET_UNCLEAR`.
+
+## Stage 2F.4 Blocked through Stage 2F (unless checkpoint explicitly authorizes)
+
+| Blocker | Until |
+|---------|-------|
+| Bulk import | S2F-M6+ dry-run only; bulk import remains blocked through S2F-M6 |
+| UI/menu | S2F-M7+ CLI control surface only; graphical UI remains blocked |
+| Internet/tool autonomous learning | S2F-M9 safety gate only; no browsing |
+| Embeddings/RAG/vector/graph production | Not in Stage 2F unless later amendment |
+| LoRA/QLoRA | Blocked |
+| Tag `v5.0.0` / release | S2F-M10 owner acceptance only |
+| New audit/design docs | Blocked — implement wiring only |
+
+## Stage 2F.5 Test strategy policy
+
+| Checkpoint type | Required tests |
+|-----------------|----------------|
+| S2F-M1..M9 implementation | Learning Brain eval **19/19 PASS** minimum; checkpoint-specific unit tests as listed per checkpoint; full discover not required unless checkpoint says so |
+| S2F-M10 demo | Learning Brain eval + demo proof script/output; full discover recommended before owner demo acceptance |
+
+---
+
+# S2F-M1 — Temporal Awareness Runtime Foundation
+
+## S2F-M1.1 Purpose
+
+Implement runtime time model, age calculations, and stale/current helpers. **First implementation dependency** for all later S2F checkpoints. Connects to S2E-M1/M2/M3/M9/M11 temporal requirements.
+
+## S2F-M1.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** new `core/services/v4/` temporal module(s); optional `core/contracts/v4/` temporal helpers only if roadmap-amended at start; matching `tests/test_*` files; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–3 source, 0–2 tests (finalize at start).
+
+## S2F-M1.3 Forbidden actions
+
+- Project memory store/persistence
+- Ingestion, retrieval, health, conflict runtimes
+- CLI owner-facing answers
+- Hidden persistence
+- New audit docs
+
+## S2F-M1.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- Unit tests: `runtime_now`, `project_age`, `kernel_age`, `memory_os_age`, `memory_age`, `checkpoint_age`, `source_age` from timestamps
+
+## S2F-M1.5 Owner-visible proof
+
+Demonstrate computed ages from sample timestamps: runtime now, project/kernel/Memory OS age, memory age, checkpoint/source age; stale/current helper output on sample stale marker.
+
+## S2F-M1.6 Exit criteria
+
+- temporal helpers wired and tested;
+- no project memory store yet;
+- next allowed checkpoint = **S2F-M2 only**.
+
+---
+
+# S2F-M2 — Project Memory Store and Evidence Loader
+
+## S2F-M2.1 Purpose
+
+Implement project-memory store/service using S2E-M2 `project_memory.py` contracts. Load from **explicit sources only:** `PROJECT_STATUS`, git metadata, test evidence summaries. Uses S2F-M1 temporal helpers.
+
+## S2F-M2.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** `core/services/v4/project_memory_*`; loader adapters; explicit path config; tests; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–4 source, 0–3 tests (finalize at start).
+
+## S2F-M2.3 Forbidden actions
+
+- Hidden persistence / default paths
+- Owner-facing shell answers
+- Internet/tool ingestion
+- Bulk import
+- Auto-promote repo rows to owner-confirmed v4 JSONL without gate
+
+## S2F-M2.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- `tests.test_v4_project_memory_contracts` sanity
+- Loader tests: PROJECT_STATUS + git + test summary → project records with provenance
+
+## S2F-M2.5 Owner-visible proof
+
+Load project facts from declared path; show checkpoint, branch, HEAD with authority and timestamps; prove no write without explicit path.
+
+## S2F-M2.6 Exit criteria
+
+- project memory store loads explicit sources;
+- temporal fields populated via S2F-M1;
+- next allowed checkpoint = **S2F-M3 only**.
+
+---
+
+# S2F-M3 — Evidence Citation Candidate Runtime
+
+## S2F-M3.1 Purpose
+
+Implement evidence/citation candidate envelope from S2E-M3. Citation required for durable evidence candidates. Builds on S2F-M1 temporal + S2F-M2 project loader patterns.
+
+## S2F-M3.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** evidence citation service/module; candidate envelope types (runtime, not new contract file unless authorized at start); tests; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–3 source, 0–2 tests (finalize at start).
+
+## S2F-M3.3 Forbidden actions
+
+- Internet/tool ingestion
+- Confirmed truth promotion
+- Missing-citation durable writes
+- New standalone audit docs
+
+## S2F-M3.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- Citation validation tests: quote/summary boundary, required fields, rejection without path/url/tool_id
+
+## S2F-M3.5 Owner-visible proof
+
+Create evidence candidate from repo file excerpt; show citation envelope with quote_boundary, checksum, timestamps.
+
+## S2F-M3.6 Exit criteria
+
+- citation candidate runtime validates S2E-M3 rules;
+- next allowed checkpoint = **S2F-M4 only**.
+
+---
+
+# S2F-M4 — Memory Health Self-Audit Runtime
+
+## S2F-M4.1 Purpose
+
+Implement **read-only** health report from S2E-M4. No auto-fix. Owner-visible health summary over v4 JSONL + project memory (when path declared).
+
+## S2F-M4.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** health audit service; report renderer; tests; optional CLI hook in existing `text_cli.py` only if listed at start; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–3 source, 0–2 tests (finalize at start).
+
+## S2F-M4.3 Forbidden actions
+
+- Auto-fix (delete, merge, supersede, archive)
+- Hidden persistence
+- Health-driven mutation
+
+## S2F-M4.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- Health report tests: stale, duplicate, conflict, orphan, boundary finding emission; `auto_fix_allowed: false`
+
+## S2F-M4.5 Owner-visible proof
+
+Run health report on sample store; show critical/warning/info counts; cite evidence refs; no mutation.
+
+## S2F-M4.6 Exit criteria
+
+- read-only health runtime matches S2E-M4 taxonomy;
+- next allowed checkpoint = **S2F-M5 only**.
+
+---
+
+# S2F-M5 — Conflict and Dedupe Preview Runtime
+
+## S2F-M5.1 Purpose
+
+Implement conflict markers and dedupe/consolidation **preview** from S2E-M5/M6. No auto-merge, delete, or resolution.
+
+## S2F-M5.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** conflict scan + dedupe preview services; preview serializers; tests; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–4 source, 0–3 tests (finalize at start).
+
+## S2F-M5.3 Forbidden actions
+
+- Auto-merge, auto-delete, auto-supersede, auto-resolution
+- Silent conflict collapse
+- Provider/tool/internet as winning side
+
+## S2F-M5.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- Preview tests: conflict preview format, dedupe group preview, `auto_resolution_allowed: false`
+
+## S2F-M5.5 Owner-visible proof
+
+Surface sample `docs_vs_repo` conflict preview and duplicate group preview; show competing sides; no mutation.
+
+## S2F-M5.6 Exit criteria
+
+- conflict + dedupe preview runtime wired;
+- next allowed checkpoint = **S2F-M6 only**.
+
+---
+
+# S2F-M6 — Knowledge Ingestion Dry-Run Pipeline
+
+## S2F-M6.1 Purpose
+
+Implement source registration, chunking preview, candidate preview, quality gate, dedupe/conflict scan per S2E-M7. **Dry-run only.** No bulk import. No confirmed truth. `auto_persist: false`, `auto_confirm: false`.
+
+## S2F-M6.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** ingestion pipeline services (register/chunk/candidate/quality/dedupe/conflict/dry-run); tests; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–5 source, 0–4 tests (finalize at start).
+
+## S2F-M6.3 Forbidden actions
+
+- Bulk import
+- Confirmed truth / JSONL write from ingestion
+- auto_persist / auto_confirm
+- Internet/tool ingestion (deferred to S2F-M9)
+- Hidden persistence
+
+## S2F-M6.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- Pipeline stage tests; dry-run preview artifact; quality gate block; no JSONL mutation
+
+## S2F-M6.5 Owner-visible proof
+
+Register owner doc or repo file → dry-run preview with candidate_count, duplicate/conflict groups, FLAGS false/false.
+
+## S2F-M6.6 Exit criteria
+
+- dry-run pipeline end-to-end without persistence;
+- next allowed checkpoint = **S2F-M7 only**.
+
+---
+
+# S2F-M7 — Owner Review Control Surface
+
+## S2F-M7.1 Purpose
+
+Implement compact **CLI/shell commands** for review/confirm/reject/details per S2E-M8. **No UI/menu.** Every mutation explicit. Wires to S2F-M6 previews + Stage 2C confirm discipline.
+
+## S2F-M7.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** `text_cli.py` memory review commands; review service; tests; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–3 source edits/new modules, 0–3 tests (finalize at start).
+
+## S2F-M7.3 Forbidden actions
+
+- UI/menu/graphical browser
+- Default accept-all
+- Hidden save
+- Mutations without `--memory-os-path` (or declared project-memory path)
+
+## S2F-M7.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- CLI tests: review, details, confirm selected, reject selected, empty selection = no mutation
+
+## S2F-M7.5 Owner-visible proof
+
+Command transcript: preview batch → confirm 1 of N → audit trail; JSONL unchanged until explicit confirm.
+
+## S2F-M7.6 Exit criteria
+
+- owner review CLI surface operational;
+- next allowed checkpoint = **S2F-M8 only**.
+
+---
+
+# S2F-M8 — Retrieval Discipline Gate
+
+## S2F-M8.1 Purpose
+
+Implement mature retrieval filtering/ranking from S2E-M9. Extends Stage 2C `memory recall`. No inject-all. Must show why selected + provenance. Tool/internet/provider candidates still cannot be truth.
+
+## S2F-M8.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** retrieval gate/ranker; explainability block renderer; `memory_retrieval_index` extensions; tests; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–4 source, 0–3 tests (finalize at start).
+
+## S2F-M8.3 Forbidden actions
+
+- Inject-all-memory
+- Embeddings/RAG/vector/graph (unless later amendment)
+- Provider/tool/internet as confirmed recall truth
+- Hiding stale/conflict markers
+
+## S2F-M8.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- Retrieval tests: scope filter, budget cap, exclusion rules, explainability fields
+
+## S2F-M8.5 Owner-visible proof
+
+Recall with explanation block: why_selected, authority, confidence, markers; blocked record excluded.
+
+## S2F-M8.6 Exit criteria
+
+- retrieval discipline gate wired to S2F-M1 temporal + S2E-M9 rules;
+- next allowed checkpoint = **S2F-M9 only**.
+
+---
+
+# S2F-M9 — Tool / Internet Candidate Safety Gate
+
+## S2F-M9.1 Purpose
+
+Implement **safety gate only** per S2E-M10 — not autonomous browsing. Tool/internet/provider outputs → candidates only. Owner confirmation required. Feeds S2F-M6 pipeline + S2F-M7 review.
+
+## S2F-M9.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** external source safety validator; candidate envelope for tool/internet/provider; tests; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–3 source, 0–2 tests (finalize at start).
+
+## S2F-M9.3 Forbidden actions
+
+- Autonomous browsing / background ingestion
+- Provider/tool/internet truth promotion
+- Scheduled learning
+- Secret persistence in excerpts
+
+## S2F-M9.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- Safety tests: candidate-only, citation required, staleness, `AUTO_CONFIRM_FORBIDDEN` respected
+
+## S2F-M9.5 Owner-visible proof
+
+Simulated tool/internet capture → candidate with needs_review + citation; confirm blocked until owner gate.
+
+## S2F-M9.6 Exit criteria
+
+- external safety gate operational;
+- next allowed checkpoint = **S2F-M10 only**.
+
+---
+
+# S2F-M10 — Memory OS Implementation Demo
+
+## S2F-M10.1 Purpose
+
+Execute owner-visible demo per `docs/audits/JARVIS_MEMORY_OS_COMPLETION_DEMO_PLAN.md`. Proves Stage 2F wiring + Stage 2E design. **No release/tag unless owner explicitly accepts.**
+
+## S2F-M10.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence before coding. If missing/unclear, stop.
+
+**Expected category:** demo script/docs in `docs/audits/` only if listed at start; minimal wiring fixes if demo blockers found; tests; `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–1 demo artifact doc (only if listed at start); 0–2 source fix files if blocker (finalize at start).
+
+## S2F-M10.3 Forbidden actions
+
+- Tag `v5.0.0` without owner acceptance
+- Release claim without demo PASS + owner acceptance
+- New feature scope beyond demo proof areas
+
+## S2F-M10.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- Demo proof checklist from S2E-M11 (11 areas)
+- Full discover recommended before owner demo sign-off
+
+## S2F-M10.5 Owner-visible proof
+
+Demo transcript covering: temporal, project memory, evidence, health, conflict, dedupe preview, ingestion dry-run, owner review, retrieval, explainability, no hidden truth. Pass/fail verdict per S2E-M11 §15.
+
+## S2F-M10.6 Exit criteria
+
+- demo executed with evidence;
+- owner accepts or rejects demo outcome explicitly;
+- release/tag remain blocked until separate owner governance if not accepted;
+- next stage requires new roadmap amendment.
+
+---
+
+## Stage 2F.6 Test strategy policy (summary)
+
+See Stage 2F.5. Implementation checkpoints require Learning Brain eval green + checkpoint unit tests.
+
+---
+
 # Future Stage Lock
 
 Stages 3–12 remain locked.
@@ -4887,6 +5357,19 @@ If any new file is created outside the checkpoint list, the checkpoint fails.
 | S2E-M9 | 0 | 0 | 0–1 | 1 |
 | S2E-M10 | 0 | 0 | 0–1 | 1 |
 | S2E-M11 | 0 | 0 | 0–1 | 1 |
+| POST-S2E-M0 | 0 | 0 | 0 | 0 |
+| S2F-M1 | 0–3 | 0–2 | 0 | 2–5 |
+| S2F-M2 | 0–4 | 0–3 | 0 | 2–7 |
+| S2F-M3 | 0–3 | 0–2 | 0 | 2–5 |
+| S2F-M4 | 0–3 | 0–2 | 0 | 2–5 |
+| S2F-M5 | 0–4 | 0–3 | 0 | 2–7 |
+| S2F-M6 | 0–5 | 0–4 | 0 | 2–9 |
+| S2F-M7 | 0–3 | 0–3 | 0 | 2–6 |
+| S2F-M8 | 0–4 | 0–3 | 0 | 2–7 |
+| S2F-M9 | 0–3 | 0–2 | 0 | 2–5 |
+| S2F-M10 | 0–2 | 0–1 | 0–1 | 1–4 |
+
+Maximum new planned files through Stage 2F Memory OS Implementation: **finalize per checkpoint at start** (ranges above); no audit doc checkpoints in Stage 2F.
 
 Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
 
@@ -4933,7 +5416,7 @@ Do not:
 The next prompt to a coding agent must be:
 
 ```text
-Execute S2E-M1 — Project Memory OS Architecture Audit from docs/master/JARVIS_MASTER_ROADMAP.md. S2E-M0 roadmap amendment is committed. Stage 2D hardening is owner-accepted. Do not start bulk import, Project Memory OS implementation, UI/menu, pattern runtime wiring, internet/tool learning, LoRA/QLoRA, or tag/release. Allowed edits: optional docs/audits/JARVIS_PROJECT_MEMORY_OS_ARCHITECTURE_AUDIT.md, PROJECT_STATUS.md. Run Learning Brain eval. Update PROJECT_STATUS.md and set next allowed checkpoint to S2E-M2 only if S2E-M1 exit criteria pass.
+Execute S2F-M1 — Temporal Awareness Runtime Foundation from docs/master/JARVIS_MASTER_ROADMAP.md. POST-S2E-M0 owner authorization is committed. Stage 2E design complete. Do not start S2F-M2+, bulk import, UI/menu, internet/tool autonomous learning, LoRA/QLoRA, or tag/release. Finalize exact allowed files at checkpoint start from repo evidence. Allowed edits per S2F-M1.2 budget. Run Learning Brain eval. Update PROJECT_STATUS.md and set next allowed checkpoint to S2F-M2 only if S2F-M1 exit criteria pass.
 ```
 
 ---
