@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (Owner Memory OS Demo Acceptance — ACCEPT_WITH_NOTES).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (POST-S2F-M0 — Stage 2G Roadmap Amendment).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,87 +10,72 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `ce06430` — `feat: add memory os implementation demo harness` |
-| **Active stage** | **Stage 2F** — Memory OS Implementation Wiring |
-| **Latest checkpoint** | **S2F-M10** — Memory OS Implementation Demo |
-| **Stage 2F wiring** | **COMPLETE** — S2F-M1..M10 |
-| **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — owner accepted Stage 2F in-memory wiring demo on 2026-06-15 |
-| **Owner decision** | `ACCEPT_MEMORY_OS_DEMO` |
-| **Next allowed action** | **OWNER_GOVERNANCE_DECISION_REQUIRED_FOR_RELEASE_OR_NEXT_STAGE** |
-| **Next allowed checkpoint** | **ROADMAP_AMENDMENT_REQUIRED_FOR_NEXT_IMPLEMENTATION_STAGE** |
+| **HEAD** | `ac4c64e` — `fix: align status snapshot parsing with Stage 2F acceptance` |
+| **Active stage** | **Stage 2G** — Human-Visible Memory OS Runtime Integration (planning) |
+| **Latest completed stage** | **Stage 2F** — Memory OS Implementation Wiring |
+| **Latest checkpoint** | **POST-S2F-M0** — Stage 2G Roadmap Amendment |
+| **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
+| **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
+| **Owner decision** | `AUTHORIZE_STAGE_2G_HUMAN_VISIBLE_MEMORY_OS_INTEGRATION` |
+| **Next allowed action** | Execute **S2G-M0** — Stage 2G Governance and Runtime Entry Audit |
+| **Next allowed checkpoint** | **S2G-M0** — Stage 2G Governance and Runtime Entry Audit |
 | **Owner release acceptance** | **Pending** — demo accepted; product release not authorized |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
 ---
 
-## 2. Acceptance Notes (ACCEPT_WITH_NOTES)
+## 2. Stage 2G Goal (authorized, not yet implemented)
 
-- Stage 2F Memory OS **implementation wiring** accepted (S2F-M1..M10 in-memory harness + targeted tests + demo smoke).
-- **Not accepted:** v5.0.0 tag, push, or product release.
-- **Deferred by design:** persistent Project Memory OS, UI/menu, global CLI wiring, bulk import, autonomous internet/tool/provider execution.
-- **Known hygiene gaps (non-blocking):** full `unittest discover` has 2 status/CLI expectation drift failures; cleanup tracked separately.
-- **ANTI_HARDCODE review:** S2F demo uses supplied in-memory inputs and real S2F modules; no phrase-table truth; truth only after explicit owner confirm.
+Make accepted Stage 2F Memory OS **visible in normal JARVIS use**: status, demo, candidate review, retrieval preview, restricted memory-augmented answers with provenance, health/conflict/safety reports — without hidden persistence or autonomous learning.
+
+**Checkpoint order:** S2G-M0 → M1 status → M2 demo → M3 review → M4 retrieval preview → M5 restricted answer → M6 health/conflict/safety report → M7 human-visible acceptance demo.
 
 ---
 
-## 3. Active Authority
-
-| Source | Role |
-|--------|------|
-| `PROJECT_STATUS.md` | Current snapshot, blockers, next action |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Stage 2F S2F-M1..M10 implementation order |
-| `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
-| `AGENTS.md` | Agent execution rules |
-| Repository + test output | Wins over docs when they disagree |
-
----
-
-## 4. Accepted Demo Evidence
+## 3. Test Evidence Summary
 
 | Suite | Result |
 |-------|--------|
-| `tests.test_v4_memory_os_implementation_demo` | **31/31 PASS** |
-| Targeted S2F suites (M1..M10 + contracts) | **339/339 PASS** |
+| Full `unittest discover` | **3733 OK, 1 skipped** (post STATUS_CLI_DRIFT_CLEANUP `ac4c64e`) |
 | Learning Brain eval | **19/19 PASS** |
-| Demo smoke | `verdict=pass`, 6/6 steps, `auto_persist=False`, `auto_confirm=False`, `release_tag_created=False` |
-| Full `unittest discover` | **3731 pass, 2 fail, 1 skip** — status/CLI drift only (see §2 notes) |
-
-**End-to-end wiring accepted:** temporal → dry-run → owner review confirm → store → retrieval → health/conflict preview → external safety → no hidden truth.
+| Targeted S2F suites (M1..M10 + contracts) | **339/339 PASS** |
+| `tests.test_v4_memory_os_implementation_demo` | **31/31 PASS** |
 
 ---
 
-## 5. Blocked Work
+## 4. Blocked Work
 
 | Blocker | Until |
 |---------|-------|
 | **v5.0.0 tag / push** | Separate owner release authorization |
-| **Product release acceptance** | Owner release decision after governance review |
-| **Next implementation stage** | New roadmap amendment (persistence, UI, bulk import, etc.) |
-| **UI/menu / global CLI** | Explicit checkpoint authorization |
-| **Autonomous internet/tool learning** | Safety gate evaluates supplied candidates only |
-| **Embeddings/RAG/vector/graph** | Blocked |
+| **Product release acceptance** | Owner release decision |
+| **S2G runtime integration** | S2G-M0..M7 checkpoints per roadmap |
+| **Persistent bulk import** | Not in Stage 2G |
+| **UI/menu / graphical browser** | Not in Stage 2G — command surface only |
+| **Autonomous internet/tool/provider learning** | Blocked |
+| **Embeddings/RAG/vector/graph production** | Blocked |
 | **LoRA/QLoRA** | Blocked |
 
 ---
 
-## 6. Stage 2F Implementation Order
+## 5. Stage 2F (accepted)
 
-1. ~~**S2F-M1** Temporal Awareness~~ **COMPLETE**
-2. ~~**S2F-M2** Project Memory Store + Loader~~ **COMPLETE**
-3. ~~**S2F-M3** Evidence Citation Candidate Runtime~~ **COMPLETE**
-4. ~~**S2F-M4** Health Self-Audit Runtime~~ **COMPLETE**
-5. ~~**S2F-M5** Conflict + Dedupe Preview~~ **COMPLETE**
-6. ~~**S2F-M6** Ingestion Dry-Run Pipeline~~ **COMPLETE**
-7. ~~**S2F-M7** Owner Review Control Surface~~ **COMPLETE**
-8. ~~**S2F-M8** Retrieval Discipline Gate~~ **COMPLETE**
-9. ~~**S2F-M9** Tool/Internet Safety Gate~~ **COMPLETE**
-10. ~~**S2F-M10** Implementation Demo~~ **COMPLETE** — **owner accepted**
-
-**Stage 2F Memory OS implementation wiring: COMPLETE AND ACCEPTED**
+S2F-M1..M10 complete and owner-accepted. In-memory wiring proven via demo harness; truth only after explicit owner confirm; no auto-persist/auto-confirm/tag/release in S2F scope.
 
 ---
 
-## 7. Owner-Visible Proof
+## 6. Active Authority
+
+| Source | Role |
+|--------|------|
+| `PROJECT_STATUS.md` | Current snapshot, blockers, next action |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Stage 2F + **Stage 2G** checkpoint order |
+| `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
+| `AGENTS.md` | Agent execution rules |
+
+---
+
+## 7. Owner-Visible Proof (Stage 2F baseline)
 
 ```bash
 python -m unittest tests.test_v4_memory_os_implementation_demo

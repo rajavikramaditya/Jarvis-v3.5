@@ -481,6 +481,16 @@ A0 Operability Cleanup
    → S2F-M8 Retrieval Discipline Gate
    → S2F-M9 Tool / Internet Candidate Safety Gate
    → S2F-M10 Memory OS Implementation Demo
+   → POST-S2F-M0 Owner Authorization + Stage 2G Roadmap Amendment (governance only)
+   → Stage 2G — Human-Visible Memory OS Runtime Integration
+   → S2G-M0 Stage 2G Governance and Runtime Entry Audit
+   → S2G-M1 Memory OS Status Command Surface
+   → S2G-M2 Memory OS Demo Command Surface
+   → S2G-M3 Memory Candidate Review Command Surface
+   → S2G-M4 Confirmed Memory Retrieval Preview Command
+   → S2G-M5 Restricted Memory-Augmented Answer Path
+   → S2G-M6 Memory Health / Conflict / Safety Owner Report
+   → S2G-M7 Human-Visible Memory OS Acceptance Demo
 ```
 
 Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
@@ -5259,6 +5269,313 @@ See Stage 2F.5. Implementation checkpoints require Learning Brain eval green + c
 
 ---
 
+# POST-S2F-M0 — Owner Authorization + Stage 2G Roadmap Amendment
+
+## POST-S2F-M0.1 Purpose
+
+Record owner decision to authorize **Stage 2G — Human-Visible Memory OS Runtime Integration** after accepted Stage 2F wiring (S2F-M1..M10, demo ACCEPTED_WITH_NOTES). Amend this roadmap with S2G-M0..M7 checkpoints. **No runtime implementation** in this checkpoint.
+
+## POST-S2F-M0.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Stage 2G section + sequence update |
+| `PROJECT_STATUS.md` | Record POST-S2F-M0 / Stage 2G planning; set next allowed checkpoint |
+
+## POST-S2F-M0.3 Exit criteria
+
+- Stage 2G S2G-M0..M7 committed in roadmap;
+- `PROJECT_STATUS.md` records Stage 2F accepted and next allowed checkpoint = **S2G-M0 only**;
+- release/tag remain blocked;
+- no runtime code changed.
+
+---
+
+# Stage 2G — Human-Visible Memory OS Runtime Integration
+
+## Stage 2G.1 Purpose
+
+Make accepted Stage 2F Memory OS **visible in normal JARVIS usage** without compromising safety. The owner should interact with JARVIS and **feel** memory improvement: what is remembered, what evidence was used, how review decisions work, and how health/conflict/safety gates behave — not only internal demo proofs or unit tests.
+
+Stage 2G integrates S2F runtime modules through **approved command/runtime surfaces** (`main.py` / `text_cli` seams). It does **not** authorize tag/release, bulk import, autonomous learning, or hidden persistence.
+
+## Stage 2G.2 Dependencies
+
+Stage 2G depends on:
+
+- Stage 2F S2F-M1..M10 **complete and owner-accepted** (ACCEPTED_WITH_NOTES);
+- full `unittest discover` green (or documented drift resolved);
+- Learning Brain eval green;
+- Stage 2C/2D Memory OS JSONL path discipline intact (`--memory-os-path` explicit);
+- S2F in-memory modules remain the integration substrate until a later checkpoint explicitly authorizes persistence.
+
+## Stage 2G.3 Mandatory integration rules
+
+1. **Reuse S2F modules** — wire through existing `temporal_awareness`, `project_memory_store`, `evidence_citation_runtime`, `memory_health_audit`, `memory_conflict_dedupe_preview`, `knowledge_ingestion_dry_run`, `owner_review_control_surface`, `memory_retrieval_gate`, `tool_internet_candidate_safety_gate`, `memory_os_implementation_demo`.
+2. **Owner-visible only** — every command output must be deterministic, evidence-backed, and explain limitations.
+3. **No hidden persistence** — in-memory default for S2G unless a checkpoint explicitly authorizes durable writes with owner path + review gates.
+4. **No auto-confirm / auto-persist** — truth only after explicit owner review decision.
+5. **No provider/tool/internet truth** — external candidates obey S2F-M9 safety gate; provider/LLM cannot own truth.
+6. **No inject-all-memory** — retrieval obeys S2F-M8 budget, scope, exclusions, and `why_selected`.
+7. **No release/tag** unless owner separately authorizes after S2G-M7 acceptance demo.
+8. **Anti-hardcode** — no phrase-table intelligence; composer renders supplied facts/evidence only.
+
+## Stage 2G.4 Blocked through Stage 2G (unless checkpoint explicitly authorizes)
+
+| Blocker | Detail |
+|---------|--------|
+| Tag `v5.0.0` / product release acceptance | Separate owner governance; not Stage 2G default exit |
+| Persistent bulk import / directory scan | Not in Stage 2G |
+| Autonomous browsing / internet fetch / tool execution / provider calls | Blocked |
+| UI/menu / graphical memory browser | Blocked — command surface only |
+| Embeddings/RAG/vector/graph production stack | Blocked |
+| LoRA/QLoRA | Blocked |
+| Hidden JSONL writes / background learning | Blocked |
+| Global rewrite of v3.5 MemoryService JSON store | Blocked without owner decision |
+
+## Stage 2G.5 Test strategy policy
+
+| Checkpoint type | Required tests |
+|-----------------|----------------|
+| S2G-M0 audit | Docs-only; optional read-only entrypoint inventory |
+| S2G-M1..M6 implementation | Checkpoint unit tests + Learning Brain eval + targeted S2F regression suites |
+| S2G-M7 acceptance demo | Owner-visible interaction script + full discover + Learning Brain eval |
+
+Full discover recommended before S2G-M7 owner sign-off.
+
+## Stage 2G.6 Integration seam (reference)
+
+Primary owner entrypoints (audit in S2G-M0):
+
+- `main.py` → `v4` subcommand → `core/services/v4/text_cli.py`
+- Existing Stage 2C memory commands (`memory teach/confirm/recall/...`) with `--memory-os-path`
+- S2G adds **Project Memory OS command family** wiring to S2F modules without replacing Stage 2C JSONL kernel
+
+---
+
+# S2G-M0 — Stage 2G Governance and Runtime Entry Audit
+
+## S2G-M0.1 Purpose
+
+Verify actual CLI/main entrypoints, identify safe integration seam for S2G command surfaces, and document file-budget constraints per checkpoint. **Audit/docs only unless blocker fix explicitly listed at checkpoint start.**
+
+## S2G-M0.2 Allowed files
+
+Exact allowed files must be finalized at checkpoint start from repo evidence. Expected: audit notes in `PROJECT_STATUS.md`; optional concise audit section in roadmap cross-reference only if already authorized.
+
+**New-file budget:** 0 preferred; 0–1 optional focused audit doc only if listed at start.
+
+## S2G-M0.3 Forbidden actions
+
+- Runtime behavior change without explicit authorization
+- Persistence, UI/menu, tag/release
+
+## S2G-M0.4 Exit criteria
+
+- entry seam documented (`main.py`, `text_cli`, response composer boundaries);
+- next allowed checkpoint = **S2G-M1 only**.
+
+---
+
+# S2G-M1 — Memory OS Status Command Surface
+
+## S2G-M1.1 Purpose
+
+Add owner-visible command/function showing Memory OS status: Stage 2F acceptance state, S2F module availability, demo proof summary, release/tag blocked state, and current PROJECT_STATUS snapshot fields. **Read-only; no memory mutation.**
+
+## S2G-M1.2 Allowed files
+
+Finalize at checkpoint start. Expected category: `text_cli.py` wiring, small status renderer module, tests, `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–2 source, 0–1 test (finalize at start).
+
+## S2G-M1.3 Forbidden actions
+
+- Memory mutation, persistence, tag/release, provider calls
+
+## S2G-M1.4 Required tests
+
+- Checkpoint unit tests; Learning Brain eval; status aggregator regression
+
+## S2G-M1.5 Exit criteria
+
+- owner can run status command and see acceptance/module/release state;
+- next allowed checkpoint = **S2G-M2 only**.
+
+---
+
+# S2G-M2 — Memory OS Demo Command Surface
+
+## S2G-M2.1 Purpose
+
+Expose S2F-M10 `memory_os_implementation_demo` through a safe local command/runtime function so owner can run demo proof without reading unit tests. **In-memory demo only unless persistence explicitly authorized later.**
+
+## S2G-M2.2 Allowed files
+
+Finalize at checkpoint start. Expected: CLI wiring to demo harness, tests, `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–2 source, 0–1 test (finalize at start).
+
+## S2G-M2.3 Forbidden actions
+
+- Tag/release; auto-confirm; file writes; network/provider/tool calls
+
+## S2G-M2.4 Required tests
+
+- `tests.test_v4_memory_os_implementation_demo` regression + new CLI tests
+
+## S2G-M2.5 Exit criteria
+
+- owner-visible demo command returns same proof areas as S2F-M10 smoke;
+- next allowed checkpoint = **S2G-M3 only**.
+
+---
+
+# S2G-M3 — Memory Candidate Review Command Surface
+
+## S2G-M3.1 Purpose
+
+Expose dry-run candidate cards/details and explicit owner review decisions (confirm/reject/defer) via safe command path. Reuses S2F-M6 dry-run + S2F-M7 review surface. **No default accept-all; no persistence unless checkpoint explicitly allows.**
+
+## S2G-M3.2 Allowed files
+
+Finalize at checkpoint start.
+
+**New-file budget:** 0–3 source, 0–2 test (finalize at start).
+
+## S2G-M3.3 Forbidden actions
+
+- Bulk import; hidden JSONL writes; auto-confirm; UI/menu
+
+## S2G-M3.4 Required tests
+
+- Owner review + ingestion dry-run regression suites
+
+## S2G-M3.5 Exit criteria
+
+- owner can preview candidates and apply explicit review decision in-memory;
+- next allowed checkpoint = **S2G-M4 only**.
+
+---
+
+# S2G-M4 — Confirmed Memory Retrieval Preview Command
+
+## S2G-M4.1 Purpose
+
+Show selected/excluded memory with `why_selected`, evidence refs, and budget limits via owner-visible command. Reuses S2F-M8 retrieval gate. **No final answer text generation yet.**
+
+## S2G-M4.2 Allowed files
+
+Finalize at checkpoint start.
+
+**New-file budget:** 0–2 source, 0–1 test (finalize at start).
+
+## S2G-M4.3 Forbidden actions
+
+- Inject-all-memory; provider truth; answer generation
+
+## S2G-M4.4 Required tests
+
+- `tests.test_v4_memory_retrieval_gate` regression + CLI preview tests
+
+## S2G-M4.5 Exit criteria
+
+- owner can preview retrieval decisions with provenance;
+- next allowed checkpoint = **S2G-M5 only**.
+
+---
+
+# S2G-M5 — Restricted Memory-Augmented Answer Path
+
+## S2G-M5.1 Purpose
+
+Allow JARVIS to use **confirmed memory only** when retrieval gate selects evidence-backed records. Answer must cite memory evidence/provenance. No provider/tool/internet truth without S2F-M9 safety gate. No inject-all-memory.
+
+## S2G-M5.2 Allowed files
+
+Finalize at checkpoint start. Expected: response composer / text_cli integration, tests, `PROJECT_STATUS.md`.
+
+**New-file budget:** 0–3 source, 0–2 test (finalize at start).
+
+## S2G-M5.3 Forbidden actions
+
+- Provider-owned truth; silent memory injection; persistence unless authorized
+
+## S2G-M5.4 Required tests
+
+- Retrieval gate + composer boundary tests + Learning Brain eval anti-hardcode cases
+
+## S2G-M5.5 Exit criteria
+
+- restricted answer path shows provenance when memory used;
+- next allowed checkpoint = **S2G-M6 only**.
+
+---
+
+# S2G-M6 — Memory Health / Conflict / Safety Owner Report
+
+## S2G-M6.1 Purpose
+
+Expose health self-audit, conflict/dedupe preview, and external safety summaries in owner-visible report command. Preview-only; **no auto-fix.**
+
+## S2G-M6.2 Allowed files
+
+Finalize at checkpoint start.
+
+**New-file budget:** 0–2 source, 0–1 test (finalize at start).
+
+## S2G-M6.3 Forbidden actions
+
+- Auto-merge/delete; auto-confirm external candidates; persistence unless authorized
+
+## S2G-M6.4 Required tests
+
+- Health + conflict + safety gate regression suites
+
+## S2G-M6.5 Exit criteria
+
+- owner can run combined health/conflict/safety report;
+- next allowed checkpoint = **S2G-M7 only**.
+
+---
+
+# S2G-M7 — Human-Visible Memory OS Acceptance Demo
+
+## S2G-M7.1 Purpose
+
+Owner runs normal JARVIS interaction (commands from S2G-M1..M6) and verifies **felt improvement** in memory visibility during use. **No tag/release unless separately authorized.**
+
+## S2G-M7.2 Allowed files
+
+Finalize at checkpoint start. Expected: demo script/docs in PROJECT_STATUS or checkpoint report only; minimal wiring fixes if demo blockers found; tests.
+
+**New-file budget:** 0–1 demo artifact (if listed at start); 0–2 source fix files if blocker (finalize at start).
+
+## S2G-M7.3 Forbidden actions
+
+- Tag `v5.0.0` without separate owner authorization
+- Release claim without demo PASS + owner acceptance
+- New feature scope beyond human-visible integration proof areas
+
+## S2G-M7.4 Required tests
+
+- Learning Brain eval 19/19 PASS
+- Full discover green
+- Owner-visible interaction checklist (status, demo, review, retrieval preview, restricted answer, health/conflict/safety report)
+
+## S2G-M7.5 Owner-visible proof
+
+Interaction transcript covering: memory status, demo run, candidate review, retrieval preview with why_selected, restricted answer with provenance, health/conflict/safety report, no hidden persistence.
+
+## S2G-M7.6 Exit criteria
+
+- demo executed with evidence;
+- owner accepts or rejects human-visible integration outcome explicitly;
+- release/tag remain blocked until separate owner governance if not accepted;
+- next stage requires new roadmap amendment.
+
+---
+
 # Future Stage Lock
 
 Stages 3–12 remain locked.
@@ -5368,8 +5685,19 @@ If any new file is created outside the checkpoint list, the checkpoint fails.
 | S2F-M8 | 0–4 | 0–3 | 0 | 2–7 |
 | S2F-M9 | 0–3 | 0–2 | 0 | 2–5 |
 | S2F-M10 | 0–2 | 0–1 | 0–1 | 1–4 |
+| POST-S2F-M0 | 0 | 0 | 0 | 0 |
+| S2G-M0 | 0 | 0 | 0–1 | 0–1 |
+| S2G-M1 | 0–2 | 0–1 | 0 | 1–3 |
+| S2G-M2 | 0–2 | 0–1 | 0 | 1–3 |
+| S2G-M3 | 0–3 | 0–2 | 0 | 2–5 |
+| S2G-M4 | 0–2 | 0–1 | 0 | 1–3 |
+| S2G-M5 | 0–3 | 0–2 | 0 | 2–5 |
+| S2G-M6 | 0–2 | 0–1 | 0 | 1–3 |
+| S2G-M7 | 0–2 | 0–1 | 0–1 | 1–4 |
 
 Maximum new planned files through Stage 2F Memory OS Implementation: **finalize per checkpoint at start** (ranges above); no audit doc checkpoints in Stage 2F.
+
+Maximum new planned files through Stage 2G Human-Visible Memory OS Runtime Integration: **finalize per checkpoint at start** (ranges above).
 
 Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
 
