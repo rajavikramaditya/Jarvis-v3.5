@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2F-M5 — Conflict and Dedupe Preview Runtime).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2F-M6 — Knowledge Ingestion Dry-Run Pipeline).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,17 +10,17 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit (start `3dabbe1`) |
-| **Start HEAD (S2F-M5)** | `3dabbe1` — `feat: add memory health self audit runtime` |
-| **Working tree** | S2F-M5 files staged after commit |
+| **HEAD** | pending commit (start `58413f1`) |
+| **Start HEAD (S2F-M6)** | `58413f1` — `feat: add memory conflict dedupe preview runtime` |
+| **Working tree** | S2F-M6 files staged after commit |
 | **Active stage** | **Stage 2F** — Memory OS Implementation Wiring |
-| **Latest checkpoint** | **S2F-M5** — Conflict and Dedupe Preview Runtime |
+| **Latest checkpoint** | **S2F-M6** — Knowledge Ingestion Dry-Run Pipeline |
 | **Owner decision** | `AUTHORIZE_NEXT_MEMORY_OS_IMPLEMENTATION_STAGE` |
-| **Next allowed checkpoint** | **S2F-M6** — Knowledge Ingestion Dry-Run Pipeline |
+| **Next allowed checkpoint** | **S2F-M7** — Owner Review Control Surface |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** S2F-M6 — ingestion dry-run pipeline (blocked until owner directs).
+**Next allowed action:** S2F-M7 — owner review control surface (blocked until owner directs).
 
 ---
 
@@ -38,21 +38,22 @@ Repository evidence wins over documentation when they disagree.
 
 ## 3. Latest Completed Work
 
-**S2F-M5** — Conflict and Dedupe Preview Runtime
+**S2F-M6** — Knowledge Ingestion Dry-Run Pipeline
 
-- **Start HEAD:** `3dabbe1`
-- **Files changed:** 3 (`core/services/v4/memory_conflict_dedupe_preview.py`, `tests/test_v4_memory_conflict_dedupe_preview.py`, `PROJECT_STATUS.md`)
+- **Start HEAD:** `58413f1`
+- **Files changed:** 3 (`core/services/v4/knowledge_ingestion_dry_run.py`, `tests/test_v4_knowledge_ingestion_dry_run.py`, `PROJECT_STATUS.md`)
 - **New files count:** 2
-- **Runtime module:** `core/services/v4/memory_conflict_dedupe_preview.py`
-- **Test file:** `tests/test_v4_memory_conflict_dedupe_preview.py`
-- **API added:** `ConflictPreview`, `DedupeGroupPreview`, `ConflictDedupePreviewReport`, `detect_record_value_conflicts`, `detect_candidate_record_conflicts`, `detect_authority_conflicts`, `detect_temporal_conflicts`, `detect_lifecycle_conflicts`, `detect_record_dedupe_groups`, `detect_candidate_dedupe_groups`, `detect_evidence_dedupe_groups`, `build_conflict_dedupe_preview_report`, `owner_visible_conflict_dedupe_summary`, `assert_preview_read_only`
-- **Rules:** preview-only; no mutation/auto-merge/auto-resolve/delete/archive/supersede
-- **Integrations:** S2F-M1 temporal; S2F-M2 store; S2F-M3 candidates; S2F-M4 read-only handoff
-- **Not implemented:** conflict resolution, dedupe merge, ingestion, retrieval, UI/CLI, provider/tool/internet learning, persistence
+- **Runtime module:** `core/services/v4/knowledge_ingestion_dry_run.py`
+- **Test file:** `tests/test_v4_knowledge_ingestion_dry_run.py`
+- **API added:** `IngestionSourceType`, `IngestionStage`, `IngestionQualityState`, `RegisteredIngestionSource`, `SourceChunk`, `QualityGateFinding`, `IngestionDryRunReport`, `stable_ingestion_id`, `normalize_source_text`, `register_source_text`, `register_source_path`, `chunk_source_text`, `create_candidate_from_chunk`, `create_candidates_from_chunks`, `run_quality_gate`, `classify_quality_state`, `build_dry_run_store`, `run_ingestion_dry_run_from_text`, `run_ingestion_dry_run_from_path`, `owner_visible_ingestion_summary`, `assert_dry_run_read_only`
+- **Pipeline:** source registration → chunking → citation-backed candidate creation → quality gate → in-memory dry-run store → health summary (S2F-M4) → conflict/dedupe preview (S2F-M5) → owner-visible dry-run report
+- **Rules:** dry-run only; explicit single source text/path; `auto_persist=False`; `auto_confirm=False`; no bulk import; no directory scan; no repo scan; no hidden persistence; no auto-save/confirm/merge/resolve
+- **Integrations:** S2F-M1 temporal; S2F-M2 store; S2F-M3 candidates/citations; S2F-M4 health; S2F-M5 conflict/dedupe preview
+- **Not implemented:** owner review CLI/UI, confirm/reject, retrieval, bulk import, provider/tool/internet learning, persistence
 - **Untracked temp JSON/JSONL:** ignored, not loaded as truth, not committed
-- **Anti-hardcode review:** previews derived from supplied store/candidates only
+- **Anti-hardcode review:** conservative candidate values; no factual inference from arbitrary chunk text
 
-**S2F-M4** — Memory Health Self-Audit Runtime
+**S2F-M5** — Conflict and Dedupe Preview Runtime
 
 ---
 
@@ -60,12 +61,13 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
+| `tests.test_v4_knowledge_ingestion_dry_run` | **40/40 PASS** |
 | `tests.test_v4_memory_conflict_dedupe_preview` | **36/36 PASS** |
 | `tests.test_v4_memory_health_audit` | **31/31 PASS** |
 | `tests.test_v4_evidence_citation_runtime` | **30/30 PASS** |
 | `tests.test_v4_project_memory_store` | **26/26 PASS** |
 | `tests.test_v4_temporal_awareness` | **20/20 PASS** |
-| Learning Brain eval (S2F-M5) | **19/19 PASS** |
+| Learning Brain eval (S2F-M6) | **19/19 PASS** |
 | `tests.test_v4_project_memory_contracts` | **17/17 PASS** |
 | Full `unittest discover` | **Not re-run** — known unrelated failures after Stage 2F authorization |
 
@@ -75,8 +77,8 @@ Repository evidence wins over documentation when they disagree.
 
 | Blocker | Until |
 |---------|-------|
-| **S2F-M7+** | Blocked until S2F-M6 complete |
-| **Bulk import** | S2F-M6+ dry-run only |
+| **S2F-M8+** | Blocked until S2F-M7 complete |
+| **Bulk import** | Blocked until owner review gate (S2F-M7) |
 | **UI/menu** | Blocked — S2F-M7 CLI only when reached |
 | **Internet/tool autonomous learning** | Blocked until S2F-M9 safety gate |
 | **Embeddings/RAG/vector/graph** | Blocked |
@@ -92,29 +94,29 @@ Repository evidence wins over documentation when they disagree.
 3. ~~**S2F-M3** Evidence Citation Candidate Runtime~~ **COMPLETE**
 4. ~~**S2F-M4** Health Self-Audit Runtime~~ **COMPLETE**
 5. ~~**S2F-M5** Conflict + Dedupe Preview~~ **COMPLETE**
-6. **S2F-M6** Ingestion Dry-Run Pipeline ← **next**
-7. **S2F-M7** Owner Review CLI Surface
+6. ~~**S2F-M6** Ingestion Dry-Run Pipeline~~ **COMPLETE**
+7. **S2F-M7** Owner Review CLI Surface ← **next**
 8. **S2F-M8** Retrieval Discipline Gate
 9. **S2F-M9** Tool/Internet Safety Gate
 10. **S2F-M10** Implementation Demo
 
 ---
 
-## 7. Owner-Visible Proof (S2F-M5)
+## 7. Owner-Visible Proof (S2F-M6)
 
-**What changed:** Read-only conflict and dedupe preview over in-memory store/candidates; no mutation.
+**What changed:** Dry-run ingestion from explicit source text/path; candidates and previews only; no persistence.
 
 **Owner can verify:**
 
 ```bash
-python -m unittest tests.test_v4_memory_conflict_dedupe_preview
+python -m unittest tests.test_v4_knowledge_ingestion_dry_run
 python scripts\learning_brain_eval_suite.py
-python -c "from core.services.v4.temporal_awareness import FixedTemporalClock; from core.services.v4.project_memory_store import ProjectMemoryStore, ProjectMemoryRecordEnvelope, ProjectMemoryAuthority, ProjectMemoryLifecycle; from core.services.v4.memory_conflict_dedupe_preview import build_conflict_dedupe_preview_report, owner_visible_conflict_dedupe_summary; c=FixedTemporalClock('2026-06-15T00:00:00Z'); s=ProjectMemoryStore(clock=c); r1=ProjectMemoryRecordEnvelope(record_id='r1', record_type='checkpoint_state', key='next', value='S2F-M5', authority=ProjectMemoryAuthority.REPO, lifecycle=ProjectMemoryLifecycle.CONFIRMED, confidence=0.9, scope='project', evidence_ids=['e1'], created_at=c.now(), updated_at=c.now(), temporal_status={'state':'current'}, metadata={}); r2=ProjectMemoryRecordEnvelope(record_id='r2', record_type='checkpoint_state', key='next', value='S2F-M6', authority=ProjectMemoryAuthority.TEST, lifecycle=ProjectMemoryLifecycle.CONFIRMED, confidence=0.9, scope='project', evidence_ids=['e2'], created_at=c.now(), updated_at=c.now(), temporal_status={'state':'current'}, metadata={}); s.add_record(r1); s.add_record(r2); report=build_conflict_dedupe_preview_report(store=s, candidates=[], clock=c); print(owner_visible_conflict_dedupe_summary(report)); print([r.value for r in s.list_records()])"
+python -c "from core.services.v4.temporal_awareness import FixedTemporalClock; from core.services.v4.knowledge_ingestion_dry_run import run_ingestion_dry_run_from_text, owner_visible_ingestion_summary; c=FixedTemporalClock('2026-06-15T00:00:00Z'); text='S2F-M6 dry run proof\nEvidence candidates must remain unconfirmed\nOwner review is required before truth'; report=run_ingestion_dry_run_from_text(text=text, source_type='owner_provided_document', source_name='owner-proof-note', clock=c); print(owner_visible_ingestion_summary(report)); print(report.auto_persist, report.auto_confirm); print([cand.can_be_truth_now() for cand in report.candidates])"
 ```
 
-Expected smoke: `conflict_count > 0`, `blocker_count > 0`, `status=blocked`, record values unchanged.
+Expected smoke: `chunk_count > 0`, `candidate_count > 0`, `auto_persist=False`, `auto_confirm=False`, all `can_be_truth_now()` False, no raw source dump.
 
-**Anti-hardcode review:** Preview IDs/counts computed from supplied records; no auto-fix.
+**Anti-hardcode review:** Candidates are conservative evidence placeholders; external sources marked candidate-only/needs_review.
 
 ---
 
