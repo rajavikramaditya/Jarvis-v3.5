@@ -146,6 +146,7 @@ def _parse_project_status(text: str) -> dict[str, str]:
     else:
         snapshot_checkpoint = (
             _snapshot_table_field(text, "Latest completed checkpoint")
+            or _snapshot_table_field(text, "Latest checkpoint")
             or _snapshot_table_field(text, "Active stage")
         )
         if snapshot_checkpoint:
@@ -323,14 +324,22 @@ def load_project_status_snapshot(
     current_section = _extract_section(text, "## Current Checkpoint")
     v5_section = _extract_section(text, "## v5 Certification")
     return {
-        "next_allowed_checkpoint": _snapshot_table_field(text, "Next allowed checkpoint")
-        or "unknown",
+        "next_allowed_checkpoint": (
+            _snapshot_table_field(text, "Next allowed checkpoint")
+            or _snapshot_table_field(text, "Next allowed action")
+            or "unknown"
+        ),
         "current_checkpoint_id": (
             _field_value(current_section, "Checkpoint ID")
             or _snapshot_table_field(text, "Current checkpoint ID")
+            or _snapshot_table_field(text, "Latest checkpoint")
             or "unknown"
         ),
-        "current_checkpoint_status": _field_value(current_section, "Status") or "unknown",
+        "current_checkpoint_status": (
+            _field_value(current_section, "Status")
+            or _snapshot_table_field(text, "Stage 2F wiring")
+            or "unknown"
+        ),
         "tag_status": (
             _field_value(v5_section, "Tag `v5.0.0`")
             or _snapshot_table_field(text, "v5.0.0 tag")

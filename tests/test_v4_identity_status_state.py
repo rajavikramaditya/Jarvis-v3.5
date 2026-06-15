@@ -176,7 +176,11 @@ class StatusAggregatorTests(unittest.TestCase):
         bundle = aggregate_status_facts(load_config_from_env=False)
         self.assertTrue(default_project_status_path().is_file())
         self.assertIn("PROJECT_STATUS.md", "; ".join(bundle.source_paths))
-        self.assertIn("S2E", bundle.active_checkpoint)
+        self.assertTrue(
+            "Stage 2F" in bundle.active_checkpoint or "S2F-M10" in bundle.active_checkpoint,
+            bundle.active_checkpoint,
+        )
+        self.assertIn("Memory OS", bundle.active_checkpoint)
         self.assertEqual(bundle.owner_ready_status, "blocked")
         self.assertEqual(bundle.tag_status, "blocked")
         self.assertIn(bundle.stage3_status, {"unknown", "not started"})
