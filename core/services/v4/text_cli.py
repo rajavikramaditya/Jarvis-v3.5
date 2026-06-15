@@ -97,12 +97,44 @@ MEMORY_OS_PATH_FLAG = "--memory-os-path"
 MEMORY_INTENT_PREVIEW_FLAG = "--memory-intent-preview"
 MEMORY_RETRIEVAL_PREVIEW_FLAG = "--memory-retrieval-preview"
 MEMORY_ANSWER_FLAG = "--memory-answer"
+MEMORY_SAFETY_GUARD_FLAG = "--memory-safety-guard"
 MEMORY_CORRECTION_PREVIEW_FLAG = "--memory-correction-preview"
 MEMORY_CORRECTION_CONFIRM_FLAG = "--memory-correction-confirm"
 MEMORY_TEXT_FLAG = "--memory-text"
 OWNER_NOTE_FLAG = "--owner-note"
 _NORMAL_CHAT_RETRIEVAL_PREVIEW_DEFAULT_OWNER_NOTE = (
     "owner confirms normal chat retrieval preview"
+)
+_NORMAL_CHAT_MEMORY_GUARD_GENERIC_TOKENS = frozenset(
+    {
+        "owner",
+        "owners",
+        "jarvis",
+        "what",
+        "should",
+        "you",
+        "use",
+        "for",
+        "the",
+        "is",
+        "are",
+        "do",
+        "does",
+        "how",
+        "when",
+        "where",
+        "who",
+        "why",
+        "can",
+        "could",
+        "would",
+        "will",
+        "your",
+        "my",
+        "me",
+        "tell",
+        "say",
+    }
 )
 _NORMAL_CHAT_KV_FLAG_PATTERN = re.compile(
     rf"(?P<flag>{re.escape(MEMORY_TEXT_FLAG)}|{re.escape(OWNER_NOTE_FLAG)})\s+"
@@ -3293,6 +3325,7 @@ def v4_cli_main(argv=None) -> int:
         show_memory_answer,
         show_correction_preview,
         show_correction_confirm,
+        show_memory_safety_guard,
         memory_text,
         owner_note,
     ) = _parse_normal_chat_stage2h_flags(goal)
@@ -3303,6 +3336,7 @@ def v4_cli_main(argv=None) -> int:
         show_memory_answer=show_memory_answer,
         show_correction_preview=show_correction_preview,
         show_correction_confirm=show_correction_confirm,
+        show_memory_safety_guard=show_memory_safety_guard,
         memory_text=memory_text,
         owner_note=owner_note,
     )
@@ -3435,11 +3469,12 @@ def v4_command_help_line() -> str:
 
 def _parse_normal_chat_stage2h_flags(
     goal: str,
-) -> tuple[str, bool, bool, bool, bool, bool, str | None, str | None]:
+) -> tuple[str, bool, bool, bool, bool, bool, bool, str | None, str | None]:
     text = str(goal or "").strip()
     show_intent_preview = MEMORY_INTENT_PREVIEW_FLAG in text
     show_retrieval_preview = MEMORY_RETRIEVAL_PREVIEW_FLAG in text
     show_memory_answer = MEMORY_ANSWER_FLAG in text
+    show_memory_safety_guard = MEMORY_SAFETY_GUARD_FLAG in text
     show_correction_preview = MEMORY_CORRECTION_PREVIEW_FLAG in text
     show_correction_confirm = MEMORY_CORRECTION_CONFIRM_FLAG in text
     memory_text: str | None = None
@@ -3457,6 +3492,7 @@ def _parse_normal_chat_stage2h_flags(
     text = text.replace(MEMORY_CORRECTION_CONFIRM_FLAG, "")
     text = text.replace(MEMORY_CORRECTION_PREVIEW_FLAG, "")
     text = text.replace(MEMORY_ANSWER_FLAG, "")
+    text = text.replace(MEMORY_SAFETY_GUARD_FLAG, "")
     text = text.replace(MEMORY_RETRIEVAL_PREVIEW_FLAG, "")
     text = text.replace(MEMORY_INTENT_PREVIEW_FLAG, "")
     cleaned_goal = " ".join(text.split())
@@ -3467,13 +3503,14 @@ def _parse_normal_chat_stage2h_flags(
         show_memory_answer,
         show_correction_preview,
         show_correction_confirm,
+        show_memory_safety_guard,
         memory_text,
         owner_note,
     )
 
 
 def _split_memory_intent_preview_flag(goal: str) -> tuple[str, bool]:
-    cleaned_goal, show_intent_preview, _, _, _, _, _, _ = _parse_normal_chat_stage2h_flags(goal)
+    cleaned_goal, show_intent_preview, _, _, _, _, _, _, _ = _parse_normal_chat_stage2h_flags(goal)
     return cleaned_goal, show_intent_preview
 
 
@@ -3485,6 +3522,7 @@ def _render_normal_chat_stage2h_fast_path_if_applicable(
     show_memory_answer: bool,
     show_correction_preview: bool,
     show_correction_confirm: bool,
+    show_memory_safety_guard: bool,
     memory_text: str | None,
     owner_note: str | None,
 ) -> str | None:
@@ -3512,6 +3550,7 @@ def _render_normal_chat_stage2h_fast_path_if_applicable(
             goal,
             memory_text=memory_text,
             owner_note=owner_note,
+            show_memory_safety_guard=show_memory_safety_guard,
         )
     return None
 
@@ -3694,17 +3733,104 @@ def _build_normal_chat_memory_answer_args(
     return args
 
 
-def _render_normal_chat_memory_answer_error(message: str) -> str:
+def _normal_chat_memory_unknown_lines(reason: str) -> list[str]:
+    return [
+        "UNKNOWN",
+        f"reason: {reason}",
+        "answer_source: none",
+        "provider_tool_internet: False",
+        "persistence: False",
+    ]
+
+
+def _normal_chat_memory_query_topic_supported(
+    query_text: str,
+    *,
+    memory_text: str,
+    restricted_answer: str = "",
+) -> tuple[bool, str]:
+    from core.services.v4.memory_retrieval_gate import tokenize_query
+
+    query_tokens = set(tokenize_query(query_text))
+    haystack_tokens = set(tokenize_query(memory_text))
+    haystack_tokens.update(tokenize_query(restricted_answer))
+    substantive_query = query_tokens - _NORMAL_CHAT_MEMORY_GUARD_GENERIC_TOKENS
+    if not substantive_query:
+        return False, "query topic not covered by supplied memory text"
+    if not substantive_query & haystack_tokens:
+        return False, "confirmed memory does not support this query topic"
+    return True, "confirmed memory supports this query topic"
+
+
+def _normal_chat_memory_safety_conflict_label(summary: dict) -> str:
+    blocked_count = int(summary.get("blocked_count", 0) or 0)
+    needs_review_count = int(summary.get("needs_review_count", 0) or 0)
+    if blocked_count > 0 or needs_review_count > 0:
+        return "true"
+    if int(summary.get("selected_count", 0) or 0) > 0:
+        return "false"
+    return "unknown"
+
+
+def _normal_chat_memory_safety_guard_state(
+    *,
+    summary: dict,
+    safe_to_answer: bool,
+    reason: str,
+) -> dict[str, str | bool]:
+    selected_count = int(summary.get("selected_count", 0) or 0)
+    memory_selected = selected_count > 0
+    confirmed_memory_only = (
+        safe_to_answer and summary.get("answer_source") == "confirmed_memory_only"
+    )
+    return {
+        "memory_selected": memory_selected,
+        "confirmed_memory_only": confirmed_memory_only,
+        "conflict_detected": _normal_chat_memory_safety_conflict_label(summary),
+        "safe_to_answer": safe_to_answer,
+        "unknown_guard_triggered": not safe_to_answer,
+        "reason": reason,
+    }
+
+
+def _render_normal_chat_memory_safety_guard_block(state: dict[str, str | bool]) -> str:
+    def _bool_label(value: bool) -> str:
+        return str(bool(value)).lower()
+
+    conflict = state["conflict_detected"]
+    if isinstance(conflict, bool):
+        conflict = _bool_label(conflict)
     return "\n".join(
         [
-            "Normal chat restricted memory answer:",
-            f"error: {message}",
-            "answer_source: confirmed_memory_only",
-            "provider_tool_internet: False",
-            "persistence: False",
-            "UNKNOWN: memory answer not available",
+            "Normal chat memory safety guard:",
+            f"memory_selected: {_bool_label(bool(state['memory_selected']))}",
+            f"confirmed_memory_only: {_bool_label(bool(state['confirmed_memory_only']))}",
+            f"conflict_detected: {conflict}",
+            f"safe_to_answer: {_bool_label(bool(state['safe_to_answer']))}",
+            f"unknown_guard_triggered: {_bool_label(bool(state['unknown_guard_triggered']))}",
+            f"reason: {state['reason']}",
         ]
     )
+
+
+def _render_normal_chat_memory_answer_error(
+    message: str,
+    *,
+    show_memory_safety_guard: bool = False,
+) -> str:
+    state = _normal_chat_memory_safety_guard_state(
+        summary={"selected_count": 0},
+        safe_to_answer=False,
+        reason=message,
+    )
+    lines = [
+        "Normal chat restricted memory answer:",
+        "",
+        *_normal_chat_memory_unknown_lines(message),
+    ]
+    if show_memory_safety_guard:
+        lines.extend(["", _render_normal_chat_memory_safety_guard_block(state)])
+    return "\n".join(lines)
 
 
 def render_normal_chat_memory_answer(
@@ -3712,16 +3838,21 @@ def render_normal_chat_memory_answer(
     *,
     memory_text: str | None,
     owner_note: str | None = None,
+    show_memory_safety_guard: bool = False,
 ) -> str:
     cleaned_memory_text = str(memory_text or "").strip()
     if not cleaned_memory_text:
         return _render_normal_chat_memory_answer_error(
             "missing_required_flag:--memory-text",
+            show_memory_safety_guard=show_memory_safety_guard,
         )
 
     cleaned_query = str(query_text or "").strip()
     if not cleaned_query:
-        return _render_normal_chat_memory_answer_error("missing_query_text")
+        return _render_normal_chat_memory_answer_error(
+            "missing_query_text",
+            show_memory_safety_guard=show_memory_safety_guard,
+        )
 
     from core.services.v4.project_memory_os_command_surface import (
         handle_project_memory_os_answer_command,
@@ -3734,15 +3865,51 @@ def render_normal_chat_memory_answer(
             owner_note=owner_note,
         )
     )
-    lines = ["Normal chat restricted memory answer:", ""]
-    if not result.ok and result.summary.get("selected_count", 0) == 0:
-        lines.extend(
-            [
-                "UNKNOWN: no confirmed memory selected for this query.",
-                "",
-            ]
+    summary = result.summary if isinstance(result.summary, dict) else {}
+    selected_count = int(summary.get("selected_count", 0) or 0)
+    safe_to_answer = bool(result.ok) and selected_count > 0
+    guard_reason = "confirmed memory selected for this query"
+
+    if safe_to_answer:
+        topic_supported, topic_reason = _normal_chat_memory_query_topic_supported(
+            cleaned_query,
+            memory_text=cleaned_memory_text,
+            restricted_answer=str(summary.get("restricted_answer") or ""),
         )
-    lines.append(result.text)
+        if not topic_supported:
+            safe_to_answer = False
+            guard_reason = topic_reason
+
+    if not safe_to_answer:
+        reason = guard_reason
+        if not selected_count:
+            reason = "no confirmed memory selected for this query"
+            error_code = summary.get("error")
+            if error_code:
+                reason = str(error_code).replace("_", " ")
+        state = _normal_chat_memory_safety_guard_state(
+            summary=summary,
+            safe_to_answer=False,
+            reason=reason,
+        )
+        lines = [
+            "Normal chat restricted memory answer:",
+            "",
+            *_normal_chat_memory_unknown_lines(reason),
+        ]
+        if show_memory_safety_guard:
+            lines.extend(["", _render_normal_chat_memory_safety_guard_block(state)])
+        return "\n".join(lines)
+
+    reason = guard_reason
+    state = _normal_chat_memory_safety_guard_state(
+        summary=summary,
+        safe_to_answer=True,
+        reason=reason,
+    )
+    lines = ["Normal chat restricted memory answer:", "", result.text]
+    if show_memory_safety_guard:
+        lines.extend(["", _render_normal_chat_memory_safety_guard_block(state)])
     return "\n".join(lines)
 
 
@@ -3890,6 +4057,7 @@ def process_v4_goal_text(
         show_memory_answer,
         show_correction_preview,
         show_correction_confirm,
+        show_memory_safety_guard,
         memory_text,
         owner_note,
     ) = _parse_normal_chat_stage2h_flags(goal)
@@ -3900,6 +4068,7 @@ def process_v4_goal_text(
         show_memory_answer=show_memory_answer,
         show_correction_preview=show_correction_preview,
         show_correction_confirm=show_correction_confirm,
+        show_memory_safety_guard=show_memory_safety_guard,
         memory_text=memory_text,
         owner_note=owner_note,
     )

@@ -663,9 +663,10 @@ class V4NormalChatMemoryAnswerCliTests(unittest.TestCase):
     ) -> str:
         parts = [query or self._ANSWER_GOAL, self._ANSWER_FLAG]
         if include_memory_text:
-            parts.extend(["--memory-text", memory_text or self._MEMORY_TEXT])
+            text = memory_text or self._MEMORY_TEXT
+            parts.append(f"--memory-text '{text}'")
         if include_owner_note:
-            parts.extend(["--owner-note", self._OWNER_NOTE])
+            parts.append(f"--owner-note '{self._OWNER_NOTE}'")
         return " ".join(parts)
 
     def test_normal_chat_memory_answer_shows_restricted_answer(self):
@@ -693,6 +694,8 @@ class V4NormalChatMemoryAnswerCliTests(unittest.TestCase):
         out = self._run_v4(self._answer_goal(include_memory_text=False))
         self.assertIn("Normal chat restricted memory answer:", out)
         self.assertIn("missing_required_flag:--memory-text", out)
+        self.assertIn("UNKNOWN", out)
+        self.assertIn("answer_source: none", out)
 
     def test_normal_chat_memory_answer_no_match_returns_unknown(self):
         out = self._run_v4(
@@ -701,7 +704,8 @@ class V4NormalChatMemoryAnswerCliTests(unittest.TestCase):
                 memory_text=self._NO_MATCH_MEMORY_TEXT,
             )
         )
-        self.assertIn("UNKNOWN:", out)
+        self.assertIn("UNKNOWN", out)
+        self.assertIn("answer_source: none", out)
         self.assertNotIn("invented", out.lower())
 
     def test_normal_chat_memory_answer_without_flag_is_omitted(self):
@@ -848,6 +852,111 @@ class V4NormalChatMemoryCorrectionCliTests(unittest.TestCase):
         self.assertEqual(code, 0)
         out = stdout.getvalue()
         self.assertIn("Project Memory OS Review", out)
+
+    def _run_v4(self, goal: str) -> str:
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main([goal])
+        self.assertEqual(code, 0)
+        return stdout.getvalue()
+
+
+class V4NormalChatMemorySafetyGuardCliTests(unittest.TestCase):
+    _SUPPORTED_QUERY = "What reply language should you use for owner?"
+    _UNSUPPORTED_QUERY = "What is owner's favorite color?"
+    _MEMORY_TEXT = "Owner reply language preference is Hindi/Hinglish."
+    _OWNER_NOTE = "owner confirms"
+    _SAFETY_FLAG = "--memory-safety-guard"
+    _ANSWER_FLAG = "--memory-answer"
+
+    def _answer_goal(
+        self,
+        *,
+        query: str,
+        include_memory_text: bool = True,
+        include_safety_guard: bool = True,
+    ) -> str:
+        parts = [query, self._ANSWER_FLAG]
+        if include_memory_text:
+            parts.append(f"--memory-text '{self._MEMORY_TEXT}'")
+        parts.append(f"--owner-note '{self._OWNER_NOTE}'")
+        if include_safety_guard:
+            parts.append(self._SAFETY_FLAG)
+        return " ".join(parts)
+
+    def test_unsupported_memory_answer_returns_unknown(self):
+        out = self._run_v4(self._answer_goal(query=self._UNSUPPORTED_QUERY))
+        self.assertIn("UNKNOWN", out)
+        self.assertIn("reason:", out)
+
+    def test_unsupported_memory_answer_includes_answer_source_none(self):
+        out = self._run_v4(self._answer_goal(query=self._UNSUPPORTED_QUERY))
+        self.assertIn("answer_source: none", out)
+
+    def test_memory_safety_guard_block_appears(self):
+        out = self._run_v4(self._answer_goal(query=self._UNSUPPORTED_QUERY))
+        self.assertIn("Normal chat memory safety guard:", out)
+
+    def test_unsupported_memory_safety_guard_shows_safe_to_answer_false(self):
+        out = self._run_v4(self._answer_goal(query=self._UNSUPPORTED_QUERY))
+        self.assertIn("safe_to_answer: false", out)
+        self.assertIn("unknown_guard_triggered: true", out)
+
+    def test_supported_memory_safety_guard_shows_safe_to_answer_true(self):
+        out = self._run_v4(self._answer_goal(query=self._SUPPORTED_QUERY))
+        self.assertIn("safe_to_answer: true", out)
+        self.assertIn("unknown_guard_triggered: false", out)
+        self.assertIn("Project Memory OS Answer", out)
+
+    def test_memory_safety_guard_no_provider_tool_internet(self):
+        out = self._run_v4(self._answer_goal(query=self._UNSUPPORTED_QUERY))
+        self.assertIn("provider_tool_internet: False", out)
+
+    def test_memory_safety_guard_no_persistence(self):
+        out = self._run_v4(self._answer_goal(query=self._UNSUPPORTED_QUERY))
+        self.assertIn("persistence: False", out)
+
+    def test_missing_memory_text_returns_unknown_without_answer(self):
+        out = self._run_v4(
+            self._answer_goal(
+                query=self._SUPPORTED_QUERY,
+                include_memory_text=False,
+            )
+        )
+        self.assertIn("UNKNOWN", out)
+        self.assertIn("answer_source: none", out)
+        self.assertNotIn("Project Memory OS Answer", out)
+
+    def test_memory_intent_preview_still_works_with_safety_guard(self):
+        out = self._run_v4(f"{self._SUPPORTED_QUERY} --memory-intent-preview")
+        self.assertIn("Memory intent preview:", out)
+
+    def test_memory_retrieval_preview_still_works_with_safety_guard(self):
+        out = self._run_v4(
+            "What language should you reply to me in? --memory-retrieval-preview "
+            "--memory-text 'Owner likes Hindi replies' --owner-note 'owner confirms'"
+        )
+        self.assertIn("Normal chat retrieval preview:", out)
+
+    def test_memory_answer_still_works_with_safety_guard(self):
+        out = self._run_v4(
+            f"{self._SUPPORTED_QUERY} {self._ANSWER_FLAG} "
+            f"--memory-text '{self._MEMORY_TEXT}' --owner-note '{self._OWNER_NOTE}'"
+        )
+        self.assertIn("Normal chat restricted memory answer:", out)
+        self.assertIn("confirmed_memory_only", out)
+
+    def test_memory_correction_still_works_with_safety_guard(self):
+        preview = self._run_v4(
+            "Correction: owner prefers Hindi/Hinglish replies --memory-correction-preview"
+        )
+        self.assertIn("Normal chat memory correction preview:", preview)
+        confirm = self._run_v4(
+            "Correction: owner prefers Hindi/Hinglish replies "
+            "--memory-correction-confirm --owner-note 'owner confirms correction candidate'"
+        )
+        self.assertIn("Normal chat memory correction confirm:", confirm)
+        self.assertNotIn("Normal chat memory correction preview:", confirm)
 
     def _run_v4(self, goal: str) -> str:
         stdout = io.StringIO()
