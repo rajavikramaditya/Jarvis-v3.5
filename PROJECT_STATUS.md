@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2H-M6 — Human-Visible Normal Chat Acceptance Demo).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (Owner Stage 2H acceptance recorded).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,16 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit — S2H-M6 |
+| **HEAD** | pending commit — Stage 2H owner acceptance |
 | **Active stage** | **Stage 2H** — Normal Chat Memory Integration |
 | **Latest completed checkpoint** | **S2H-M6** — Human-Visible Normal Chat Acceptance Demo |
 | **Latest checkpoint** | **S2H-M6** — Human-Visible Normal Chat Acceptance Demo |
 | **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
 | **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
 | **Owner Stage 2G acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
-| **Owner Stage 2H acceptance** | **OWNER_REVIEW_REQUIRED_FOR_STAGE_2H_ACCEPTANCE** |
-| **Next allowed checkpoint** | None until owner Stage 2H acceptance review |
-| **Next allowed action** | **OWNER_ACCEPTANCE_REVIEW_REQUIRED_FOR_STAGE_2H** |
+| **Owner Stage 2H acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
+| **Next allowed checkpoint** | None until owner governance decision |
+| **Next allowed action** | **OWNER_GOVERNANCE_DECISION_REQUIRED_FOR_NEXT_ROADMAP_STAGE_OR_RELEASE** |
 | **Stage 2G command surfaces** | **Accepted** — S2G-M1..M6 verified in S2G-M7 acceptance demo |
 | **Owner release acceptance** | **Pending** — product release not authorized |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
@@ -30,25 +30,19 @@ Repository evidence wins over documentation when they disagree.
 ## Current Checkpoint
 
 **Checkpoint ID:** **S2H-M6** — Stage 2H Normal Chat / Memory OS Acceptance Demo  
-**Status:** COMPLETE — Stage 2F Memory OS baseline preserved; demo proof recorded; **OWNER_REVIEW_REQUIRED_FOR_STAGE_2H_ACCEPTANCE**
+**Status:** COMPLETE AND ACCEPTED WITH NOTES — Stage 2F Memory OS baseline preserved; Stage 2H memory integration **ACCEPTED_WITH_NOTES** (2026-06-15)
 
 ---
 
-## 2. S2H-M6 Acceptance Demo (verify-only)
+## 2. Owner Stage 2H Acceptance (2026-06-15)
 
-Owner-visible normal chat memory demo executed on branch `checkpoint-01-semantic-memory-foundation` at HEAD `855b954` (pre-S2H-M6 docs commit). **No runtime code changes.**
+**Stage 2H Normal Chat Memory Integration:** **ACCEPTED_WITH_NOTES**
 
-| Demo | Proof |
-|------|-------|
-| Intent preview (`--memory-intent-preview`) | `answer_changed: False`, `retrieval_run: False`, `persistence: False` |
-| Retrieval preview (`--memory-retrieval-preview`) | `answer_generation: False`, `selected_count: 1`, no answer body |
-| Restricted answer (`--memory-answer`) | `answer_source: confirmed_memory_only`, `persistence: False` |
-| Safety guard (`--memory-safety-guard`) | Unsupported query → `UNKNOWN`, `answer_source: none`, `safe_to_answer: false` |
-| Correction preview (`--memory-correction-preview`) | `candidate_only: True`, `confirmed_count: 0` |
-| Correction confirm (`--memory-correction-confirm`) | `in_memory_only: True`, `persistence: False` |
-| Stage 2G regression (`memory project-os status`) | S2F wiring accepted; release tag blocked |
+**Accepted:** memory functionality — intent preview, retrieval preview, restricted confirmed-memory answer, correction feedback, UNKNOWN safety guard (S2H-M0..M6 evidence).
 
-All demos: `provider_tool_internet: False`. No persistence. No tag/release.
+**Not accepted yet:** clean normal chat UX (flag-heavy / technical output in owner-facing replies).
+
+**Next work focus:** **Clean Normal Chat Response Layer** (requires owner governance / roadmap decision before implementation).
 
 ---
 
@@ -64,7 +58,7 @@ All demos: `provider_tool_internet: False`. No persistence. No tag/release.
 | **S2H-M5** | Complete — normal chat safety refusal / UNKNOWN guard |
 | **S2H-M6** | Complete — human-visible normal chat acceptance demo |
 
-**Stage 2H implementation:** complete pending owner acceptance review.
+**Stage 2H memory integration:** **ACCEPTED_WITH_NOTES** — pending Clean Normal Chat Response Layer.
 
 ---
 
@@ -91,8 +85,8 @@ S2G-M7 demo complete; owner **ACCEPTED_WITH_NOTES** (2026-06-15).
 |---------|-------|
 | **v5.0.0 tag / push** | Separate owner release authorization |
 | **Product release acceptance** | Owner release decision |
-| **Stage 2H owner acceptance** | **OWNER_ACCEPTANCE_REVIEW_REQUIRED_FOR_STAGE_2H** |
-| **Persistent bulk import / UI / autonomous learning** | Not in Stage 2H default |
+| **Next roadmap stage / Clean Normal Chat Response Layer** | **OWNER_GOVERNANCE_DECISION_REQUIRED_FOR_NEXT_ROADMAP_STAGE_OR_RELEASE** |
+| **Persistent bulk import / UI / autonomous learning** | Not in current accepted scope |
 
 ---
 
