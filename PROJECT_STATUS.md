@@ -10,7 +10,7 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit — S2G-M3 |
+| **HEAD** | 891cb3d — feat: add memory candidate review command surface |
 | **Active stage** | **Stage 2G** — Human-Visible Memory OS Runtime Integration |
 | **Latest completed checkpoint** | **S2G-M3** — Memory Candidate Review Command Surface |
 | **Latest checkpoint** | **S2G-M3** — Memory Candidate Review Command Surface |
