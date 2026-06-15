@@ -471,5 +471,32 @@ class V4MemoryProjectOSRetrievalPreviewCliTests(unittest.TestCase):
         self.assertIn("False", out)
 
 
+class V4MemoryProjectOSAnswerCliTests(unittest.TestCase):
+    def test_memory_project_os_answer_cli_route(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(
+                [
+                    "memory",
+                    "project-os",
+                    "answer",
+                    "--text",
+                    "Owner likes Hindi replies",
+                    "--query",
+                    "What reply language does owner like?",
+                    "--owner-note",
+                    "owner confirms",
+                ]
+            )
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS Answer", out)
+        self.assertIn("confirmed_memory_only", out)
+        lowered = out.lower()
+        self.assertTrue("evidence" in lowered or "provenance" in lowered)
+        self.assertIn("provider_tool_internet", out)
+        self.assertIn("False", out)
+
+
 if __name__ == "__main__":
     unittest.main()

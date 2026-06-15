@@ -55,8 +55,15 @@ _CANDIDATES_COMMAND = "memory project-os candidates"
 _CANDIDATE_DETAILS_COMMAND = "memory project-os candidate-details"
 _REVIEW_COMMAND = "memory project-os review"
 _RETRIEVE_PREVIEW_COMMAND = "memory project-os retrieve-preview"
+_ANSWER_COMMAND = "memory project-os answer"
 _DEFAULT_DEMO_CLOCK_ISO = "2026-06-15T00:00:00Z"
 _DEFAULT_RETRIEVAL_PREVIEW_OWNER_NOTE = "owner confirms retrieval preview candidate"
+_DEFAULT_MEMORY_ANSWER_OWNER_NOTE = "owner confirms memory answer candidate"
+_MEMORY_ANSWER_LIMITATION = (
+    "Restricted Memory OS answer path only; not general autonomous memory answering. "
+    "Answers use explicitly confirmed in-memory records selected by the retrieval gate only. "
+    "No provider/tool/internet/persistence."
+)
 _PROJECT_OS_KV_FLAGS = frozenset(
     {"--text", "--index", "--action", "--owner-note", "--query"}
 )
@@ -168,6 +175,20 @@ class ProjectMemoryOSCandidateReviewCommandOutput:
 class ProjectMemoryOSRetrievalPreviewCommandOutput:
     command: str
     ok: bool
+    summary: dict[str, Any]
+    text: str
+    warnings: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ProjectMemoryOSAnswerCommandOutput:
+    command: str
+    ok: bool
+    answer: str
     summary: dict[str, Any]
     text: str
     warnings: list[str] = field(default_factory=list)
@@ -499,9 +520,10 @@ def render_project_memory_os_status_help() -> str:
             f'  {_CANDIDATE_DETAILS_COMMAND} --text "<text>" --index 0',
             f'  {_REVIEW_COMMAND} --text "<text>" --action confirm-first --owner-note "<note>"',
             f'  {_RETRIEVE_PREVIEW_COMMAND} --text "<text>" --query "<query>" --owner-note "<note>"',
+            f'  {_ANSWER_COMMAND} --text "<text>" --query "<question>" --owner-note "<note>"',
             "",
             "Not available yet:",
-            "  memory project-os answer",
+            "  memory project-os health-report",
             "",
             "Stage 2C JSONL memory commands remain separate (memory teach/confirm/recall with --memory-os-path).",
         ]
@@ -1239,6 +1261,253 @@ def handle_project_memory_os_retrieve_preview_command(
             "persisted": False,
             "answer_generation": False,
             "provider_tool_internet": False,
+            "release_tag_created": False,
+        },
+    )
+
+
+def _lookup_store_record(
+    store: ProjectMemoryStore,
+    record_id: str,
+) -> Any | None:
+    for record in store.list_records():
+        if record.record_id == record_id:
+            return record
+    return None
+
+
+def _build_restricted_answer_from_selection(
+    store: ProjectMemoryStore,
+    retrieval_result: Any,
+) -> tuple[str, dict[str, Any]]:
+    if not retrieval_result.selected:
+        return "", {
+            "selected_count": 0,
+            "selected_record_ids": [],
+            "evidence_refs": [],
+            "why_selected": [],
+        }
+
+    decision = retrieval_result.selected[0]
+    record = _lookup_store_record(store, decision.record_id)
+    memory_value = record.value if record is not None else decision.value_preview
+    evidence_refs = sorted(set(decision.evidence_refs))
+    answer_parts = [f"Confirmed memory record {decision.record_id}: {memory_value}"]
+    if evidence_refs:
+        answer_parts.append(f"Evidence/provenance refs: {', '.join(evidence_refs)}")
+
+    return "\n".join(answer_parts), {
+        "selected_count": len(retrieval_result.selected),
+        "selected_record_ids": retrieval_result.selected_record_ids(),
+        "evidence_refs": evidence_refs,
+        "why_selected": list(decision.reasons),
+        "record_key": decision.key,
+        "value_preview": decision.value_preview,
+    }
+
+
+def _answer_error_output(
+    *,
+    error: str,
+    message: str,
+    query: str = "",
+    warnings: list[str] | None = None,
+) -> ProjectMemoryOSAnswerCommandOutput:
+    help_text = render_project_memory_os_status_help()
+    summary = {
+        "error": error,
+        "query": query,
+        "restricted_answer": "",
+        "selected_count": 0,
+        "answer_source": "confirmed_memory_only",
+        "provider_tool_internet": False,
+        "persistence": False,
+        "limitation": _MEMORY_ANSWER_LIMITATION,
+    }
+    return ProjectMemoryOSAnswerCommandOutput(
+        command=_ANSWER_COMMAND,
+        ok=False,
+        answer="",
+        summary=summary,
+        text="\n".join(
+            [
+                "Project Memory OS command error.",
+                "",
+                message,
+                "",
+                help_text,
+            ]
+        ),
+        warnings=list(warnings or [error]),
+        metadata={
+            "in_memory_only": True,
+            "persisted": False,
+            "provider_tool_internet": False,
+            "answer_source": "confirmed_memory_only",
+        },
+    )
+
+
+def render_project_memory_os_answer_text(summary: dict[str, Any]) -> str:
+    evidence_refs = summary.get("evidence_refs", [])
+    lines = [
+        "JARVIS Project Memory OS Answer",
+        "",
+        "Restricted in-memory answer surface (Stage 2G S2G-M5).",
+        "",
+        f"Question: {summary.get('query', '')}",
+        "",
+        "Restricted answer:",
+        summary.get("restricted_answer", "") or "(none)",
+        "",
+        f"selected_count: {summary.get('selected_count', 0)}",
+        f"Evidence/provenance refs: {evidence_refs}",
+        f"answer_source: {summary.get('answer_source', 'confirmed_memory_only')}",
+        f"provider_tool_internet: {summary.get('provider_tool_internet', False)}",
+        f"persistence: {summary.get('persistence', False)}",
+        "",
+        f"Limitation: {summary.get('limitation', _MEMORY_ANSWER_LIMITATION)}",
+        "",
+        "Safety:",
+        "- Confirmed memory only; no candidate/unconfirmed truth.",
+        "- In-memory only; no file persistence.",
+        "- No provider/tool/internet calls.",
+    ]
+    if summary.get("why_selected"):
+        lines.extend(["", f"Why selected: {summary.get('why_selected')}"])
+    return "\n".join(lines)
+
+
+def handle_project_memory_os_answer_command(
+    args: list[str] | None = None,
+    clock: TemporalClock | None = None,
+) -> ProjectMemoryOSAnswerCommandOutput:
+    parsed, errors = parse_project_os_kv_args(args)
+    if errors:
+        return _answer_error_output(
+            error=errors[0],
+            message=f"Invalid arguments: {', '.join(errors)}",
+            warnings=errors,
+        )
+
+    text = (parsed.get("text") or "").strip()
+    if not text:
+        return _answer_error_output(
+            error="missing_required_flag:--text",
+            message="Missing required flag: --text",
+        )
+
+    query_text = (parsed.get("query") or "").strip()
+    if not query_text:
+        return _answer_error_output(
+            error="missing_required_flag:--query",
+            message="Missing required flag: --query",
+        )
+
+    owner_note = (
+        (parsed.get("owner_note") or "").strip() or _DEFAULT_MEMORY_ANSWER_OWNER_NOTE
+    )
+    answer_clock = _resolve_review_clock(clock)
+
+    try:
+        store, confirmed_record_ids, _confirm_summary = _confirm_first_candidate_in_memory(
+            text,
+            owner_note,
+            answer_clock,
+        )
+    except ValueError as exc:
+        return _answer_error_output(
+            error=str(exc),
+            message=str(exc).replace("_", " "),
+            query=query_text,
+        )
+
+    retrieval_query = RetrievalQuery(
+        query_text=query_text,
+        scope=RetrievalScope.PROJECT.value,
+        mode=RetrievalMode.TRUTH.value,
+        max_records=3,
+        max_evidence_refs=5,
+        relevance_threshold=0.1,
+        include_historical=False,
+        include_candidates=False,
+        require_evidence=True,
+    )
+    retrieval_result = retrieve_project_memory(
+        store,
+        retrieval_query,
+        clock=answer_clock,
+    )
+    retrieval_summary = owner_visible_retrieval_summary(retrieval_result)
+    restricted_answer, selection_detail = _build_restricted_answer_from_selection(
+        store,
+        retrieval_result,
+    )
+
+    if not retrieval_result.selected or not restricted_answer:
+        summary = {
+            "query": query_text,
+            "owner_note": owner_note,
+            "confirmed_record_count": len(confirmed_record_ids),
+            "confirmed_record_ids": confirmed_record_ids,
+            "selected_count": 0,
+            "restricted_answer": "",
+            "evidence_refs": [],
+            "answer_source": "confirmed_memory_only",
+            "provider_tool_internet": False,
+            "persistence": False,
+            "limitation": _MEMORY_ANSWER_LIMITATION,
+            "error": "no_confirmed_memory_selected",
+            "top_exclusions": retrieval_summary.get("top_exclusions", []),
+        }
+        return ProjectMemoryOSAnswerCommandOutput(
+            command=_ANSWER_COMMAND,
+            ok=False,
+            answer="",
+            summary=summary,
+            text=render_project_memory_os_answer_text(summary),
+            warnings=["no_confirmed_memory_selected"],
+            metadata={
+                "in_memory_only": True,
+                "persisted": False,
+                "provider_tool_internet": False,
+                "answer_source": "confirmed_memory_only",
+            },
+        )
+
+    summary = {
+        "query": query_text,
+        "owner_note": owner_note,
+        "confirmed_record_count": len(confirmed_record_ids),
+        "confirmed_record_ids": confirmed_record_ids,
+        "selected_count": selection_detail["selected_count"],
+        "selected_record_ids": selection_detail["selected_record_ids"],
+        "why_selected": selection_detail["why_selected"],
+        "evidence_refs": selection_detail["evidence_refs"],
+        "restricted_answer": restricted_answer,
+        "answer_source": "confirmed_memory_only",
+        "provider_tool_internet": False,
+        "persistence": False,
+        "limitation": _MEMORY_ANSWER_LIMITATION,
+        "gate_mode": retrieval_result.query.mode,
+        "gate_status": retrieval_result.selected[0].state,
+        "result_id": retrieval_result.result_id,
+        "in_memory_only": True,
+        "warnings": list(retrieval_summary.get("warnings", [])),
+    }
+
+    return ProjectMemoryOSAnswerCommandOutput(
+        command=_ANSWER_COMMAND,
+        ok=True,
+        answer=restricted_answer,
+        summary=summary,
+        text=render_project_memory_os_answer_text(summary),
+        warnings=list(summary["warnings"]),
+        metadata={
+            "in_memory_only": True,
+            "persisted": False,
+            "provider_tool_internet": False,
+            "answer_source": "confirmed_memory_only",
             "release_tag_created": False,
         },
     )

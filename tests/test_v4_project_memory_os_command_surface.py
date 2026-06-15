@@ -16,6 +16,7 @@ from core.services.v4.project_memory_os_command_surface import (
     handle_project_memory_os_candidate_details_command,
     handle_project_memory_os_candidates_command,
     handle_project_memory_os_demo_command,
+    handle_project_memory_os_answer_command,
     handle_project_memory_os_retrieve_preview_command,
     handle_project_memory_os_review_command,
     handle_project_memory_os_status_command,
@@ -40,6 +41,8 @@ _REVIEW_TEXT = (
 )
 _PREVIEW_TEXT = "Owner likes Hindi replies"
 _PREVIEW_QUERY = "Hindi replies"
+_ANSWER_TEXT = "Owner likes Hindi replies"
+_ANSWER_QUERY = "What reply language does owner like?"
 _FIXED_CLOCK = FixedTemporalClock("2026-06-15T00:00:00Z")
 _SAMPLE_STATUS = """\
 | **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
@@ -721,6 +724,168 @@ class ProjectMemoryOSRetrievalPreviewCommandSurfaceTests(unittest.TestCase):
         )
         self.assertTrue(result.ok)
         self.assertEqual(result.summary["truth_record_count"], 0)
+
+
+class ProjectMemoryOSAnswerCommandSurfaceTests(unittest.TestCase):
+    def _answer_args(self, **overrides):
+        args = [
+            "--text",
+            overrides.get("text", _ANSWER_TEXT),
+            "--query",
+            overrides.get("query", _ANSWER_QUERY),
+            "--owner-note",
+            overrides.get("owner_note", "owner confirms"),
+        ]
+        return args
+
+    def test_answer_output_as_dict_serializes(self):
+        result = handle_project_memory_os_answer_command(
+            args=self._answer_args(),
+            clock=_FIXED_CLOCK,
+        )
+        payload = result.as_dict()
+        self.assertIsInstance(payload, dict)
+        self.assertIn("summary", payload)
+        self.assertIn("answer", payload)
+
+    def test_answer_command_requires_text(self):
+        result = handle_project_memory_os_answer_command(
+            args=["--query", _ANSWER_QUERY],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Missing required flag: --text", result.text)
+
+    def test_answer_command_requires_query(self):
+        result = handle_project_memory_os_answer_command(
+            args=["--text", _ANSWER_TEXT],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Missing required flag: --query", result.text)
+
+    def test_answer_command_rejects_unknown_args(self):
+        result = handle_project_memory_os_answer_command(
+            args=[
+                "--text",
+                _ANSWER_TEXT,
+                "--query",
+                _ANSWER_QUERY,
+                "--unexpected",
+                "x",
+            ],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Invalid arguments", result.text)
+
+    def test_answer_command_selects_confirmed_matching_memory(self):
+        result = handle_project_memory_os_answer_command(
+            args=self._answer_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertGreaterEqual(result.summary["selected_count"], 1)
+        self.assertGreaterEqual(result.summary["confirmed_record_count"], 1)
+
+    def test_answer_command_returns_restricted_answer_text(self):
+        result = handle_project_memory_os_answer_command(
+            args=self._answer_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertTrue(result.answer)
+        self.assertIn("Confirmed memory record", result.answer)
+        self.assertIn("JARVIS Project Memory OS Answer", result.text)
+
+    def test_answer_includes_evidence_provenance(self):
+        result = handle_project_memory_os_answer_command(
+            args=self._answer_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertGreater(len(result.summary["evidence_refs"]), 0)
+        self.assertIn("Evidence/provenance refs", result.text)
+
+    def test_answer_source_is_confirmed_memory_only(self):
+        result = handle_project_memory_os_answer_command(
+            args=self._answer_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertEqual(result.summary["answer_source"], "confirmed_memory_only")
+        self.assertIn("answer_source: confirmed_memory_only", result.text)
+
+    def test_answer_provider_tool_internet_false(self):
+        result = handle_project_memory_os_answer_command(
+            args=self._answer_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.summary["provider_tool_internet"])
+        self.assertIn("provider_tool_internet: False", result.text)
+
+    def test_answer_persistence_false(self):
+        result = handle_project_memory_os_answer_command(
+            args=self._answer_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.summary["persistence"])
+        self.assertIn("persistence: False", result.text)
+
+    def test_answer_no_match_query_returns_not_ok(self):
+        result = handle_project_memory_os_answer_command(
+            args=self._answer_args(query="unrelated quantum plasma topic xyz"),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertEqual(result.summary.get("selected_count"), 0)
+        self.assertEqual(result.answer, "")
+
+    def test_answer_command_has_no_persistence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = set(Path(tmp).rglob("*"))
+            handle_project_memory_os_answer_command(
+                args=self._answer_args(),
+                clock=_FIXED_CLOCK,
+            )
+            after = set(Path(tmp).rglob("*"))
+            self.assertEqual(before, after)
+
+    def test_status_command_unchanged_after_answer_surface(self):
+        status = handle_project_memory_os_status_command(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        self.assertTrue(status.ok)
+        self.assertIn("JARVIS Project Memory OS", status.text)
+
+    def test_demo_command_unchanged_after_answer_surface(self):
+        result = handle_project_memory_os_demo_command(clock=_FIXED_CLOCK)
+        self.assertTrue(result.ok)
+        self.assertIn("JARVIS Project Memory OS Demo", result.text)
+
+    def test_candidate_command_unchanged_after_answer_surface(self):
+        result = handle_project_memory_os_candidates_command(
+            args=["--text", _REVIEW_TEXT],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertEqual(result.summary["truth_record_count"], 0)
+
+    def test_retrieve_preview_command_unchanged_after_answer_surface(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=[
+                "--text",
+                _PREVIEW_TEXT,
+                "--query",
+                _PREVIEW_QUERY,
+                "--owner-note",
+                "owner confirms",
+            ],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertFalse(result.summary["answer_generation"])
+        self.assertIn("answer_generation: False", result.text)
 
 
 if __name__ == "__main__":
