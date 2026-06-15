@@ -31,6 +31,10 @@ from core.services.v4.knowledge_ingestion_dry_run import (
     IngestionStage,
     owner_visible_ingestion_summary,
 )
+from core.services.v4.tool_internet_candidate_safety_gate import (
+    evaluate_candidate_safety,
+    external_candidate_confirmation_allowed,
+)
 from core.services.v4.memory_conflict_dedupe_preview import (
     build_conflict_dedupe_preview_report,
     detect_candidate_record_conflicts,
@@ -296,6 +300,7 @@ def _compute_confirm_blockers(
     candidate: EvidenceCandidate,
     session: OwnerReviewSession,
     store: ProjectMemoryStore | None = None,
+    owner_confirmation_present: bool = False,
 ) -> list[str]:
     blockers: list[str] = []
     validation = validate_evidence_candidate(candidate)
@@ -306,8 +311,16 @@ def _compute_confirm_blockers(
         blockers.append("blocked_candidate")
     if not candidate.has_citation():
         blockers.append("missing_citation")
-    if validation.external_source_present:
-        blockers.append("external_source_blocked_until_s2f_m9")
+
+    preview_store = store or _preview_store(session)
+    conflict_store = _preview_store(session) or store
+    allowed, safety_blockers = external_candidate_confirmation_allowed(
+        candidate,
+        store=conflict_store,
+        owner_confirmation_present=owner_confirmation_present,
+    )
+    if not allowed:
+        blockers.extend(safety_blockers)
 
     review_state = session.candidate_states.get(candidate.candidate_id, OwnerReviewState.PENDING.value)
     if review_state == OwnerReviewState.BLOCKED.value:
@@ -316,11 +329,12 @@ def _compute_confirm_blockers(
     if _dry_run_blocked(session):
         blockers.append("dry_run_report_blocked")
 
-    preview_store = store or _preview_store(session)
-    if preview_store is not None:
-        for conflict in detect_candidate_record_conflicts(preview_store, [candidate]):
+    if conflict_store is not None:
+        for conflict in detect_candidate_record_conflicts(conflict_store, [candidate]):
             if conflict.blocked:
-                blockers.append(f"conflict_blocker:{conflict.conflict_id}")
+                blocker = f"conflict_blocker:{conflict.conflict_id}"
+                if blocker not in blockers:
+                    blockers.append(blocker)
     else:
         conflict_report = build_conflict_dedupe_preview_report(
             store=None,
@@ -328,7 +342,9 @@ def _compute_confirm_blockers(
         )
         for conflict in conflict_report.conflicts:
             if candidate.candidate_id in conflict.candidate_ids and conflict.blocked:
-                blockers.append(f"conflict_blocker:{conflict.conflict_id}")
+                blocker = f"conflict_blocker:{conflict.conflict_id}"
+                if blocker not in blockers:
+                    blockers.append(blocker)
 
     return sorted(set(blockers))
 
@@ -462,7 +478,17 @@ def get_review_candidate_details(
         if candidate_id in group.candidate_ids
     ]
 
-    confirm_blockers = _compute_confirm_blockers(candidate, session, store=preview_store)
+    safety_result = evaluate_candidate_safety(
+        candidate,
+        store=preview_store,
+        owner_confirmation_present=False,
+    )
+    confirm_blockers = _compute_confirm_blockers(
+        candidate,
+        session,
+        store=preview_store,
+        owner_confirmation_present=False,
+    )
     can_confirm = not confirm_blockers
 
     card = next(
@@ -485,6 +511,7 @@ def get_review_candidate_details(
             "candidate_metadata": dict(
                 session.metadata.get("candidate_overrides", {}).get(candidate_id, {})
             ),
+            "safety_gate_result": safety_result.as_dict(),
         },
     )
 
@@ -539,8 +566,13 @@ def _apply_confirm(
     candidate: EvidenceCandidate,
     decision: OwnerReviewDecision,
 ) -> OwnerReviewDecisionResult:
-    details = get_review_candidate_details(session, candidate.candidate_id)
-    if not details.can_confirm:
+    confirm_blockers = _compute_confirm_blockers(
+        candidate,
+        session,
+        store=store,
+        owner_confirmation_present=True,
+    )
+    if confirm_blockers:
         return OwnerReviewDecisionResult(
             decision_id=decision.decision_id,
             action=decision.action,
@@ -548,8 +580,8 @@ def _apply_confirm(
             candidate_id=candidate.candidate_id,
             record_id=None,
             reason="confirm_blocked",
-            warnings=list(details.confirm_blockers),
-            metadata={"confirm_blockers": details.confirm_blockers},
+            warnings=list(confirm_blockers),
+            metadata={"confirm_blockers": confirm_blockers},
         )
 
     load_result = candidate_to_project_memory_load_result(

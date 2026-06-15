@@ -120,11 +120,40 @@ def _provider_candidate(**kwargs):
                 source_ref="provider:response-1",
                 boundary_kind=CitationBoundaryKind.SUMMARY.value,
                 summary_text="provider summary output",
+                captured_at=CAPTURED,
+                observed_at=CAPTURED,
+                source_timestamp=CAPTURED,
                 clock=CLOCK,
             )
         ],
         "authority": "provider_output",
         "confidence": 0.7,
+        "clock": CLOCK,
+    }
+    defaults.update(kwargs)
+    return create_evidence_candidate(**defaults)
+
+
+def _internet_candidate(**kwargs):
+    defaults = {
+        "candidate_type": "external_evidence",
+        "key": "internet_fact_key",
+        "value": "internet evidence value",
+        "citations": [
+            create_citation(
+                source_type=CitationSourceType.INTERNET_SOURCE.value,
+                source_url="https://example.com/evidence",
+                source_ref="web:example",
+                boundary_kind=CitationBoundaryKind.QUOTE.value,
+                quote_text="internet evidence quote",
+                captured_at=CAPTURED,
+                observed_at=CAPTURED,
+                source_timestamp=CAPTURED,
+                clock=CLOCK,
+            )
+        ],
+        "authority": "internet",
+        "confidence": 0.8,
         "clock": CLOCK,
     }
     defaults.update(kwargs)
@@ -215,14 +244,13 @@ class OwnerReviewControlSurfaceTests(unittest.TestCase):
         self.assertFalse(details.can_confirm)
         self.assertIn("missing_citation", details.confirm_blockers)
 
-    def test_get_review_candidate_details_blocks_external_provider_tool_internet_before_s2f_m9(
-        self,
-    ):
+    def test_get_review_candidate_details_blocks_provider_candidate_from_confirm(self):
         candidate = _provider_candidate()
         session = create_review_session_from_candidates([candidate], clock=CLOCK)
         details = get_review_candidate_details(session, candidate.candidate_id)
         self.assertFalse(details.can_confirm)
-        self.assertIn("external_source_blocked_until_s2f_m9", details.confirm_blockers)
+        self.assertIn("provider_cannot_own_truth", details.confirm_blockers)
+        self.assertIn("safety_gate_result", details.metadata)
 
     def test_get_review_candidate_details_allows_valid_repo_test_owner_document_candidate(self):
         for factory in (_owner_candidate, _repo_candidate):
@@ -349,7 +377,7 @@ class OwnerReviewControlSurfaceTests(unittest.TestCase):
         self.assertEqual(results[0].status, OwnerDecisionStatus.BLOCKED.value)
         self.assertEqual(len(store.list_records()), 0)
 
-    def test_confirm_external_provider_tool_internet_candidate_blocked_before_s2f_m9(self):
+    def test_confirm_provider_candidate_remains_blocked_from_confirm(self):
         candidate = _provider_candidate()
         session = create_review_session_from_candidates([candidate], clock=CLOCK)
         store = ProjectMemoryStore(clock=CLOCK)
@@ -357,6 +385,41 @@ class OwnerReviewControlSurfaceTests(unittest.TestCase):
             action=OwnerReviewAction.CONFIRM.value,
             candidate_ids=[candidate.candidate_id],
             owner_note="attempt confirm",
+            clock=CLOCK,
+        )
+        results = apply_owner_review_decision(session, store, decision, clock=CLOCK)
+        self.assertEqual(results[0].status, OwnerDecisionStatus.BLOCKED.value)
+        self.assertEqual(len(store.list_records()), 0)
+
+    def test_owner_review_details_include_safety_gate_metadata_for_external_candidate(self):
+        candidate = _internet_candidate()
+        session = create_review_session_from_candidates([candidate], clock=CLOCK)
+        details = get_review_candidate_details(session, candidate.candidate_id)
+        self.assertIn("safety_gate_result", details.metadata)
+        self.assertFalse(details.can_confirm)
+
+    def test_safe_internet_candidate_can_be_confirmed_with_explicit_decision_after_s2f_m9(self):
+        candidate = _internet_candidate()
+        session = create_review_session_from_candidates([candidate], clock=CLOCK)
+        store = ProjectMemoryStore(clock=CLOCK)
+        decision = build_owner_review_decision(
+            action=OwnerReviewAction.CONFIRM.value,
+            candidate_ids=[candidate.candidate_id],
+            owner_note="owner confirms internet evidence",
+            clock=CLOCK,
+        )
+        results = apply_owner_review_decision(session, store, decision, clock=CLOCK)
+        self.assertEqual(results[0].status, OwnerDecisionStatus.APPLIED.value)
+        self.assertEqual(len(store.list_records()), 1)
+
+    def test_unsafe_external_candidate_remains_blocked(self):
+        candidate = _internet_candidate(safety_marker="blocked")
+        session = create_review_session_from_candidates([candidate], clock=CLOCK)
+        store = ProjectMemoryStore(clock=CLOCK)
+        decision = build_owner_review_decision(
+            action=OwnerReviewAction.CONFIRM.value,
+            candidate_ids=[candidate.candidate_id],
+            owner_note="attempt confirm unsafe",
             clock=CLOCK,
         )
         results = apply_owner_review_decision(session, store, decision, clock=CLOCK)
