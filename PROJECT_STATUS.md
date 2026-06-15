@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (Stage 2G Owner Acceptance Record).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (Stage 2H Roadmap Amendment).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,14 +10,15 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit — STAGE_2G_OWNER_ACCEPTANCE |
-| **Active stage** | **Stage 2G** — Human-Visible Memory OS Runtime Integration |
-| **Latest completed checkpoint** | **S2G-M7** — Human-Visible Memory OS Acceptance Demo |
-| **Latest checkpoint** | **S2G-M7** — Human-Visible Memory OS Acceptance Demo |
+| **HEAD** | pending commit — STAGE_2H_ROADMAP_AMENDMENT |
+| **Active stage** | **Stage 2H** — Normal Chat Memory Integration (planning) |
+| **Latest completed checkpoint** | **POST-S2G-M0 / S2G-M7** — Stage 2G accepted |
+| **Latest checkpoint** | **POST-S2G-M0** — Stage 2H Roadmap Amendment |
 | **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
 | **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
 | **Owner Stage 2G acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
-| **Next allowed action** | **OWNER_GOVERNANCE_DECISION_REQUIRED_FOR_NEXT_ROADMAP_STAGE_OR_RELEASE** |
+| **Next allowed checkpoint** | **S2H-M0** — Normal Chat Entry Audit |
+| **Next allowed action** | Execute **S2H-M0** — Normal Chat Entry Audit |
 | **Stage 2G command surfaces** | **Accepted** — S2G-M1..M6 verified in S2G-M7 acceptance demo |
 | **Owner release acceptance** | **Pending** — product release not authorized |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
@@ -32,57 +33,53 @@ Repository evidence wins over documentation when they disagree.
 
 ---
 
-## 2. S2G-M7 Acceptance Demo (verify-only)
+## 2. Stage 2H Planning (POST-S2G-M0)
 
-Human-visible acceptance demo executed for all Stage 2G Memory OS command surfaces. **No runtime code changes.**
+Owner governance decision: **continue next roadmap stage**; release/tag remain blocked separately.
 
-Commands verified (in-memory only; no persistence, auto-confirm, provider/tool/internet, tag/release):
+**Stage 2H — Normal Chat Memory Integration:** use accepted Stage 2G command surfaces as safety baseline; introduce restricted normal-chat memory step by step so owner feels memory during normal JARVIS use.
 
-- `memory project-os status` — Stage 2F **COMPLETE AND ACCEPTED** / **ACCEPTED_WITH_NOTES** visible
-- `memory project-os demo` — verdict **pass**; `auto_persist: False`, `auto_confirm: False`, `release_tag_created: False`
-- `memory project-os candidates` — `candidate_only: True`; truth records **0**
-- `memory project-os candidate-details` — citation/provenance visible
-- `memory project-os review --action confirm-first` — explicit confirm creates in-memory truth (`Store truth record count: 1`)
-- `memory project-os retrieve-preview` — selected memory + evidence refs; `provider_tool_internet: False`
-- `memory project-os answer` — `answer_source: confirmed_memory_only`; `provider_tool_internet: False`
-- `memory project-os owner-report` — health/safety pass; `persistence: False`, `auto_fix: False`
+Checkpoint order (roadmap amended; **S2H-M0 not started**):
 
-**Also available:** status (S2G-M1), demo (S2G-M2), candidate review (S2G-M3), retrieve-preview (S2G-M4), answer (S2G-M5), owner-report (S2G-M6)
+| Checkpoint | Purpose |
+|------------|---------|
+| **S2H-M0** | Normal chat entry audit — no behavior change |
+| **S2H-M1** | Memory intent detection preview only |
+| **S2H-M2** | Normal chat retrieval preview |
+| **S2H-M3** | Restricted normal chat memory answer (confirmed only + provenance) |
+| **S2H-M4** | Memory correction feedback loop (candidate-only; explicit confirm) |
+| **S2H-M5** | Safety refusal / UNKNOWN guard |
+| **S2H-M6** | Human-visible normal chat acceptance demo |
+
+**Blocked through Stage 2H:** release/tag, persistent bulk import, autonomous browsing/tool/provider learning, UI/menu browser, graph/vector/RAG production, LoRA/QLoRA, hidden auto-save/confirm, normal chat memory without evidence/provenance.
 
 ---
 
-## 3. Test Evidence Summary
+## 3. Stage 2G (accepted baseline)
+
+S2G-M7 acceptance demo complete; owner **ACCEPTED_WITH_NOTES** (2026-06-15). Command surfaces: status, demo, candidates, candidate-details, review, retrieve-preview, answer, owner-report.
+
+---
+
+## 4. Test Evidence Summary
 
 | Suite | Result |
 |-------|--------|
-| Full `unittest discover` | **3794 OK, 1 skipped** (prior baseline; not rerun in S2G-M7) |
-| Learning Brain eval | **19/19 PASS** |
-| `tests.test_v4_project_memory_os_command_surface` | **106/106 PASS** |
-| `tests.test_v4_text_cli` | **47/47 PASS** |
-| `tests.test_v4_identity_status_state` | **21/21 PASS** |
-| Targeted S2G-M7 validation | **All targeted suites PASS** |
+| Full `unittest discover` | **3794 OK, 1 skipped** (prior baseline; not rerun) |
+| Learning Brain eval | **19/19 PASS** (prior S2G-M7) |
+| `tests.test_v4_project_memory_os_command_surface` | **106/106 PASS** (prior S2G-M7) |
+| Targeted S2G-M7 validation | **All targeted suites PASS** (prior) |
 
 ---
 
-## 4. Blocked Work
+## 5. Blocked Work
 
 | Blocker | Until |
 |---------|-------|
 | **v5.0.0 tag / push** | Separate owner release authorization |
 | **Product release acceptance** | Owner release decision |
-| **Next stage / roadmap amendment** | Owner governance decision (`OWNER_GOVERNANCE_DECISION_REQUIRED_FOR_NEXT_ROADMAP_STAGE_OR_RELEASE`) |
-| **Persistent bulk import / UI / autonomous learning** | Not in Stage 2G default |
-
----
-
-## 5. Stage 2G Owner Acceptance
-
-Owner decision recorded: **Stage 2G Human-Visible Memory OS Integration — ACCEPTED_WITH_NOTES** (2026-06-15).
-
-- S2G-M7 acceptance demo proof complete; all 8 owner-visible commands verified
-- Stage 2F **COMPLETE AND ACCEPTED** preserved
-- Release/tag remain blocked; owner product release pending
-- Next action requires owner governance for next roadmap stage or release
+| **Stage 2H implementation** | Per S2H-M0..M6 checkpoints |
+| **Persistent bulk import / UI / autonomous learning** | Not in Stage 2H default |
 
 ---
 
@@ -92,16 +89,11 @@ In-memory S2F wiring proven; truth only after explicit owner confirm.
 
 ---
 
-## 7. Owner-Visible Proof (S2G-M7)
+## 7. Owner-Visible Proof (S2G-M7 — prior)
 
 ```bash
 python main.py v4 memory project-os status
 python main.py v4 memory project-os demo
-python main.py v4 memory project-os candidates --text "Owner likes Hindi replies"
-python main.py v4 memory project-os candidate-details --text "Owner likes Hindi replies" --index 0
-python main.py v4 memory project-os review --text "Owner likes Hindi replies" --action confirm-first --owner-note "owner confirms"
-python main.py v4 memory project-os retrieve-preview --text "Owner likes Hindi replies" --query "Hindi replies" --owner-note "owner confirms"
-python main.py v4 memory project-os answer --text "Owner likes Hindi replies" --query "What reply language does owner like?" --owner-note "owner confirms"
 python main.py v4 memory project-os owner-report --text "Owner likes Hindi replies" --query "Hindi replies" --owner-note "owner confirms"
 ```
 

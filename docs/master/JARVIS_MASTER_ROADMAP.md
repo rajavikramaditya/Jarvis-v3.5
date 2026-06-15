@@ -491,6 +491,15 @@ A0 Operability Cleanup
    → S2G-M5 Restricted Memory-Augmented Answer Path
    → S2G-M6 Memory Health / Conflict / Safety Owner Report
    → S2G-M7 Human-Visible Memory OS Acceptance Demo
+   → POST-S2G-M0 Owner Authorization + Stage 2H Roadmap Amendment (governance only)
+   → Stage 2H — Normal Chat Memory Integration
+   → S2H-M0 Normal Chat Entry Audit
+   → S2H-M1 Memory Intent Detection Preview
+   → S2H-M2 Normal Chat Retrieval Preview
+   → S2H-M3 Restricted Normal Chat Memory Answer
+   → S2H-M4 Memory Correction Feedback Loop
+   → S2H-M5 Normal Chat Safety Refusal / Unknown Guard
+   → S2H-M6 Human-Visible Normal Chat Acceptance Demo
 ```
 
 Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
@@ -5572,6 +5581,192 @@ Interaction transcript covering: memory status, demo run, candidate review, retr
 - demo executed with evidence;
 - owner accepts or rejects human-visible integration outcome explicitly;
 - release/tag remain blocked until separate owner governance if not accepted;
+- next stage requires new roadmap amendment (POST-S2G-M0 / Stage 2H).
+
+---
+
+# POST-S2G-M0 — Owner Authorization + Stage 2H Roadmap Amendment
+
+## POST-S2G-M0.1 Purpose
+
+Record owner decision to authorize **Stage 2H — Normal Chat Memory Integration** after accepted Stage 2G (S2G-M1..M7, owner acceptance **ACCEPTED_WITH_NOTES**). Amend this roadmap with S2H-M0..M6 checkpoints. **No runtime implementation** in this checkpoint. Release/tag remain blocked per separate owner governance.
+
+## POST-S2G-M0.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Stage 2H section + sequence update |
+| `PROJECT_STATUS.md` | Record POST-S2G-M0 / Stage 2H planning; set next allowed checkpoint |
+
+## POST-S2G-M0.3 Exit criteria
+
+- Stage 2H S2H-M0..M6 committed in roadmap;
+- `PROJECT_STATUS.md` records Stage 2G **ACCEPTED_WITH_NOTES** and next allowed checkpoint = **S2H-M0 only**;
+- release/tag remain blocked;
+- no runtime code changed.
+
+---
+
+# Stage 2H — Normal Chat Memory Integration
+
+## Stage 2H.1 Purpose
+
+Use accepted Stage 2G Memory OS command surfaces as the **safety baseline**, then introduce restricted normal-chat memory behavior step by step. The owner should **feel memory naturally during normal JARVIS use** — not only via explicit `memory project-os` commands.
+
+Stage 2H does **not** authorize tag/release, persistent bulk import, autonomous browsing/tool/provider learning, UI/menu browser, graph/vector/RAG production, LoRA/QLoRA, hidden auto-save, hidden auto-confirm, or normal chat memory without evidence/provenance.
+
+## Stage 2H.2 Dependencies
+
+Stage 2H depends on:
+
+- Stage 2F Memory OS wiring **COMPLETE AND ACCEPTED** (S2F-M1..M10);
+- Stage 2G Human-Visible Memory OS Runtime Integration **ACCEPTED_WITH_NOTES** (S2G-M1..M7);
+- S2G command surfaces as safety reference (status, demo, review, retrieve-preview, answer, owner-report).
+
+## Stage 2H.3 Mandatory integration rules
+
+1. **Confirmed memory only** for truth-bearing normal chat answers; candidates remain candidate-only until explicit owner confirm.
+2. **Evidence/provenance visible** in every memory-augmented normal chat response.
+3. **No provider/tool/internet truth** in memory answers; no hidden persistence beyond already authorized scope.
+4. **Preview before answer** where checkpoint scope requires it (S2H-M1, S2H-M2).
+5. **UNKNOWN / clarification** when memory is missing, conflicting, unsafe, or unconfirmed (S2H-M5).
+6. **No release/tag** unless owner separately authorizes after S2H-M6 acceptance demo.
+7. **No autonomous learning** from normal chat without explicit owner confirmation path (S2H-M4).
+
+## Stage 2H.4 Blocked through Stage 2H (unless checkpoint explicitly authorizes)
+
+| Blocked item | Notes |
+|---|---|
+| Tag `v5.0.0` / product release acceptance | Separate owner governance; not Stage 2H default exit |
+| Persistent bulk import / directory scan | Not in Stage 2H |
+| Autonomous browsing / tool / provider learning | Not in Stage 2H |
+| UI / menu browser | Not in Stage 2H |
+| Graph / vector / RAG production | Not in Stage 2H |
+| LoRA / QLoRA | Not in Stage 2H |
+| Hidden auto-save / hidden auto-confirm | Forbidden |
+| Normal chat memory without evidence/provenance | Forbidden |
+
+## Stage 2H.5 Test strategy policy
+
+| Checkpoint type | Policy |
+|---|---|
+| S2H-M0 audit | Read-only path mapping; no behavior change |
+| S2H-M1..M5 integration | Targeted unit tests + owner-visible proof per checkpoint |
+| S2H-M6 acceptance demo | Owner-visible normal chat interaction script + targeted validation |
+
+Full discover recommended before S2H-M6 owner sign-off.
+
+## Stage 2H.6 Integration seam (reference)
+
+Normal chat entry through `main.py` / `text_cli.py` / chat shell routes. Stage 2H checkpoints wire memory behavior at approved seams only; S2G command surfaces remain the safety baseline and regression reference.
+
+---
+
+# S2H-M0 — Normal Chat Entry Audit
+
+## S2H-M0.1 Purpose
+
+Verify the actual normal chat path. Identify where v4 text CLI / `main.py` / chat shell routes normal user text. **No behavior change.**
+
+## S2H-M0.2 Allowed files
+
+Finalize at checkpoint start. Expected: audit notes in checkpoint report and/or `PROJECT_STATUS.md`; path map only.
+
+**New-file budget:** 0.
+
+## S2H-M0.3 Forbidden actions
+
+- Runtime behavior changes
+- New memory answer paths
+- Tag/release
+
+## S2H-M0.4 Exit criteria
+
+- normal chat entry path documented with evidence;
+- next allowed checkpoint = **S2H-M1 only**.
+
+---
+
+# S2H-M1 — Memory Intent Detection Preview
+
+## S2H-M1.1 Purpose
+
+Detect when a normal user message might need memory. **Preview only** — no answer changes.
+
+## S2H-M1.2 Exit criteria
+
+- intent detection preview visible to owner/debug surface;
+- no final answer mutation;
+- next allowed checkpoint = **S2H-M2 only**.
+
+---
+
+# S2H-M2 — Normal Chat Retrieval Preview
+
+## S2H-M2.1 Purpose
+
+For normal user questions, show selected confirmed memory preview. **No final memory answer yet.**
+
+## S2H-M2.2 Exit criteria
+
+- retrieval preview from confirmed memory in normal chat context;
+- evidence/provenance visible;
+- next allowed checkpoint = **S2H-M3 only**.
+
+---
+
+# S2H-M3 — Restricted Normal Chat Memory Answer
+
+## S2H-M3.1 Purpose
+
+Allow normal chat to answer from **confirmed memory only**. Must show evidence/provenance. No provider/tool/internet truth. No persistence beyond already authorized scope.
+
+## S2H-M3.2 Exit criteria
+
+- restricted normal chat answer path proven;
+- `confirmed_memory_only` + provenance visible;
+- next allowed checkpoint = **S2H-M4 only**.
+
+---
+
+# S2H-M4 — Memory Correction Feedback Loop
+
+## S2H-M4.1 Purpose
+
+Owner can say correction/feedback in normal chat. **Candidate-only by default.** Explicit owner confirmation required before truth update.
+
+## S2H-M4.2 Exit criteria
+
+- correction creates candidate, not automatic truth;
+- explicit confirm path required;
+- next allowed checkpoint = **S2H-M5 only**.
+
+---
+
+# S2H-M5 — Normal Chat Safety Refusal / Unknown Guard
+
+## S2H-M5.1 Purpose
+
+If memory is missing, conflicting, unsafe, or unconfirmed, JARVIS must say **UNKNOWN** / ask clarification. **No fake intelligence.**
+
+## S2H-M5.2 Exit criteria
+
+- refusal/unknown guard proven for unsafe/missing/unconfirmed cases;
+- next allowed checkpoint = **S2H-M6 only**.
+
+---
+
+# S2H-M6 — Human-Visible Normal Chat Acceptance Demo
+
+## S2H-M6.1 Purpose
+
+Owner runs normal chat examples and accepts/rejects Stage 2H integration outcome. **No tag/release unless separately authorized.**
+
+## S2H-M6.2 Exit criteria
+
+- normal chat acceptance demo executed with evidence;
+- owner accepts or rejects Stage 2H outcome explicitly;
+- release/tag remain blocked until separate owner governance if not accepted;
 - next stage requires new roadmap amendment.
 
 ---
@@ -5694,10 +5889,20 @@ If any new file is created outside the checkpoint list, the checkpoint fails.
 | S2G-M5 | 0–3 | 0–2 | 0 | 2–5 |
 | S2G-M6 | 0–2 | 0–1 | 0 | 1–3 |
 | S2G-M7 | 0–2 | 0–1 | 0–1 | 1–4 |
+| POST-S2G-M0 | 0 | 0 | 0 | 0 |
+| S2H-M0 | 0 | 0 | 0–1 | 0–1 |
+| S2H-M1 | 0–2 | 0–1 | 0 | 1–3 |
+| S2H-M2 | 0–2 | 0–1 | 0 | 1–3 |
+| S2H-M3 | 0–3 | 0–2 | 0 | 2–5 |
+| S2H-M4 | 0–3 | 0–2 | 0 | 2–5 |
+| S2H-M5 | 0–2 | 0–1 | 0 | 1–3 |
+| S2H-M6 | 0–2 | 0–1 | 0–1 | 1–4 |
 
 Maximum new planned files through Stage 2F Memory OS Implementation: **finalize per checkpoint at start** (ranges above); no audit doc checkpoints in Stage 2F.
 
 Maximum new planned files through Stage 2G Human-Visible Memory OS Runtime Integration: **finalize per checkpoint at start** (ranges above).
+
+Maximum new planned files through Stage 2H Normal Chat Memory Integration: **finalize per checkpoint at start** (ranges above).
 
 Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
 
