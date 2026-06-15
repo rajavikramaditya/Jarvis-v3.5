@@ -20,6 +20,7 @@
 
 import argparse
 import json
+import re
 import shlex
 import sys
 from dataclasses import dataclass
@@ -94,6 +95,17 @@ MEMORY_HELP_COMMAND_PREFIX = "memory help"
 MEMORY_COMMAND_PREFIX = "memory"
 MEMORY_OS_PATH_FLAG = "--memory-os-path"
 MEMORY_INTENT_PREVIEW_FLAG = "--memory-intent-preview"
+MEMORY_RETRIEVAL_PREVIEW_FLAG = "--memory-retrieval-preview"
+MEMORY_TEXT_FLAG = "--memory-text"
+OWNER_NOTE_FLAG = "--owner-note"
+_NORMAL_CHAT_RETRIEVAL_PREVIEW_DEFAULT_OWNER_NOTE = (
+    "owner confirms normal chat retrieval preview"
+)
+_NORMAL_CHAT_KV_FLAG_PATTERN = re.compile(
+    rf"(?P<flag>{re.escape(MEMORY_TEXT_FLAG)}|{re.escape(OWNER_NOTE_FLAG)})\s+"
+    r'(?:"([^"]*)"|\'([^\']*)\'|(\S+))',
+    re.IGNORECASE,
+)
 EXPORT_OUTPUT_PATH_FLAG = "--output-path"
 CORRECTION_INTENT_LIMITATION = "correction_intent:pending"
 CORRECTION_SUPERSESSION_DEFERRED_LIMITATION = "supersession_deferred_to_s2c_m6"
@@ -3271,7 +3283,9 @@ def v4_cli_main(argv=None) -> int:
         return 2
 
     goal = args.goal.strip()
-    goal, show_memory_intent_preview = _split_memory_intent_preview_flag(goal)
+    goal, show_memory_intent_preview, show_retrieval_preview, memory_text, owner_note = (
+        _parse_normal_chat_stage2h_flags(goal)
+    )
     if is_memory_help_command(goal):
         print(execute_memory_help_command(goal))
         return 0
@@ -3356,6 +3370,13 @@ def v4_cli_main(argv=None) -> int:
             )
         if show_memory_intent_preview:
             response = _append_memory_intent_preview(response, result)
+        if show_retrieval_preview:
+            response = _append_normal_chat_retrieval_preview(
+                response,
+                query_text=goal,
+                memory_text=memory_text,
+                owner_note=owner_note,
+            )
         print(response)
 
     code = exit_code_for_result(result)
@@ -3383,13 +3404,33 @@ def v4_command_help_line() -> str:
     )
 
 
+def _parse_normal_chat_stage2h_flags(
+    goal: str,
+) -> tuple[str, bool, bool, str | None, str | None]:
+    text = str(goal or "").strip()
+    show_intent_preview = MEMORY_INTENT_PREVIEW_FLAG in text
+    show_retrieval_preview = MEMORY_RETRIEVAL_PREVIEW_FLAG in text
+    memory_text: str | None = None
+    owner_note: str | None = None
+
+    for match in _NORMAL_CHAT_KV_FLAG_PATTERN.finditer(text):
+        flag = match.group("flag").lower()
+        value = match.group(2) or match.group(3) or match.group(4) or ""
+        if flag == MEMORY_TEXT_FLAG.lower():
+            memory_text = value.strip() or None
+        elif flag == OWNER_NOTE_FLAG.lower():
+            owner_note = value.strip() or None
+
+    text = _NORMAL_CHAT_KV_FLAG_PATTERN.sub("", text)
+    text = text.replace(MEMORY_RETRIEVAL_PREVIEW_FLAG, "")
+    text = text.replace(MEMORY_INTENT_PREVIEW_FLAG, "")
+    cleaned_goal = " ".join(text.split())
+    return cleaned_goal, show_intent_preview, show_retrieval_preview, memory_text, owner_note
+
+
 def _split_memory_intent_preview_flag(goal: str) -> tuple[str, bool]:
-    stripped = str(goal or "").strip()
-    if MEMORY_INTENT_PREVIEW_FLAG not in stripped:
-        return stripped, False
-    without_flag = stripped.replace(MEMORY_INTENT_PREVIEW_FLAG, "")
-    without_flag = " ".join(without_flag.split())
-    return without_flag, True
+    cleaned_goal, show_intent_preview, _, _, _ = _parse_normal_chat_stage2h_flags(goal)
+    return cleaned_goal, show_intent_preview
 
 
 def _memory_intent_preview_needed_label(memory_decision_summary: dict | None) -> str:
@@ -3445,6 +3486,119 @@ def _append_memory_intent_preview(response: str, result: V4RuntimeBridgeResult) 
     return f"{base}\n\n{preview}"
 
 
+def _render_normal_chat_retrieval_preview_error(message: str) -> str:
+    return "\n".join(
+        [
+            "Normal chat retrieval preview:",
+            f"error: {message}",
+            "selected_count: 0",
+            "evidence_ref_count: 0",
+            "answer_changed: False",
+            "answer_generation: False",
+            "persistence: False",
+            "provider_tool_internet: False",
+        ]
+    )
+
+
+def render_normal_chat_retrieval_preview(
+    query_text: str,
+    *,
+    memory_text: str,
+    owner_note: str | None = None,
+) -> str:
+    from core.services.v4.memory_retrieval_gate import (
+        RetrievalMode,
+        RetrievalQuery,
+        RetrievalScope,
+        owner_visible_retrieval_summary,
+        retrieve_project_memory,
+    )
+    from core.services.v4.project_memory_os_command_surface import (
+        _confirm_first_candidate_in_memory,
+    )
+    from core.services.v4.temporal_awareness import FixedTemporalClock
+
+    cleaned_memory_text = str(memory_text or "").strip()
+    if not cleaned_memory_text:
+        return _render_normal_chat_retrieval_preview_error(
+            "missing_required_flag:--memory-text",
+        )
+
+    cleaned_query = str(query_text or "").strip()
+    if not cleaned_query:
+        return _render_normal_chat_retrieval_preview_error("missing_query_text")
+
+    note = str(owner_note or "").strip() or _NORMAL_CHAT_RETRIEVAL_PREVIEW_DEFAULT_OWNER_NOTE
+    clock = FixedTemporalClock("2026-06-15T00:00:00Z")
+
+    try:
+        store, _, _ = _confirm_first_candidate_in_memory(
+            cleaned_memory_text,
+            note,
+            clock,
+        )
+    except ValueError as exc:
+        return _render_normal_chat_retrieval_preview_error(str(exc))
+
+    retrieval_result = retrieve_project_memory(
+        store,
+        RetrievalQuery(
+            query_text=cleaned_query,
+            scope=RetrievalScope.PROJECT.value,
+            mode=RetrievalMode.TRUTH.value,
+            max_records=3,
+            max_evidence_refs=5,
+            relevance_threshold=0.1,
+            include_historical=False,
+            include_candidates=False,
+            require_evidence=True,
+        ),
+        clock=clock,
+    )
+    retrieval_summary = owner_visible_retrieval_summary(retrieval_result)
+    selected_cards = retrieval_summary.get("selected_cards", [])
+    why_selected = selected_cards[0].get("why_selected", []) if selected_cards else []
+
+    return "\n".join(
+        [
+            "Normal chat retrieval preview:",
+            f"query: {cleaned_query}",
+            f"selected_count: {retrieval_summary.get('selected_count', 0)}",
+            f"evidence_ref_count: {retrieval_summary.get('evidence_ref_count', 0)}",
+            f"selected_memory_ids: {retrieval_result.selected_record_ids()}",
+            f"why_selected: {why_selected}",
+            "answer_changed: False",
+            "answer_generation: False",
+            "persistence: False",
+            "provider_tool_internet: False",
+        ]
+    )
+
+
+def _append_normal_chat_retrieval_preview(
+    response: str,
+    *,
+    query_text: str,
+    memory_text: str | None,
+    owner_note: str | None,
+) -> str:
+    if not memory_text:
+        preview = _render_normal_chat_retrieval_preview_error(
+            "missing_required_flag:--memory-text",
+        )
+    else:
+        preview = render_normal_chat_retrieval_preview(
+            query_text,
+            memory_text=memory_text,
+            owner_note=owner_note,
+        )
+    base = str(response or "").rstrip()
+    if not base:
+        return preview
+    return f"{base}\n\n{preview}"
+
+
 def process_v4_goal_text(
     goal: str,
     *,
@@ -3458,7 +3612,9 @@ def process_v4_goal_text(
 ) -> str:
     """Plan-only v4 processing for owner chat shell; no runtime execution."""
     goal = goal.strip()
-    goal, show_memory_intent_preview = _split_memory_intent_preview_flag(goal)
+    goal, show_memory_intent_preview, show_retrieval_preview, memory_text, owner_note = (
+        _parse_normal_chat_stage2h_flags(goal)
+    )
     if is_memory_help_command(goal):
         return execute_memory_help_command(goal)
     if is_memory_teach_command(goal):
@@ -3522,6 +3678,13 @@ def process_v4_goal_text(
         )
     if show_memory_intent_preview:
         response = _append_memory_intent_preview(response, result)
+    if show_retrieval_preview:
+        response = _append_normal_chat_retrieval_preview(
+            response,
+            query_text=goal,
+            memory_text=memory_text,
+            owner_note=owner_note,
+        )
     return response
 
 

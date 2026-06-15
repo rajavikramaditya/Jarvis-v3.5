@@ -563,5 +563,88 @@ class V4MemoryIntentPreviewCliTests(unittest.TestCase):
         return stdout.getvalue()
 
 
+class V4NormalChatRetrievalPreviewCliTests(unittest.TestCase):
+    _PREVIEW_GOAL = "What language should you reply to me in?"
+    _RETRIEVAL_FLAG = "--memory-retrieval-preview"
+    _MEMORY_TEXT = "Owner likes Hindi replies"
+    _OWNER_NOTE = "owner confirms"
+
+    def _preview_goal(self, *, include_memory_text: bool = True, include_owner_note: bool = True) -> str:
+        parts = [self._PREVIEW_GOAL, self._RETRIEVAL_FLAG]
+        if include_memory_text:
+            parts.extend(["--memory-text", self._MEMORY_TEXT])
+        if include_owner_note:
+            parts.extend(["--owner-note", self._OWNER_NOTE])
+        return " ".join(parts)
+
+    def test_normal_chat_retrieval_preview_shows_preview_block(self):
+        out = self._run_v4(self._preview_goal())
+        self.assertIn("Normal chat retrieval preview:", out)
+        self.assertIn("selected_count:", out)
+
+    def test_normal_chat_retrieval_preview_includes_evidence_count(self):
+        out = self._run_v4(self._preview_goal())
+        self.assertIn("evidence_ref_count:", out)
+
+    def test_normal_chat_retrieval_preview_includes_safety_fields(self):
+        out = self._run_v4(self._preview_goal())
+        self.assertIn("answer_changed: False", out)
+        self.assertIn("answer_generation: False", out)
+        self.assertIn("persistence: False", out)
+        self.assertIn("provider_tool_internet: False", out)
+
+    def test_normal_chat_retrieval_preview_missing_memory_text_shows_error(self):
+        out = self._run_v4(self._preview_goal(include_memory_text=False))
+        self.assertIn("Normal chat retrieval preview:", out)
+        self.assertIn("missing_required_flag:--memory-text", out)
+
+    def test_normal_chat_retrieval_preview_without_flag_is_omitted(self):
+        out = self._run_v4(self._PREVIEW_GOAL)
+        self.assertNotIn("Normal chat retrieval preview:", out)
+
+    def test_memory_intent_preview_still_works_with_retrieval_preview_changes(self):
+        out = self._run_v4(f"{self._PREVIEW_GOAL} --memory-intent-preview")
+        self.assertIn("Memory intent preview:", out)
+
+    def test_memory_project_os_routes_still_work(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            status_code = v4_cli_main(["memory", "project-os", "status"])
+        self.assertEqual(status_code, 0)
+        status_out = stdout.getvalue()
+        self.assertIn("Project Memory OS", status_out)
+
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            demo_code = v4_cli_main(["memory", "project-os", "demo"])
+        self.assertEqual(demo_code, 0)
+        self.assertIn("Project Memory OS Demo", stdout.getvalue())
+
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            retrieve_code = v4_cli_main(
+                [
+                    "memory",
+                    "project-os",
+                    "retrieve-preview",
+                    "--text",
+                    self._MEMORY_TEXT,
+                    "--query",
+                    "Hindi replies",
+                    "--owner-note",
+                    self._OWNER_NOTE,
+                ]
+            )
+        self.assertEqual(retrieve_code, 0)
+        self.assertIn("Project Memory OS Retrieval Preview", stdout.getvalue())
+
+    def _run_v4(self, goal: str) -> str:
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main([goal])
+        self.assertEqual(code, 0)
+        return stdout.getvalue()
+
+
 if __name__ == "__main__":
     unittest.main()
