@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (Stage 2H Roadmap Amendment).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2H-M0 — Normal Chat Entry Audit).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,15 +10,15 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit — STAGE_2H_ROADMAP_AMENDMENT |
-| **Active stage** | **Stage 2H** — Normal Chat Memory Integration (planning) |
-| **Latest completed checkpoint** | **POST-S2G-M0 / S2G-M7** — Stage 2G accepted |
-| **Latest checkpoint** | **POST-S2G-M0** — Stage 2H Roadmap Amendment |
+| **HEAD** | pending commit — S2H-M0 |
+| **Active stage** | **Stage 2H** — Normal Chat Memory Integration |
+| **Latest completed checkpoint** | **S2H-M0** — Normal Chat Entry Audit |
+| **Latest checkpoint** | **S2H-M0** — Normal Chat Entry Audit |
 | **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
 | **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
 | **Owner Stage 2G acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
-| **Next allowed checkpoint** | **S2H-M0** — Normal Chat Entry Audit |
-| **Next allowed action** | Execute **S2H-M0** — Normal Chat Entry Audit |
+| **Next allowed checkpoint** | **S2H-M1** — Memory Intent Detection Preview |
+| **Next allowed action** | Execute **S2H-M1** — Memory Intent Detection Preview |
 | **Stage 2G command surfaces** | **Accepted** — S2G-M1..M6 verified in S2G-M7 acceptance demo |
 | **Owner release acceptance** | **Pending** — product release not authorized |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
@@ -33,68 +33,56 @@ Repository evidence wins over documentation when they disagree.
 
 ---
 
-## 2. Stage 2H Planning (POST-S2G-M0)
+## 2. S2H-M0 Audit (complete)
 
-Owner governance decision: **continue next roadmap stage**; release/tag remain blocked separately.
+Read-only audit of normal chat entry paths. **No runtime behavior change.**
 
-**Stage 2H — Normal Chat Memory Integration:** use accepted Stage 2G command surfaces as safety baseline; introduce restricted normal-chat memory step by step so owner feels memory during normal JARVIS use.
-
-Checkpoint order (roadmap amended; **S2H-M0 not started**):
-
-| Checkpoint | Purpose |
-|------------|---------|
-| **S2H-M0** | Normal chat entry audit — no behavior change |
-| **S2H-M1** | Memory intent detection preview only |
-| **S2H-M2** | Normal chat retrieval preview |
-| **S2H-M3** | Restricted normal chat memory answer (confirmed only + provenance) |
-| **S2H-M4** | Memory correction feedback loop (candidate-only; explicit confirm) |
-| **S2H-M5** | Safety refusal / UNKNOWN guard |
-| **S2H-M6** | Human-visible normal chat acceptance demo |
-
-**Blocked through Stage 2H:** release/tag, persistent bulk import, autonomous browsing/tool/provider learning, UI/menu browser, graph/vector/RAG production, LoRA/QLoRA, hidden auto-save/confirm, normal chat memory without evidence/provenance.
+- **Default normal chat:** `python main.py` → v5 `chat_shell` → `process_v4_goal_text` (`input_channel="v4_shell"`)
+- **v4 NL goal:** `python main.py v4 "<goal>"` → `_run_v4_pipeline` (`input_channel="v4_cli"`)
+- **Safe S2H-M1 seam:** post-pipeline hook in `process_v4_goal_text` before recall/answer render (preview only)
+- **Stage 2G baseline:** `memory project-os *` in `text_cli.py` → `project_memory_os_command_surface.py` (unchanged)
+- **Audit doc:** `docs/audits/STAGE_2H_NORMAL_CHAT_ENTRY_AUDIT.md`
 
 ---
 
-## 3. Stage 2G (accepted baseline)
+## 3. Stage 2H Roadmap (authorized)
 
-S2G-M7 acceptance demo complete; owner **ACCEPTED_WITH_NOTES** (2026-06-15). Command surfaces: status, demo, candidates, candidate-details, review, retrieve-preview, answer, owner-report.
+S2H-M1..M6: intent preview → retrieval preview → restricted answer → correction loop → UNKNOWN guard → acceptance demo. Release/tag blocked.
 
 ---
 
-## 4. Test Evidence Summary
+## 4. Stage 2G (accepted baseline)
+
+S2G-M7 demo complete; owner **ACCEPTED_WITH_NOTES** (2026-06-15).
+
+---
+
+## 5. Test Evidence Summary
 
 | Suite | Result |
 |-------|--------|
-| Full `unittest discover` | **3794 OK, 1 skipped** (prior baseline; not rerun) |
-| Learning Brain eval | **19/19 PASS** (prior S2G-M7) |
-| `tests.test_v4_project_memory_os_command_surface` | **106/106 PASS** (prior S2G-M7) |
+| Full `unittest discover` | **3794 OK, 1 skipped** (prior baseline; not rerun in S2H-M0) |
 | Targeted S2G-M7 validation | **All targeted suites PASS** (prior) |
 
 ---
 
-## 5. Blocked Work
+## 6. Blocked Work
 
 | Blocker | Until |
 |---------|-------|
 | **v5.0.0 tag / push** | Separate owner release authorization |
 | **Product release acceptance** | Owner release decision |
-| **Stage 2H implementation** | Per S2H-M0..M6 checkpoints |
+| **Stage 2H M1+ implementation** | Per S2H-M1..M6 checkpoints |
 | **Persistent bulk import / UI / autonomous learning** | Not in Stage 2H default |
 
 ---
 
-## 6. Stage 2F (accepted baseline)
+## 7. Owner-Visible Proof (S2H-M0)
 
-In-memory S2F wiring proven; truth only after explicit owner confirm.
-
----
-
-## 7. Owner-Visible Proof (S2G-M7 — prior)
+Audit evidence in `docs/audits/STAGE_2H_NORMAL_CHAT_ENTRY_AUDIT.md`. S2G regression commands unchanged:
 
 ```bash
 python main.py v4 memory project-os status
-python main.py v4 memory project-os demo
-python main.py v4 memory project-os owner-report --text "Owner likes Hindi replies" --query "Hindi replies" --owner-note "owner confirms"
 ```
 
 ---
