@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2F-M6 — Knowledge Ingestion Dry-Run Pipeline).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2F-M7 — Owner Review Control Surface).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,17 +10,17 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit (start `58413f1`) |
-| **Start HEAD (S2F-M6)** | `58413f1` — `feat: add memory conflict dedupe preview runtime` |
-| **Working tree** | S2F-M6 files staged after commit |
+| **HEAD** | pending commit (start `2b10431`) |
+| **Start HEAD (S2F-M7)** | `2b10431` — `feat: add knowledge ingestion dry run pipeline` |
+| **Working tree** | S2F-M7 files staged after commit |
 | **Active stage** | **Stage 2F** — Memory OS Implementation Wiring |
-| **Latest checkpoint** | **S2F-M6** — Knowledge Ingestion Dry-Run Pipeline |
+| **Latest checkpoint** | **S2F-M7** — Owner Review Control Surface |
 | **Owner decision** | `AUTHORIZE_NEXT_MEMORY_OS_IMPLEMENTATION_STAGE` |
-| **Next allowed checkpoint** | **S2F-M7** — Owner Review Control Surface |
+| **Next allowed checkpoint** | **S2F-M8** — Retrieval Discipline Gate |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** S2F-M7 — owner review control surface (blocked until owner directs).
+**Next allowed action:** S2F-M8 — retrieval discipline gate (blocked until owner directs).
 
 ---
 
@@ -38,22 +38,21 @@ Repository evidence wins over documentation when they disagree.
 
 ## 3. Latest Completed Work
 
-**S2F-M6** — Knowledge Ingestion Dry-Run Pipeline
+**S2F-M7** — Owner Review Control Surface
 
-- **Start HEAD:** `58413f1`
-- **Files changed:** 3 (`core/services/v4/knowledge_ingestion_dry_run.py`, `tests/test_v4_knowledge_ingestion_dry_run.py`, `PROJECT_STATUS.md`)
+- **Start HEAD:** `2b10431`
+- **Files changed:** 3 (`core/services/v4/owner_review_control_surface.py`, `tests/test_v4_owner_review_control_surface.py`, `PROJECT_STATUS.md`)
 - **New files count:** 2
-- **Runtime module:** `core/services/v4/knowledge_ingestion_dry_run.py`
-- **Test file:** `tests/test_v4_knowledge_ingestion_dry_run.py`
-- **API added:** `IngestionSourceType`, `IngestionStage`, `IngestionQualityState`, `RegisteredIngestionSource`, `SourceChunk`, `QualityGateFinding`, `IngestionDryRunReport`, `stable_ingestion_id`, `normalize_source_text`, `register_source_text`, `register_source_path`, `chunk_source_text`, `create_candidate_from_chunk`, `create_candidates_from_chunks`, `run_quality_gate`, `classify_quality_state`, `build_dry_run_store`, `run_ingestion_dry_run_from_text`, `run_ingestion_dry_run_from_path`, `owner_visible_ingestion_summary`, `assert_dry_run_read_only`
-- **Pipeline:** source registration → chunking → citation-backed candidate creation → quality gate → in-memory dry-run store → health summary (S2F-M4) → conflict/dedupe preview (S2F-M5) → owner-visible dry-run report
-- **Rules:** dry-run only; explicit single source text/path; `auto_persist=False`; `auto_confirm=False`; no bulk import; no directory scan; no repo scan; no hidden persistence; no auto-save/confirm/merge/resolve
-- **Integrations:** S2F-M1 temporal; S2F-M2 store; S2F-M3 candidates/citations; S2F-M4 health; S2F-M5 conflict/dedupe preview
-- **Not implemented:** owner review CLI/UI, confirm/reject, retrieval, bulk import, provider/tool/internet learning, persistence
+- **Runtime module:** `core/services/v4/owner_review_control_surface.py`
+- **Test file:** `tests/test_v4_owner_review_control_surface.py`
+- **API added:** `OwnerReviewAction`, `OwnerReviewState`, `OwnerDecisionStatus`, `ReviewCandidateCard`, `ReviewCandidateDetails`, `OwnerReviewDecision`, `OwnerReviewDecisionResult`, `OwnerReviewSession`, `stable_review_id`, `create_review_session_from_dry_run`, `create_review_session_from_candidates`, `list_review_candidate_cards`, `get_review_candidate_details`, `build_owner_review_decision`, `apply_owner_review_decision`, `apply_owner_review_batch`, `owner_visible_review_session_summary`, `owner_visible_decision_summary`, `assert_review_read_only_until_decision`, `assert_no_file_persistence_created`
+- **Rules:** explicit owner decision required for mutation; no default accept-all; no hidden persistence; external provider/tool/internet/API/webpage candidates blocked from truth until S2F-M9
+- **Integrations:** S2F-M6 dry-run; S2F-M1 temporal; S2F-M2 store; S2F-M3 candidates/citations; S2F-M4 health; S2F-M5 conflict/dedupe preview
+- **Not implemented:** UI/menu, global CLI wiring, persistence, retrieval, bulk import, provider/tool/internet learning
 - **Untracked temp JSON/JSONL:** ignored, not loaded as truth, not committed
-- **Anti-hardcode review:** conservative candidate values; no factual inference from arbitrary chunk text
+- **Anti-hardcode review:** confirm/reject/defer actions only via explicit decision objects; no phrase-table intelligence
 
-**S2F-M5** — Conflict and Dedupe Preview Runtime
+**S2F-M6** — Knowledge Ingestion Dry-Run Pipeline
 
 ---
 
@@ -61,13 +60,14 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
+| `tests.test_v4_owner_review_control_surface` | **37/37 PASS** |
 | `tests.test_v4_knowledge_ingestion_dry_run` | **40/40 PASS** |
 | `tests.test_v4_memory_conflict_dedupe_preview` | **36/36 PASS** |
 | `tests.test_v4_memory_health_audit` | **31/31 PASS** |
 | `tests.test_v4_evidence_citation_runtime` | **30/30 PASS** |
 | `tests.test_v4_project_memory_store` | **26/26 PASS** |
 | `tests.test_v4_temporal_awareness` | **20/20 PASS** |
-| Learning Brain eval (S2F-M6) | **19/19 PASS** |
+| Learning Brain eval (S2F-M7) | **19/19 PASS** |
 | `tests.test_v4_project_memory_contracts` | **17/17 PASS** |
 | Full `unittest discover` | **Not re-run** — known unrelated failures after Stage 2F authorization |
 
@@ -77,9 +77,9 @@ Repository evidence wins over documentation when they disagree.
 
 | Blocker | Until |
 |---------|-------|
-| **S2F-M8+** | Blocked until S2F-M7 complete |
-| **Bulk import** | Blocked until owner review gate (S2F-M7) |
-| **UI/menu** | Blocked — S2F-M7 CLI only when reached |
+| **S2F-M9+** | Blocked until S2F-M8 complete |
+| **Bulk import** | Blocked until owner review gate explicitly used by future implementation |
+| **UI/menu** | Blocked — no global CLI wiring in S2F-M7 |
 | **Internet/tool autonomous learning** | Blocked until S2F-M9 safety gate |
 | **Embeddings/RAG/vector/graph** | Blocked |
 | **LoRA/QLoRA** | Blocked |
@@ -95,28 +95,28 @@ Repository evidence wins over documentation when they disagree.
 4. ~~**S2F-M4** Health Self-Audit Runtime~~ **COMPLETE**
 5. ~~**S2F-M5** Conflict + Dedupe Preview~~ **COMPLETE**
 6. ~~**S2F-M6** Ingestion Dry-Run Pipeline~~ **COMPLETE**
-7. **S2F-M7** Owner Review CLI Surface ← **next**
-8. **S2F-M8** Retrieval Discipline Gate
+7. ~~**S2F-M7** Owner Review Control Surface~~ **COMPLETE**
+8. **S2F-M8** Retrieval Discipline Gate ← **next**
 9. **S2F-M9** Tool/Internet Safety Gate
 10. **S2F-M10** Implementation Demo
 
 ---
 
-## 7. Owner-Visible Proof (S2F-M6)
+## 7. Owner-Visible Proof (S2F-M7)
 
-**What changed:** Dry-run ingestion from explicit source text/path; candidates and previews only; no persistence.
+**What changed:** In-memory owner review over dry-run candidates; explicit confirm/reject/defer/etc. decisions only; no UI/CLI/persistence.
 
 **Owner can verify:**
 
 ```bash
-python -m unittest tests.test_v4_knowledge_ingestion_dry_run
+python -m unittest tests.test_v4_owner_review_control_surface
 python scripts\learning_brain_eval_suite.py
-python -c "from core.services.v4.temporal_awareness import FixedTemporalClock; from core.services.v4.knowledge_ingestion_dry_run import run_ingestion_dry_run_from_text, owner_visible_ingestion_summary; c=FixedTemporalClock('2026-06-15T00:00:00Z'); text='S2F-M6 dry run proof\nEvidence candidates must remain unconfirmed\nOwner review is required before truth'; report=run_ingestion_dry_run_from_text(text=text, source_type='owner_provided_document', source_name='owner-proof-note', clock=c); print(owner_visible_ingestion_summary(report)); print(report.auto_persist, report.auto_confirm); print([cand.can_be_truth_now() for cand in report.candidates])"
+python -c "from core.services.v4.temporal_awareness import FixedTemporalClock; from core.services.v4.project_memory_store import ProjectMemoryStore; from core.services.v4.knowledge_ingestion_dry_run import run_ingestion_dry_run_from_text; from core.services.v4.owner_review_control_surface import create_review_session_from_dry_run, list_review_candidate_cards, build_owner_review_decision, apply_owner_review_decision, owner_visible_review_session_summary; c=FixedTemporalClock('2026-06-15T00:00:00Z'); dry=run_ingestion_dry_run_from_text(text='Owner review proof\nThis candidate requires explicit confirmation', source_type='owner_provided_document', source_name='owner-review-proof', clock=c); s=ProjectMemoryStore(clock=c); session=create_review_session_from_dry_run(dry, clock=c); print(list_review_candidate_cards(session)); d=build_owner_review_decision(action='confirm', candidate_ids=[session.candidates[0].candidate_id], owner_note='owner confirms for test', clock=c); print(apply_owner_review_decision(session,s,d,clock=c)); print(owner_visible_review_session_summary(session)); print([r.can_answer_as_truth() for r in s.list_records()])"
 ```
 
-Expected smoke: `chunk_count > 0`, `candidate_count > 0`, `auto_persist=False`, `auto_confirm=False`, all `can_be_truth_now()` False, no raw source dump.
+Expected smoke: cards shown, explicit confirm required, store record added only after decision, `confirmed_count=1`, `can_answer_as_truth()` True for owner-confirmed safe candidate, no persistence.
 
-**Anti-hardcode review:** Candidates are conservative evidence placeholders; external sources marked candidate-only/needs_review.
+**Anti-hardcode review:** External candidates blocked from truth; confirm only when `can_confirm` passes all blockers.
 
 ---
 
