@@ -749,5 +749,113 @@ class V4NormalChatMemoryAnswerCliTests(unittest.TestCase):
         return stdout.getvalue()
 
 
+class V4NormalChatMemoryCorrectionCliTests(unittest.TestCase):
+    _CORRECTION_TEXT = "Correction: owner prefers Hindi/Hinglish replies"
+    _PREVIEW_FLAG = "--memory-correction-preview"
+    _CONFIRM_FLAG = "--memory-correction-confirm"
+    _OWNER_NOTE = "owner confirms correction candidate"
+
+    def _preview_goal(self) -> str:
+        return f"{self._CORRECTION_TEXT} {self._PREVIEW_FLAG}"
+
+    def _confirm_goal(self, *, include_owner_note: bool = True) -> str:
+        parts = [self._CORRECTION_TEXT, self._CONFIRM_FLAG]
+        if include_owner_note:
+            parts.extend(["--owner-note", self._OWNER_NOTE])
+        return " ".join(parts)
+
+    def test_memory_correction_preview_shows_preview_block(self):
+        out = self._run_v4(self._preview_goal())
+        self.assertIn("Normal chat memory correction preview:", out)
+
+    def test_memory_correction_preview_shows_candidate_only_true(self):
+        out = self._run_v4(self._preview_goal())
+        self.assertIn("candidate_only: True", out)
+
+    def test_memory_correction_preview_shows_confirmed_count_zero(self):
+        out = self._run_v4(self._preview_goal())
+        self.assertIn("confirmed_count: 0", out)
+
+    def test_memory_correction_preview_shows_persistence_false(self):
+        out = self._run_v4(self._preview_goal())
+        self.assertIn("persistence: False", out)
+
+    def test_memory_correction_preview_shows_provider_tool_internet_false(self):
+        out = self._run_v4(self._preview_goal())
+        self.assertIn("provider_tool_internet: False", out)
+
+    def test_memory_correction_confirm_without_owner_note_shows_error(self):
+        out = self._run_v4(self._confirm_goal(include_owner_note=False))
+        self.assertIn("Normal chat memory correction confirm:", out)
+        self.assertIn("missing_required_flag:--owner-note", out)
+
+    def test_memory_correction_confirm_shows_confirm_block(self):
+        out = self._run_v4(self._confirm_goal())
+        self.assertIn("Normal chat memory correction confirm:", out)
+
+    def test_memory_correction_confirm_shows_truth_record_count(self):
+        out = self._run_v4(self._confirm_goal())
+        lowered = out.lower()
+        self.assertTrue(
+            "truth_record_count: 1" in out or "confirmed_count: 1" in lowered
+        )
+
+    def test_memory_correction_confirm_is_in_memory_only(self):
+        out = self._run_v4(self._confirm_goal())
+        self.assertIn("in_memory_only: True", out)
+        self.assertIn("persistence: False", out)
+
+    def test_memory_correction_preview_without_flag_is_omitted(self):
+        out = self._run_v4(self._CORRECTION_TEXT)
+        self.assertNotIn("Normal chat memory correction preview:", out)
+
+    def test_memory_intent_preview_still_works_after_correction(self):
+        out = self._run_v4(f"{self._CORRECTION_TEXT} --memory-intent-preview")
+        self.assertIn("Memory intent preview:", out)
+
+    def test_memory_retrieval_preview_still_works_after_correction(self):
+        out = self._run_v4(
+            "What language should you reply to me in? --memory-retrieval-preview "
+            "--memory-text 'Owner likes Hindi replies' --owner-note 'owner confirms'"
+        )
+        self.assertIn("Normal chat retrieval preview:", out)
+
+    def test_memory_answer_still_works_after_correction(self):
+        out = self._run_v4(
+            "What reply language should you use for owner? --memory-answer "
+            "--memory-text 'Owner reply language preference is Hindi/Hinglish.' "
+            "--owner-note 'owner confirms'"
+        )
+        self.assertIn("Normal chat restricted memory answer:", out)
+        self.assertIn("confirmed_memory_only", out)
+
+    def test_memory_project_os_review_route_still_works(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(
+                [
+                    "memory",
+                    "project-os",
+                    "review",
+                    "--text",
+                    "Owner prefers Hindi/Hinglish replies",
+                    "--action",
+                    "confirm-first",
+                    "--owner-note",
+                    "owner confirms",
+                ]
+            )
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS Review", out)
+
+    def _run_v4(self, goal: str) -> str:
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main([goal])
+        self.assertEqual(code, 0)
+        return stdout.getvalue()
+
+
 if __name__ == "__main__":
     unittest.main()

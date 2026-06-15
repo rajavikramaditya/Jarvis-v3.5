@@ -97,6 +97,8 @@ MEMORY_OS_PATH_FLAG = "--memory-os-path"
 MEMORY_INTENT_PREVIEW_FLAG = "--memory-intent-preview"
 MEMORY_RETRIEVAL_PREVIEW_FLAG = "--memory-retrieval-preview"
 MEMORY_ANSWER_FLAG = "--memory-answer"
+MEMORY_CORRECTION_PREVIEW_FLAG = "--memory-correction-preview"
+MEMORY_CORRECTION_CONFIRM_FLAG = "--memory-correction-confirm"
 MEMORY_TEXT_FLAG = "--memory-text"
 OWNER_NOTE_FLAG = "--owner-note"
 _NORMAL_CHAT_RETRIEVAL_PREVIEW_DEFAULT_OWNER_NOTE = (
@@ -3289,17 +3291,23 @@ def v4_cli_main(argv=None) -> int:
         show_memory_intent_preview,
         show_retrieval_preview,
         show_memory_answer,
+        show_correction_preview,
+        show_correction_confirm,
         memory_text,
         owner_note,
     ) = _parse_normal_chat_stage2h_flags(goal)
-    if show_memory_answer and not show_memory_intent_preview and not show_retrieval_preview:
-        print(
-            render_normal_chat_memory_answer(
-                goal,
-                memory_text=memory_text,
-                owner_note=owner_note,
-            )
-        )
+    fast_path = _render_normal_chat_stage2h_fast_path_if_applicable(
+        goal,
+        show_memory_intent_preview=show_memory_intent_preview,
+        show_retrieval_preview=show_retrieval_preview,
+        show_memory_answer=show_memory_answer,
+        show_correction_preview=show_correction_preview,
+        show_correction_confirm=show_correction_confirm,
+        memory_text=memory_text,
+        owner_note=owner_note,
+    )
+    if fast_path is not None:
+        print(fast_path)
         return 0
     if is_memory_help_command(goal):
         print(execute_memory_help_command(goal))
@@ -3427,11 +3435,13 @@ def v4_command_help_line() -> str:
 
 def _parse_normal_chat_stage2h_flags(
     goal: str,
-) -> tuple[str, bool, bool, bool, str | None, str | None]:
+) -> tuple[str, bool, bool, bool, bool, bool, str | None, str | None]:
     text = str(goal or "").strip()
     show_intent_preview = MEMORY_INTENT_PREVIEW_FLAG in text
     show_retrieval_preview = MEMORY_RETRIEVAL_PREVIEW_FLAG in text
     show_memory_answer = MEMORY_ANSWER_FLAG in text
+    show_correction_preview = MEMORY_CORRECTION_PREVIEW_FLAG in text
+    show_correction_confirm = MEMORY_CORRECTION_CONFIRM_FLAG in text
     memory_text: str | None = None
     owner_note: str | None = None
 
@@ -3444,6 +3454,8 @@ def _parse_normal_chat_stage2h_flags(
             owner_note = value.strip() or None
 
     text = _NORMAL_CHAT_KV_FLAG_PATTERN.sub("", text)
+    text = text.replace(MEMORY_CORRECTION_CONFIRM_FLAG, "")
+    text = text.replace(MEMORY_CORRECTION_PREVIEW_FLAG, "")
     text = text.replace(MEMORY_ANSWER_FLAG, "")
     text = text.replace(MEMORY_RETRIEVAL_PREVIEW_FLAG, "")
     text = text.replace(MEMORY_INTENT_PREVIEW_FLAG, "")
@@ -3453,14 +3465,55 @@ def _parse_normal_chat_stage2h_flags(
         show_intent_preview,
         show_retrieval_preview,
         show_memory_answer,
+        show_correction_preview,
+        show_correction_confirm,
         memory_text,
         owner_note,
     )
 
 
 def _split_memory_intent_preview_flag(goal: str) -> tuple[str, bool]:
-    cleaned_goal, show_intent_preview, _, _, _, _ = _parse_normal_chat_stage2h_flags(goal)
+    cleaned_goal, show_intent_preview, _, _, _, _, _, _ = _parse_normal_chat_stage2h_flags(goal)
     return cleaned_goal, show_intent_preview
+
+
+def _render_normal_chat_stage2h_fast_path_if_applicable(
+    goal: str,
+    *,
+    show_memory_intent_preview: bool,
+    show_retrieval_preview: bool,
+    show_memory_answer: bool,
+    show_correction_preview: bool,
+    show_correction_confirm: bool,
+    memory_text: str | None,
+    owner_note: str | None,
+) -> str | None:
+    if show_correction_confirm:
+        if (
+            show_memory_intent_preview
+            or show_retrieval_preview
+            or show_memory_answer
+            or show_correction_preview
+        ):
+            return None
+        return render_normal_chat_memory_correction_confirm(goal, owner_note=owner_note)
+    if show_correction_preview:
+        if show_memory_intent_preview or show_retrieval_preview or show_memory_answer:
+            return None
+        return render_normal_chat_memory_correction_preview(goal)
+    if (
+        show_memory_answer
+        and not show_memory_intent_preview
+        and not show_retrieval_preview
+        and not show_correction_preview
+        and not show_correction_confirm
+    ):
+        return render_normal_chat_memory_answer(
+            goal,
+            memory_text=memory_text,
+            owner_note=owner_note,
+        )
+    return None
 
 
 def _memory_intent_preview_needed_label(memory_decision_summary: dict | None) -> str:
@@ -3693,6 +3746,130 @@ def render_normal_chat_memory_answer(
     return "\n".join(lines)
 
 
+def _render_normal_chat_memory_correction_error(
+    message: str,
+    *,
+    confirm: bool = False,
+) -> str:
+    header = (
+        "Normal chat memory correction confirm:"
+        if confirm
+        else "Normal chat memory correction preview:"
+    )
+    return "\n".join(
+        [
+            header,
+            f"error: {message}",
+            "candidate_count: 0",
+            "candidate_only: True",
+            "confirmed_count: 0",
+            "truth_record_count: 0",
+            "evidence_ref_count: 0",
+            "answer_changed: False",
+            "persistence: False",
+            "provider_tool_internet: False",
+        ]
+    )
+
+
+def render_normal_chat_memory_correction_preview(correction_text: str) -> str:
+    cleaned = str(correction_text or "").strip()
+    if not cleaned:
+        return _render_normal_chat_memory_correction_error("missing_correction_text")
+
+    from core.services.v4.project_memory_os_command_surface import (
+        handle_project_memory_os_candidates_command,
+    )
+
+    result = handle_project_memory_os_candidates_command(["--text", cleaned])
+    summary = result.summary if isinstance(result.summary, dict) else {}
+    cards = summary.get("candidates", [])
+    evidence_ref_count = sum(int(card.get("citation_count", 0) or 0) for card in cards)
+
+    lines = [
+        "Normal chat memory correction preview:",
+        f"correction_text: {cleaned}",
+        f"candidate_count: {summary.get('candidate_count', 0)}",
+        f"candidate_only: {summary.get('candidate_only', True)}",
+        f"confirmed_count: {summary.get('truth_record_count', 0)}",
+        f"evidence_ref_count: {evidence_ref_count}",
+        "Candidate cards:",
+    ]
+    if cards:
+        for card in cards:
+            lines.append(
+                "- "
+                f"{card.get('candidate_id', 'unknown')}: "
+                f"citations={card.get('citation_count', 0)} | "
+                f"review_state={card.get('review_state', 'unknown')} | "
+                f"candidate_only={card.get('candidate_only', True)}"
+            )
+    else:
+        lines.append("- (none)")
+
+    lines.extend(
+        [
+            "answer_changed: False",
+            "persistence: False",
+            "provider_tool_internet: False",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_normal_chat_memory_correction_confirm(
+    correction_text: str,
+    *,
+    owner_note: str | None,
+) -> str:
+    cleaned = str(correction_text or "").strip()
+    if not cleaned:
+        return _render_normal_chat_memory_correction_error(
+            "missing_correction_text",
+            confirm=True,
+        )
+    if not str(owner_note or "").strip():
+        return _render_normal_chat_memory_correction_error(
+            "missing_required_flag:--owner-note",
+            confirm=True,
+        )
+
+    from core.services.v4.project_memory_os_command_surface import (
+        handle_project_memory_os_candidates_command,
+        handle_project_memory_os_review_command,
+    )
+
+    preview = handle_project_memory_os_candidates_command(["--text", cleaned])
+    preview_summary = preview.summary if isinstance(preview.summary, dict) else {}
+    result = handle_project_memory_os_review_command(
+        [
+            "--text",
+            cleaned,
+            "--action",
+            "confirm-first",
+            "--owner-note",
+            str(owner_note).strip(),
+        ]
+    )
+    summary = result.summary if isinstance(result.summary, dict) else {}
+
+    return "\n".join(
+        [
+            "Normal chat memory correction confirm:",
+            f"correction_text: {cleaned}",
+            f"candidate_count: {preview_summary.get('candidate_count', 0)}",
+            f"candidate_only: {preview_summary.get('candidate_only', True)}",
+            f"confirmed_count: {summary.get('confirmed_count', 0)}",
+            f"truth_record_count: {summary.get('store_truth_record_count', 0)}",
+            f"confirmed_record_ids: {summary.get('confirmed_record_ids', [])}",
+            "in_memory_only: True",
+            "answer_changed: False",
+            "persistence: False",
+            "provider_tool_internet: False",
+        ]
+    )
+
+
 def process_v4_goal_text(
     goal: str,
     *,
@@ -3711,15 +3888,23 @@ def process_v4_goal_text(
         show_memory_intent_preview,
         show_retrieval_preview,
         show_memory_answer,
+        show_correction_preview,
+        show_correction_confirm,
         memory_text,
         owner_note,
     ) = _parse_normal_chat_stage2h_flags(goal)
-    if show_memory_answer and not show_memory_intent_preview and not show_retrieval_preview:
-        return render_normal_chat_memory_answer(
-            goal,
-            memory_text=memory_text,
-            owner_note=owner_note,
-        )
+    fast_path = _render_normal_chat_stage2h_fast_path_if_applicable(
+        goal,
+        show_memory_intent_preview=show_memory_intent_preview,
+        show_retrieval_preview=show_retrieval_preview,
+        show_memory_answer=show_memory_answer,
+        show_correction_preview=show_correction_preview,
+        show_correction_confirm=show_correction_confirm,
+        memory_text=memory_text,
+        owner_note=owner_note,
+    )
+    if fast_path is not None:
+        return fast_path
     if is_memory_help_command(goal):
         return execute_memory_help_command(goal)
     if is_memory_teach_command(goal):
