@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2G-M7 — Human-Visible Memory OS Acceptance Demo).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (Stage 2G Owner Acceptance Record).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,15 +10,15 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit — S2G-M7 |
+| **HEAD** | pending commit — STAGE_2G_OWNER_ACCEPTANCE |
 | **Active stage** | **Stage 2G** — Human-Visible Memory OS Runtime Integration |
 | **Latest completed checkpoint** | **S2G-M7** — Human-Visible Memory OS Acceptance Demo |
 | **Latest checkpoint** | **S2G-M7** — Human-Visible Memory OS Acceptance Demo |
 | **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
 | **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
-| **Stage 2G owner acceptance** | **OWNER_REVIEW_REQUIRED_FOR_STAGE_2G_ACCEPTANCE** |
-| **Next allowed action** | **OWNER_ACCEPTANCE_REVIEW_REQUIRED_FOR_STAGE_2G** |
-| **Stage 2G command surfaces** | **Demo-ready** — S2G-M1..M6 verified in acceptance demo |
+| **Owner Stage 2G acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
+| **Next allowed action** | **OWNER_GOVERNANCE_DECISION_REQUIRED_FOR_NEXT_ROADMAP_STAGE_OR_RELEASE** |
+| **Stage 2G command surfaces** | **Accepted** — S2G-M1..M6 verified in S2G-M7 acceptance demo |
 | **Owner release acceptance** | **Pending** — product release not authorized |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 | **Temp JSONL cleanup** | **Phantom untracked paths non-blocking; not staged** |
@@ -70,19 +70,29 @@ Commands verified (in-memory only; no persistence, auto-confirm, provider/tool/i
 |---------|-------|
 | **v5.0.0 tag / push** | Separate owner release authorization |
 | **Product release acceptance** | Owner release decision |
-| **Stage 2G acceptance sign-off** | Owner acceptance review (`OWNER_ACCEPTANCE_REVIEW_REQUIRED_FOR_STAGE_2G`) |
-| **Next stage / roadmap amendment** | After owner Stage 2G acceptance decision |
+| **Next stage / roadmap amendment** | Owner governance decision (`OWNER_GOVERNANCE_DECISION_REQUIRED_FOR_NEXT_ROADMAP_STAGE_OR_RELEASE`) |
 | **Persistent bulk import / UI / autonomous learning** | Not in Stage 2G default |
 
 ---
 
-## 5. Stage 2F (accepted baseline)
+## 5. Stage 2G Owner Acceptance
+
+Owner decision recorded: **Stage 2G Human-Visible Memory OS Integration — ACCEPTED_WITH_NOTES** (2026-06-15).
+
+- S2G-M7 acceptance demo proof complete; all 8 owner-visible commands verified
+- Stage 2F **COMPLETE AND ACCEPTED** preserved
+- Release/tag remain blocked; owner product release pending
+- Next action requires owner governance for next roadmap stage or release
+
+---
+
+## 6. Stage 2F (accepted baseline)
 
 In-memory S2F wiring proven; truth only after explicit owner confirm.
 
 ---
 
-## 6. Owner-Visible Proof (S2G-M7)
+## 7. Owner-Visible Proof (S2G-M7)
 
 ```bash
 python main.py v4 memory project-os status
@@ -97,6 +107,6 @@ python main.py v4 memory project-os owner-report --text "Owner likes Hindi repli
 
 ---
 
-## 7. Status File Rules
+## 8. Status File Rules
 
 - Max **250 lines**; current truth only
