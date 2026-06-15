@@ -10,7 +10,7 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit — S2G-M2 |
+| **HEAD** | 60213fa — feat: add memory os demo command surface |
 | **Active stage** | **Stage 2G** — Human-Visible Memory OS Runtime Integration |
 | **Latest completed checkpoint** | **S2F-M10** — Memory OS Implementation Demo (ACCEPTED_WITH_NOTES) |
 | **Latest checkpoint** | **S2G-M2** — Memory OS Demo Command Surface |
