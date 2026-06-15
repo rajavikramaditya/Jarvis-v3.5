@@ -23,6 +23,14 @@ from core.services.v4.memory_os_implementation_demo import (
     owner_visible_memory_os_demo_summary,
     run_memory_os_implementation_demo,
 )
+from core.services.v4.memory_retrieval_gate import (
+    RetrievalMode,
+    RetrievalQuery,
+    RetrievalScope,
+    owner_visible_retrieval_summary,
+    retrieve_project_memory,
+    tokenize_query,
+)
 from core.services.v4.owner_review_control_surface import (
     OwnerReviewAction,
     OwnerReviewSession,
@@ -46,8 +54,12 @@ _DEMO_COMMAND = "memory project-os demo"
 _CANDIDATES_COMMAND = "memory project-os candidates"
 _CANDIDATE_DETAILS_COMMAND = "memory project-os candidate-details"
 _REVIEW_COMMAND = "memory project-os review"
+_RETRIEVE_PREVIEW_COMMAND = "memory project-os retrieve-preview"
 _DEFAULT_DEMO_CLOCK_ISO = "2026-06-15T00:00:00Z"
-_PROJECT_OS_KV_FLAGS = frozenset({"--text", "--index", "--action", "--owner-note"})
+_DEFAULT_RETRIEVAL_PREVIEW_OWNER_NOTE = "owner confirms retrieval preview candidate"
+_PROJECT_OS_KV_FLAGS = frozenset(
+    {"--text", "--index", "--action", "--owner-note", "--query"}
+)
 _ALLOWED_REVIEW_CLI_ACTIONS = frozenset(
     {"confirm-first", "reject-first", "defer-first", "details-only"}
 )
@@ -141,6 +153,19 @@ class ProjectMemoryOSDemoCommandOutput:
 
 @dataclass(frozen=True)
 class ProjectMemoryOSCandidateReviewCommandOutput:
+    command: str
+    ok: bool
+    summary: dict[str, Any]
+    text: str
+    warnings: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ProjectMemoryOSRetrievalPreviewCommandOutput:
     command: str
     ok: bool
     summary: dict[str, Any]
@@ -473,9 +498,10 @@ def render_project_memory_os_status_help() -> str:
             f'  {_CANDIDATES_COMMAND} --text "<text>"',
             f'  {_CANDIDATE_DETAILS_COMMAND} --text "<text>" --index 0',
             f'  {_REVIEW_COMMAND} --text "<text>" --action confirm-first --owner-note "<note>"',
+            f'  {_RETRIEVE_PREVIEW_COMMAND} --text "<text>" --query "<query>" --owner-note "<note>"',
             "",
             "Not available yet:",
-            "  memory project-os retrieve-preview",
+            "  memory project-os answer",
             "",
             "Stage 2C JSONL memory commands remain separate (memory teach/confirm/recall with --memory-os-path).",
         ]
@@ -982,4 +1008,237 @@ def handle_project_memory_os_review_command(
         text=render_project_memory_os_review_text(summary),
         warnings=list(decision_summary.get("warnings", [])),
         metadata={"in_memory_only": True, "persisted": False},
+    )
+
+
+def _preview_source_name_from_text(text: str) -> str:
+    tokens = tokenize_query(text)
+    return "-".join(tokens) if tokens else "owner-retrieval-preview"
+
+
+def _run_dry_run_review_session_for_retrieval_preview(
+    text: str,
+    clock: TemporalClock,
+) -> tuple[Any, OwnerReviewSession]:
+    dry_run = run_ingestion_dry_run_from_text(
+        text=text,
+        source_type="owner_provided_document",
+        source_name=_preview_source_name_from_text(text),
+        clock=clock,
+    )
+    session = create_review_session_from_dry_run(dry_run, clock=clock)
+    return dry_run, session
+
+
+def _retrieval_preview_error_output(
+    *,
+    error: str,
+    message: str,
+    warnings: list[str] | None = None,
+) -> ProjectMemoryOSRetrievalPreviewCommandOutput:
+    help_text = render_project_memory_os_status_help()
+    return ProjectMemoryOSRetrievalPreviewCommandOutput(
+        command=_RETRIEVE_PREVIEW_COMMAND,
+        ok=False,
+        summary={"error": error},
+        text="\n".join(
+            [
+                "Project Memory OS command error.",
+                "",
+                message,
+                "",
+                help_text,
+            ]
+        ),
+        warnings=list(warnings or [error]),
+        metadata={
+            "in_memory_only": True,
+            "persisted": False,
+            "answer_generation": False,
+            "provider_tool_internet": False,
+        },
+    )
+
+
+def _confirm_first_candidate_in_memory(
+    text: str,
+    owner_note: str,
+    clock: TemporalClock,
+) -> tuple[ProjectMemoryStore, list[str], dict[str, Any]]:
+    _, session = _run_dry_run_review_session_for_retrieval_preview(text, clock)
+    candidate_ids = _sorted_candidate_ids(session)
+    if not candidate_ids:
+        raise ValueError("no_candidates_for_retrieval_preview")
+
+    store = ProjectMemoryStore(clock=clock)
+    decision = build_owner_review_decision(
+        action=OwnerReviewAction.CONFIRM.value,
+        candidate_ids=[candidate_ids[0]],
+        owner_note=owner_note,
+        clock=clock,
+    )
+    results = apply_owner_review_decision(session, store, decision, clock=clock)
+    decision_summary = owner_visible_decision_summary(results)
+    if not decision_summary["confirmed_records"]:
+        raise ValueError("confirm_not_applied_for_retrieval_preview")
+    return store, list(decision_summary["confirmed_records"]), decision_summary
+
+
+def render_project_memory_os_retrieval_preview_text(summary: dict[str, Any]) -> str:
+    selected_ids = summary.get("selected_record_ids", [])
+    why_selected = summary.get("why_selected", [])
+    lines = [
+        "JARVIS Project Memory OS Retrieval Preview",
+        "",
+        "In-memory retrieval preview surface (Stage 2G S2G-M4).",
+        "",
+        f"Query: {summary.get('query', '')}",
+        f"Confirmed record count: {summary.get('confirmed_record_count', 0)}",
+        f"Selected count: {summary.get('selected_count', 0)}",
+        f"Excluded count: {summary.get('excluded_count', 0)}",
+        "",
+        f"Selected memory IDs: {selected_ids}",
+        f"Why selected: {why_selected}",
+        f"Evidence/provenance ref count: {summary.get('evidence_ref_count', 0)}",
+        "",
+        f"Gate mode: {summary.get('gate_mode', 'unknown')}",
+        f"Gate decision: {summary.get('gate_decision', 'unknown')}",
+        f"Gate status: {summary.get('gate_status', 'unknown')}",
+        "",
+        "Excluded preview:",
+    ]
+    exclusions = summary.get("top_exclusions", [])
+    if exclusions:
+        for item in exclusions:
+            lines.append(
+                "- "
+                f"{item.get('record_id', 'unknown')}: "
+                f"{item.get('exclusion_reasons', [])}"
+            )
+    else:
+        lines.append("- (none)")
+
+    lines.extend(
+        [
+            "",
+            "answer_generation: False",
+            "persistence: False",
+            "provider_tool_internet: False",
+            "",
+            "Safety:",
+            "- Preview only; no final answer generation.",
+            "- In-memory only; no file persistence.",
+            "- No provider/tool/internet calls.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def handle_project_memory_os_retrieve_preview_command(
+    args: list[str] | None = None,
+    clock: TemporalClock | None = None,
+) -> ProjectMemoryOSRetrievalPreviewCommandOutput:
+    parsed, errors = parse_project_os_kv_args(args)
+    if errors:
+        return _retrieval_preview_error_output(
+            error=errors[0],
+            message=f"Invalid arguments: {', '.join(errors)}",
+            warnings=errors,
+        )
+
+    text = (parsed.get("text") or "").strip()
+    if not text:
+        return _retrieval_preview_error_output(
+            error="missing_required_flag:--text",
+            message="Missing required flag: --text",
+        )
+
+    query_text = (parsed.get("query") or "").strip()
+    if not query_text:
+        return _retrieval_preview_error_output(
+            error="missing_required_flag:--query",
+            message="Missing required flag: --query",
+        )
+
+    owner_note = (
+        (parsed.get("owner_note") or "").strip() or _DEFAULT_RETRIEVAL_PREVIEW_OWNER_NOTE
+    )
+    preview_clock = _resolve_review_clock(clock)
+
+    try:
+        store, confirmed_record_ids, _confirm_summary = _confirm_first_candidate_in_memory(
+            text,
+            owner_note,
+            preview_clock,
+        )
+    except ValueError as exc:
+        return _retrieval_preview_error_output(
+            error=str(exc),
+            message=str(exc).replace("_", " "),
+        )
+
+    retrieval_query = RetrievalQuery(
+        query_text=query_text,
+        scope=RetrievalScope.PROJECT.value,
+        mode=RetrievalMode.TRUTH.value,
+        max_records=3,
+        max_evidence_refs=5,
+        relevance_threshold=0.1,
+        include_historical=False,
+        include_candidates=False,
+        require_evidence=True,
+    )
+    retrieval_result = retrieve_project_memory(
+        store,
+        retrieval_query,
+        clock=preview_clock,
+    )
+    retrieval_summary = owner_visible_retrieval_summary(retrieval_result)
+    selected_cards = retrieval_summary.get("selected_cards", [])
+    why_selected = selected_cards[0].get("why_selected", []) if selected_cards else []
+    gate_status = (
+        retrieval_result.selected[0].state
+        if retrieval_result.selected
+        else "no_selection"
+    )
+
+    summary = {
+        "query": query_text,
+        "owner_note": owner_note,
+        "confirmed_record_count": len(confirmed_record_ids),
+        "confirmed_record_ids": confirmed_record_ids,
+        "selected_count": retrieval_summary.get("selected_count", 0),
+        "excluded_count": retrieval_summary.get("excluded_count", 0),
+        "blocked_count": retrieval_summary.get("blocked_count", 0),
+        "needs_review_count": retrieval_summary.get("needs_review_count", 0),
+        "selected_record_ids": retrieval_result.selected_record_ids(),
+        "selected_cards": selected_cards,
+        "why_selected": why_selected,
+        "top_exclusions": retrieval_summary.get("top_exclusions", []),
+        "evidence_ref_count": retrieval_summary.get("evidence_ref_count", 0),
+        "gate_mode": retrieval_result.query.mode,
+        "gate_decision": retrieval_result.summary,
+        "gate_status": gate_status,
+        "result_id": retrieval_result.result_id,
+        "answer_generation": False,
+        "persistence": False,
+        "provider_tool_internet": False,
+        "in_memory_only": True,
+        "warnings": list(retrieval_summary.get("warnings", [])),
+        "recommended_next_action": retrieval_summary.get("recommended_next_action"),
+    }
+
+    return ProjectMemoryOSRetrievalPreviewCommandOutput(
+        command=_RETRIEVE_PREVIEW_COMMAND,
+        ok=summary["selected_count"] >= 1,
+        summary=summary,
+        text=render_project_memory_os_retrieval_preview_text(summary),
+        warnings=list(summary["warnings"]),
+        metadata={
+            "in_memory_only": True,
+            "persisted": False,
+            "answer_generation": False,
+            "provider_tool_internet": False,
+            "release_tag_created": False,
+        },
     )

@@ -445,5 +445,31 @@ class V4MemoryProjectOSCandidateReviewCliTests(unittest.TestCase):
         self.assertTrue("confirmed" in lowered or "applied" in lowered)
 
 
+class V4MemoryProjectOSRetrievalPreviewCliTests(unittest.TestCase):
+    def test_memory_project_os_retrieve_preview_cli_route(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(
+                [
+                    "memory",
+                    "project-os",
+                    "retrieve-preview",
+                    "--text",
+                    "Owner likes Hindi replies",
+                    "--query",
+                    "Hindi replies",
+                    "--owner-note",
+                    "owner confirms",
+                ]
+            )
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS Retrieval Preview", out)
+        lowered = out.lower()
+        self.assertTrue("selected" in lowered or "selected_count" in lowered)
+        self.assertIn("answer_generation", out)
+        self.assertIn("False", out)
+
+
 if __name__ == "__main__":
     unittest.main()

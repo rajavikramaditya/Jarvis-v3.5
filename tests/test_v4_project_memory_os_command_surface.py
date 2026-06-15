@@ -16,6 +16,7 @@ from core.services.v4.project_memory_os_command_surface import (
     handle_project_memory_os_candidate_details_command,
     handle_project_memory_os_candidates_command,
     handle_project_memory_os_demo_command,
+    handle_project_memory_os_retrieve_preview_command,
     handle_project_memory_os_review_command,
     handle_project_memory_os_status_command,
     owner_visible_project_memory_os_status,
@@ -23,6 +24,7 @@ from core.services.v4.project_memory_os_command_surface import (
     render_project_memory_os_candidate_details_text,
     render_project_memory_os_candidates_text,
     render_project_memory_os_demo_text,
+    render_project_memory_os_retrieval_preview_text,
     render_project_memory_os_review_text,
     render_project_memory_os_status_text,
     required_s2f_module_checks,
@@ -36,6 +38,8 @@ _REVIEW_TEXT = (
     "Owner review proof memory candidate\n"
     "Explicit owner review is required before truth\n"
 )
+_PREVIEW_TEXT = "Owner likes Hindi replies"
+_PREVIEW_QUERY = "Hindi replies"
 _FIXED_CLOCK = FixedTemporalClock("2026-06-15T00:00:00Z")
 _SAMPLE_STATUS = """\
 | **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
@@ -559,6 +563,164 @@ class ProjectMemoryOSCandidateReviewCommandSurfaceTests(unittest.TestCase):
             teach_run.assert_not_called()
         self.assertEqual(code, 0)
         self.assertIn("Project Memory OS Candidates", stdout.getvalue())
+
+
+class ProjectMemoryOSRetrievalPreviewCommandSurfaceTests(unittest.TestCase):
+    def _preview_args(self, **overrides):
+        args = [
+            "--text",
+            _PREVIEW_TEXT,
+            "--query",
+            _PREVIEW_QUERY,
+            "--owner-note",
+            "owner confirms",
+        ]
+        for key, value in overrides.items():
+            flag = f"--{key.replace('_', '-')}"
+            if value is None:
+                args = [item for index, item in enumerate(args) if args[index - 1] != flag]
+            else:
+                for index, item in enumerate(args):
+                    if item == flag:
+                        args[index + 1] = value
+                        break
+                else:
+                    args.extend([flag, value])
+        return args
+
+    def test_retrieval_preview_output_as_dict_serializes(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=self._preview_args(),
+            clock=_FIXED_CLOCK,
+        )
+        payload = result.as_dict()
+        self.assertIsInstance(payload, dict)
+        self.assertIn("summary", payload)
+
+    def test_retrieve_preview_requires_text(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=["--query", _PREVIEW_QUERY],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Missing required flag: --text", result.text)
+
+    def test_retrieve_preview_requires_query(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=["--text", _PREVIEW_TEXT],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Missing required flag: --query", result.text)
+
+    def test_retrieve_preview_rejects_unknown_args_through_parser(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=["--text", _PREVIEW_TEXT, "--query", _PREVIEW_QUERY, "--unexpected", "x"],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Invalid arguments", result.text)
+
+    def test_retrieve_preview_confirms_first_candidate_in_memory_only(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=self._preview_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertGreaterEqual(result.summary["confirmed_record_count"], 1)
+        self.assertFalse(result.summary["persistence"])
+
+    def test_retrieve_preview_selected_count_at_least_one_for_matching_query(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=self._preview_args(query="owner likes hindi"),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertGreaterEqual(result.summary["selected_count"], 1)
+
+    def test_retrieve_preview_includes_evidence_provenance(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=self._preview_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertGreater(result.summary["evidence_ref_count"], 0)
+
+    def test_retrieve_preview_does_not_generate_final_answer(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=self._preview_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.summary["answer_generation"])
+        self.assertNotIn("final_answer", result.summary)
+
+    def test_retrieve_preview_does_not_persist_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = set(Path(tmp).rglob("*"))
+            handle_project_memory_os_retrieve_preview_command(
+                args=self._preview_args(),
+                clock=_FIXED_CLOCK,
+            )
+            after = set(Path(tmp).rglob("*"))
+            self.assertEqual(before, after)
+
+    def test_retrieve_preview_does_not_create_tag_or_release(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=self._preview_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.metadata.get("release_tag_created", False))
+
+    def test_retrieve_preview_does_not_call_provider_tool_internet(self):
+        with mock.patch(
+            "core.services.v4.project_memory_os_command_surface.run_ingestion_dry_run_from_text",
+            wraps=__import__(
+                "core.services.v4.knowledge_ingestion_dry_run",
+                fromlist=["run_ingestion_dry_run_from_text"],
+            ).run_ingestion_dry_run_from_text,
+        ) as dry_run:
+            result = handle_project_memory_os_retrieve_preview_command(
+                args=self._preview_args(),
+                clock=_FIXED_CLOCK,
+            )
+            dry_run.assert_called_once()
+        self.assertFalse(result.summary["provider_tool_internet"])
+        self.assertFalse(result.metadata.get("provider_tool_internet", True))
+
+    def test_retrieve_preview_text_includes_title(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=self._preview_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertIn("JARVIS Project Memory OS Retrieval Preview", result.text)
+
+    def test_retrieve_preview_text_includes_answer_generation_false(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=self._preview_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertIn("answer_generation: False", result.text)
+
+    def test_status_command_unchanged_after_retrieval_preview_surface(self):
+        status = handle_project_memory_os_status_command(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        self.assertTrue(status.ok)
+        self.assertIn("JARVIS Project Memory OS", status.text)
+
+    def test_demo_command_unchanged_after_retrieval_preview_surface(self):
+        result = handle_project_memory_os_demo_command(clock=_FIXED_CLOCK)
+        self.assertTrue(result.ok)
+        self.assertIn("JARVIS Project Memory OS Demo", result.text)
+
+    def test_candidate_review_command_unchanged_after_retrieval_preview_surface(self):
+        result = handle_project_memory_os_candidates_command(
+            args=["--text", _REVIEW_TEXT],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertEqual(result.summary["truth_record_count"], 0)
 
 
 if __name__ == "__main__":

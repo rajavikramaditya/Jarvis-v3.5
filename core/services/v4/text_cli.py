@@ -2933,6 +2933,7 @@ def v4_cli_main(argv=None) -> int:
                 handle_project_memory_os_candidate_details_command,
                 handle_project_memory_os_candidates_command,
                 handle_project_memory_os_demo_command,
+                handle_project_memory_os_retrieve_preview_command,
                 handle_project_memory_os_review_command,
                 handle_project_memory_os_status_command,
                 render_project_memory_os_status_help,
@@ -2961,6 +2962,11 @@ def v4_cli_main(argv=None) -> int:
             if argv[2].lower() == "review":
                 extra = argv[3:] if len(argv) > 3 else None
                 result = handle_project_memory_os_review_command(args=extra)
+                print(result.text)
+                return 0 if result.ok else 1
+            if argv[2].lower() == "retrieve-preview":
+                extra = argv[3:] if len(argv) > 3 else None
+                result = handle_project_memory_os_retrieve_preview_command(args=extra)
                 print(result.text)
                 return 0 if result.ok else 1
             print(
