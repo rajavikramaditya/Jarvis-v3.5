@@ -18,6 +18,7 @@ from core.services.v4.project_memory_os_command_surface import (
     handle_project_memory_os_demo_command,
     handle_project_memory_os_answer_command,
     handle_project_memory_os_retrieve_preview_command,
+    handle_project_memory_os_owner_report_command,
     handle_project_memory_os_review_command,
     handle_project_memory_os_status_command,
     owner_visible_project_memory_os_status,
@@ -886,6 +887,174 @@ class ProjectMemoryOSAnswerCommandSurfaceTests(unittest.TestCase):
         self.assertTrue(result.ok)
         self.assertFalse(result.summary["answer_generation"])
         self.assertIn("answer_generation: False", result.text)
+
+
+class ProjectMemoryOSOwnerReportCommandSurfaceTests(unittest.TestCase):
+    _REPORT_TEXT = "Owner likes Hindi replies"
+    _REPORT_QUERY = "Hindi replies"
+
+    def _report_args(self, **overrides):
+        return [
+            "--text",
+            overrides.get("text", self._REPORT_TEXT),
+            "--query",
+            overrides.get("query", self._REPORT_QUERY),
+            "--owner-note",
+            overrides.get("owner_note", "owner confirms"),
+        ]
+
+    def test_owner_report_output_as_dict_serializes(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args(),
+            clock=_FIXED_CLOCK,
+        )
+        payload = result.as_dict()
+        self.assertIsInstance(payload, dict)
+        self.assertIn("summary", payload)
+
+    def test_owner_report_requires_text(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=["--query", self._REPORT_QUERY],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Missing required flag: --text", result.text)
+
+    def test_owner_report_rejects_unknown_args(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args() + ["--unexpected", "x"],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Invalid arguments", result.text)
+
+    def test_owner_report_confirms_first_candidate_in_memory_only(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertGreaterEqual(result.summary["confirmed_record_count"], 1)
+        self.assertTrue(result.summary["confirmed_memory_only"])
+
+    def test_owner_report_includes_health_status_and_findings(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertIn("health_status", result.summary)
+        self.assertIn("finding_count", result.summary)
+        self.assertIn("health_status:", result.text)
+
+    def test_owner_report_includes_conflict_dedupe_preview_fields(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertIn("conflict_count", result.summary)
+        self.assertIn("dedupe_group_count", result.summary)
+        self.assertIn("conflict_preview_count", result.text)
+
+    def test_owner_report_includes_safety_status(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertIn("safety_status", result.summary)
+        self.assertIn("safety_status:", result.text)
+
+    def test_owner_report_includes_persistence_false(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.summary["persistence"])
+        self.assertIn("persistence: False", result.text)
+
+    def test_owner_report_includes_auto_fix_false(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.summary["auto_fix"])
+        self.assertIn("auto_fix: False", result.text)
+
+    def test_owner_report_includes_provider_tool_internet_false(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.summary["provider_tool_internet"])
+        self.assertIn("provider_tool_internet: False", result.text)
+
+    def test_owner_report_does_not_generate_answer(self):
+        result = handle_project_memory_os_owner_report_command(
+            args=self._report_args(),
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.summary["answer_generation"])
+        self.assertNotIn("Restricted answer:", result.text)
+        self.assertIn("answer_generation: False", result.text)
+
+    def test_owner_report_does_not_create_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = set(Path(tmp).rglob("*"))
+            handle_project_memory_os_owner_report_command(
+                args=self._report_args(),
+                clock=_FIXED_CLOCK,
+            )
+            after = set(Path(tmp).rglob("*"))
+            self.assertEqual(before, after)
+
+    def test_status_command_unchanged_after_owner_report_surface(self):
+        status = handle_project_memory_os_status_command(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        self.assertTrue(status.ok)
+
+    def test_demo_command_unchanged_after_owner_report_surface(self):
+        result = handle_project_memory_os_demo_command(clock=_FIXED_CLOCK)
+        self.assertTrue(result.ok)
+
+    def test_candidate_command_unchanged_after_owner_report_surface(self):
+        result = handle_project_memory_os_candidates_command(
+            args=["--text", _REVIEW_TEXT],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertEqual(result.summary["truth_record_count"], 0)
+
+    def test_retrieve_preview_command_unchanged_after_owner_report_surface(self):
+        result = handle_project_memory_os_retrieve_preview_command(
+            args=[
+                "--text",
+                _PREVIEW_TEXT,
+                "--query",
+                _PREVIEW_QUERY,
+                "--owner-note",
+                "owner confirms",
+            ],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.summary["answer_generation"])
+
+    def test_answer_command_unchanged_after_owner_report_surface(self):
+        result = handle_project_memory_os_answer_command(
+            args=[
+                "--text",
+                _ANSWER_TEXT,
+                "--query",
+                _ANSWER_QUERY,
+                "--owner-note",
+                "owner confirms",
+            ],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertIn("answer_source: confirmed_memory_only", result.text)
 
 
 if __name__ == "__main__":

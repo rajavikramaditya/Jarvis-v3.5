@@ -19,6 +19,14 @@ from pathlib import Path
 from typing import Any
 
 from core.services.v4.knowledge_ingestion_dry_run import run_ingestion_dry_run_from_text
+from core.services.v4.memory_conflict_dedupe_preview import (
+    build_conflict_dedupe_preview_report,
+    owner_visible_conflict_dedupe_summary,
+)
+from core.services.v4.memory_health_audit import (
+    build_memory_health_report,
+    owner_visible_health_summary,
+)
 from core.services.v4.memory_os_implementation_demo import (
     owner_visible_memory_os_demo_summary,
     run_memory_os_implementation_demo,
@@ -48,6 +56,10 @@ from core.services.v4.status_aggregator import (
     load_project_status_snapshot,
 )
 from core.services.v4.temporal_awareness import FixedTemporalClock, TemporalClock
+from core.services.v4.tool_internet_candidate_safety_gate import (
+    evaluate_candidate_safety,
+    owner_visible_safety_summary,
+)
 
 _STATUS_COMMAND = "memory project-os status"
 _DEMO_COMMAND = "memory project-os demo"
@@ -56,9 +68,15 @@ _CANDIDATE_DETAILS_COMMAND = "memory project-os candidate-details"
 _REVIEW_COMMAND = "memory project-os review"
 _RETRIEVE_PREVIEW_COMMAND = "memory project-os retrieve-preview"
 _ANSWER_COMMAND = "memory project-os answer"
+_OWNER_REPORT_COMMAND = "memory project-os owner-report"
 _DEFAULT_DEMO_CLOCK_ISO = "2026-06-15T00:00:00Z"
 _DEFAULT_RETRIEVAL_PREVIEW_OWNER_NOTE = "owner confirms retrieval preview candidate"
 _DEFAULT_MEMORY_ANSWER_OWNER_NOTE = "owner confirms memory answer candidate"
+_DEFAULT_OWNER_REPORT_OWNER_NOTE = "owner confirms owner report candidate"
+_OWNER_REPORT_LIMITATION = (
+    "In-memory health/conflict/safety owner report only; no auto-fix, persistence, "
+    "provider/tool/internet execution, or answer generation."
+)
 _MEMORY_ANSWER_LIMITATION = (
     "Restricted Memory OS answer path only; not general autonomous memory answering. "
     "Answers use explicitly confirmed in-memory records selected by the retrieval gate only. "
@@ -189,6 +207,19 @@ class ProjectMemoryOSAnswerCommandOutput:
     command: str
     ok: bool
     answer: str
+    summary: dict[str, Any]
+    text: str
+    warnings: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ProjectMemoryOSOwnerReportCommandOutput:
+    command: str
+    ok: bool
     summary: dict[str, Any]
     text: str
     warnings: list[str] = field(default_factory=list)
@@ -521,9 +552,10 @@ def render_project_memory_os_status_help() -> str:
             f'  {_REVIEW_COMMAND} --text "<text>" --action confirm-first --owner-note "<note>"',
             f'  {_RETRIEVE_PREVIEW_COMMAND} --text "<text>" --query "<query>" --owner-note "<note>"',
             f'  {_ANSWER_COMMAND} --text "<text>" --query "<question>" --owner-note "<note>"',
+            f'  {_OWNER_REPORT_COMMAND} --text "<text>" --query "<query>" --owner-note "<note>"',
             "",
             "Not available yet:",
-            "  memory project-os health-report",
+            "  memory project-os acceptance-demo",
             "",
             "Stage 2C JSONL memory commands remain separate (memory teach/confirm/recall with --memory-os-path).",
         ]
@@ -1508,6 +1540,280 @@ def handle_project_memory_os_answer_command(
             "persisted": False,
             "provider_tool_internet": False,
             "answer_source": "confirmed_memory_only",
+            "release_tag_created": False,
+        },
+    )
+
+
+def _prepare_owner_report_memory_context(
+    text: str,
+    owner_note: str,
+    clock: TemporalClock,
+) -> tuple[ProjectMemoryStore, list[str], list[Any]]:
+    _, session = _run_dry_run_review_session_for_retrieval_preview(text, clock)
+    candidates = list(session.candidates)
+    candidate_ids = _sorted_candidate_ids(session)
+    if not candidate_ids:
+        raise ValueError("no_candidates_for_owner_report")
+
+    store = ProjectMemoryStore(clock=clock)
+    decision = build_owner_review_decision(
+        action=OwnerReviewAction.CONFIRM.value,
+        candidate_ids=[candidate_ids[0]],
+        owner_note=owner_note,
+        clock=clock,
+    )
+    results = apply_owner_review_decision(session, store, decision, clock=clock)
+    decision_summary = owner_visible_decision_summary(results)
+    if not decision_summary["confirmed_records"]:
+        raise ValueError("confirm_not_applied_for_owner_report")
+    return store, list(decision_summary["confirmed_records"]), candidates
+
+
+def _owner_report_error_output(
+    *,
+    error: str,
+    message: str,
+    warnings: list[str] | None = None,
+) -> ProjectMemoryOSOwnerReportCommandOutput:
+    help_text = render_project_memory_os_status_help()
+    summary = {
+        "error": error,
+        "health_status": "unknown",
+        "finding_count": 0,
+        "conflict_count": 0,
+        "dedupe_group_count": 0,
+        "safety_status": "unknown",
+        "confirmed_record_count": 0,
+        "retrieval_selected_count": 0,
+        "persistence": False,
+        "auto_fix": False,
+        "provider_tool_internet": False,
+        "answer_generation": False,
+        "limitation": _OWNER_REPORT_LIMITATION,
+    }
+    return ProjectMemoryOSOwnerReportCommandOutput(
+        command=_OWNER_REPORT_COMMAND,
+        ok=False,
+        summary=summary,
+        text="\n".join(
+            [
+                "Project Memory OS command error.",
+                "",
+                message,
+                "",
+                help_text,
+            ]
+        ),
+        warnings=list(warnings or [error]),
+        metadata={
+            "in_memory_only": True,
+            "persisted": False,
+            "auto_fix": False,
+            "provider_tool_internet": False,
+            "answer_generation": False,
+        },
+    )
+
+
+def render_project_memory_os_owner_report_text(summary: dict[str, Any]) -> str:
+    lines = [
+        "JARVIS Project Memory OS Owner Report",
+        "",
+        "In-memory health/conflict/safety owner report (Stage 2G S2G-M6).",
+        "",
+        f"health_status: {summary.get('health_status', 'unknown')}",
+        f"finding_count: {summary.get('finding_count', 0)}",
+        f"conflict_count: {summary.get('conflict_count', 0)}",
+        f"conflict_preview_count: {summary.get('conflict_preview_count', 0)}",
+        f"dedupe_group_count: {summary.get('dedupe_group_count', 0)}",
+        f"safety_status: {summary.get('safety_status', 'unknown')}",
+        f"confirmed_record_count: {summary.get('confirmed_record_count', 0)}",
+        f"retrieval_selected_count: {summary.get('retrieval_selected_count', 0)}",
+        "",
+        "Health findings preview:",
+    ]
+    top_health = summary.get("top_health_findings", [])
+    if top_health:
+        for item in top_health:
+            lines.append(
+                f"- {item.get('title', 'unknown')} "
+                f"({item.get('severity', 'unknown')})"
+            )
+    else:
+        lines.append("- (none)")
+
+    lines.extend(["", "Conflict preview:"])
+    top_conflicts = summary.get("top_conflicts", [])
+    if top_conflicts:
+        for item in top_conflicts:
+            lines.append(
+                f"- {item.get('kind', 'unknown')}: {item.get('conflict_id', 'unknown')}"
+            )
+    else:
+        lines.append("- (none)")
+
+    lines.extend(["", "Safety findings preview:"])
+    top_safety = summary.get("top_safety_findings", [])
+    if top_safety:
+        for item in top_safety:
+            lines.append(
+                f"- {item.get('title', 'unknown')} "
+                f"({item.get('state', 'unknown')})"
+            )
+    else:
+        lines.append("- (none)")
+
+    lines.extend(
+        [
+            "",
+            f"persistence: {summary.get('persistence', False)}",
+            f"auto_fix: {summary.get('auto_fix', False)}",
+            f"provider_tool_internet: {summary.get('provider_tool_internet', False)}",
+            f"answer_generation: {summary.get('answer_generation', False)}",
+            "",
+            f"Limitation: {summary.get('limitation', _OWNER_REPORT_LIMITATION)}",
+            "",
+            "Safety:",
+            "- Read-only owner report; no auto-fix or persistence.",
+            "- Confirmed-memory-only proof inside this command invocation.",
+            "- No provider/tool/internet execution.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def handle_project_memory_os_owner_report_command(
+    args: list[str] | None = None,
+    clock: TemporalClock | None = None,
+) -> ProjectMemoryOSOwnerReportCommandOutput:
+    parsed, errors = parse_project_os_kv_args(args)
+    if errors:
+        return _owner_report_error_output(
+            error=errors[0],
+            message=f"Invalid arguments: {', '.join(errors)}",
+            warnings=errors,
+        )
+
+    text = (parsed.get("text") or "").strip()
+    if not text:
+        return _owner_report_error_output(
+            error="missing_required_flag:--text",
+            message="Missing required flag: --text",
+        )
+
+    query_text = (parsed.get("query") or "").strip()
+    owner_note = (
+        (parsed.get("owner_note") or "").strip() or _DEFAULT_OWNER_REPORT_OWNER_NOTE
+    )
+    report_clock = _resolve_review_clock(clock)
+
+    try:
+        store, confirmed_record_ids, candidates = _prepare_owner_report_memory_context(
+            text,
+            owner_note,
+            report_clock,
+        )
+    except ValueError as exc:
+        return _owner_report_error_output(
+            error=str(exc),
+            message=str(exc).replace("_", " "),
+        )
+
+    health_report = build_memory_health_report(
+        store=store,
+        candidates=candidates,
+        clock=report_clock,
+    )
+    health_summary = owner_visible_health_summary(health_report)
+
+    conflict_report = build_conflict_dedupe_preview_report(
+        store=store,
+        candidates=candidates,
+        clock=report_clock,
+    )
+    conflict_summary = owner_visible_conflict_dedupe_summary(conflict_report)
+
+    first_candidate = sorted(candidates, key=lambda item: item.candidate_id)[0]
+    safety_result = evaluate_candidate_safety(
+        first_candidate,
+        store=store,
+        clock=report_clock,
+        owner_confirmation_present=True,
+    )
+    safety_summary = owner_visible_safety_summary(safety_result)
+
+    retrieval_selected_count = 0
+    retrieval_warnings: list[str] = []
+    if query_text:
+        retrieval_result = retrieve_project_memory(
+            store,
+            RetrievalQuery(
+                query_text=query_text,
+                scope=RetrievalScope.PROJECT.value,
+                mode=RetrievalMode.TRUTH.value,
+                max_records=3,
+                max_evidence_refs=5,
+                relevance_threshold=0.1,
+                include_historical=False,
+                include_candidates=False,
+                require_evidence=True,
+            ),
+            clock=report_clock,
+        )
+        retrieval_summary = owner_visible_retrieval_summary(retrieval_result)
+        retrieval_selected_count = retrieval_summary.get("selected_count", 0)
+        retrieval_warnings = list(retrieval_summary.get("warnings", []))
+
+    summary = {
+        "query": query_text or None,
+        "owner_note": owner_note,
+        "health_status": health_summary.get("status", "unknown"),
+        "finding_count": health_summary.get("finding_count", 0),
+        "health_blocker_count": health_summary.get("blocker_count", 0),
+        "top_health_findings": health_summary.get("top_findings", []),
+        "conflict_status": conflict_summary.get("status", "unknown"),
+        "conflict_count": conflict_summary.get("conflict_count", 0),
+        "conflict_preview_count": conflict_summary.get("conflict_count", 0),
+        "dedupe_group_count": conflict_summary.get("dedupe_group_count", 0),
+        "top_conflicts": conflict_summary.get("top_conflicts", []),
+        "top_dedupe_groups": conflict_summary.get("top_dedupe_groups", []),
+        "safety_status": safety_result.state,
+        "safety_risk_level": safety_result.risk_level,
+        "safety_confirmable": safety_result.can_owner_confirm,
+        "top_safety_findings": safety_summary.get("top_findings", []),
+        "confirmed_record_count": len(confirmed_record_ids),
+        "confirmed_record_ids": confirmed_record_ids,
+        "confirmed_memory_only": True,
+        "retrieval_selected_count": retrieval_selected_count,
+        "persistence": False,
+        "auto_fix": False,
+        "provider_tool_internet": False,
+        "answer_generation": False,
+        "limitation": _OWNER_REPORT_LIMITATION,
+        "in_memory_only": True,
+    }
+
+    warnings = retrieval_warnings
+    if health_summary.get("blocker_count", 0):
+        warnings.append("health_blockers_present")
+    if conflict_summary.get("blocker_count", 0):
+        warnings.append("conflict_blockers_present")
+    if safety_result.state == "blocked":
+        warnings.append("safety_blockers_present")
+
+    return ProjectMemoryOSOwnerReportCommandOutput(
+        command=_OWNER_REPORT_COMMAND,
+        ok=True,
+        summary=summary,
+        text=render_project_memory_os_owner_report_text(summary),
+        warnings=sorted(set(warnings)),
+        metadata={
+            "in_memory_only": True,
+            "persisted": False,
+            "auto_fix": False,
+            "provider_tool_internet": False,
+            "answer_generation": False,
             "release_tag_created": False,
         },
     )

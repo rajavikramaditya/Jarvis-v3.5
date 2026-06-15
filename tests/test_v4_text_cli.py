@@ -498,5 +498,32 @@ class V4MemoryProjectOSAnswerCliTests(unittest.TestCase):
         self.assertIn("False", out)
 
 
+class V4MemoryProjectOSOwnerReportCliTests(unittest.TestCase):
+    def test_memory_project_os_owner_report_cli_route(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(
+                [
+                    "memory",
+                    "project-os",
+                    "owner-report",
+                    "--text",
+                    "Owner likes Hindi replies",
+                    "--query",
+                    "Hindi replies",
+                    "--owner-note",
+                    "owner confirms",
+                ]
+            )
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS Owner Report", out)
+        lowered = out.lower()
+        self.assertIn("health", lowered)
+        self.assertIn("safety", lowered)
+        self.assertIn("persistence", out)
+        self.assertIn("False", out)
+
+
 if __name__ == "__main__":
     unittest.main()
