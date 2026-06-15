@@ -93,6 +93,7 @@ MEMORY_ARCHIVE_COMMAND_PREFIX = "memory archive"
 MEMORY_HELP_COMMAND_PREFIX = "memory help"
 MEMORY_COMMAND_PREFIX = "memory"
 MEMORY_OS_PATH_FLAG = "--memory-os-path"
+MEMORY_INTENT_PREVIEW_FLAG = "--memory-intent-preview"
 EXPORT_OUTPUT_PATH_FLAG = "--output-path"
 CORRECTION_INTENT_LIMITATION = "correction_intent:pending"
 CORRECTION_SUPERSESSION_DEFERRED_LIMITATION = "supersession_deferred_to_s2c_m6"
@@ -3270,6 +3271,7 @@ def v4_cli_main(argv=None) -> int:
         return 2
 
     goal = args.goal.strip()
+    goal, show_memory_intent_preview = _split_memory_intent_preview_flag(goal)
     if is_memory_help_command(goal):
         print(execute_memory_help_command(goal))
         return 0
@@ -3342,18 +3344,19 @@ def v4_cli_main(argv=None) -> int:
             memory_os_path=args.memory_os_path,
         )
         if recall_output is not None:
-            print(recall_output)
+            response = recall_output
         else:
-            print(
-                render_user_response(
-                    result,
-                    tool_result=tool_result,
-                    research_result=research_result,
-                    coding_result=coding_result,
-                    learning_result=learning_result,
-                    debug=args.debug,
-                )
+            response = render_user_response(
+                result,
+                tool_result=tool_result,
+                research_result=research_result,
+                coding_result=coding_result,
+                learning_result=learning_result,
+                debug=args.debug,
             )
+        if show_memory_intent_preview:
+            response = _append_memory_intent_preview(response, result)
+        print(response)
 
     code = exit_code_for_result(result)
     if research_result is not None:
@@ -3374,9 +3377,72 @@ def v4_cli_main(argv=None) -> int:
 def v4_command_help_line() -> str:
     return (
         f"  {V4_COMMAND} \"<natural goal>\"   Natural-language v4 intake/plan/bridge "
-        f"(optional: {MEMORY_OS_PATH_FLAG} <path> --execute --base-dir <dir> "
+        f"(optional: {MEMORY_OS_PATH_FLAG} <path> {MEMORY_INTENT_PREVIEW_FLAG} "
+        "--execute --base-dir <dir> "
         "--approve --learn-approve --json --debug)"
     )
+
+
+def _split_memory_intent_preview_flag(goal: str) -> tuple[str, bool]:
+    stripped = str(goal or "").strip()
+    if MEMORY_INTENT_PREVIEW_FLAG not in stripped:
+        return stripped, False
+    without_flag = stripped.replace(MEMORY_INTENT_PREVIEW_FLAG, "")
+    without_flag = " ".join(without_flag.split())
+    return without_flag, True
+
+
+def _memory_intent_preview_needed_label(memory_decision_summary: dict | None) -> str:
+    if not isinstance(memory_decision_summary, dict):
+        return "unknown"
+    if "memory_needed" not in memory_decision_summary:
+        return "unknown"
+    return str(bool(memory_decision_summary["memory_needed"])).lower()
+
+
+def _memory_intent_preview_reason(
+    goal_intake_summary: dict | None,
+    memory_decision_summary: dict | None,
+) -> str:
+    parts: list[str] = []
+    if isinstance(goal_intake_summary, dict):
+        goal_type = goal_intake_summary.get("goal_type")
+        if goal_type:
+            parts.append(f"goal_type={goal_type}")
+    if isinstance(memory_decision_summary, dict):
+        memory_types = memory_decision_summary.get("memory_types")
+        if memory_types:
+            parts.append(f"memory_types={', '.join(str(item) for item in memory_types)}")
+        recall_query = memory_decision_summary.get("recall_query")
+        if recall_query:
+            parts.append(f"recall_query={recall_query}")
+    if parts:
+        return "; ".join(parts)
+    return "pipeline memory signals present but no detailed reason field exposed"
+
+
+def render_memory_intent_preview(result: V4RuntimeBridgeResult) -> str:
+    intake = result.goal_intake_summary if isinstance(result.goal_intake_summary, dict) else {}
+    memory = result.memory_decision_summary if isinstance(result.memory_decision_summary, dict) else {}
+    return "\n".join(
+        [
+            "Memory intent preview:",
+            f"memory_needed: {_memory_intent_preview_needed_label(memory)}",
+            f"reason: {_memory_intent_preview_reason(intake, memory)}",
+            "answer_changed: False",
+            "retrieval_run: False",
+            "persistence: False",
+            "provider_tool_internet: False",
+        ]
+    )
+
+
+def _append_memory_intent_preview(response: str, result: V4RuntimeBridgeResult) -> str:
+    preview = render_memory_intent_preview(result)
+    base = str(response or "").rstrip()
+    if not base:
+        return preview
+    return f"{base}\n\n{preview}"
 
 
 def process_v4_goal_text(
@@ -3392,6 +3458,7 @@ def process_v4_goal_text(
 ) -> str:
     """Plan-only v4 processing for owner chat shell; no runtime execution."""
     goal = goal.strip()
+    goal, show_memory_intent_preview = _split_memory_intent_preview_flag(goal)
     if is_memory_help_command(goal):
         return execute_memory_help_command(goal)
     if is_memory_teach_command(goal):
@@ -3443,15 +3510,19 @@ def process_v4_goal_text(
         memory_os_path=memory_os_path,
     )
     if recall_output is not None:
-        return recall_output
-    return render_user_response(
-        result,
-        tool_result=tool_result,
-        research_result=research_result,
-        coding_result=coding_result,
-        learning_result=learning_result,
-        debug=debug,
-    )
+        response = recall_output
+    else:
+        response = render_user_response(
+            result,
+            tool_result=tool_result,
+            research_result=research_result,
+            coding_result=coding_result,
+            learning_result=learning_result,
+            debug=debug,
+        )
+    if show_memory_intent_preview:
+        response = _append_memory_intent_preview(response, result)
+    return response
 
 
 def _run_v4_pipeline(

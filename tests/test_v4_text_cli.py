@@ -525,5 +525,43 @@ class V4MemoryProjectOSOwnerReportCliTests(unittest.TestCase):
         self.assertIn("False", out)
 
 
+class V4MemoryIntentPreviewCliTests(unittest.TestCase):
+    _PREVIEW_GOAL = "What language should you reply to me in?"
+    _PREVIEW_FLAG = "--memory-intent-preview"
+
+    def test_memory_intent_preview_shows_preview_block(self):
+        out = self._run_v4(f"{self._PREVIEW_GOAL} {self._PREVIEW_FLAG}")
+        self.assertIn("Memory intent preview:", out)
+        self.assertIn("memory_needed:", out)
+
+    def test_memory_intent_preview_includes_safety_fields(self):
+        out = self._run_v4(f"{self._PREVIEW_GOAL} {self._PREVIEW_FLAG}")
+        self.assertIn("answer_changed: False", out)
+        self.assertIn("retrieval_run: False", out)
+        self.assertIn("persistence: False", out)
+        self.assertIn("provider_tool_internet: False", out)
+
+    def test_memory_intent_preview_without_flag_is_omitted(self):
+        out = self._run_v4(self._PREVIEW_GOAL)
+        self.assertNotIn("Memory intent preview:", out)
+        self.assertNotIn("answer_changed: False", out)
+
+    def test_memory_project_os_status_unaffected_by_intent_preview(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(["memory", "project-os", "status"])
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS", out)
+        self.assertNotIn("Memory intent preview:", out)
+
+    def _run_v4(self, goal: str) -> str:
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main([goal])
+        self.assertEqual(code, 0)
+        return stdout.getvalue()
+
+
 if __name__ == "__main__":
     unittest.main()
