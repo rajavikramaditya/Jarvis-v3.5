@@ -9,13 +9,21 @@ from unittest import mock
 
 from core.services.v4.project_memory_os_command_surface import (
     MemoryOSStatusState,
+    ProjectMemoryOSCandidateReviewCommandOutput,
     ProjectMemoryOSCommandOutput,
     build_project_memory_os_status_snapshot,
     check_s2f_module_availability,
+    handle_project_memory_os_candidate_details_command,
+    handle_project_memory_os_candidates_command,
     handle_project_memory_os_demo_command,
+    handle_project_memory_os_review_command,
     handle_project_memory_os_status_command,
     owner_visible_project_memory_os_status,
+    parse_project_os_kv_args,
+    render_project_memory_os_candidate_details_text,
+    render_project_memory_os_candidates_text,
     render_project_memory_os_demo_text,
+    render_project_memory_os_review_text,
     render_project_memory_os_status_text,
     required_s2f_module_checks,
     stable_memory_os_status_id,
@@ -24,6 +32,11 @@ from core.services.v4.temporal_awareness import FixedTemporalClock
 from core.services.v4.text_cli import v4_cli_main
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
+_REVIEW_TEXT = (
+    "Owner review proof memory candidate\n"
+    "Explicit owner review is required before truth\n"
+)
+_FIXED_CLOCK = FixedTemporalClock("2026-06-15T00:00:00Z")
 _SAMPLE_STATUS = """\
 | **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
 | **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
@@ -368,6 +381,184 @@ class ProjectMemoryOSTextCliRouteTests(unittest.TestCase):
         self.assertIn("auto_persist", out)
         self.assertIn("False", out)
         self.assertIn("release_tag_created", out)
+
+
+class ProjectMemoryOSCandidateReviewCommandSurfaceTests(unittest.TestCase):
+    def test_candidate_review_output_as_dict_serializes(self):
+        result = handle_project_memory_os_candidates_command(
+            args=["--text", _REVIEW_TEXT],
+            clock=_FIXED_CLOCK,
+        )
+        payload = result.as_dict()
+        self.assertIsInstance(payload, dict)
+        self.assertIn("summary", payload)
+
+    def test_parse_args_reads_text(self):
+        parsed, errors = parse_project_os_kv_args(["--text", "owner note"])
+        self.assertEqual(errors, [])
+        self.assertEqual(parsed["text"], "owner note")
+
+    def test_parse_args_rejects_unknown_flag(self):
+        parsed, errors = parse_project_os_kv_args(["--unexpected", "value"])
+        self.assertEqual(parsed, {})
+        self.assertTrue(errors)
+
+    def test_candidates_command_requires_text(self):
+        result = handle_project_memory_os_candidates_command(args=None, clock=_FIXED_CLOCK)
+        self.assertFalse(result.ok)
+        self.assertIn("Missing required flag: --text", result.text)
+
+    def test_candidates_command_lists_candidate_cards(self):
+        result = handle_project_memory_os_candidates_command(
+            args=["--text", _REVIEW_TEXT],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertGreater(result.summary["candidate_count"], 0)
+        self.assertGreater(len(result.summary["candidates"]), 0)
+
+    def test_candidates_command_does_not_confirm_candidate(self):
+        result = handle_project_memory_os_candidates_command(
+            args=["--text", _REVIEW_TEXT],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertEqual(result.summary["truth_record_count"], 0)
+        for card in result.summary["candidates"]:
+            self.assertNotEqual(card.get("review_state"), "confirmed")
+
+    def test_candidate_details_command_shows_citation_provenance(self):
+        result = handle_project_memory_os_candidate_details_command(
+            args=["--text", _REVIEW_TEXT, "--index", "0"],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertGreater(result.summary["citation_count"], 0)
+        self.assertIn("JARVIS Project Memory OS Candidate Details", result.text)
+
+    def test_candidate_details_command_rejects_bad_index(self):
+        result = handle_project_memory_os_candidate_details_command(
+            args=["--text", _REVIEW_TEXT, "--index", "999"],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("out of range", result.text)
+
+    def test_review_command_requires_action(self):
+        result = handle_project_memory_os_review_command(
+            args=["--text", _REVIEW_TEXT],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Missing required flag: --action", result.text)
+
+    def test_review_command_rejects_unknown_action(self):
+        result = handle_project_memory_os_review_command(
+            args=["--text", _REVIEW_TEXT, "--action", "accept-all"],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Unknown --action value", result.text)
+
+    def test_review_confirm_first_uses_explicit_decision(self):
+        result = handle_project_memory_os_review_command(
+            args=[
+                "--text",
+                _REVIEW_TEXT,
+                "--action",
+                "confirm-first",
+                "--owner-note",
+                "owner confirms demo candidate",
+            ],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertEqual(result.summary["action"], "confirm")
+        self.assertEqual(result.summary["cli_action"], "confirm-first")
+
+    def test_review_confirm_first_creates_in_memory_confirmed_record(self):
+        result = handle_project_memory_os_review_command(
+            args=[
+                "--text",
+                _REVIEW_TEXT,
+                "--action",
+                "confirm-first",
+                "--owner-note",
+                "owner confirms demo candidate",
+            ],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertGreater(result.summary["store_truth_record_count"], 0)
+        self.assertGreater(len(result.summary["confirmed_record_ids"]), 0)
+
+    def test_review_reject_first_creates_no_truth_record(self):
+        result = handle_project_memory_os_review_command(
+            args=["--text", _REVIEW_TEXT, "--action", "reject-first"],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertEqual(result.summary["store_truth_record_count"], 0)
+
+    def test_review_defer_first_creates_no_truth_record(self):
+        result = handle_project_memory_os_review_command(
+            args=["--text", _REVIEW_TEXT, "--action", "defer-first"],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertEqual(result.summary["store_truth_record_count"], 0)
+
+    def test_review_details_only_creates_no_truth_record(self):
+        result = handle_project_memory_os_review_command(
+            args=["--text", _REVIEW_TEXT, "--action", "details-only"],
+            clock=_FIXED_CLOCK,
+        )
+        self.assertTrue(result.ok)
+        self.assertEqual(result.summary["store_truth_record_count"], 0)
+
+    def test_review_command_has_no_persistence(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = set(Path(tmp).rglob("*"))
+            handle_project_memory_os_review_command(
+                args=[
+                    "--text",
+                    _REVIEW_TEXT,
+                    "--action",
+                    "confirm-first",
+                    "--owner-note",
+                    "owner confirms demo candidate",
+                ],
+                clock=_FIXED_CLOCK,
+            )
+            after = set(Path(tmp).rglob("*"))
+            self.assertEqual(before, after)
+
+    def test_status_command_unchanged_after_candidate_review_surface(self):
+        status = handle_project_memory_os_status_command(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        self.assertTrue(status.ok)
+        self.assertIn("JARVIS Project Memory OS", status.text)
+        self.assertIn("Demo harness is not run automatically", status.text)
+
+    def test_demo_command_unchanged_after_candidate_review_surface(self):
+        result = handle_project_memory_os_demo_command(clock=_FIXED_CLOCK)
+        self.assertTrue(result.ok)
+        self.assertIn("JARVIS Project Memory OS Demo", result.text)
+
+    def test_no_route_calls_memory_teach(self):
+        with mock.patch(
+            "core.services.v4.text_cli.execute_memory_teach_command"
+        ) as teach_run:
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                code = v4_cli_main(
+                    ["memory", "project-os", "candidates", "--text", _REVIEW_TEXT]
+                )
+            teach_run.assert_not_called()
+        self.assertEqual(code, 0)
+        self.assertIn("Project Memory OS Candidates", stdout.getvalue())
 
 
 if __name__ == "__main__":

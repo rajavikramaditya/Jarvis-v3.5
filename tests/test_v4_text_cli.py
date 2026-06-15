@@ -388,5 +388,62 @@ class V4MemoryProjectOSDemoCliTests(unittest.TestCase):
         self.assertIn("release_tag_created", out)
 
 
+class V4MemoryProjectOSCandidateReviewCliTests(unittest.TestCase):
+    _REVIEW_TEXT = (
+        "Owner review proof memory candidate\n"
+        "Explicit owner review is required before truth\n"
+    )
+
+    def test_memory_project_os_candidates_cli_route(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(
+                ["memory", "project-os", "candidates", "--text", "owner note"]
+            )
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS Candidates", out)
+
+    def test_memory_project_os_candidate_details_cli_route(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(
+                [
+                    "memory",
+                    "project-os",
+                    "candidate-details",
+                    "--text",
+                    "owner note",
+                    "--index",
+                    "0",
+                ]
+            )
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Candidate Details", out)
+
+    def test_memory_project_os_review_cli_route(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(
+                [
+                    "memory",
+                    "project-os",
+                    "review",
+                    "--text",
+                    "owner note",
+                    "--action",
+                    "confirm-first",
+                    "--owner-note",
+                    "owner confirms",
+                ]
+            )
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS Review", out)
+        lowered = out.lower()
+        self.assertTrue("confirmed" in lowered or "applied" in lowered)
+
+
 if __name__ == "__main__":
     unittest.main()

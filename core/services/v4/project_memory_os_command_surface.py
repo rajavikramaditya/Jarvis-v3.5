@@ -18,10 +18,23 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from core.services.v4.knowledge_ingestion_dry_run import run_ingestion_dry_run_from_text
 from core.services.v4.memory_os_implementation_demo import (
     owner_visible_memory_os_demo_summary,
     run_memory_os_implementation_demo,
 )
+from core.services.v4.owner_review_control_surface import (
+    OwnerReviewAction,
+    OwnerReviewSession,
+    apply_owner_review_decision,
+    build_owner_review_decision,
+    create_review_session_from_dry_run,
+    get_review_candidate_details,
+    list_review_candidate_cards,
+    owner_visible_decision_summary,
+    owner_visible_review_session_summary,
+)
+from core.services.v4.project_memory_store import ProjectMemoryStore
 from core.services.v4.status_aggregator import (
     default_project_status_path,
     load_project_status_snapshot,
@@ -30,7 +43,20 @@ from core.services.v4.temporal_awareness import FixedTemporalClock, TemporalCloc
 
 _STATUS_COMMAND = "memory project-os status"
 _DEMO_COMMAND = "memory project-os demo"
+_CANDIDATES_COMMAND = "memory project-os candidates"
+_CANDIDATE_DETAILS_COMMAND = "memory project-os candidate-details"
+_REVIEW_COMMAND = "memory project-os review"
 _DEFAULT_DEMO_CLOCK_ISO = "2026-06-15T00:00:00Z"
+_PROJECT_OS_KV_FLAGS = frozenset({"--text", "--index", "--action", "--owner-note"})
+_ALLOWED_REVIEW_CLI_ACTIONS = frozenset(
+    {"confirm-first", "reject-first", "defer-first", "details-only"}
+)
+_REVIEW_CLI_ACTION_MAP = {
+    "confirm-first": OwnerReviewAction.CONFIRM.value,
+    "reject-first": OwnerReviewAction.REJECT.value,
+    "defer-first": OwnerReviewAction.DEFER.value,
+    "details-only": OwnerReviewAction.DETAILS_ONLY.value,
+}
 
 
 class MemoryOSStatusState:
@@ -102,6 +128,19 @@ class ProjectMemoryOSCommandOutput:
 
 @dataclass(frozen=True)
 class ProjectMemoryOSDemoCommandOutput:
+    command: str
+    ok: bool
+    summary: dict[str, Any]
+    text: str
+    warnings: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ProjectMemoryOSCandidateReviewCommandOutput:
     command: str
     ok: bool
     summary: dict[str, Any]
@@ -431,9 +470,11 @@ def render_project_memory_os_status_help() -> str:
             "Available:",
             f"  {_STATUS_COMMAND}",
             f"  {_DEMO_COMMAND}",
+            f'  {_CANDIDATES_COMMAND} --text "<text>"',
+            f'  {_CANDIDATE_DETAILS_COMMAND} --text "<text>" --index 0',
+            f'  {_REVIEW_COMMAND} --text "<text>" --action confirm-first --owner-note "<note>"',
             "",
             "Not available yet:",
-            "  memory project-os review",
             "  memory project-os retrieve-preview",
             "",
             "Stage 2C JSONL memory commands remain separate (memory teach/confirm/recall with --memory-os-path).",
@@ -556,4 +597,389 @@ def handle_project_memory_os_status_command(
         text=text,
         warnings=list(snapshot.warnings),
         metadata={"read_only": True, "status_id": snapshot.status_id},
+    )
+
+
+def parse_project_os_kv_args(
+    args: list[str] | None,
+) -> tuple[dict[str, str], list[str]]:
+    if not args:
+        return {}, []
+    parsed: dict[str, str] = {}
+    index = 0
+    while index < len(args):
+        token = args[index]
+        if not token.startswith("--"):
+            return {}, [f"unknown_token:{token}"]
+        if token not in _PROJECT_OS_KV_FLAGS:
+            return {}, [f"unknown_flag:{token}"]
+        if index + 1 >= len(args):
+            return {}, [f"missing_value:{token}"]
+        key = token[2:].replace("-", "_")
+        parsed[key] = args[index + 1]
+        index += 2
+    return parsed, []
+
+
+def _resolve_review_clock(clock: TemporalClock | None) -> TemporalClock:
+    return clock or FixedTemporalClock(_DEFAULT_DEMO_CLOCK_ISO)
+
+
+def _run_dry_run_review_session(
+    text: str,
+    clock: TemporalClock,
+) -> tuple[Any, OwnerReviewSession]:
+    dry_run = run_ingestion_dry_run_from_text(
+        text=text,
+        source_type="owner_provided_document",
+        source_name="project-os-command-surface",
+        clock=clock,
+    )
+    session = create_review_session_from_dry_run(dry_run, clock=clock)
+    return dry_run, session
+
+
+def _candidate_review_error_output(
+    *,
+    command: str,
+    error: str,
+    message: str,
+    warnings: list[str] | None = None,
+) -> ProjectMemoryOSCandidateReviewCommandOutput:
+    help_text = render_project_memory_os_status_help()
+    return ProjectMemoryOSCandidateReviewCommandOutput(
+        command=command,
+        ok=False,
+        summary={"error": error},
+        text="\n".join(
+            [
+                "Project Memory OS command error.",
+                "",
+                message,
+                "",
+                help_text,
+            ]
+        ),
+        warnings=list(warnings or [error]),
+        metadata={"in_memory_only": True, "persisted": False},
+    )
+
+
+def _sorted_candidate_ids(session: OwnerReviewSession) -> list[str]:
+    return sorted(candidate.candidate_id for candidate in session.candidates)
+
+
+def render_project_memory_os_candidates_text(summary: dict[str, Any]) -> str:
+    lines = [
+        "JARVIS Project Memory OS Candidates",
+        "",
+        "In-memory candidate review surface (Stage 2G S2G-M3).",
+        "",
+        f"Candidate count: {summary.get('candidate_count', 0)}",
+        f"Session ID: {summary.get('session_id', 'unknown')}",
+        "",
+        "Candidate cards:",
+    ]
+    cards = summary.get("candidates", [])
+    if not cards:
+        lines.append("- (none)")
+    else:
+        for card in cards:
+            lines.append(
+                "- "
+                f"{card.get('candidate_id', 'unknown')}: "
+                f"{card.get('key', '')} | "
+                f"citations={card.get('citation_count', 0)} | "
+                f"review_state={card.get('review_state', 'unknown')} | "
+                f"candidate_only={card.get('candidate_only', True)}"
+            )
+    lines.extend(
+        [
+            "",
+            f"Truth records: {summary.get('truth_record_count', 0)}",
+            f"candidate_only signal: {summary.get('candidate_only', True)}",
+            "",
+            "Safety:",
+            "- In-memory only; no persistence or auto-confirm.",
+            "- No provider/tool/internet truth bypass.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_project_memory_os_candidate_details_text(summary: dict[str, Any]) -> str:
+    lines = [
+        "JARVIS Project Memory OS Candidate Details",
+        "",
+        f"Candidate ID: {summary.get('candidate_id', 'unknown')}",
+        f"Index: {summary.get('candidate_index', 0)}",
+        "",
+        f"Citation/provenance count: {summary.get('citation_count', 0)}",
+        f"Validation state: {summary.get('validation_state', 'unknown')}",
+        f"can_confirm: {summary.get('can_confirm', False)}",
+        "",
+        "Confirm blockers:",
+    ]
+    blockers = summary.get("confirm_blockers", [])
+    if blockers:
+        lines.extend(f"- {item}" for item in blockers)
+    else:
+        lines.append("- (none)")
+    lines.extend(
+        [
+            "",
+            "Safety:",
+            "- In-memory only; no persistence or confirmation in this command.",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def render_project_memory_os_review_text(summary: dict[str, Any]) -> str:
+    lines = [
+        "JARVIS Project Memory OS Review",
+        "",
+        f"Action: {summary.get('cli_action', summary.get('action', 'unknown'))}",
+        f"Decision action: {summary.get('action', 'unknown')}",
+        "",
+        f"Applied count: {summary.get('applied_count', 0)}",
+        f"Confirmed count: {summary.get('confirmed_count', 0)}",
+        f"Rejected count: {summary.get('rejected_count', 0)}",
+        f"Deferred count: {summary.get('deferred_count', 0)}",
+        f"Skipped count: {summary.get('skipped_count', 0)}",
+        f"Blocked count: {summary.get('blocked_count', 0)}",
+        f"Invalid count: {summary.get('invalid_count', 0)}",
+        "",
+        f"Store record count: {summary.get('store_record_count', 0)}",
+        f"Store truth record count: {summary.get('store_truth_record_count', 0)}",
+        f"Confirmed record IDs: {summary.get('confirmed_record_ids', [])}",
+        "",
+        "Safety:",
+        "- In-memory only; no file persistence.",
+        "- Explicit owner action only; no default accept-all.",
+        "- No provider/tool/internet truth bypass.",
+    ]
+    return "\n".join(lines)
+
+
+def handle_project_memory_os_candidates_command(
+    args: list[str] | None = None,
+    clock: TemporalClock | None = None,
+) -> ProjectMemoryOSCandidateReviewCommandOutput:
+    parsed, errors = parse_project_os_kv_args(args)
+    if errors:
+        return _candidate_review_error_output(
+            command=_CANDIDATES_COMMAND,
+            error=errors[0],
+            message=f"Invalid arguments: {', '.join(errors)}",
+            warnings=errors,
+        )
+    text = (parsed.get("text") or "").strip()
+    if not text:
+        return _candidate_review_error_output(
+            command=_CANDIDATES_COMMAND,
+            error="missing_required_flag:--text",
+            message="Missing required flag: --text",
+        )
+
+    review_clock = _resolve_review_clock(clock)
+    dry_run, session = _run_dry_run_review_session(text, review_clock)
+    cards = list_review_candidate_cards(session)
+    card_payloads = [card.as_dict() for card in cards]
+    summary = {
+        "session_id": session.session_id,
+        "dry_run_batch_id": dry_run.batch_id,
+        "candidate_count": len(cards),
+        "candidates": card_payloads,
+        "candidate_only": all(card.candidate_only for card in cards) if cards else True,
+        "truth_record_count": 0,
+        "persisted": False,
+        "in_memory_only": True,
+        "auto_confirm": dry_run.auto_confirm,
+        "auto_persist": dry_run.auto_persist,
+    }
+    return ProjectMemoryOSCandidateReviewCommandOutput(
+        command=_CANDIDATES_COMMAND,
+        ok=True,
+        summary=summary,
+        text=render_project_memory_os_candidates_text(summary),
+        warnings=[],
+        metadata={"in_memory_only": True, "persisted": False},
+    )
+
+
+def handle_project_memory_os_candidate_details_command(
+    args: list[str] | None = None,
+    clock: TemporalClock | None = None,
+) -> ProjectMemoryOSCandidateReviewCommandOutput:
+    parsed, errors = parse_project_os_kv_args(args)
+    if errors:
+        return _candidate_review_error_output(
+            command=_CANDIDATE_DETAILS_COMMAND,
+            error=errors[0],
+            message=f"Invalid arguments: {', '.join(errors)}",
+            warnings=errors,
+        )
+    text = (parsed.get("text") or "").strip()
+    if not text:
+        return _candidate_review_error_output(
+            command=_CANDIDATE_DETAILS_COMMAND,
+            error="missing_required_flag:--text",
+            message="Missing required flag: --text",
+        )
+
+    index_raw = (parsed.get("index") or "0").strip()
+    try:
+        candidate_index = int(index_raw)
+    except ValueError:
+        return _candidate_review_error_output(
+            command=_CANDIDATE_DETAILS_COMMAND,
+            error="invalid_index",
+            message=f"Invalid --index value: {index_raw}",
+        )
+
+    review_clock = _resolve_review_clock(clock)
+    _, session = _run_dry_run_review_session(text, review_clock)
+    candidate_ids = _sorted_candidate_ids(session)
+    if candidate_index < 0 or candidate_index >= len(candidate_ids):
+        return _candidate_review_error_output(
+            command=_CANDIDATE_DETAILS_COMMAND,
+            error="candidate_index_out_of_range",
+            message=(
+                f"Candidate index out of range: {candidate_index} "
+                f"(candidate_count={len(candidate_ids)})"
+            ),
+        )
+
+    candidate_id = candidate_ids[candidate_index]
+    details = get_review_candidate_details(session, candidate_id)
+    summary = {
+        "session_id": session.session_id,
+        "candidate_index": candidate_index,
+        "candidate_id": details.candidate_id,
+        "citation_count": len(details.citations),
+        "citations": details.citations,
+        "validation_state": details.validation.get("state"),
+        "can_confirm": details.can_confirm,
+        "confirm_blockers": list(details.confirm_blockers),
+        "candidate_only": details.card.candidate_only,
+        "persisted": False,
+        "in_memory_only": True,
+    }
+    return ProjectMemoryOSCandidateReviewCommandOutput(
+        command=_CANDIDATE_DETAILS_COMMAND,
+        ok=True,
+        summary=summary,
+        text=render_project_memory_os_candidate_details_text(summary),
+        warnings=[],
+        metadata={"in_memory_only": True, "persisted": False},
+    )
+
+
+def handle_project_memory_os_review_command(
+    args: list[str] | None = None,
+    clock: TemporalClock | None = None,
+) -> ProjectMemoryOSCandidateReviewCommandOutput:
+    parsed, errors = parse_project_os_kv_args(args)
+    if errors:
+        return _candidate_review_error_output(
+            command=_REVIEW_COMMAND,
+            error=errors[0],
+            message=f"Invalid arguments: {', '.join(errors)}",
+            warnings=errors,
+        )
+    text = (parsed.get("text") or "").strip()
+    if not text:
+        return _candidate_review_error_output(
+            command=_REVIEW_COMMAND,
+            error="missing_required_flag:--text",
+            message="Missing required flag: --text",
+        )
+
+    cli_action = (parsed.get("action") or "").strip().lower()
+    if not cli_action:
+        return _candidate_review_error_output(
+            command=_REVIEW_COMMAND,
+            error="missing_required_flag:--action",
+            message="Missing required flag: --action",
+        )
+    if cli_action not in _ALLOWED_REVIEW_CLI_ACTIONS:
+        return _candidate_review_error_output(
+            command=_REVIEW_COMMAND,
+            error="unknown_action",
+            message=(
+                f"Unknown --action value: {cli_action}. "
+                f"Allowed: {', '.join(sorted(_ALLOWED_REVIEW_CLI_ACTIONS))}"
+            ),
+        )
+
+    owner_note = (parsed.get("owner_note") or "").strip() or None
+    if cli_action == "confirm-first" and not owner_note:
+        return _candidate_review_error_output(
+            command=_REVIEW_COMMAND,
+            error="missing_required_flag:--owner-note",
+            message="Missing required flag for confirm-first: --owner-note",
+        )
+
+    review_clock = _resolve_review_clock(clock)
+    _, session = _run_dry_run_review_session(text, review_clock)
+    candidate_ids = _sorted_candidate_ids(session)
+    if not candidate_ids and cli_action != "details-only":
+        return _candidate_review_error_output(
+            command=_REVIEW_COMMAND,
+            error="no_candidates",
+            message="No candidates available for review action.",
+        )
+
+    mapped_action = _REVIEW_CLI_ACTION_MAP[cli_action]
+    target_ids: list[str] = []
+    if cli_action != "details-only":
+        target_ids = [candidate_ids[0]]
+
+    decision = build_owner_review_decision(
+        action=mapped_action,
+        candidate_ids=target_ids,
+        owner_note=owner_note,
+        clock=review_clock,
+    )
+    store = ProjectMemoryStore(clock=review_clock)
+    results = apply_owner_review_decision(session, store, decision, clock=review_clock)
+    decision_summary = owner_visible_decision_summary(results)
+    session_summary = owner_visible_review_session_summary(session)
+
+    summary = {
+        "cli_action": cli_action,
+        "action": mapped_action,
+        "decision_id": decision.decision_id,
+        "applied_count": decision_summary["applied_count"],
+        "skipped_count": decision_summary["skipped_count"],
+        "blocked_count": decision_summary["blocked_count"],
+        "invalid_count": decision_summary["invalid_count"],
+        "confirmed_count": session_summary["confirmed_count"],
+        "rejected_count": session_summary["rejected_count"],
+        "deferred_count": session_summary["deferred_count"],
+        "confirmed_record_ids": decision_summary["confirmed_records"],
+        "store_record_count": len(store.list_records()),
+        "store_truth_record_count": len(store.list_truth_records()),
+        "results": [result.as_dict() for result in results],
+        "persisted": False,
+        "in_memory_only": True,
+        "auto_confirm": False,
+        "auto_persist": False,
+    }
+    ok = cli_action == "details-only" or decision_summary["applied_count"] > 0 or (
+        cli_action in {"reject-first", "defer-first"}
+        and decision_summary["skipped_count"] == 0
+    )
+    if cli_action == "confirm-first" and not decision_summary["confirmed_records"]:
+        ok = False
+        summary["error"] = "confirm_not_applied"
+
+    return ProjectMemoryOSCandidateReviewCommandOutput(
+        command=_REVIEW_COMMAND,
+        ok=ok,
+        summary=summary,
+        text=render_project_memory_os_review_text(summary),
+        warnings=list(decision_summary.get("warnings", [])),
+        metadata={"in_memory_only": True, "persisted": False},
     )
