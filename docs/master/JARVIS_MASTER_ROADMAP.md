@@ -500,6 +500,15 @@ A0 Operability Cleanup
    → S2H-M4 Memory Correction Feedback Loop
    → S2H-M5 Normal Chat Safety Refusal / Unknown Guard
    → S2H-M6 Human-Visible Normal Chat Acceptance Demo
+   → POST-S2H-M0 Owner Authorization + Stage 2I Roadmap Amendment (governance only)
+   → Stage 2I — Clean Normal Chat Response Layer
+   → S2I-M0 Clean Response Renderer Audit
+   → S2I-M1 Response Mode Contract: normal / proof / debug
+   → S2I-M2 Normal Greeting and Reflex Clean Output
+   → S2I-M3 Normal Memory Answer Clean Output
+   → S2I-M4 Proof Mode Evidence Output
+   → S2I-M5 Debug Mode Diagnostic Output
+   → S2I-M6 Clean Chat Acceptance Demo
 ```
 
 Checkpoints L0-L4 from the old Learning Brain roadmap are treated as already completed in current status, but must remain covered by tests.
@@ -5767,6 +5776,180 @@ Owner runs normal chat examples and accepts/rejects Stage 2H integration outcome
 - normal chat acceptance demo executed with evidence;
 - owner accepts or rejects Stage 2H outcome explicitly;
 - release/tag remain blocked until separate owner governance if not accepted;
+- next stage requires new roadmap amendment (POST-S2H-M0 / Stage 2I).
+
+---
+
+# POST-S2H-M0 — Owner Authorization + Stage 2I Roadmap Amendment
+
+## POST-S2H-M0.1 Purpose
+
+Record owner governance decision to authorize **Stage 2I — Clean Normal Chat Response Layer** after Stage 2H memory integration **ACCEPTED_WITH_NOTES** (S2H-M0..M6). Clean normal chat UX was explicitly **not accepted** in Stage 2H; Stage 2I separates owner-facing reply rendering from diagnostic/proof output. Amend this roadmap with S2I-M0..M6 checkpoints. **No runtime implementation** in this checkpoint. Release/tag remain blocked per separate owner governance.
+
+## POST-S2H-M0.2 Allowed files
+
+| File | Change |
+|------|--------|
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Stage 2I section + sequence update |
+| `PROJECT_STATUS.md` | Record POST-S2H-M0 / Stage 2I planning; set next allowed checkpoint |
+
+## POST-S2H-M0.3 Exit criteria
+
+- Stage 2I S2I-M0..M6 committed in roadmap;
+- `PROJECT_STATUS.md` records Stage 2H **ACCEPTED_WITH_NOTES** and next allowed checkpoint = **S2I-M0 only**;
+- release/tag remain blocked;
+- no runtime code changed.
+
+---
+
+# Stage 2I — Clean Normal Chat Response Layer
+
+## Stage 2I.1 Purpose
+
+Make JARVIS **normal chat output clean and user-facing** instead of diagnostic/proof-style output. Stage 2H proved memory behavior behind flags; Stage 2I introduces a **response mode contract** so default normal chat reads like an assistant reply while proof/debug modes retain evidence and diagnostics on explicit request.
+
+Stage 2I does **not** authorize tag/release, provider/tool/internet truth, persistence changes, memory backend redesign, UI/menu browser, or global autonomy expansion.
+
+## Stage 2I.2 Dependencies
+
+Stage 2I depends on:
+
+- Stage 2F Memory OS wiring **COMPLETE AND ACCEPTED** (S2F-M1..M10);
+- Stage 2G Human-Visible Memory OS Runtime Integration **ACCEPTED_WITH_NOTES** (S2G-M1..M7);
+- Stage 2H Normal Chat Memory Integration **ACCEPTED_WITH_NOTES** (S2H-M0..M6);
+- S2H flag-gated memory surfaces remain the safety/proof baseline until S2I checkpoints re-home them under mode contract.
+
+## Stage 2I.3 Mandatory integration rules
+
+1. **Default normal mode** renders concise owner-facing replies; no raw checkpoint banners, flag dumps, or proof blocks unless mode requests them.
+2. **Proof mode** preserves evidence/provenance visibility required by Stage 2G/2H safety baseline.
+3. **Debug mode** preserves diagnostic fields for engineering review only; not default owner chat.
+4. **No intelligence hardcoding** in renderers; compose from supplied facts/state/limitations only (AGENTS.md).
+5. **Memory truth rules unchanged** — confirmed memory only, UNKNOWN when unsupported; clean output must not weaken S2H-M5 guard.
+6. **No release/tag** unless owner separately authorizes after S2I-M6 acceptance demo.
+
+## Stage 2I.4 Blocked through Stage 2I (unless checkpoint explicitly authorizes)
+
+| Blocked item | Notes |
+|---|---|
+| Tag `v5.0.0` / product release acceptance | Separate owner governance; not Stage 2I default exit |
+| Provider / tool / internet truth | Not in Stage 2I |
+| Persistence changes | Not in Stage 2I |
+| Memory backend redesign | Not in Stage 2I |
+| UI / menu browser | Not in Stage 2I |
+| Global autonomy expansion | Not in Stage 2I |
+| Hidden auto-save / hidden auto-confirm | Forbidden |
+
+## Stage 2I.5 Test strategy policy
+
+| Checkpoint type | Policy |
+|---|---|
+| S2I-M0 audit | Read-only renderer/path mapping; no behavior change |
+| S2I-M1..M5 integration | Targeted unit tests + owner-visible proof per checkpoint |
+| S2I-M6 acceptance demo | Owner-visible clean chat script + targeted validation |
+
+Full discover recommended before S2I-M6 owner sign-off.
+
+## Stage 2I.6 Integration seam (reference)
+
+Normal chat entry through `main.py` / `text_cli.py` / response composer seams. Stage 2I checkpoints add mode-aware rendering at approved seams only; S2H proof flags remain available as explicit proof/debug surfaces until subsumed by mode contract.
+
+---
+
+# S2I-M0 — Clean Response Renderer Audit
+
+## S2I-M0.1 Purpose
+
+Audit current normal chat output paths and identify diagnostic/proof leakage into default owner-facing replies. **No behavior change.**
+
+## S2I-M0.2 Exit criteria
+
+- renderer entry points and leakage map documented with evidence;
+- next allowed checkpoint = **S2I-M1 only**.
+
+---
+
+# S2I-M1 — Response Mode Contract: normal / proof / debug
+
+## S2I-M1.1 Purpose
+
+Define and wire a response mode contract (`normal`, `proof`, `debug`) at approved seams. Default remains safe; modes are explicit.
+
+## S2I-M1.2 Exit criteria
+
+- mode contract visible in owner/debug proof;
+- default normal mode selected unless proof/debug requested;
+- next allowed checkpoint = **S2I-M2 only**.
+
+---
+
+# S2I-M2 — Normal Greeting and Reflex Clean Output
+
+## S2I-M2.1 Purpose
+
+Render routine greetings, status, and reflex replies in clean normal mode without clarification/proof dumps where not required.
+
+## S2I-M2.2 Exit criteria
+
+- greeting/reflex normal chat examples owner-visible and clean;
+- proof/debug modes still available explicitly;
+- next allowed checkpoint = **S2I-M3 only**.
+
+---
+
+# S2I-M3 — Normal Memory Answer Clean Output
+
+## S2I-M3.1 Purpose
+
+Render restricted memory answers as concise normal chat replies while preserving S2H safety rules internally.
+
+## S2I-M3.2 Exit criteria
+
+- supported memory answer clean in normal mode;
+- unsupported/missing memory still UNKNOWN in normal mode;
+- proof mode retains evidence/provenance;
+- next allowed checkpoint = **S2I-M4 only**.
+
+---
+
+# S2I-M4 — Proof Mode Evidence Output
+
+## S2I-M4.1 Purpose
+
+Centralize Stage 2G/2H evidence/provenance output under explicit proof mode (including migration of flag-gated proof blocks where authorized).
+
+## S2I-M4.2 Exit criteria
+
+- proof mode shows evidence/provenance without polluting normal mode;
+- next allowed checkpoint = **S2I-M5 only**.
+
+---
+
+# S2I-M5 — Debug Mode Diagnostic Output
+
+## S2I-M5.1 Purpose
+
+Expose engineering diagnostics (intent preview fields, retrieval counts, guard state) under explicit debug mode only.
+
+## S2I-M5.2 Exit criteria
+
+- debug diagnostics available on request;
+- normal mode remains clean;
+- next allowed checkpoint = **S2I-M6 only**.
+
+---
+
+# S2I-M6 — Clean Chat Acceptance Demo
+
+## S2I-M6.1 Purpose
+
+Owner runs clean normal chat examples and accepts/rejects Stage 2I outcome. **No tag/release unless separately authorized.**
+
+## S2I-M6.2 Exit criteria
+
+- clean chat acceptance demo executed with evidence;
+- owner accepts or rejects Stage 2I outcome explicitly;
+- release/tag remain blocked until separate owner governance if not accepted;
 - next stage requires new roadmap amendment.
 
 ---
@@ -5897,12 +6080,22 @@ If any new file is created outside the checkpoint list, the checkpoint fails.
 | S2H-M4 | 0–3 | 0–2 | 0 | 2–5 |
 | S2H-M5 | 0–2 | 0–1 | 0 | 1–3 |
 | S2H-M6 | 0–2 | 0–1 | 0–1 | 1–4 |
+| POST-S2H-M0 | 0 | 0 | 0 | 0 |
+| S2I-M0 | 0 | 0 | 0–1 | 0–1 |
+| S2I-M1 | 0–2 | 0–1 | 0 | 1–3 |
+| S2I-M2 | 0–2 | 0–1 | 0 | 1–3 |
+| S2I-M3 | 0–3 | 0–2 | 0 | 2–5 |
+| S2I-M4 | 0–2 | 0–1 | 0 | 1–3 |
+| S2I-M5 | 0–2 | 0–1 | 0 | 1–3 |
+| S2I-M6 | 0–2 | 0–1 | 0–1 | 1–4 |
 
 Maximum new planned files through Stage 2F Memory OS Implementation: **finalize per checkpoint at start** (ranges above); no audit doc checkpoints in Stage 2F.
 
 Maximum new planned files through Stage 2G Human-Visible Memory OS Runtime Integration: **finalize per checkpoint at start** (ranges above).
 
 Maximum new planned files through Stage 2H Normal Chat Memory Integration: **finalize per checkpoint at start** (ranges above).
+
+Maximum new planned files through Stage 2I Clean Normal Chat Response Layer: **finalize per checkpoint at start** (ranges above).
 
 Maximum new planned files through Learning Brain certification: **26 plus optional `.gitattributes`**.
 
