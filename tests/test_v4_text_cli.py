@@ -646,5 +646,108 @@ class V4NormalChatRetrievalPreviewCliTests(unittest.TestCase):
         return stdout.getvalue()
 
 
+class V4NormalChatMemoryAnswerCliTests(unittest.TestCase):
+    _ANSWER_GOAL = "What reply language should you use for owner?"
+    _ANSWER_FLAG = "--memory-answer"
+    _MEMORY_TEXT = "Owner reply language preference is Hindi/Hinglish."
+    _OWNER_NOTE = "owner confirms"
+    _NO_MATCH_MEMORY_TEXT = "Unrelated deployment schedule notes only."
+
+    def _answer_goal(
+        self,
+        *,
+        query: str | None = None,
+        memory_text: str | None = None,
+        include_memory_text: bool = True,
+        include_owner_note: bool = True,
+    ) -> str:
+        parts = [query or self._ANSWER_GOAL, self._ANSWER_FLAG]
+        if include_memory_text:
+            parts.extend(["--memory-text", memory_text or self._MEMORY_TEXT])
+        if include_owner_note:
+            parts.extend(["--owner-note", self._OWNER_NOTE])
+        return " ".join(parts)
+
+    def test_normal_chat_memory_answer_shows_restricted_answer(self):
+        out = self._run_v4(self._answer_goal())
+        self.assertIn("Normal chat restricted memory answer:", out)
+        self.assertIn("Project Memory OS Answer", out)
+        lowered = out.lower()
+        self.assertTrue("hindi" in lowered or "confirmed memory record" in lowered)
+
+    def test_normal_chat_memory_answer_includes_confirmed_memory_only(self):
+        out = self._run_v4(self._answer_goal())
+        self.assertIn("confirmed_memory_only", out)
+
+    def test_normal_chat_memory_answer_includes_provenance(self):
+        out = self._run_v4(self._answer_goal())
+        lowered = out.lower()
+        self.assertTrue("evidence" in lowered or "provenance" in lowered)
+
+    def test_normal_chat_memory_answer_includes_safety_fields(self):
+        out = self._run_v4(self._answer_goal())
+        self.assertIn("provider_tool_internet: False", out)
+        self.assertIn("persistence: False", out)
+
+    def test_normal_chat_memory_answer_missing_memory_text_shows_error(self):
+        out = self._run_v4(self._answer_goal(include_memory_text=False))
+        self.assertIn("Normal chat restricted memory answer:", out)
+        self.assertIn("missing_required_flag:--memory-text", out)
+
+    def test_normal_chat_memory_answer_no_match_returns_unknown(self):
+        out = self._run_v4(
+            self._answer_goal(
+                query="What reply language should you use for owner?",
+                memory_text=self._NO_MATCH_MEMORY_TEXT,
+            )
+        )
+        self.assertIn("UNKNOWN:", out)
+        self.assertNotIn("invented", out.lower())
+
+    def test_normal_chat_memory_answer_without_flag_is_omitted(self):
+        out = self._run_v4(self._ANSWER_GOAL)
+        self.assertNotIn("Normal chat restricted memory answer:", out)
+        self.assertNotIn("confirmed_memory_only", out)
+
+    def test_memory_intent_preview_still_works_after_memory_answer(self):
+        out = self._run_v4(f"{self._ANSWER_GOAL} --memory-intent-preview")
+        self.assertIn("Memory intent preview:", out)
+
+    def test_memory_retrieval_preview_still_works_after_memory_answer(self):
+        out = self._run_v4(
+            "What language should you reply to me in? --memory-retrieval-preview "
+            "--memory-text 'Owner likes Hindi replies' --owner-note 'owner confirms'"
+        )
+        self.assertIn("Normal chat retrieval preview:", out)
+
+    def test_memory_project_os_answer_route_still_works(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(
+                [
+                    "memory",
+                    "project-os",
+                    "answer",
+                    "--text",
+                    "Owner likes Hindi replies",
+                    "--query",
+                    "What reply language does owner like?",
+                    "--owner-note",
+                    "owner confirms",
+                ]
+            )
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS Answer", out)
+        self.assertIn("confirmed_memory_only", out)
+
+    def _run_v4(self, goal: str) -> str:
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main([goal])
+        self.assertEqual(code, 0)
+        return stdout.getvalue()
+
+
 if __name__ == "__main__":
     unittest.main()

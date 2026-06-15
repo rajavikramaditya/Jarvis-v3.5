@@ -96,6 +96,7 @@ MEMORY_COMMAND_PREFIX = "memory"
 MEMORY_OS_PATH_FLAG = "--memory-os-path"
 MEMORY_INTENT_PREVIEW_FLAG = "--memory-intent-preview"
 MEMORY_RETRIEVAL_PREVIEW_FLAG = "--memory-retrieval-preview"
+MEMORY_ANSWER_FLAG = "--memory-answer"
 MEMORY_TEXT_FLAG = "--memory-text"
 OWNER_NOTE_FLAG = "--owner-note"
 _NORMAL_CHAT_RETRIEVAL_PREVIEW_DEFAULT_OWNER_NOTE = (
@@ -3283,9 +3284,23 @@ def v4_cli_main(argv=None) -> int:
         return 2
 
     goal = args.goal.strip()
-    goal, show_memory_intent_preview, show_retrieval_preview, memory_text, owner_note = (
-        _parse_normal_chat_stage2h_flags(goal)
-    )
+    (
+        goal,
+        show_memory_intent_preview,
+        show_retrieval_preview,
+        show_memory_answer,
+        memory_text,
+        owner_note,
+    ) = _parse_normal_chat_stage2h_flags(goal)
+    if show_memory_answer and not show_memory_intent_preview and not show_retrieval_preview:
+        print(
+            render_normal_chat_memory_answer(
+                goal,
+                memory_text=memory_text,
+                owner_note=owner_note,
+            )
+        )
+        return 0
     if is_memory_help_command(goal):
         print(execute_memory_help_command(goal))
         return 0
@@ -3359,6 +3374,12 @@ def v4_cli_main(argv=None) -> int:
         )
         if recall_output is not None:
             response = recall_output
+        elif show_memory_answer:
+            response = render_normal_chat_memory_answer(
+                goal,
+                memory_text=memory_text,
+                owner_note=owner_note,
+            )
         else:
             response = render_user_response(
                 result,
@@ -3406,10 +3427,11 @@ def v4_command_help_line() -> str:
 
 def _parse_normal_chat_stage2h_flags(
     goal: str,
-) -> tuple[str, bool, bool, str | None, str | None]:
+) -> tuple[str, bool, bool, bool, str | None, str | None]:
     text = str(goal or "").strip()
     show_intent_preview = MEMORY_INTENT_PREVIEW_FLAG in text
     show_retrieval_preview = MEMORY_RETRIEVAL_PREVIEW_FLAG in text
+    show_memory_answer = MEMORY_ANSWER_FLAG in text
     memory_text: str | None = None
     owner_note: str | None = None
 
@@ -3422,14 +3444,22 @@ def _parse_normal_chat_stage2h_flags(
             owner_note = value.strip() or None
 
     text = _NORMAL_CHAT_KV_FLAG_PATTERN.sub("", text)
+    text = text.replace(MEMORY_ANSWER_FLAG, "")
     text = text.replace(MEMORY_RETRIEVAL_PREVIEW_FLAG, "")
     text = text.replace(MEMORY_INTENT_PREVIEW_FLAG, "")
     cleaned_goal = " ".join(text.split())
-    return cleaned_goal, show_intent_preview, show_retrieval_preview, memory_text, owner_note
+    return (
+        cleaned_goal,
+        show_intent_preview,
+        show_retrieval_preview,
+        show_memory_answer,
+        memory_text,
+        owner_note,
+    )
 
 
 def _split_memory_intent_preview_flag(goal: str) -> tuple[str, bool]:
-    cleaned_goal, show_intent_preview, _, _, _ = _parse_normal_chat_stage2h_flags(goal)
+    cleaned_goal, show_intent_preview, _, _, _, _ = _parse_normal_chat_stage2h_flags(goal)
     return cleaned_goal, show_intent_preview
 
 
@@ -3599,6 +3629,70 @@ def _append_normal_chat_retrieval_preview(
     return f"{base}\n\n{preview}"
 
 
+def _build_normal_chat_memory_answer_args(
+    *,
+    query_text: str,
+    memory_text: str,
+    owner_note: str | None,
+) -> list[str]:
+    args = ["--text", memory_text, "--query", query_text]
+    if owner_note:
+        args.extend(["--owner-note", owner_note])
+    return args
+
+
+def _render_normal_chat_memory_answer_error(message: str) -> str:
+    return "\n".join(
+        [
+            "Normal chat restricted memory answer:",
+            f"error: {message}",
+            "answer_source: confirmed_memory_only",
+            "provider_tool_internet: False",
+            "persistence: False",
+            "UNKNOWN: memory answer not available",
+        ]
+    )
+
+
+def render_normal_chat_memory_answer(
+    query_text: str,
+    *,
+    memory_text: str | None,
+    owner_note: str | None = None,
+) -> str:
+    cleaned_memory_text = str(memory_text or "").strip()
+    if not cleaned_memory_text:
+        return _render_normal_chat_memory_answer_error(
+            "missing_required_flag:--memory-text",
+        )
+
+    cleaned_query = str(query_text or "").strip()
+    if not cleaned_query:
+        return _render_normal_chat_memory_answer_error("missing_query_text")
+
+    from core.services.v4.project_memory_os_command_surface import (
+        handle_project_memory_os_answer_command,
+    )
+
+    result = handle_project_memory_os_answer_command(
+        _build_normal_chat_memory_answer_args(
+            query_text=cleaned_query,
+            memory_text=cleaned_memory_text,
+            owner_note=owner_note,
+        )
+    )
+    lines = ["Normal chat restricted memory answer:", ""]
+    if not result.ok and result.summary.get("selected_count", 0) == 0:
+        lines.extend(
+            [
+                "UNKNOWN: no confirmed memory selected for this query.",
+                "",
+            ]
+        )
+    lines.append(result.text)
+    return "\n".join(lines)
+
+
 def process_v4_goal_text(
     goal: str,
     *,
@@ -3612,9 +3706,20 @@ def process_v4_goal_text(
 ) -> str:
     """Plan-only v4 processing for owner chat shell; no runtime execution."""
     goal = goal.strip()
-    goal, show_memory_intent_preview, show_retrieval_preview, memory_text, owner_note = (
-        _parse_normal_chat_stage2h_flags(goal)
-    )
+    (
+        goal,
+        show_memory_intent_preview,
+        show_retrieval_preview,
+        show_memory_answer,
+        memory_text,
+        owner_note,
+    ) = _parse_normal_chat_stage2h_flags(goal)
+    if show_memory_answer and not show_memory_intent_preview and not show_retrieval_preview:
+        return render_normal_chat_memory_answer(
+            goal,
+            memory_text=memory_text,
+            owner_note=owner_note,
+        )
     if is_memory_help_command(goal):
         return execute_memory_help_command(goal)
     if is_memory_teach_command(goal):
@@ -3667,6 +3772,12 @@ def process_v4_goal_text(
     )
     if recall_output is not None:
         response = recall_output
+    elif show_memory_answer:
+        response = render_normal_chat_memory_answer(
+            goal,
+            memory_text=memory_text,
+            owner_note=owner_note,
+        )
     else:
         response = render_user_response(
             result,
