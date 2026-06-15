@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (POST-S2F-M0 — Stage 2G Roadmap Amendment).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2G-M0 — Stage 2G Runtime Entry Audit).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,25 +10,27 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | `ac4c64e` — `fix: align status snapshot parsing with Stage 2F acceptance` |
-| **Active stage** | **Stage 2G** — Human-Visible Memory OS Runtime Integration (planning) |
-| **Latest completed stage** | **Stage 2F** — Memory OS Implementation Wiring |
-| **Latest checkpoint** | **POST-S2F-M0** — Stage 2G Roadmap Amendment |
+| **HEAD** | `70c6eec` — `docs: authorize stage 2g human visible memory os integration` |
+| **Active stage** | **Stage 2G** — Human-Visible Memory OS Runtime Integration |
+| **Latest completed checkpoint** | **S2F-M10** — Memory OS Implementation Demo (ACCEPTED_WITH_NOTES) |
+| **Latest checkpoint** | **S2G-M0** — Stage 2G Governance and Runtime Entry Audit |
 | **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
 | **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
-| **Owner decision** | `AUTHORIZE_STAGE_2G_HUMAN_VISIBLE_MEMORY_OS_INTEGRATION` |
-| **Next allowed action** | Execute **S2G-M0** — Stage 2G Governance and Runtime Entry Audit |
-| **Next allowed checkpoint** | **S2G-M0** — Stage 2G Governance and Runtime Entry Audit |
-| **Owner release acceptance** | **Pending** — demo accepted; product release not authorized |
+| **Next allowed action** | Execute **S2G-M1** — Memory OS Status Command Surface |
+| **Next allowed checkpoint** | **S2G-M1** — Memory OS Status Command Surface |
+| **Owner release acceptance** | **Pending** — product release not authorized |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
+| **Temp JSONL cleanup (S2G-M0)** | **0 deleted** — untracked `memory_os_confirmation.jsonl` paths absent on disk |
 
 ---
 
-## 2. Stage 2G Goal (authorized, not yet implemented)
+## 2. S2G-M0 Audit Summary
 
-Make accepted Stage 2F Memory OS **visible in normal JARVIS use**: status, demo, candidate review, retrieval preview, restricted memory-augmented answers with provenance, health/conflict/safety reports — without hidden persistence or autonomous learning.
-
-**Checkpoint order:** S2G-M0 → M1 status → M2 demo → M3 review → M4 retrieval preview → M5 restricted answer → M6 health/conflict/safety report → M7 human-visible acceptance demo.
+- **Primary seam:** `main.py v4` → `text_cli.v4_cli_main` → new `memory project-os` subcommands
+- **Audit doc:** `docs/audits/STAGE_2G_RUNTIME_ENTRY_AUDIT.md`
+- **Namespace:** `memory project-os *` avoids Stage 2C JSONL command collision
+- **S2G-M1 scope:** read-only status command + tests; no persistence
+- **ANTI_HARDCODE review:** S2G audit/docs only; command surface must render PROJECT_STATUS and module facts only; no phrase-table truth
 
 ---
 
@@ -36,10 +38,10 @@ Make accepted Stage 2F Memory OS **visible in normal JARVIS use**: status, demo,
 
 | Suite | Result |
 |-------|--------|
-| Full `unittest discover` | **3733 OK, 1 skipped** (post STATUS_CLI_DRIFT_CLEANUP `ac4c64e`) |
+| Full `unittest discover` | **3733 OK, 1 skipped** |
 | Learning Brain eval | **19/19 PASS** |
-| Targeted S2F suites (M1..M10 + contracts) | **339/339 PASS** |
-| `tests.test_v4_memory_os_implementation_demo` | **31/31 PASS** |
+| `tests.test_v4_identity_status_state` + `tests.test_v4_text_cli` | **PASS** (S2G-M0 validation) |
+| Targeted S2F + demo | **339/339 + 31/31 PASS** |
 
 ---
 
@@ -49,18 +51,14 @@ Make accepted Stage 2F Memory OS **visible in normal JARVIS use**: status, demo,
 |---------|-------|
 | **v5.0.0 tag / push** | Separate owner release authorization |
 | **Product release acceptance** | Owner release decision |
-| **S2G runtime integration** | S2G-M0..M7 checkpoints per roadmap |
-| **Persistent bulk import** | Not in Stage 2G |
-| **UI/menu / graphical browser** | Not in Stage 2G — command surface only |
-| **Autonomous internet/tool/provider learning** | Blocked |
-| **Embeddings/RAG/vector/graph production** | Blocked |
-| **LoRA/QLoRA** | Blocked |
+| **S2G-M1..M7 implementation** | Per roadmap checkpoints |
+| **Persistent bulk import / UI / autonomous learning** | Not in Stage 2G default |
 
 ---
 
-## 5. Stage 2F (accepted)
+## 5. Stage 2F (accepted baseline)
 
-S2F-M1..M10 complete and owner-accepted. In-memory wiring proven via demo harness; truth only after explicit owner confirm; no auto-persist/auto-confirm/tag/release in S2F scope.
+In-memory S2F wiring proven; truth only after explicit owner confirm. Owner-visible proof via demo harness (see audit doc §16).
 
 ---
 
@@ -68,24 +66,24 @@ S2F-M1..M10 complete and owner-accepted. In-memory wiring proven via demo harnes
 
 | Source | Role |
 |--------|------|
-| `PROJECT_STATUS.md` | Current snapshot, blockers, next action |
-| `docs/master/JARVIS_MASTER_ROADMAP.md` | Stage 2F + **Stage 2G** checkpoint order |
-| `docs/master/JARVIS_MASTER_BLUEPRINT.md` | Long-term architecture |
-| `AGENTS.md` | Agent execution rules |
+| `PROJECT_STATUS.md` | Current snapshot |
+| `docs/master/JARVIS_MASTER_ROADMAP.md` | Stage 2G order |
+| `docs/audits/STAGE_2G_RUNTIME_ENTRY_AUDIT.md` | S2G-M0 entry seam audit |
 
 ---
 
-## 7. Owner-Visible Proof (Stage 2F baseline)
+## 7. Owner-Visible Proof (S2G-M0)
+
+Read audit: `docs/audits/STAGE_2G_RUNTIME_ENTRY_AUDIT.md`
 
 ```bash
+python -m unittest tests.test_v4_identity_status_state tests.test_v4_text_cli
 python -m unittest tests.test_v4_memory_os_implementation_demo
-python scripts\learning_brain_eval_suite.py
-python -c "from core.services.v4.temporal_awareness import FixedTemporalClock; from core.services.v4.memory_os_implementation_demo import run_memory_os_implementation_demo, owner_visible_memory_os_demo_summary; c=FixedTemporalClock('2026-06-15T00:00:00Z'); report=run_memory_os_implementation_demo(clock=c); print(owner_visible_memory_os_demo_summary(report))"
+python scripts/learning_brain_eval_suite.py
 ```
 
 ---
 
 ## 8. Status File Rules
 
-- Max target **250 lines**; current truth only
-- Historical detail in git history and `docs/audits/*`
+- Max **250 lines**; current truth only
