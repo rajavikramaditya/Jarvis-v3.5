@@ -2928,6 +2928,30 @@ def v4_cli_main(argv=None) -> int:
         return 0
 
     if len(argv) >= 1 and argv[0].lower() == "memory":
+        if len(argv) >= 3 and argv[1].lower() == "project-os":
+            from core.services.v4.project_memory_os_command_surface import (
+                handle_project_memory_os_status_command,
+                render_project_memory_os_status_help,
+            )
+
+            if argv[2].lower() == "status":
+                extra = argv[3:] if len(argv) > 3 else None
+                result = handle_project_memory_os_status_command(args=extra)
+                print(result.text)
+                return 0 if result.ok else 1
+            print(
+                "\n".join(
+                    [
+                        "Memory command error.",
+                        "",
+                        f"Unknown project-os subcommand: {argv[2]}",
+                        "",
+                        render_project_memory_os_status_help(),
+                    ]
+                )
+            )
+            return 1
+
         if len(argv) == 1 or (len(argv) >= 2 and argv[1].lower() == "help"):
             print(execute_memory_help_command())
             return 0

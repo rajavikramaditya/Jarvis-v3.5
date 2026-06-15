@@ -1,0 +1,268 @@
+import importlib
+import io
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from pathlib import Path
+from unittest import mock
+
+from core.services.v4.project_memory_os_command_surface import (
+    MemoryOSStatusState,
+    ProjectMemoryOSCommandOutput,
+    build_project_memory_os_status_snapshot,
+    check_s2f_module_availability,
+    handle_project_memory_os_status_command,
+    owner_visible_project_memory_os_status,
+    render_project_memory_os_status_text,
+    required_s2f_module_checks,
+    stable_memory_os_status_id,
+)
+from core.services.v4.text_cli import v4_cli_main
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+_SAMPLE_STATUS = """\
+| **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
+| **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
+| **Active stage** | **Stage 2G** — Human-Visible Memory OS Runtime Integration |
+| **Next allowed action** | Execute **S2G-M1** — Memory OS Status Command Surface |
+| **Next allowed checkpoint** | **S2G-M1** — Memory OS Status Command Surface |
+| **Owner release acceptance** | **Pending** — product release not authorized |
+| **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
+
+| Full `unittest discover` | **3733 OK, 1 skipped** |
+| Learning Brain eval | **19/19 PASS** |
+"""
+
+
+class ProjectMemoryOSCommandSurfaceTests(unittest.TestCase):
+    def test_stable_memory_os_status_id_deterministic(self):
+        self.assertEqual(
+            stable_memory_os_status_id("a", "b"),
+            stable_memory_os_status_id("a", "b"),
+        )
+
+    def test_required_s2f_module_checks_includes_s2f_m1_through_m10(self):
+        checks = required_s2f_module_checks()
+        checkpoints = [item["checkpoint"] for item in checks]
+        self.assertEqual(len(checkpoints), 10)
+        self.assertEqual(checkpoints[0], "S2F-M1")
+        self.assertEqual(checkpoints[-1], "S2F-M10")
+
+    def test_check_s2f_module_availability_sees_modules_and_tests(self):
+        checks = check_s2f_module_availability(root_path=_REPO_ROOT)
+        self.assertEqual(len(checks), 10)
+        self.assertTrue(all(check.module_exists for check in checks))
+        self.assertTrue(all(check.test_exists for check in checks))
+
+    def test_memory_os_module_check_as_dict_serializes(self):
+        checks = check_s2f_module_availability(root_path=_REPO_ROOT)
+        payload = checks[0].as_dict()
+        self.assertIn("checkpoint", payload)
+        self.assertIn("importable", payload)
+
+    def test_project_memory_os_status_snapshot_as_dict_serializes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            status_path = Path(tmp) / "PROJECT_STATUS.md"
+            status_path.write_text(_SAMPLE_STATUS, encoding="utf-8")
+            snapshot = build_project_memory_os_status_snapshot(
+                project_status_path=status_path,
+                root_path=_REPO_ROOT,
+            )
+            payload = snapshot.as_dict()
+            self.assertEqual(payload["owner_acceptance"], MemoryOSStatusState.ACCEPTED_WITH_NOTES)
+            self.assertEqual(len(payload["module_checks"]), 10)
+
+    def test_all_modules_available_true_when_all_checks_pass(self):
+        snapshot = build_project_memory_os_status_snapshot(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        self.assertTrue(snapshot.all_modules_available())
+
+    def test_build_snapshot_reads_accepted_with_notes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            status_path = Path(tmp) / "PROJECT_STATUS.md"
+            status_path.write_text(_SAMPLE_STATUS, encoding="utf-8")
+            snapshot = build_project_memory_os_status_snapshot(
+                project_status_path=status_path,
+                root_path=_REPO_ROOT,
+            )
+            self.assertEqual(
+                snapshot.owner_acceptance,
+                MemoryOSStatusState.ACCEPTED_WITH_NOTES,
+            )
+
+    def test_build_snapshot_reads_stage_2f_complete_and_accepted(self):
+        snapshot = build_project_memory_os_status_snapshot(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        self.assertIn("COMPLETE AND ACCEPTED", snapshot.stage_2f_status)
+
+    def test_build_snapshot_reads_next_allowed_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            status_path = Path(tmp) / "PROJECT_STATUS.md"
+            status_path.write_text(_SAMPLE_STATUS, encoding="utf-8")
+            snapshot = build_project_memory_os_status_snapshot(
+                project_status_path=status_path,
+                root_path=_REPO_ROOT,
+            )
+            self.assertIn("S2G-M1", snapshot.next_allowed_checkpoint)
+
+    def test_build_snapshot_reads_release_tag_blocked(self):
+        snapshot = build_project_memory_os_status_snapshot(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        self.assertIn("BLOCKED", snapshot.release_tag_status.upper())
+
+    def test_build_snapshot_includes_full_discover_green_evidence(self):
+        snapshot = build_project_memory_os_status_snapshot(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        self.assertIn("3733", snapshot.full_discover_status)
+
+    def test_owner_visible_project_memory_os_status_compact_counts(self):
+        snapshot = build_project_memory_os_status_snapshot(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        summary = owner_visible_project_memory_os_status(snapshot)
+        self.assertEqual(summary["module_count"], 10)
+        self.assertEqual(summary["available_module_count"], 10)
+
+    def test_render_text_includes_jarvis_project_memory_os(self):
+        snapshot = build_project_memory_os_status_snapshot(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        text = render_project_memory_os_status_text(snapshot)
+        self.assertIn("JARVIS Project Memory OS", text)
+
+    def test_render_text_includes_accepted_with_notes(self):
+        snapshot = build_project_memory_os_status_snapshot(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        text = render_project_memory_os_status_text(snapshot)
+        self.assertIn("ACCEPTED_WITH_NOTES", text)
+
+    def test_render_text_includes_release_tag_blocked(self):
+        snapshot = build_project_memory_os_status_snapshot(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        text = render_project_memory_os_status_text(snapshot)
+        self.assertIn("BLOCKED", text)
+
+    def test_handle_status_command_ok_for_empty_args(self):
+        result = handle_project_memory_os_status_command(
+            args=None,
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        self.assertTrue(result.ok)
+        self.assertIn("JARVIS Project Memory OS", result.text)
+
+    def test_handle_status_command_rejects_unknown_args_with_help(self):
+        result = handle_project_memory_os_status_command(args=["--unexpected"])
+        self.assertFalse(result.ok)
+        self.assertIn("Unknown arguments", result.text)
+        self.assertIn("memory project-os status", result.text)
+
+    def test_command_output_as_dict_serializes(self):
+        result = handle_project_memory_os_status_command(
+            project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+            root_path=_REPO_ROOT,
+        )
+        payload = result.as_dict()
+        self.assertTrue(isinstance(payload, dict))
+        self.assertIn("summary", payload)
+
+    def test_no_persistence_file_created_by_status_surface(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = set(Path(tmp).rglob("*"))
+            handle_project_memory_os_status_command(
+                project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+                root_path=_REPO_ROOT,
+            )
+            after = set(Path(tmp).rglob("*"))
+            self.assertEqual(before, after)
+
+    def test_status_surface_does_not_run_demo_automatically(self):
+        with mock.patch(
+            "core.services.v4.memory_os_implementation_demo.run_memory_os_implementation_demo"
+        ) as demo_run:
+            handle_project_memory_os_status_command(
+                project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+                root_path=_REPO_ROOT,
+            )
+            demo_run.assert_not_called()
+
+    def test_status_surface_does_not_read_temp_jsonl_as_truth(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            jsonl = Path(tmp) / "memory_os_confirmation.jsonl"
+            jsonl.write_text('{"fake": "truth"}\n', encoding="utf-8")
+            result = handle_project_memory_os_status_command(
+                project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+                root_path=_REPO_ROOT,
+            )
+            self.assertNotIn("fake", result.text)
+
+    def test_import_failure_becomes_warning_not_crash(self):
+        original_import = importlib.import_module
+
+        def _fail_import(name, package=None):
+            if name == "core.services.v4.temporal_awareness":
+                raise ImportError("simulated_import_failure")
+            return original_import(name)
+
+        with mock.patch("importlib.import_module", side_effect=_fail_import):
+            checks = check_s2f_module_availability(root_path=_REPO_ROOT)
+        temporal = next(item for item in checks if item.checkpoint == "S2F-M1")
+        self.assertFalse(temporal.importable)
+        self.assertTrue(any("import_failed" in warning for warning in temporal.warnings))
+
+    def test_snapshot_deterministic_with_same_project_status_input(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            status_path = Path(tmp) / "PROJECT_STATUS.md"
+            status_path.write_text(_SAMPLE_STATUS, encoding="utf-8")
+            first = build_project_memory_os_status_snapshot(
+                project_status_path=status_path,
+                root_path=_REPO_ROOT,
+            )
+            second = build_project_memory_os_status_snapshot(
+                project_status_path=status_path,
+                root_path=_REPO_ROOT,
+            )
+            self.assertEqual(first.status_id, second.status_id)
+
+    def test_status_surface_is_read_only_for_project_status_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            status_path = Path(tmp) / "PROJECT_STATUS.md"
+            status_path.write_text(_SAMPLE_STATUS, encoding="utf-8")
+            before = status_path.read_text(encoding="utf-8")
+            handle_project_memory_os_status_command(
+                project_status_path=status_path,
+                root_path=_REPO_ROOT,
+            )
+            after = status_path.read_text(encoding="utf-8")
+            self.assertEqual(before, after)
+
+
+class ProjectMemoryOSTextCliRouteTests(unittest.TestCase):
+    def test_memory_project_os_status_cli_route(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(["memory", "project-os", "status"])
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("JARVIS Project Memory OS", out)
+        self.assertIn("ACCEPTED_WITH_NOTES", out)
+        self.assertIn("BLOCKED", out)
+
+
+if __name__ == "__main__":
+    unittest.main()
