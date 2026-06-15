@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (POST-S2H-M0 — Stage 2I Roadmap Amendment).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2I-M0 complete - Clean Response Renderer Audit).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,16 +10,16 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit — POST-S2H-M0 / Stage 2I planning |
+| **HEAD** | pending commit - S2I-M0 Clean Response Renderer Audit |
 | **Active stage** | **Stage 2I** — Clean Normal Chat Response Layer (planning) |
-| **Latest completed checkpoint** | **S2H-M6** — Human-Visible Normal Chat Acceptance Demo |
-| **Latest checkpoint** | **POST-S2H-M0** — Owner Authorization + Stage 2I Roadmap Amendment |
+| **Latest completed checkpoint** | **S2I-M0** — Clean Response Renderer Audit |
+| **Latest checkpoint** | **S2I-M0** — Clean Response Renderer Audit |
 | **Stage 2F wiring** | **COMPLETE AND ACCEPTED** — S2F-M1..M10 |
 | **Owner Memory OS demo acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
 | **Owner Stage 2G acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
 | **Owner Stage 2H acceptance** | **ACCEPTED_WITH_NOTES** — 2026-06-15 |
-| **Next allowed checkpoint** | **S2I-M0** — Clean Response Renderer Audit |
-| **Next allowed action** | Execute **S2I-M0** — Clean Response Renderer Audit |
+| **Next allowed checkpoint** | **S2I-M1** — Response Mode Contract: normal / proof / debug |
+| **Next allowed action** | Execute **S2I-M1** — Response Mode Contract: normal / proof / debug |
 | **Stage 2G command surfaces** | **Accepted** — S2G-M1..M6 verified in S2G-M7 acceptance demo |
 | **Owner release acceptance** | **Pending** — product release not authorized |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
@@ -29,8 +29,24 @@ Repository evidence wins over documentation when they disagree.
 
 ## Current Checkpoint
 
-**Checkpoint ID:** **POST-S2H-M0** — Owner Authorization + Stage 2I Roadmap Amendment  
-**Status:** COMPLETE — Stage 2F Memory OS baseline preserved; Stage 2H **ACCEPTED_WITH_NOTES**; Stage 2I planning authorized
+**Checkpoint ID:** **S2I-M0** — Clean Response Renderer Audit  
+**Status:** COMPLETE — docs-only audit complete; no runtime behavior changed
+
+---
+
+## S2I-M0 Checkpoint Evidence
+
+| Field | Value |
+|-------|-------|
+| **Files changed** | `PROJECT_STATUS.md`; `docs/audits/STAGE_2I_CLEAN_RESPONSE_RENDERER_AUDIT.md` |
+| **New files created** | `docs/audits/STAGE_2I_CLEAN_RESPONSE_RENDERER_AUDIT.md` |
+| **Runtime behavior changed** | No |
+| **Runtime tests run** | None — forbidden for S2I-M0 |
+| **Validation run** | `git diff --stat`; `git diff --numstat`; `PROJECT_STATUS.md` line count; `git status --short`; `git tag -l v5.0.0` |
+| **Validation result** | PASS — only authorized docs/status files changed; `PROJECT_STATUS.md` 109 lines; `v5.0.0` tag absent |
+| **Blockers** | Release/tag blocked; product release pending; clean normal chat implementation deferred to S2I-M1..M6 |
+| **OWNER_VISIBLE_PROOF** | Audit doc maps entrypoints, diagnostic/proof field sources, current mode behavior, safe S2I-M1 seam, risks, and stop conditions. |
+| **Next checkpoint** | **S2I-M1** — Response Mode Contract: normal / proof / debug |
 
 ---
 
@@ -38,7 +54,7 @@ Repository evidence wins over documentation when they disagree.
 
 **Stage 2I — Clean Normal Chat Response Layer:** make normal chat output **clean and user-facing** instead of diagnostic/proof-style output.
 
-**Checkpoint order:** S2I-M0 audit → S2I-M1 mode contract (normal/proof/debug) → S2I-M2 greeting/reflex clean → S2I-M3 memory answer clean → S2I-M4 proof evidence → S2I-M5 debug diagnostics → S2I-M6 acceptance demo.
+**Checkpoint order:** S2I-M0 audit complete → S2I-M1 mode contract (normal/proof/debug) → S2I-M2 greeting/reflex clean → S2I-M3 memory answer clean → S2I-M4 proof evidence → S2I-M5 debug diagnostics → S2I-M6 acceptance demo.
 
 **Blocked through Stage 2I:** release/tag, provider/tool/internet, persistence changes, memory backend redesign, UI/menu, global autonomy.
 
