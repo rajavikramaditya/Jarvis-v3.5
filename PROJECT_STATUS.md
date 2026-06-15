@@ -1,4 +1,4 @@
-Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2F-M7 — Owner Review Control Surface).
+Evidence-based current truth for JARVIS. Last updated: 2026-06-15 (S2F-M8 — Retrieval Discipline Gate).
 
 Repository evidence wins over documentation when they disagree.
 
@@ -10,17 +10,17 @@ Repository evidence wins over documentation when they disagree.
 |-------|-------|
 | **Project** | JARVIS |
 | **Branch** | `checkpoint-01-semantic-memory-foundation` |
-| **HEAD** | pending commit (start `2b10431`) |
-| **Start HEAD (S2F-M7)** | `2b10431` — `feat: add knowledge ingestion dry run pipeline` |
-| **Working tree** | S2F-M7 files staged after commit |
+| **HEAD** | pending commit (start `a0045fc`) |
+| **Start HEAD (S2F-M8)** | `a0045fc` — `feat: add owner review control surface` |
+| **Working tree** | S2F-M8 files staged after commit |
 | **Active stage** | **Stage 2F** — Memory OS Implementation Wiring |
-| **Latest checkpoint** | **S2F-M7** — Owner Review Control Surface |
+| **Latest checkpoint** | **S2F-M8** — Retrieval Discipline Gate |
 | **Owner decision** | `AUTHORIZE_NEXT_MEMORY_OS_IMPLEMENTATION_STAGE` |
-| **Next allowed checkpoint** | **S2F-M8** — Retrieval Discipline Gate |
+| **Next allowed checkpoint** | **S2F-M9** — Tool/Internet Candidate Safety Gate |
 | **Owner release acceptance** | **Pending** |
 | **v5.0.0 tag** | **BLOCKED** — not created, not pushed |
 
-**Next allowed action:** S2F-M8 — retrieval discipline gate (blocked until owner directs).
+**Next allowed action:** S2F-M9 — tool/internet candidate safety gate (blocked until owner directs).
 
 ---
 
@@ -38,21 +38,21 @@ Repository evidence wins over documentation when they disagree.
 
 ## 3. Latest Completed Work
 
-**S2F-M7** — Owner Review Control Surface
+**S2F-M8** — Retrieval Discipline Gate
 
-- **Start HEAD:** `2b10431`
-- **Files changed:** 3 (`core/services/v4/owner_review_control_surface.py`, `tests/test_v4_owner_review_control_surface.py`, `PROJECT_STATUS.md`)
+- **Start HEAD:** `a0045fc`
+- **Files changed:** 3 (`core/services/v4/memory_retrieval_gate.py`, `tests/test_v4_memory_retrieval_gate.py`, `PROJECT_STATUS.md`)
 - **New files count:** 2
-- **Runtime module:** `core/services/v4/owner_review_control_surface.py`
-- **Test file:** `tests/test_v4_owner_review_control_surface.py`
-- **API added:** `OwnerReviewAction`, `OwnerReviewState`, `OwnerDecisionStatus`, `ReviewCandidateCard`, `ReviewCandidateDetails`, `OwnerReviewDecision`, `OwnerReviewDecisionResult`, `OwnerReviewSession`, `stable_review_id`, `create_review_session_from_dry_run`, `create_review_session_from_candidates`, `list_review_candidate_cards`, `get_review_candidate_details`, `build_owner_review_decision`, `apply_owner_review_decision`, `apply_owner_review_batch`, `owner_visible_review_session_summary`, `owner_visible_decision_summary`, `assert_review_read_only_until_decision`, `assert_no_file_persistence_created`
-- **Rules:** explicit owner decision required for mutation; no default accept-all; no hidden persistence; external provider/tool/internet/API/webpage candidates blocked from truth until S2F-M9
-- **Integrations:** S2F-M6 dry-run; S2F-M1 temporal; S2F-M2 store; S2F-M3 candidates/citations; S2F-M4 health; S2F-M5 conflict/dedupe preview
-- **Not implemented:** UI/menu, global CLI wiring, persistence, retrieval, bulk import, provider/tool/internet learning
+- **Runtime module:** `core/services/v4/memory_retrieval_gate.py`
+- **Test file:** `tests/test_v4_memory_retrieval_gate.py`
+- **API added:** `RetrievalMode`, `RetrievalScope`, `RetrievalDecisionState`, `RetrievalExclusionReason`, `RetrievalQuery`, `RetrievalCandidateDecision`, `RetrievalResult`, `stable_retrieval_id`, `tokenize_query`, `record_relevance_score`, `authority_rank`, `temporal_rank`, `is_truth_eligible_record`, `build_conflict_blocker_index`, `retrieve_project_memory`, `owner_visible_retrieval_summary`, `explain_selected_record`, `assert_retrieval_read_only`, `assert_no_file_persistence_created`
+- **Rules:** read-only; no answer generation; no inject-all-memory; deterministic lexical scoring; context budget enforced; candidates/unconfirmed/provider/tool/internet/inferred records cannot be selected as truth
+- **Integrations:** S2F-M7 owner-confirmed records; S2F-M6 dry-run candidates (needs_review); S2F-M1 temporal; S2F-M2 store; S2F-M3 candidates/citations; S2F-M4 health context; S2F-M5 conflict blockers
+- **Not implemented:** final answer generation, UI/menu, global CLI wiring, persistence, bulk import, provider/tool/internet learning (S2F-M9)
 - **Untracked temp JSON/JSONL:** ignored, not loaded as truth, not committed
-- **Anti-hardcode review:** confirm/reject/defer actions only via explicit decision objects; no phrase-table intelligence
+- **Anti-hardcode review:** lexical token scoring only; no phrase-table mappings
 
-**S2F-M6** — Knowledge Ingestion Dry-Run Pipeline
+**S2F-M7** — Owner Review Control Surface
 
 ---
 
@@ -60,6 +60,7 @@ Repository evidence wins over documentation when they disagree.
 
 | Suite | Result |
 |-------|--------|
+| `tests.test_v4_memory_retrieval_gate` | **35/35 PASS** |
 | `tests.test_v4_owner_review_control_surface` | **37/37 PASS** |
 | `tests.test_v4_knowledge_ingestion_dry_run` | **40/40 PASS** |
 | `tests.test_v4_memory_conflict_dedupe_preview` | **36/36 PASS** |
@@ -67,7 +68,7 @@ Repository evidence wins over documentation when they disagree.
 | `tests.test_v4_evidence_citation_runtime` | **30/30 PASS** |
 | `tests.test_v4_project_memory_store` | **26/26 PASS** |
 | `tests.test_v4_temporal_awareness` | **20/20 PASS** |
-| Learning Brain eval (S2F-M7) | **19/19 PASS** |
+| Learning Brain eval (S2F-M8) | **19/19 PASS** |
 | `tests.test_v4_project_memory_contracts` | **17/17 PASS** |
 | Full `unittest discover` | **Not re-run** — known unrelated failures after Stage 2F authorization |
 
@@ -77,9 +78,9 @@ Repository evidence wins over documentation when they disagree.
 
 | Blocker | Until |
 |---------|-------|
-| **S2F-M9+** | Blocked until S2F-M8 complete |
+| **S2F-M10** | Blocked until S2F-M9 complete |
 | **Bulk import** | Blocked until owner review gate explicitly used by future implementation |
-| **UI/menu** | Blocked — no global CLI wiring in S2F-M7 |
+| **UI/menu** | Blocked — no global CLI wiring in S2F-M8 |
 | **Internet/tool autonomous learning** | Blocked until S2F-M9 safety gate |
 | **Embeddings/RAG/vector/graph** | Blocked |
 | **LoRA/QLoRA** | Blocked |
@@ -96,27 +97,27 @@ Repository evidence wins over documentation when they disagree.
 5. ~~**S2F-M5** Conflict + Dedupe Preview~~ **COMPLETE**
 6. ~~**S2F-M6** Ingestion Dry-Run Pipeline~~ **COMPLETE**
 7. ~~**S2F-M7** Owner Review Control Surface~~ **COMPLETE**
-8. **S2F-M8** Retrieval Discipline Gate ← **next**
-9. **S2F-M9** Tool/Internet Safety Gate
+8. ~~**S2F-M8** Retrieval Discipline Gate~~ **COMPLETE**
+9. **S2F-M9** Tool/Internet Safety Gate ← **next**
 10. **S2F-M10** Implementation Demo
 
 ---
 
-## 7. Owner-Visible Proof (S2F-M7)
+## 7. Owner-Visible Proof (S2F-M8)
 
-**What changed:** In-memory owner review over dry-run candidates; explicit confirm/reject/defer/etc. decisions only; no UI/CLI/persistence.
+**What changed:** Read-only retrieval gate selects eligible confirmed memory with explanations; no answer generation or store mutation.
 
 **Owner can verify:**
 
 ```bash
-python -m unittest tests.test_v4_owner_review_control_surface
+python -m unittest tests.test_v4_memory_retrieval_gate
 python scripts\learning_brain_eval_suite.py
-python -c "from core.services.v4.temporal_awareness import FixedTemporalClock; from core.services.v4.project_memory_store import ProjectMemoryStore; from core.services.v4.knowledge_ingestion_dry_run import run_ingestion_dry_run_from_text; from core.services.v4.owner_review_control_surface import create_review_session_from_dry_run, list_review_candidate_cards, build_owner_review_decision, apply_owner_review_decision, owner_visible_review_session_summary; c=FixedTemporalClock('2026-06-15T00:00:00Z'); dry=run_ingestion_dry_run_from_text(text='Owner review proof\nThis candidate requires explicit confirmation', source_type='owner_provided_document', source_name='owner-review-proof', clock=c); s=ProjectMemoryStore(clock=c); session=create_review_session_from_dry_run(dry, clock=c); print(list_review_candidate_cards(session)); d=build_owner_review_decision(action='confirm', candidate_ids=[session.candidates[0].candidate_id], owner_note='owner confirms for test', clock=c); print(apply_owner_review_decision(session,s,d,clock=c)); print(owner_visible_review_session_summary(session)); print([r.can_answer_as_truth() for r in s.list_records()])"
+python -c "from core.services.v4.temporal_awareness import FixedTemporalClock; from core.services.v4.project_memory_store import ProjectMemoryStore, ProjectMemoryRecordEnvelope, ProjectMemoryAuthority, ProjectMemoryLifecycle; from core.services.v4.memory_retrieval_gate import RetrievalQuery, retrieve_project_memory, owner_visible_retrieval_summary; c=FixedTemporalClock('2026-06-15T00:00:00Z'); s=ProjectMemoryStore(clock=c); r=ProjectMemoryRecordEnvelope(record_id='r-proof', record_type='checkpoint_evidence', key='S2F-M7', value='Owner review control surface completed', authority=ProjectMemoryAuthority.REPO, lifecycle=ProjectMemoryLifecycle.CONFIRMED, confidence=0.95, scope='project', evidence_ids=['e-proof'], created_at=c.now(), updated_at=c.now(), temporal_status={'state':'current'}, metadata={'salience':'critical'}); s.add_record(r); q=RetrievalQuery(query_text='owner review control surface', scope='project', mode='truth', max_records=3, max_evidence_refs=5, relevance_threshold=0.1, include_historical=False, include_candidates=False, require_evidence=True, metadata={}); result=retrieve_project_memory(s,q,clock=c); print(owner_visible_retrieval_summary(result)); print(result.selected_record_ids())"
 ```
 
-Expected smoke: cards shown, explicit confirm required, store record added only after decision, `confirmed_count=1`, `can_answer_as_truth()` True for owner-confirmed safe candidate, no persistence.
+Expected smoke: `selected_count=1`, `r-proof` selected, `why_selected` + evidence refs present, no mutation.
 
-**Anti-hardcode review:** External candidates blocked from truth; confirm only when `can_confirm` passes all blockers.
+**Anti-hardcode review:** Selection from lexical overlap + eligibility rules only; provider/internet never truth-selected.
 
 ---
 
