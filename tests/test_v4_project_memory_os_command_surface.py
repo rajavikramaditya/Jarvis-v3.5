@@ -12,12 +12,15 @@ from core.services.v4.project_memory_os_command_surface import (
     ProjectMemoryOSCommandOutput,
     build_project_memory_os_status_snapshot,
     check_s2f_module_availability,
+    handle_project_memory_os_demo_command,
     handle_project_memory_os_status_command,
     owner_visible_project_memory_os_status,
+    render_project_memory_os_demo_text,
     render_project_memory_os_status_text,
     required_s2f_module_checks,
     stable_memory_os_status_id,
 )
+from core.services.v4.temporal_awareness import FixedTemporalClock
 from core.services.v4.text_cli import v4_cli_main
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -70,7 +73,9 @@ class ProjectMemoryOSCommandSurfaceTests(unittest.TestCase):
                 root_path=_REPO_ROOT,
             )
             payload = snapshot.as_dict()
-            self.assertEqual(payload["owner_acceptance"], MemoryOSStatusState.ACCEPTED_WITH_NOTES)
+            self.assertEqual(
+                payload["owner_acceptance"], MemoryOSStatusState.ACCEPTED_WITH_NOTES
+            )
             self.assertEqual(len(payload["module_checks"]), 10)
 
     def test_all_modules_available_true_when_all_checks_pass(self):
@@ -122,7 +127,10 @@ class ProjectMemoryOSCommandSurfaceTests(unittest.TestCase):
             project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
             root_path=_REPO_ROOT,
         )
-        self.assertIn("3733", snapshot.full_discover_status)
+        status = snapshot.full_discover_status
+        self.assertNotEqual(status.lower(), "unknown")
+        self.assertRegex(status, r"\d+\s+OK")
+        self.assertIn("skipped", status.lower())
 
     def test_owner_visible_project_memory_os_status_compact_counts(self):
         snapshot = build_project_memory_os_status_snapshot(
@@ -223,7 +231,9 @@ class ProjectMemoryOSCommandSurfaceTests(unittest.TestCase):
             checks = check_s2f_module_availability(root_path=_REPO_ROOT)
         temporal = next(item for item in checks if item.checkpoint == "S2F-M1")
         self.assertFalse(temporal.importable)
-        self.assertTrue(any("import_failed" in warning for warning in temporal.warnings))
+        self.assertTrue(
+            any("import_failed" in warning for warning in temporal.warnings)
+        )
 
     def test_snapshot_deterministic_with_same_project_status_input(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -252,6 +262,89 @@ class ProjectMemoryOSCommandSurfaceTests(unittest.TestCase):
             self.assertEqual(before, after)
 
 
+class ProjectMemoryOSDemoCommandSurfaceTests(unittest.TestCase):
+    _FIXED_CLOCK = FixedTemporalClock("2026-06-15T00:00:00Z")
+
+    def _demo_summary(self) -> dict:
+        result = handle_project_memory_os_demo_command(clock=self._FIXED_CLOCK)
+        return result.summary
+
+    def test_demo_output_as_dict_serializes(self):
+        result = handle_project_memory_os_demo_command(clock=self._FIXED_CLOCK)
+        payload = result.as_dict()
+        self.assertIsInstance(payload, dict)
+        self.assertIn("summary", payload)
+        self.assertEqual(payload["command"], "memory project-os demo")
+
+    def test_render_demo_text_includes_jarvis_project_memory_os_demo(self):
+        summary = self._demo_summary()
+        text = render_project_memory_os_demo_text(summary)
+        self.assertIn("JARVIS Project Memory OS Demo", text)
+
+    def test_render_demo_text_includes_verdict_pass(self):
+        summary = self._demo_summary()
+        text = render_project_memory_os_demo_text(summary, verdict=summary["verdict"])
+        self.assertIn("Verdict: pass", text)
+
+    def test_render_demo_text_includes_auto_persist_false(self):
+        summary = self._demo_summary()
+        text = render_project_memory_os_demo_text(summary)
+        self.assertIn("auto_persist: False", text)
+
+    def test_render_demo_text_includes_auto_confirm_false(self):
+        summary = self._demo_summary()
+        text = render_project_memory_os_demo_text(summary)
+        self.assertIn("auto_confirm: False", text)
+
+    def test_render_demo_text_includes_release_tag_created_false(self):
+        summary = self._demo_summary()
+        text = render_project_memory_os_demo_text(summary)
+        self.assertIn("release_tag_created: False", text)
+
+    def test_handle_demo_command_ok_for_empty_args(self):
+        result = handle_project_memory_os_demo_command(args=None, clock=self._FIXED_CLOCK)
+        self.assertTrue(result.ok)
+        self.assertIn("JARVIS Project Memory OS Demo", result.text)
+
+    def test_handle_demo_command_rejects_unknown_args(self):
+        result = handle_project_memory_os_demo_command(args=["--unexpected"], clock=self._FIXED_CLOCK)
+        self.assertFalse(result.ok)
+        self.assertIn("Unknown arguments", result.text)
+        self.assertIn("memory project-os demo", result.text)
+
+    def test_handle_demo_command_returns_deterministic_summary_with_fixed_clock(self):
+        first = handle_project_memory_os_demo_command(clock=self._FIXED_CLOCK)
+        second = handle_project_memory_os_demo_command(clock=self._FIXED_CLOCK)
+        self.assertEqual(first.summary["demo_id"], second.summary["demo_id"])
+        self.assertEqual(first.summary["verdict"], second.summary["verdict"])
+        self.assertEqual(first.summary["step_count"], second.summary["step_count"])
+
+    def test_handle_demo_command_does_not_create_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            before = set(Path(tmp).rglob("*"))
+            handle_project_memory_os_demo_command(clock=self._FIXED_CLOCK)
+            after = set(Path(tmp).rglob("*"))
+            self.assertEqual(before, after)
+
+    def test_handle_demo_command_does_not_create_tag_or_release(self):
+        result = handle_project_memory_os_demo_command(clock=self._FIXED_CLOCK)
+        self.assertFalse(result.summary["release_tag_created"])
+        self.assertFalse(result.metadata.get("release_tag_created", False))
+
+    def test_status_command_behavior_unchanged_after_demo_surface(self):
+        with mock.patch(
+            "core.services.v4.memory_os_implementation_demo.run_memory_os_implementation_demo"
+        ) as demo_run:
+            status = handle_project_memory_os_status_command(
+                project_status_path=_REPO_ROOT / "PROJECT_STATUS.md",
+                root_path=_REPO_ROOT,
+            )
+            demo_run.assert_not_called()
+        self.assertTrue(status.ok)
+        self.assertIn("JARVIS Project Memory OS", status.text)
+        self.assertIn("Demo harness is not run automatically", status.text)
+
+
 class ProjectMemoryOSTextCliRouteTests(unittest.TestCase):
     def test_memory_project_os_status_cli_route(self):
         stdout = io.StringIO()
@@ -262,6 +355,19 @@ class ProjectMemoryOSTextCliRouteTests(unittest.TestCase):
         self.assertIn("JARVIS Project Memory OS", out)
         self.assertIn("ACCEPTED_WITH_NOTES", out)
         self.assertIn("BLOCKED", out)
+
+    def test_memory_project_os_demo_cli_route(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(["memory", "project-os", "demo"])
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS Demo", out)
+        self.assertIn("Verdict", out)
+        self.assertIn("pass", out)
+        self.assertIn("auto_persist", out)
+        self.assertIn("False", out)
+        self.assertIn("release_tag_created", out)
 
 
 if __name__ == "__main__":

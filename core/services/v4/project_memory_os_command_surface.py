@@ -4,9 +4,9 @@
 # =========================================================
 #
 # CONTRACT:
-# - Read-only owner-visible Memory OS status command surface
-# - No persistence, network, demo auto-run, or memory mutation
-# - Renders PROJECT_STATUS facts and S2F module availability only
+# - Read-only owner-visible Memory OS status and demo command surfaces
+# - Demo command runs S2F-M10 in-memory harness only; no persistence or tag/release
+# - Renders PROJECT_STATUS facts and module availability for status command
 # =========================================================
 
 from __future__ import annotations
@@ -18,12 +18,19 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+from core.services.v4.memory_os_implementation_demo import (
+    owner_visible_memory_os_demo_summary,
+    run_memory_os_implementation_demo,
+)
 from core.services.v4.status_aggregator import (
     default_project_status_path,
     load_project_status_snapshot,
 )
+from core.services.v4.temporal_awareness import FixedTemporalClock, TemporalClock
 
-_COMMAND = "memory project-os status"
+_STATUS_COMMAND = "memory project-os status"
+_DEMO_COMMAND = "memory project-os demo"
+_DEFAULT_DEMO_CLOCK_ISO = "2026-06-15T00:00:00Z"
 
 
 class MemoryOSStatusState:
@@ -82,6 +89,19 @@ class ProjectMemoryOSStatusSnapshot:
 
 @dataclass(frozen=True)
 class ProjectMemoryOSCommandOutput:
+    command: str
+    ok: bool
+    summary: dict[str, Any]
+    text: str
+    warnings: list[str] = field(default_factory=list)
+    metadata: dict[str, Any] = field(default_factory=dict)
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ProjectMemoryOSDemoCommandOutput:
     command: str
     ok: bool
     summary: dict[str, Any]
@@ -219,7 +239,9 @@ def _module_status(
     return "missing"
 
 
-def check_s2f_module_availability(root_path: str | Path = ".") -> list[MemoryOSModuleCheck]:
+def check_s2f_module_availability(
+    root_path: str | Path = ".",
+) -> list[MemoryOSModuleCheck]:
     root = Path(root_path).resolve()
     checks: list[MemoryOSModuleCheck] = []
     for entry in required_s2f_module_checks():
@@ -235,8 +257,12 @@ def check_s2f_module_availability(root_path: str | Path = ".") -> list[MemoryOSM
             try:
                 importlib.import_module(entry["import_name"])
                 importable = True
-            except Exception as exc:  # noqa: BLE001 — surface import failures as warnings
-                warnings.append(f"import_failed:{entry['import_name']}:{exc.__class__.__name__}")
+            except (
+                Exception
+            ) as exc:  # noqa: BLE001 — surface import failures as warnings
+                warnings.append(
+                    f"import_failed:{entry['import_name']}:{exc.__class__.__name__}"
+                )
         else:
             warnings.append(f"missing_module:{module_rel}")
         if not test_exists:
@@ -284,13 +310,11 @@ def build_project_memory_os_status_snapshot(
         or "unknown"
     )
     next_action = _table_field(text, "Next allowed action") or "unknown"
-    release_tag = (
-        _table_field(text, "v5.0.0 tag")
-        or snapshot.get("tag_status", "unknown")
+    release_tag = _table_field(text, "v5.0.0 tag") or snapshot.get(
+        "tag_status", "unknown"
     )
-    release_acceptance = (
-        _table_field(text, "Owner release acceptance")
-        or snapshot.get("owner_manual_acceptance", "unknown")
+    release_acceptance = _table_field(text, "Owner release acceptance") or snapshot.get(
+        "owner_manual_acceptance", "unknown"
     )
 
     full_discover = _test_evidence_field(text, "unittest discover")
@@ -362,11 +386,11 @@ def owner_visible_project_memory_os_status(
     }
 
 
-def render_project_memory_os_status_text(snapshot: ProjectMemoryOSStatusSnapshot) -> str:
+def render_project_memory_os_status_text(
+    snapshot: ProjectMemoryOSStatusSnapshot,
+) -> str:
     available = sum(
-        1
-        for check in snapshot.module_checks
-        if check.status == "available"
+        1 for check in snapshot.module_checks if check.status == "available"
     )
     summary = owner_visible_project_memory_os_status(snapshot)
     lines = [
@@ -405,15 +429,93 @@ def render_project_memory_os_status_help() -> str:
             "JARVIS Project Memory OS command help",
             "",
             "Available:",
-            f"  {_COMMAND}",
+            f"  {_STATUS_COMMAND}",
+            f"  {_DEMO_COMMAND}",
             "",
-            "Not available in S2G-M1:",
-            "  memory project-os demo",
+            "Not available yet:",
             "  memory project-os review",
             "  memory project-os retrieve-preview",
             "",
             "Stage 2C JSONL memory commands remain separate (memory teach/confirm/recall with --memory-os-path).",
         ]
+    )
+
+
+def render_project_memory_os_demo_text(
+    summary: dict[str, Any],
+    verdict: str | None = None,
+) -> str:
+    demo_verdict = verdict or str(summary.get("verdict", "unknown"))
+    lines = [
+        "JARVIS Project Memory OS Demo",
+        "",
+        "Read-only demo surface (Stage 2G S2G-M2) using S2F-M10 harness.",
+        "",
+        f"Verdict: {demo_verdict}",
+        f"Step count: {summary.get('step_count', 0)}",
+        f"Pass count: {summary.get('pass_count', 0)}",
+        "Stage 2F wiring: COMPLETE AND ACCEPTED",
+        "",
+        f"Confirmed record count: {summary.get('confirmed_record_count', 0)}",
+        f"Selected memory count: {summary.get('selected_memory_count', 0)}",
+        "",
+        f"auto_persist: {summary.get('auto_persist', False)}",
+        f"auto_confirm: {summary.get('auto_confirm', False)}",
+        f"release_tag_created: {summary.get('release_tag_created', False)}",
+        "",
+        "External safety:",
+        f"  {summary.get('external_safety', {})}",
+        "Retrieval:",
+        f"  {summary.get('retrieval', {})}",
+        "",
+        f"Recommended next action: {summary.get('recommended_next_action', 'unknown')}",
+        "",
+        "Safety:",
+        "- In-memory demo only; no persistence or tag/release.",
+        "- Provider/tool/internet truth remains blocked.",
+    ]
+    return "\n".join(lines)
+
+
+def handle_project_memory_os_demo_command(
+    args: list[str] | None = None,
+    clock: TemporalClock | None = None,
+) -> ProjectMemoryOSDemoCommandOutput:
+    if args:
+        help_text = render_project_memory_os_status_help()
+        return ProjectMemoryOSDemoCommandOutput(
+            command=_DEMO_COMMAND,
+            ok=False,
+            summary={"error": "unknown_args", "args": list(args)},
+            text="\n".join(
+                [
+                    "Project Memory OS command error.",
+                    "",
+                    f"Unknown arguments for demo: {' '.join(args)}",
+                    "",
+                    help_text,
+                ]
+            ),
+            warnings=["unknown_args"],
+            metadata={"read_only": True, "in_memory_demo": True},
+        )
+
+    demo_clock = clock or FixedTemporalClock(_DEFAULT_DEMO_CLOCK_ISO)
+    report = run_memory_os_implementation_demo(clock=demo_clock)
+    summary = owner_visible_memory_os_demo_summary(report)
+    text = render_project_memory_os_demo_text(summary, verdict=report.verdict)
+    return ProjectMemoryOSDemoCommandOutput(
+        command=_DEMO_COMMAND,
+        ok=True,
+        summary=summary,
+        text=text,
+        warnings=[],
+        metadata={
+            "read_only": True,
+            "in_memory_demo": True,
+            "demo_id": summary.get("demo_id"),
+            "release_tag_created": report.release_tag_created,
+        },
     )
 
 
@@ -425,7 +527,7 @@ def handle_project_memory_os_status_command(
     if args:
         help_text = render_project_memory_os_status_help()
         return ProjectMemoryOSCommandOutput(
-            command=_COMMAND,
+            command=_STATUS_COMMAND,
             ok=False,
             summary={"error": "unknown_args", "args": list(args)},
             text="\n".join(
@@ -448,7 +550,7 @@ def handle_project_memory_os_status_command(
     summary = owner_visible_project_memory_os_status(snapshot)
     text = render_project_memory_os_status_text(snapshot)
     return ProjectMemoryOSCommandOutput(
-        command=_COMMAND,
+        command=_STATUS_COMMAND,
         ok=True,
         summary=summary,
         text=text,

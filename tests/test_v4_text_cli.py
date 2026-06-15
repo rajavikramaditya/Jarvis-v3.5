@@ -373,5 +373,20 @@ class V4TextInterfaceTests(unittest.TestCase):
         return __import__("pathlib").Path(__file__).resolve().parents[1] / "core" / "services" / "v4"
 
 
+class V4MemoryProjectOSDemoCliTests(unittest.TestCase):
+    def test_memory_project_os_demo_cli_route(self):
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            code = v4_cli_main(["memory", "project-os", "demo"])
+        self.assertEqual(code, 0)
+        out = stdout.getvalue()
+        self.assertIn("Project Memory OS Demo", out)
+        self.assertIn("verdict", out.lower())
+        self.assertIn("pass", out.lower())
+        self.assertIn("auto_persist", out)
+        self.assertIn("False", out)
+        self.assertIn("release_tag_created", out)
+
+
 if __name__ == "__main__":
     unittest.main()

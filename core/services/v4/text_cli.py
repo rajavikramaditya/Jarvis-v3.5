@@ -2930,6 +2930,7 @@ def v4_cli_main(argv=None) -> int:
     if len(argv) >= 1 and argv[0].lower() == "memory":
         if len(argv) >= 3 and argv[1].lower() == "project-os":
             from core.services.v4.project_memory_os_command_surface import (
+                handle_project_memory_os_demo_command,
                 handle_project_memory_os_status_command,
                 render_project_memory_os_status_help,
             )
@@ -2937,6 +2938,11 @@ def v4_cli_main(argv=None) -> int:
             if argv[2].lower() == "status":
                 extra = argv[3:] if len(argv) > 3 else None
                 result = handle_project_memory_os_status_command(args=extra)
+                print(result.text)
+                return 0 if result.ok else 1
+            if argv[2].lower() == "demo":
+                extra = argv[3:] if len(argv) > 3 else None
+                result = handle_project_memory_os_demo_command(args=extra)
                 print(result.text)
                 return 0 if result.ok else 1
             print(
